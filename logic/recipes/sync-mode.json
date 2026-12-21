@@ -1,0 +1,212 @@
+{
+ "name": "Follow an outside clock (sync mode)",
+ "what": "Sets Project Settings > Synchronization > General > Sync Mode to {{mode}} (Ableton Link, MTC or Manual) and turns the control bar's Sync button on, then opens the settings again to read the mode back. With Ableton Link, Logic shares its tempo with every Link program on the network, both ways. The setting belongs to the project: save the project to keep it. To go back, press the control bar's Sync button off (the mode then reads Internal).",
+ "needs": [
+  "mode"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the dialog window is named '<project> - Project Settings'; the pop-up has no name and sits right of the text 'Sync Mode:'. Choosing a mode makes a CheckBox 'Sync' appear in the control bar, but while that button is off the mode falls back to Internal, and pressing it on without a chosen mode gives MTC. Hence the order: choose, Sync on, choose again, read back. Proven with tools/linkpeer.cpp: the peer set 97 and 101.5 and Logic's tempo read the same; a tempo set in Logic reached the peer. In Link mode the tempo recipe's whole-number read-back can fail (133 asked, 132.5 read after a peer had set 101.5).",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "File > Project Settings > Synchronization…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "General",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Project Settings"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Sync Mode:"
+    }
+   },
+   "to": "{{mode}}"
+  },
+  {
+   "do": "close",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Sync",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "menu",
+   "row": "File > Project Settings > Synchronization…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "General",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Project Settings"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Sync Mode:"
+    }
+   },
+   "to": "{{mode}}"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Sync Mode:"
+    },
+    "value": "{{mode}}"
+   }
+  },
+  {
+   "do": "close",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Project Settings > Synchronization…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "General",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Project Settings"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 3,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Sync Mode:"
+    },
+    "value": "{{mode}}"
+   }
+  },
+  {
+   "do": "close",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  }
+ ]
+}

@@ -154,8 +154,15 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Playing from outside, no clicks: `mmc-listen` turns on the project's "Listen to MMC input";
   then `logic/tools/mmc.swift play|stop` on any virtual port starts and stops Logic, also with
   Logic behind another app. Tempo: the `tempo` recipe takes 0.2 s as a command, works while
-  playing and with Logic behind; whole numbers only. Sync Mode offers Internal, Ableton Link,
-  MTC, Manual; Link is untried (a Link peer needs Ableton's library).
+  playing and with Logic behind; whole numbers only.
+- Shared tempo: recipe `sync-mode` with mode "Ableton Link" makes Logic a Link peer (3.6 s).
+  Then any Link program on the network sets Logic's tempo, fractions included, and a tempo set
+  in Logic reaches the others. Proven with `logic/tools/linkpeer.cpp` (needs Ableton's Link
+  library, GPL, not in this repository; build line at the top of the file). Not saved in the
+  template. While in Link mode the `tempo` recipe's read-back can fail on a half step.
+- A pop-up shows a new choice before Logic has taken it: closing the window within a few
+  milliseconds lost the choice (Octave Offset, Sync Mode). The tool now waits 0.3 s after
+  every choose; if a setting still does not hold, open the window again and read it.
 - `logic/seat-ports "project" PORT [--save]` points every seat at a port, keeping channels
   (15 seats in 15 s). The port must exist then; if not, the first seat fails and nothing changes.
   Logic keeps dead rows "⚠️ (port)" in the MIDI Input menu for ports it once knew.

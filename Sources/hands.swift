@@ -1641,6 +1641,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
             throw Trouble(message: "\(wanted) was chosen in \(find.words) but its value is \((try? resolve(find)).map { value(of: $0.element) } ?? "unreadable")")
         }
+        // The pop-up shows the new value before the app has taken it: a window closed a few
+        // milliseconds later lost the choice (Logic 13.0.1, Octave Offset and Sync Mode).
+        Thread.sleep(forTimeInterval: 0.3)
         return "chose \(wanted) in \(find.words)"
     case "choose-path":
         // A button whose menu has submenus (a strip's setting button: Orchestral > Woodwinds >
