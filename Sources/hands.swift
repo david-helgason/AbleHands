@@ -323,11 +323,12 @@ struct Find {
     /// A label the control stands to the right of, on the same row and under the same parent (a
     /// dialog's unnamed field is known by the text before it: "Start:"). At most one.
     var rightOf: [Find] = []
+    var nth: Int?            // of several matches, the Nth by place on screen: top to bottom, then left to right
     var below: [Find] = []   // the control right under a uniquely found label, same parent
 
     init() {}
     init(_ raw: [String: Any]) throws {
-        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds", "right_of", "below"]
+        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds", "right_of", "below", "nth"]
         if let odd = raw.keys.first(where: { !known.contains($0) }) { throw Trouble(message: "a find has no \"\(odd)\"") }
         kind = raw["kind"] as? String
         name = raw["name"] as? String
@@ -338,6 +339,7 @@ struct Find {
         holds = try ((raw["holds"] as? [[String: Any]]) ?? []).map(Find.init)
         if let label = raw["right_of"] as? [String: Any] { rightOf = [try Find(label)] }
         if let label = raw["below"] as? [String: Any] { below = [try Find(label)] }
+        if let n = raw["nth"] as? NSNumber { nth = n.intValue } else if let t = raw["nth"] as? String, let n = Int(t) { nth = n }
         if kind == nil && name == nil && nameHas == nil && value == nil { throw Trouble(message: "a find needs a kind, a name or a value") }
     }
 
@@ -350,6 +352,7 @@ struct Find {
         if !holds.isEmpty { out += " holding " + holds.map(\.words).joined(separator: " and ") }
         if let label = rightOf.first { out += " right of " + label.words }
         if let label = below.first { out += " below " + label.words }
+        if let n = nth { out += " (number \(n) from the top)" }
         if !scopes.isEmpty { out += " in " + scopes.map(\.words).joined(separator: " in ") }
         return out
     }
@@ -493,6 +496,11 @@ func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
         }
         if let nearest = out.compactMap({ frame($0.element)?.minY }).min() { out = out.filter { frame($0.element)?.minY == nearest } }
     }
+    if let n = find.nth {
+        // Stated by the recipe, not guessed: the matches in reading order on screen.
+        let placed = out.compactMap { node in frame(node.element).map { (node, $0) } }.sorted { ($0.1.minY, $0.1.minX) < ($1.1.minY, $1.1.minX) }
+        out = n >= 1 && n <= placed.count ? [placed[n - 1].0] : []
+    }
     return out
 }
 
@@ -506,7 +514,7 @@ func resolve(_ find: Find) throws -> Found {
         plain.scopes = []
         // A place known by what it holds or by its label is looked for everywhere, not only at the
         // nearest level that has controls of its kind (those may be other cells, in a sidebar).
-        let hits = try narrowed(plain.holds.isEmpty && plain.rightOf.isEmpty && plain.below.isEmpty ? searchNearest(roots, plain) : search(roots, plain), plain, in: roots)
+        let hits = try narrowed(plain.holds.isEmpty && plain.rightOf.isEmpty && plain.below.isEmpty && plain.nth == nil ? searchNearest(roots, plain) : search(roots, plain), plain, in: roots)
         guard hits.count == 1 else {
             throw Trouble(message: "the place \(plain.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) }))
         }
@@ -1371,6 +1379,50 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         let confirm = (step["confirm"] as? Bool) ?? false
         if run.dry { return "would set \(oneLine(found)) to \(to)" + (confirm ? " and confirm" : "") }
+        // "by_description": true: "to" is what the control should SAY (a send knob says its level in
+        // dB, "-12.1"), not its raw value. The raw value is searched for by halving, each try read back.
+        if (step["by_description"] as? Bool) == true {
+            guard let goal = Double("\(to)") else { throw Trouble(message: "by_description needs a number in \"to\"") }
+            let within = (step["within"] as? NSNumber)?.doubleValue ?? 0.5
+            func says() -> Double? {   // the number at the start of what it says: "-12.1", "0.0 dB"
+                guard let said = text(attribute(found.element, kAXValueDescriptionAttribute))?.replacingOccurrences(of: "−", with: "-") else { return nil }
+                return Double(said.prefix { "+-.0123456789".contains($0) })
+            }
+            guard var lo = (attribute(found.element, kAXMinValueAttribute) as? NSNumber)?.doubleValue,
+                  var hi = (attribute(found.element, kAXMaxValueAttribute) as? NSNumber)?.doubleValue else { throw Trouble(message: "\(find.words) has no range to search") }
+            if let now = says(), abs(now - goal) <= within { return "already says \(now): \(oneLine(found))" }
+            // Such knobs are quantised (a send knob has 128 places): search the places, not the raw range,
+            // and give Logic a moment after each set before reading what the knob says.
+            let places = (hi - lo) <= 1000 ? (hi - lo) : 127.0, unit = (hi - lo) / places, floor = lo
+            func put(_ k: Double) -> Double {
+                // One set moves the knob only part of the way: repeat until its raw value stops moving
+                // (that is quick), then give what it says a moment to follow.
+                func raw() -> Double { (attribute(found.element, kAXValueAttribute) as? NSNumber)?.doubleValue ?? 0 }
+                var was = raw()
+                for _ in 0..<200 {
+                    _ = AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: floor + k * unit))
+                    let now = raw()
+                    if now == was { break }
+                    was = now
+                }
+                usleep(80_000)
+                let last = says() ?? -Double.infinity
+                return last
+            }
+            var low = 0.0, high = places, best: (Double, Double)? = nil
+            while low <= high {
+                let k = ((low + high) / 2).rounded(.down), said = put(k)
+                if best == nil || abs(said - goal) < abs(best!.1 - goal) { best = (k, said) }
+                if abs(said - goal) <= within / 4 { break }
+                if said < goal { low = k + 1 } else { high = k - 1 }
+            }
+            if let best = best, abs((says() ?? -Double.infinity) - best.1) > 0.01 { _ = put(best.0) }
+            lo = 0; hi = 0
+            let end = says() ?? -Double.infinity
+            log("did  set to say \(to), says \(end)  \(oneLine(found))")
+            guard abs(end - goal) <= within else { throw Trouble(message: "\(find.words) should say \(to) but says \(end)") }
+            return "set \(find.words) to say \(end)"
+        }
         // A control that already reads the value is left alone: Logic's tempo field, set to the tempo
         // it already has, falls to 5 bpm (seen on 13.0.1).
         if let goal = Double("\(to)"), attribute(found.element, kAXValueAttribute) is NSNumber, Double(value(of: found.element)) == goal {
@@ -1747,6 +1799,7 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
         case "--name": find["name"] = next()
         case "--name-has": find["name_has"] = next()
         case "--value": find["value"] = next()
+        case "--nth": find["nth"] = next()
         case "--in":
             let parts = next().split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
             var scope: [String: Any] = [:]

@@ -1,0 +1,346 @@
+{
+ "name": "Set the cycle range and turn cycling on or off",
+ "what": "Sets the left locator to the start of from_bar and the right locator to the start of to_bar, and turns Cycle on (state 1) or off (0). With Cycle on, Play loops that range.",
+ "needs": [
+  "from_bar",
+  "to_bar",
+  "state"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the transport display's first pop-up chooses its mode; \"Custom\" adds division and tick to the playhead, a time position, and two unnamed scrubber groups (described by their value, e.g. \"0005  1  1  001\") stacked left locator over right locator, each with sliders bar, beat, division, tick. In Custom mode the control bar loses Count In, Metronome and others for lack of room. In the ruler, \"Start Marker\" and \"End Marker\" are the project's start and end, not the cycle.",
+ "steps": [
+  {
+   "do": "choose",
+   "command": true,
+   "note": "the Custom display shows the two locators (left above right) as fields of bar, beat, division, tick",
+   "find": {
+    "kind": "PopUpButton",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "Custom"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{to_bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "division",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "tick",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{from_bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "division",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "tick",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{from_bar}}"
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{to_bar}}"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Cycle",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "choose",
+   "command": true,
+   "note": "back to the usual display: other recipes use controls the wider Custom display pushes off the control bar (Metronome, Count In)",
+   "find": {
+    "kind": "PopUpButton",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "Beats & Project"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Metronome",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Cycle",
+    "value": "{{state}}",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  }
+ ]
+}

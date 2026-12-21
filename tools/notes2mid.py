@@ -4,6 +4,7 @@
 as a type-1 MIDI file, one track per channel, at BPM (default 120). No libraries needed.
 A note may carry a sixth item, an articulation name ("Pizzicato", "Staccato"...): such notes go to
 their own track "Channel N <articulation>", which seat-import turns into a region with that articulation.
+An optional "signature": "3/4" is written into the file (the beat of the tempo stays the quarter note).
 A fourth argument "only=11,12" writes just those channels (for re-importing the parts that changed)."""
 import json, struct, sys
 data = json.load(open(sys.argv[1])); notes = data["notes"]
@@ -23,7 +24,9 @@ def track(events):
         data += vlq(at - last) + raw; last = at
     data += b"\x00\xff\x2f\x00"
     return b"MTrk" + struct.pack(">I", len(data)) + data
-tracks = [track([(0, b"\xff\x51\x03" + int(60_000_000 / bpm).to_bytes(3, "big"))])]
+num, den = (int(x) for x in str(data.get("signature", "4/4")).split("/"))   # optional "signature": "3/4"
+tracks = [track([(0, b"\xff\x58\x04" + bytes([num, den.bit_length() - 1, 24, 8])),
+                 (0, b"\xff\x51\x03" + int(60_000_000 / bpm).to_bytes(3, "big"))])]
 art = lambda n: str(n[5]) if len(n) > 5 and n[5] else ""
 for ch, style in sorted({(int(n[4]), art(n)) for n in notes}):
     name = f"Channel {ch}" + (f" {style}" if style else "")

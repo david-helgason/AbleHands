@@ -1,0 +1,96 @@
+{
+ "name": "Set a track's volume in decibels",
+ "what": "Moves the volume fader on the track's Mixer strip until it says 'db' (0 is the default; -6 is half as loud to the meter; the top is +6). The nearest fader place within 0.3 dB is taken.",
+ "needs": [
+  "track",
+  "db"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the fader's raw value runs 0 to 233 (173 = 0.0 dB) and it says its level as \"0.0 dB\"; the level is set by searching the fader's places for the one that says it. Works with Logic behind and on strips out of sight.",
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "by_description": true,
+   "within": 0.3,
+   "find": {
+    "kind": "Slider",
+    "name": "volume fader",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "{{db}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "TextField",
+    "name_has": "volume fader level",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}
