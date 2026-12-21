@@ -13,7 +13,7 @@ def recipe(name, **args):
     cmd = [hands, "run", f"{here}/recipes/{name}.json", "--project", project]
     for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
     out = subprocess.run(cmd, capture_output=True, text=True)
-    if out.returncode != 0: sys.exit(f"{name} {args} stopped:\n" + "\n".join(out.stdout.splitlines()[-4:]))
+    if out.returncode != 0: sys.exit(f"{name} {args} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-12:]))
 def look():
     text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
     tracks = {int(n): name for n, name in re.findall(r'Group|LayoutItem "Track (\d+) “(.*?)”"', text) if n}

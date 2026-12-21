@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""render "text in window title" NOTES.json NAME [BPM]
+From a notes file to an audio file played by the seats, with no real-time playback:
+writes ~/Music/Logic/MIDI in/NAME.mid, clears the regions already in the project, imports the file
+onto the seats (seat-import), and bounces from bar 1 to the end as ~/Music/Logic/Bounces/NAME.wav.
+The project is left holding the passage and is NOT saved. 4/4 only.
+Runs only recipes. Look-only must be off and Logic in front: that is your call."""
+import json, math, os, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "bin/hands")
+project, notes_file, name = sys.argv[1:4]; bpm = float(sys.argv[4]) if len(sys.argv) > 4 else 120.0
+started = time.time()
+def run(cmd, what):
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    if out.returncode != 0: sys.exit(f"{what} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-16:]))
+    return out.stdout
+def recipe(recipe_name, **args):
+    cmd = [hands, "run", f"{here}/recipes/{recipe_name}.json", "--project", project]
+    for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
+    return run(cmd, recipe_name)
+midi_folder = os.path.expanduser("~/Music/Logic/MIDI in"); os.makedirs(midi_folder, exist_ok=True)
+run([sys.executable, f"{here}/tools/notes2mid.py", notes_file, f"{midi_folder}/{name}.mid", str(bpm)], "notes2mid")
+if "Handle" in subprocess.run([hands, "see", "--kind", "Handle", "--max", "20000"], capture_output=True, text=True).stdout.split("—")[0]:
+    recipe("clear-regions")
+run([f"{here}/seat-import", project, "MIDI in", f"{name}.mid"], "seat-import")
+end = max(n[0] + n[3] for n in json.load(open(notes_file))["notes"])
+last_bar = math.ceil(end * bpm / 60 / 4) + 2          # the bar after the last one that sounds, plus one for the tail
+wav = os.path.expanduser(f"~/Music/Logic/Bounces/{name}.wav")
+if os.path.exists(wav): os.remove(wav)                # our own earlier render; else Logic asks about replacing it
+recipe("bounce", from_bar=1, to_bar=last_bar, name=name)
+for _ in range(100):
+    if os.path.exists(wav) and time.time() - os.path.getmtime(wav) > 0.5: break
+    time.sleep(0.2)
+print(f"{wav}\nrendered in {time.time() - started:.0f} s")

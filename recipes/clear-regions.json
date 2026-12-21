@@ -4,8 +4,23 @@
  "needs": [],
  "needs_front": true,
  "verified_on": "13.0.1",
- "unsettled": "Seen on Logic 13.0.1: with the project window main, Edit > Select > All selects the regions in the Tracks area and Edit > Delete removes them. Both rows are greyed with Logic behind.",
+ "unsettled": "Seen on Logic 13.0.1: with the project window main, Edit > Select > All selects the regions in the Tracks area and Edit > Delete removes them. Both rows are greyed with Logic behind. The Edit menu changes with the keyboard focus: with the Mixer open it has no Edit > Select > All for regions, so the Mixer is hidden first (and left hidden).",
  "steps": [
+  {
+   "do": "ensure",
+   "note": "with the Mixer open the keyboard focus is there and the Edit menu is the Mixer's (no Select > All for regions)",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
   {
    "do": "raise",
    "find": {
