@@ -1348,6 +1348,11 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         let confirm = (step["confirm"] as? Bool) ?? false
         if run.dry { return "would set \(oneLine(found)) to \(to)" + (confirm ? " and confirm" : "") }
+        // A control that already reads the value is left alone: Logic's tempo field, set to the tempo
+        // it already has, falls to 5 bpm (seen on 13.0.1).
+        if let goal = Double("\(to)"), attribute(found.element, kAXValueAttribute) is NSNumber, Double(value(of: found.element)) == goal {
+            return "already \(to): \(oneLine(found))"
+        }
         var newValue: AnyObject = "\(to)" as NSString
         if attribute(found.element, kAXValueAttribute) is NSNumber, let number = Double("\(to)") { newValue = NSNumber(value: number) }
         let result = AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, newValue)
