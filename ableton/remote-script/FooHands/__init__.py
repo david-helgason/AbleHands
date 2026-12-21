@@ -21,6 +21,7 @@ Questions ("ask"):
   delete  track=NAME
   bus     seats=[NAMES] [name=Mix] [reverb=true]             all seats play into one audio track
   record  on=true|false [from=Mix] [into=Render] [start=BEAT]  record that track to a file, in real time
+  macro   track=NAME [name=TEXT [value=N]]   read or set a knob of the track's first device
   main    [volume=0..1]        Live's main volume (0.85 is 0 dB)
   version
   explore code=PYTHON          learning only, and only while a marker file exists (see below)
@@ -31,7 +32,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 5
+VERSION = 6
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 
 
@@ -309,6 +310,15 @@ class FooHands(ControlSurface):
             return self._bus(q.get("name", "Mix"), q["seats"], q.get("reverb"))
         if ask == "record":    # on=true: record what track "from" plays into track "into" (Arrangement, from beat "start"); on=false: stop and name the file
             return self._record(q)
+        if ask == "macro":     # a knob of the track's first device (a rack's macro, e.g. "Technique", "Dynamics"): track=NAME [name=TEXT value=N]
+            t = self._named(q["track"])
+            if t is None or not len(t.devices): return {"ok": False, "why": "no such track, or no device on it"}
+            params = t.devices[0].parameters
+            if "name" not in q: return {"ok": True, "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in params[1:17]]}
+            p = next((p for p in params if p.name == q["name"]), None)
+            if p is None: return {"ok": False, "why": "no knob called %s on %s" % (q["name"], t.devices[0].name)}
+            if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
+            return {"ok": True, "value": p.value, "shown": str(p)}
         if ask == "main":      # Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence)
             v = self.song().master_track.mixer_device.volume
             if "volume" in q: v.value = float(q["volume"])

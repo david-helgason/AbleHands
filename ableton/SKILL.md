@@ -174,3 +174,21 @@ script: meter 0.72, peak button -9.07dB, song playing. Set back to In afterwards
 
 Heard by the user (2026-12-22): notes from the sending app's own port "Musicologist orchestra"
 sound on the tracks.
+
+## Playing styles on the Spitfire quartet racks (2026-12-22)
+
+"Long All-in-one - String Quartet" and "... Brass Quartet" are racks with knobs "Dynamics",
+"Technique", "Reverb Level", "Reverb Time", "Attack", "Release Level", "Tone", "Volume" (each 0 to
+127). The script turns them: `{"ask": "macro", "track": "Violins I", "name": "Technique", "value": 64}`
+(without name: lists the knobs). The same four notes rendered at five Technique positions, as the
+listening tool described them (loose descriptions, not measurements, nobody has listened):
+0 soft airy tremolo, perhaps sul ponticello; 32 flautando or sul tasto, breathy; 64 normal bowing
+with vibrato; 96 normal bowing, short notes crisper; 127 bowed tremolo. So the knob runs through
+the pack's long styles (its single presets are Flautando, Normale, Sul Pont, Super Sul Tasto,
+Tremolo); which exact position is which is not settled. Loudness changes with it (0 is about 20 dB
+quieter than 64). Dynamics 20 / 70 / 127 gave about −42 / −38 / −33 dB on the same note.
+Short styles are their own rack, "Short All-in-one - ..." (Pizzicato, Spiccato, Staccato, Sul
+Tasto for strings; Soft, Staccatissimo, Staccato for brass): not on a seat yet.
+Not built yet: switching from the sending app while it plays. Two ways are open: the app asks the
+script (about a tenth of a second late at worst, since Live calls the script ten times a second),
+or the script listens to the app's MIDI port and turns controller moves into knob turns.
