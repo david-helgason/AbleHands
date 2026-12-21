@@ -24,5 +24,6 @@ if "pressed" not in out: finish(1, out.strip().splitlines()[-1] if out.strip() e
 for _ in range(20):
     time.sleep(0.5)
     if os.path.exists(path) and os.path.getmtime(path) > before: finish(0)
-    if "AXDialog" in hands("where") : finish(1, "Live is asking something instead of saving; answer it in Live")
+    d = subprocess.run([os.path.join(here, "ask"), "dialog"], capture_output=True, text=True)    # (Live calls its own main window a dialog while hidden: ask the script instead)
+    if d.returncode == 0 and json.loads(d.stdout).get("open"): finish(1, "Live is asking something instead of saving: " + str(json.loads(d.stdout).get("message")))
 finish(1, "the menu row was pressed but the set's file did not change")
