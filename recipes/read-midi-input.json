@@ -128,6 +128,21 @@
    }
   },
   {
+   "do": "ensure",
+   "note": "the MIDI pop-ups are inside the Track panel",
+   "find": {
+    "kind": "Button",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "name": "Track, {{track}}"
+   },
+   "is": "Expanded"
+  },
+  {
    "do": "read",
    "note": "the port this track takes notes from",
    "find": {

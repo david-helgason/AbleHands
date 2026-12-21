@@ -10,7 +10,7 @@
  ],
  "needs_front": true,
  "verified_on": "13.0.1",
- "unsettled": "Seen on Logic 13.0.1: the setting button on a strip (named after the current setting) opens a menu with submenus per category, including the legacy Orchestral sounds the Browser does not list. Logic reports the open menu at the button's place and a row inside a submenu takes a press. Takes about a second, against 30-80 s through the Browser. 'sound' is the last part of the path: the setting button carries that name afterwards. 'was' is the setting the strip shows now (its setting button is named after it; Deluxe Classic on a new default track).",
+ "unsettled": "Seen on Logic 13.0.1: the setting button on a strip (named after the current setting) opens a menu with submenus per category, including the legacy Orchestral sounds the Browser does not list. Logic reports the open menu at the button's place and a row inside a submenu takes a press. Takes about a second, against 30-80 s through the Browser. 'sound' is the last part of the path: the setting button carries that name afterwards. 'was' is the setting the strip shows now (its setting button is named after it; Deluxe Classic on a new default track). The setting button is only reachable when it is in sight: with the Inspector's Region and Track panels expanded it is pushed above the visible part of the strip, so both are collapsed first.",
  "steps": [
   {
    "do": "menu",
@@ -108,6 +108,42 @@
      }
     ]
    }
+  },
+  {
+   "do": "ensure",
+   "note": "an expanded Track panel pushes the strip's setting button out of sight",
+   "find": {
+    "kind": "Button",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "name": "Track, {{track}}"
+   },
+   "is": "Collapsed"
+  },
+  {
+   "do": "ensure",
+   "note": "and so does an expanded Region panel",
+   "find": {
+    "kind": "Button",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "name_has": "Region",
+    "holds": [
+     {
+      "kind": "Button",
+      "name_has": "Region"
+     }
+    ]
+   },
+   "is": "Collapsed"
   },
   {
    "do": "wait",

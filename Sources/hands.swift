@@ -32,6 +32,8 @@
 //   hands close  FIND                     close a window by its close button
 //   hands raise  FIND                     make a window Logic's main one (Logic stays where it is)
 //   hands select FIND                     select a strip in the Mixer (the way to select a track)
+// A press on a control in a Mixer strip scrolled out of sight: the strip is selected for a moment
+// (Logic scrolls the Mixer to it), pressed, and the tracks selected before are selected again.
 //
 // Every act is aimed at one control through Accessibility, and Logic need not be in front.
 // Logic 13's inspector pop-ups keep their open menu out of the tree: its rows are found by
@@ -471,7 +473,7 @@ func resolve(_ find: Find) throws -> Found {
     // A window is found among the windows themselves, without reading what is in them.
     let hits = plain.kind?.lowercased() == "window" && find.scopes.isEmpty
         ? roots.filter { plain.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) }
-        : search(roots, plain)
+        : search(roots, plain).filter { node in plain.holds.allSatisfy { h in node.kids.contains { h.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) } } }
     note("find \(find.words): \(controlsRead - before) controls newly read in \(Int(Date().timeIntervalSince(searchStarted) * 1000)) ms")
     guard hits.count == 1 else { throw Trouble(message: "\(find.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) })) }
     return (hits[0].path, hits[0].element)
@@ -971,6 +973,67 @@ func perform(_ element: AXUIElement, _ action: String, _ what: String) throws {
     guard result == .success else { throw Trouble(message: "\(what) did not take it (Accessibility error \(result.rawValue))") }
 }
 
+/// The Mixer strip a control sits in, and the list of strips around it.
+func stripAround(_ element: AXUIElement) -> (strip: AXUIElement, area: AXUIElement)? {
+    var current = element
+    for _ in 0..<6 {
+        guard let up = attribute(current, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { return nil }
+        // swiftlint:disable:next force_cast
+        let parent = up as! AXUIElement
+        if (attribute(parent, kAXRoleAttribute) as? String) == "AXLayoutArea", (attribute(current, kAXRoleAttribute) as? String) == "AXLayoutItem" { return (current, parent) }
+        current = parent
+    }
+    return nil
+}
+
+/// The numbers of the tracks that are selected now, read from the track headers ("Track 3 “Oboe”").
+func selectedTrackNumbers() -> [Int] {
+    var place = Find(); place.kind = "Group"; place.name = "Tracks header"
+    let places = searchNearest(windowsRead(), place)
+    guard places.count == 1 else { return [] }
+    var item = Find(); item.kind = "LayoutItem"; item.selected = true
+    return search(places, item).compactMap { node in
+        let parts = (node.name ?? "").split(separator: " ")
+        return parts.count >= 2 && parts[0] == "Track" ? Int(parts[1]) : nil
+    }
+}
+
+/// Whether a control in a Mixer strip is scrolled out of sight sideways. The left 100 points of
+/// the Mixer hold its row labels, which cover a strip there: "maybe" says the strip is in that part.
+func outOfSight(_ element: AXUIElement) -> (out: Bool, maybe: Bool) {
+    guard let (_, area) = stripAround(element), let around = frame(area), let own = frame(element) else { return (false, false) }
+    if own.midX < around.minX || own.midX > around.maxX { return (true, false) }
+    return (false, own.minX < around.minX + 100)
+}
+
+/// A press for a control that may sit in a Mixer strip scrolled out of sight (Logic ignores a
+/// press there). Selecting the strip makes Logic scroll the Mixer to it, so the strip is selected
+/// for the moment of the press, and the tracks selected before are selected again afterwards.
+/// For that moment live MIDI goes to that one track only.
+func pressReaching(_ element: AXUIElement, _ what: String, force: Bool = false) throws {
+    guard let (strip, area) = stripAround(element), let around = frame(area), force || outOfSight(element).out else {
+        return try perform(element, kAXPressAction as String, what)
+    }
+    let strips = children(area).filter { (attribute($0, kAXRoleAttribute) as? String) == "AXLayoutItem" }
+    let before = selectedTrackNumbers().filter { $0 >= 1 && $0 <= strips.count }.map { strips[$0 - 1] }
+    guard AXUIElementSetAttributeValue(area, kAXSelectedChildrenAttribute as CFString, [strip] as CFArray) == .success else {
+        throw Trouble(message: "\(what) is in a Mixer strip scrolled out of sight, and the strip could not be selected to bring it into view")
+    }
+    log("did  select for a moment, to scroll the Mixer to  \(what)")
+    defer {
+        if !before.isEmpty {
+            usleep(150_000)
+            _ = AXUIElementSetAttributeValue(area, kAXSelectedChildrenAttribute as CFString, before as CFArray)
+            log("did  select again the \(before.count) track(s) selected before")
+            forgetReading()
+        }
+    }
+    let inView = waitFor(2) { frame(element).map { $0.minX >= around.minX + 90 && $0.maxX <= around.maxX } ?? false }
+    guard inView else { throw Trouble(message: "\(what) is in a Mixer strip scrolled out of sight, and selecting the strip did not bring it into view") }
+    usleep(200_000)
+    try perform(element, kAXPressAction as String, what)
+}
+
 func menuRow(_ trail: String) throws -> AXUIElement {
     let (_, root) = logic()
     guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { throw Trouble(message: "Logic's menu bar did not read") }
@@ -1100,7 +1163,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     case "press":
         let found = try resolve(find)
         if run.dry { return "would press \(oneLine(found))" }
-        try perform(found.element, kAXPressAction as String, find.words)
+        try pressReaching(found.element, find.words)
         log("did  press  \(oneLine(found))")
         return "pressed \(oneLine(found))"
     case "raise":
@@ -1161,11 +1224,17 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         let found = try resolve(find)
         if value(of: found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
         if run.dry { return "would press \(oneLine(found)) to make it \(wanted)" }
-        try perform(found.element, kAXPressAction as String, find.words)
+        let hidden = outOfSight(found.element)
+        try pressReaching(found.element, find.words)
         log("did  press (ensure \(wanted))  \(oneLine(found))")
         // The control may be rebuilt by the press, so it is found again while waiting.
-        guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
-            throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)")
+        func became() -> Bool { waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) }
+        if !became() {
+            // A strip at the Mixer's left edge can be under the row labels: once more, scrolled to.
+            guard hidden.maybe, !hidden.out, let again = try? resolve(find) else { throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)") }
+            try pressReaching(again.element, find.words, force: true)
+            log("did  press again after scrolling to it (ensure \(wanted))  \(oneLine(again))")
+            guard became() else { throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)") }
         }
         return "pressed, now \(wanted): \(find.words)"
     case "set":
@@ -1309,7 +1378,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         guard let box = frame(found.element) else { throw Trouble(message: "\(find.words) has no place on screen") }
         let (_, root) = logic()
         func openMenu() -> AXUIElement? {
-            for point in [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY)] {
+            // The menu opens over the button, or just below or above it when there is room there.
+            for point in [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY),
+                          CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24)] {
                 var hit: AXUIElement?
                 guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &hit) == .success, var element = hit else { continue }
                 for _ in 0..<4 {
