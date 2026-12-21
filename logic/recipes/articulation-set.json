@@ -1,0 +1,140 @@
+{
+ "name": "Give a track an articulation set",
+ "what": "Selects track number {{number}} (named {{track}}) and picks {{set}} in the Inspector's Articulation Set pop-up, so the track's notes can be given the playing styles of that set.",
+ "needs": [
+  "track",
+  "number",
+  "set"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: a sound loaded as a channel strip setting has Articulation Set None; only a full patch brings its set. Sets copied out of patches by tools/patch-articulation-set.py appear in the pop-up under a fooHands submenu, but only after Logic is restarted. The pop-up is in Inspector > Track > More.",
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Inspector",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "number": "{{number}}"
+  },
+  {
+   "do": "wait",
+   "note": "the Inspector must be showing this track",
+   "find": {
+    "kind": "Button",
+    "name": "Track, {{track}}"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "Track, {{track}}"
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "More",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "choose",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Articulation Set",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "to": "{{set}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Articulation Set",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "value": "{{set}}"
+   }
+  }
+ ]
+}

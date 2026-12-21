@@ -14,11 +14,16 @@ delete the study.
 
 | Study | Question | Why it matters |
 |---|---|---|
-| `01-woodwind-staccato` | Do the Sampler seats (Flute, Oboe, Clarinet, Bassoon, Horn, Tuba) follow a per-note Staccato? | `logic/tools/patch-articulations.py` shows these patches carry Legato and Staccato (Oboe and Bassoon also Vibrato). Until now only strings and Trumpet/Trombone were given playing styles. |
-| `02-live-keyswitch-seats` | Do live key switches work by sound on Trombone, Violins II, Violas, Cellos, Double basses? | Set up on all of them, heard only on Violins I and Trumpet. |
+| `02-live-keyswitch-seats` | Why do live key switches fail on Trombone and Double basses? | Run 2026-12-21: Violins II, Violas, Cellos pass; on Trombone (switch 5) and Double basses (switch 7) both notes come out equally long, with MIDI Remote on and offset -2 chosen again. Check which articulation set and patch each of the two seats really carries, and try other switch numbers. |
 | `03-recording-reliability` | How often does a take record nothing? | Plain `record` failed silently now and then; `record-track` is 3 of 3 so far. |
 
 ## To explore by hand (no script yet)
+
+- **Oboe and Bassoon ignore articulations.** With their set picked and notes marked Staccato,
+  Vibrato or Legato, all sound the same (Flute, Clarinet, Horn, Tuba do follow Staccato). Their
+  patches are the two with three articulations. Ideas: load the full patch instead of the strip
+  setting (the Library does not list the legacy patches; try opening the `.patch` another way),
+  or compare the seat's Sampler instrument name with the patch's ("Oboe Solo+.exs").
 
 - **Live key switches on the Sampler seats.** Their switch notes are 24, 26 (28) inside the patch.
   Try `articulation-remote` on Flute; the recipe was written for Studio Strings and Studio Horns

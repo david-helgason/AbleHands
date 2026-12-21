@@ -8,6 +8,7 @@ P=$(./setting project); HANDS_MIDI_PORT=$(./setting midi_port); export HANDS_MID
 [ -x out/playnotes ] || swiftc -O tools/playnotes.swift -o out/playnotes || exit 1
 out/playnotes "$NOTES" 9 >/dev/null &
 sleep 3
+../bin/hands ensure --kind CheckBox --name Mixer --in "Toolbar:Control Bar" --is 1 --project "$P" | tail -1; sleep 0.5
 ../bin/hands select --kind LayoutArea --name Mixer --in Group:Mixer --number "$N" --project "$P" | tail -1
 sleep 0.5
 ../bin/hands run recipes/record-track.json --arg number="$N" --arg track="$TRACK" --arg bar=1 --project "$P" | tail -2

@@ -106,6 +106,26 @@ optional and defaults to Logic Pro.
   only looking has been tried. Expect to learn each app's quirks the way `logic/SKILL.md`
   records Logic's; that file is the best guide to what such quirks look like.
 
+## More apps, recipes and learnings are welcome
+
+Logic Pro is only the first app. If you teach fooHands another one, or learn something new
+about Logic, please send it back as a pull request or an issue:
+
+- **A new app**: a folder beside `logic/`, with its recipes and a `SKILL.md` that records what
+  the app does that will trip the next person.
+- **Recipes**: each ends in a check, and carries `verified_on` (the app version you ran it on)
+  and `unsettled` (what you saw there).
+- **Learnings**: quirks, dead ends and things that only look like they work are as useful as
+  recipes. Add them to the app's `SKILL.md`.
+
+## Thanks
+
+fooHands was started after studying [logic-pro-mcp](https://github.com/koltyj/logic-pro-mcp)
+by Kolton Jacobs (MIT licence), by way of the
+[MongLong0214 fork](https://github.com/MongLong0214/logic-pro-mcp). No code was taken from
+either, but they showed what Logic lets Accessibility reach and where it does not, and that
+Logic 13 takes track selection only from the Mixer.
+
 ## Licence
 
 Free to use for anything and to pass on unchanged; change it for your own use; do not sell it

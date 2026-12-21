@@ -135,11 +135,17 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Articulation: only per-note articulation set in the Piano Roll is followed by playback and bounces
   (`region-articulation`). The pop-up in the instrument's own window resets on the next note, and
   key-switch notes (24 and up) inside an imported region do nothing.
-- What a patch can do is on disk: `logic/tools/patch-articulations.py` lists, for every orchestral patch
-  in the Logic app, its articulations (ID and name) and factory switch notes. The legacy Sampler
-  patches have them too (woodwinds and brass: Legato, Staccato; Oboe and Bassoon also Vibrato;
-  legacy strings six styles; Harp, Timpani and the other percussion none). Not yet tried on the
-  seats: see `logic/studies/`.
+- What a patch can do is on disk: `logic/tools/patch-articulations.py` lists, for every orchestral
+  patch in the Logic app, its articulations (ID and name) and factory switch notes.
+- A sound loaded as a channel strip setting (`load-setting`, `seat-add`) arrives with Articulation
+  Set "None": its notes cannot be given a style, and `region-articulation` stops at a missing
+  "Articulation" label. Fix: `logic/tools/patch-articulation-set.py "Flute Solo"` copies the set
+  out of the patch into `~/Music/Audio Music Apps/Articulation Settings/fooHands/`; **restart
+  Logic** (it lists new sets only at launch); then `articulation-set` picks it on the track.
+- Heard in a render: Flute, Clarinet, Horn and Tuba then play a clearly short Staccato (the
+  template has their sets). Oboe and Bassoon ignore every marking (Staccato, Vibrato, Legato all
+  sound the same) even with their set; cause not found. Harp, Timpani and other percussion have
+  no articulations.
 - Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
   set (off as shipped). The `articulation-remote` recipe turns it on and moves the switch notes two
   octaves down, to notes 0-17, clear of every instrument's range. The orchestra template has this on
@@ -154,7 +160,9 @@ vertical part of a region's position when it is set, a track cannot be selected 
   (it checks the track has the focus and reports "recording"), `stop`, `has-region`. Plain `record`
   sometimes recorded nothing for no reason found. Track header buttons (Record Enable, Has Focus)
   ignore presses but read true. Recorded key switches are kept as articulations and play back.
-- Live key switches proven by sound on Violins I and Trumpet (staccato short, sustain full length).
+- Live key switches proven by sound on Violins I, Violins II, Violas, Cellos and Trumpet (short
+  style short, sustain full length). On Trombone (switch 5) and Double basses (switch 7) the
+  switch does nothing although MIDI Remote reads on; cause not found (see `logic/studies/`).
 - Pan proven by sound: hard left leaves the right side about 11 dB down, not silent (the reverb
   returns stay in the middle).
 - Live delay: `read-audio-settings` prints output device, buffer size and latency (seen: 128
