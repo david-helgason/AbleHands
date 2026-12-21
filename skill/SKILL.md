@@ -135,6 +135,10 @@ vertical part of a region's position when it is set, a track cannot be selected 
   sometimes recorded nothing for no reason found. Track header buttons (Record Enable, Has Focus)
   ignore presses but read true. Recorded key switches are kept as articulations and play back.
 - Live key switches proven by sound on Violins I and Trumpet (staccato short, sustain full length).
+- Pan proven by sound: hard left leaves the right side about 11 dB down, not silent (the reverb
+  returns stay in the middle).
+- Live delay: `read-audio-settings` prints output device, buffer size and latency (seen: 128
+  samples, 4.9 ms output). The Settings window is a dialog, so its steps need `in_dialog`.
 - While bouncing, Logic shows a progress dialog titled just "Logic Pro"; the file is whole only when
   it has closed (`bounce` waits for that).
 

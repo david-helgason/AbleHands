@@ -1,0 +1,73 @@
+{
+ "name": "Read the audio settings",
+ "what": "Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing.",
+ "needs": [],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the Settings window is a dialog; its fields are unnamed and found to the right of their labels. Seen values: buffer 128 samples, 4.9 ms output latency on the built-in speakers.",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "Logic Pro > Settings > Audio…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name": "Settings"
+   },
+   "in_dialog": true
+  },
+  {
+   "do": "read",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Output Device:"
+    }
+   }
+  },
+  {
+   "do": "read",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "I/O Buffer Size:"
+    }
+   }
+  },
+  {
+   "do": "read",
+   "in_dialog": true,
+   "find": {
+    "kind": "StaticText",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Resulting Latency:"
+    }
+   }
+  },
+  {
+   "do": "close",
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name": "Settings"
+   },
+   "in_dialog": true
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name": "Settings"
+   }
+  }
+ ]
+}
