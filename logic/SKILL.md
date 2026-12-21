@@ -157,8 +157,8 @@ vertical part of a region's position when it is set, a track cannot be selected 
   playing and with Logic behind; whole numbers only.
 - Shared tempo: recipe `sync-mode` with mode "Ableton Link" makes Logic a Link peer (3.6 s).
   Then any Link program on the network sets Logic's tempo, fractions included, and a tempo set
-  in Logic reaches the others. Proven with `logic/tools/linkpeer.cpp` (needs Ableton's Link
-  library, GPL, not in this repository; build line at the top of the file). Not saved in the
+  in Logic reaches the others. Proven with a small test peer built on Ableton's Link
+  library. That library is GPL, so neither it nor the peer is in this repository, on purpose. Not saved in the
   template. While in Link mode the `tempo` recipe's read-back can fail on a half step.
   The first time Link is switched on, macOS asks whether Logic may find devices on the local
   network; only a person at the Mac can answer that.
