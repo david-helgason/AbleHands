@@ -39,6 +39,9 @@ control by kind and name, acts on it, and checks the result. Three layers:
 - Most menu and pop-up steps need Logic in front. If another app takes the front mid-run (the user
   typing), the recipe stops; that is not a bug. Clean up what was left and run again.
 
+`bin/hands where` says so when the Mac's screen is locked: Logic then reports no windows at all,
+and the tool refuses to act. Nothing can be done about it from here; ask for it to be unlocked.
+
 ## The orchestra project
 
 `~/Music/Logic/Musicologist orchestra.logicx`: track 1 is the summing stack "Orchestra" (fader at
@@ -127,6 +130,11 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Articulation: only per-note articulation set in the Piano Roll is followed by playback and bounces
   (`region-articulation`). The pop-up in the instrument's own window resets on the next note, and
   key-switch notes (24 and up) inside an imported region do nothing.
+- What a patch can do is on disk: `tools/patch-articulations.py` lists, for every orchestral patch
+  in the Logic app, its articulations (ID and name) and factory switch notes. The legacy Sampler
+  patches have them too (woodwinds and brass: Legato, Staccato; Oboe and Bassoon also Vibrato;
+  legacy strings six styles; Harp, Timpani and the other percussion none). Not yet tried on the
+  seats: see `studies/`.
 - Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
   set (off as shipped). The `articulation-remote` recipe turns it on and moves the switch notes two
   octaves down, to notes 0-17, clear of every instrument's range. The orchestra template has this on
@@ -148,6 +156,12 @@ vertical part of a region's position when it is set, a track cannot be selected 
   samples, 4.9 ms output). The Settings window is a dialog, so its steps need `in_dialog`.
 - While bouncing, Logic shows a progress dialog titled just "Logic Pro"; the file is whole only when
   it has closed (`bounce` waits for that).
+
+## Open questions
+
+`studies/` holds ready-to-run scripts for what is not yet known, one question each, and a
+README with the ones still to explore by hand. `tools/level.py FILE.wav` prints a bounce's
+loudness per quarter second, the usual proof by sound.
 
 ## When a recipe fails
 

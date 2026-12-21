@@ -1,0 +1,39 @@
+# Studies: questions about Logic still to be answered
+
+Each numbered script asks one question, runs by itself, and prints what to look at. They need
+the orchestra project open, the screen unlocked, and Logic free to take the front. Run one with
+
+    studies/live studies/01-woodwind-staccato
+
+`studies/live` turns look-only off for the run and back on afterwards, and refuses when the
+screen is locked. Afterwards put the project back with `studies/live studies/reset`. When a
+study is answered, write the answer into `skill/SKILL.md` (and fix or add the recipe), then
+delete the study.
+
+## Ready to run
+
+| Study | Question | Why it matters |
+|---|---|---|
+| `01-woodwind-staccato` | Do the Sampler seats (Flute, Oboe, Clarinet, Bassoon, Horn, Tuba) follow a per-note Staccato? | `tools/patch-articulations.py` shows these patches carry Legato and Staccato (Oboe and Bassoon also Vibrato). Until now only strings and Trumpet/Trombone were given playing styles. |
+| `02-live-keyswitch-seats` | Do live key switches work by sound on Trombone, Violins II, Violas, Cellos, Double basses? | Set up on all of them, heard only on Violins I and Trumpet. |
+| `03-recording-reliability` | How often does a take record nothing? | Plain `record` failed silently now and then; `record-track` is 3 of 3 so far. |
+
+## To explore by hand (no script yet)
+
+- **Live key switches on the Sampler seats.** Their switch notes are 24, 26 (28) inside the patch.
+  Try `articulation-remote` on Flute; the recipe was written for Studio Strings and Studio Horns
+  and its window may differ for a Sampler patch. If it works, move the switches to notes 0-17 as
+  on the other seats, then save the template.
+- **Transpose and quantize a region.** Open a region in the Piano Roll and read the editor's own
+  Edit and Functions menu buttons (Group "Piano Roll" holding CheckBox "Collapse Mode"). The main
+  menu acts on whichever pane has focus, so use the pane's menus. Low value: notes arrive already
+  transposed and timed from the notes file.
+- **Mackie Control.** `tools/mcu.swift` poses as a Mackie Control on a virtual port. It needs a
+  Mackie Control installed in Logic Pro > Control Surfaces > Setup… (New > Install…, both ports
+  "fooHands MCU"): a lasting Logic setting, so only with the owner's yes. Then: does `mcu press
+  select 3` select a track, does `mcu press rec 3` arm it, does `mcu listen` print lamps, faders
+  and track names? If yes, track select and record arm no longer need the Mixer on screen.
+- **Which patches the strip's setting menu offers.** `seat-add` takes a menu path such as
+  "Orchestral > Woodwinds > Piccolo". The legacy orchestral patches on disk are listed by
+  `tools/patch-articulations.py`; check that each name is also the menu row's name (seen so far:
+  Flute Solo, Piccolo).

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Question: how often does recording onto a seat silently record nothing, now that record-track
+# checks focus and the recording lamp? Ten takes on the Trombone seat; counts the failures.
+cd "$(dirname "$0")/.." || exit 1
+P="Musicologist orchestra"; bad=0
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  if studies/record-seat Trombone 8 studies/data/keyswitch-trombone.json "study reliability" | tail -4 | grep -q 'NO REGION\|FAILED'; then bad=$((bad+1)); echo "take $i: failed"; else echo "take $i: recorded"; fi
+  bin/hands run recipes/delete-region.json --arg region=Trombone --arg number=8 --arg track=Trombone --project "$P" >/dev/null
+done
+echo "$bad of 10 takes failed"

@@ -292,6 +292,13 @@ func menus(_ arguments: [String]) {
     print("— \(count) menu rows")
 }
 
+/// True while the Mac's screen is locked. Logic then reports no windows at all, which looks
+/// like "no project open" but is not.
+func screenLocked() -> Bool {
+    guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+    return (session["CGSSessionScreenIsLocked"] as? Bool) ?? false
+}
+
 func whereIsLogic() {
     let (app, root) = logic()
     let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
@@ -304,6 +311,7 @@ func whereIsLogic() {
         print("w\(index)  \(kind) \"\(name ?? "")\"  \(text(attribute(window, kAXSubroleAttribute)) ?? "")" + (sheets > 0 ? "  with \(sheets) sheet(s)" : "") + known)
     }
     if windows.isEmpty { print("no windows") }
+    if screenLocked() { print("the Mac's screen is locked: Logic shows no windows until someone unlocks it") }
 }
 
 // MARK: - Finding one control by kind and name
@@ -602,6 +610,7 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
     if FileManager.default.fileExists(atPath: lookOnlyMarker) || ProcessInfo.processInfo.environment["LOGIC_MCP_LOOK_ONLY"] == "1" {
         return "look-only is on"
     }
+    if screenLocked() { return "the Mac's screen is locked (Logic shows no windows until it is unlocked)" }
     let windows = windowsOfLogic()
     // "no_project" (--no-project): for the steps that open or create a project. Allowed only
     // while Logic has no project window at all; the project text is then not asked for.

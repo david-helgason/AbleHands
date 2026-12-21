@@ -1,0 +1,18 @@
+#!/bin/sh
+# Question: do live key switches work by sound on the seats set up for them but never heard
+# (Trombone, Violins II, Violas, Cellos, Double basses)? Each gets a short-style switch
+# (5 staccato for brass, 7 pizzicato for strings), a 1.5 s note, switch 0 (sustain), the note again.
+# Yes looks like: the first note is clearly shorter than the second.
+cd "$(dirname "$0")/.." || exit 1
+P="Musicologist orchestra"
+while IFS=: read track number file; do
+  echo "=== $track"
+  studies/record-seat "$track" "$number" "studies/data/keyswitch-$file.json" "study keyswitch $file"
+  bin/hands run recipes/delete-region.json --arg region="$track" --arg number="$number" --arg track="$track" --project "$P" | tail -1
+done <<EOF
+Trombone:8:trombone
+Violins II:13:violins-ii
+Violas:14:violas
+Cellos:15:cellos
+Double basses:16:double-basses
+EOF
