@@ -81,11 +81,14 @@ if not answer["project"]:
     else: finish(2, "the project did not open within 45 s (Logic may be waiting on a dialog or on files that are not on this Mac)")
     answer["logic"] = answer["project"] = True; time.sleep(2); w = where()
 
-# 3. no dialog in the way
+# 3. no dialog in the way (the save question when switching projects, the audio alert at start)
+if "AXDialog" in where():
+    d = hands("see", limit=12) or ""
+    said = re.search(r'StaticText =([^\[\n]*)', d)
+    finish(1, "Logic shows a dialog that needs an answer first" + (f": “{said.group(1).strip()}”" if said else ""))
 seen = hands("see", limit=12)
 if seen is None: finish(2, "Logic is not answering")
-m = re.search(r'^\S+\s+(Sheet|Dialog)\b[^\n]*', seen, re.M)
-if m and "AXStandardWindow" not in m.group(0): finish(1, "Logic shows a dialog that needs an answer first")
+if re.search(r'^\S+\s+Sheet\b', seen, re.M): finish(1, "Logic shows a sheet that needs an answer first")
 
 # 4. the port exists
 names = sources()

@@ -344,3 +344,24 @@ the control named "Mixer", and logs each use; press, set, menus, other ensures a
 stay refused (checked: play and Cycle are refused, a recipe stops at its first step). It does not
 cover `--seats`. The first version let every `ensure` through, and a test started playback with
 look-only on: when widening a guard, test what must still be refused, not only what must work.
+
+## Opening and switching projects: timings and dialogs (2026-12-22)
+
+Measured with the orchestra project (43 MB on disk) and a copy of it, opened with
+`open -g <project>.logicx`, one or two runs each:
+- Logic not running: project window readable after about 6.5 s. Logic takes the FRONT on a cold
+  start even with `-g`, and the audio-interface alert is up (the tool answers it on its next act).
+- Logic running, open project unchanged: the other project replaces it in 1 to 4 s, no question
+  asked, and Logic stays behind.
+- Logic running, open project changed (a tempo change is enough): at once a dialog "Do you want
+  to save the changes made to the document ...?" with Save / Don’t Save / Cancel. Nothing
+  proceeds until it is answered. Pressed "Don’t Save" from the tool with Logic behind
+  (`press --kind Button --name "Don’t Save" --in-dialog`): the other project was open 1.3 s after
+  the `open`. So switching can be automatic only if the caller answers this question, and the
+  answer has to be decided beforehand (throw away or keep).
+- After every open the selected track is the one saved in the file (a seat, not the stack in the
+  saved template), so `live-ready --fix` is needed each time (about 3 s), or the template must be
+  saved once with the stack selected.
+- `live-ready` now names a dialog that is in the way, with its text.
+Not measured: how long until the first note sounds after opening (samples loading), and projects
+with more or different instruments.
