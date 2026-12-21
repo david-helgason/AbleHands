@@ -1442,7 +1442,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         let found = try resolve(find)
         let name = describe(found.element).name ?? ""
         guard targetBundleID == "com.ableton.live" else { throw Trouble(message: "download-pack is for Ableton Live only") }
-        guard (attribute(found.element, kAXRoleAttribute) as? String) == (kAXRowRole as String), name.hasSuffix("press Enter to start downloading") else {
+        guard (attribute(found.element, kAXRoleAttribute) as? String) == (kAXRowRole as String), (name.hasSuffix("press Enter to start downloading") || name.hasSuffix("press Enter to continue downloading") || name.hasSuffix("press Enter to install")) else {   // continue: a download paused by quitting Live
             throw Trouble(message: "\(find.words) is not a pack row that offers a download")
         }
         if run.dry { return "would focus \(oneLine(found)) and send Enter to Live" }

@@ -110,7 +110,48 @@ values ("Normalize", "Render as Loop", "Encode PCM", "Encode MP3" ...), PopUpBut
 (AIFF), "Sample Rate", "Recording Bit Depth", then Buttons "Export" and "Cancel". A save panel
 should follow Export (not yet seen).
 
-## Waiting in the script for the next start of Live
+## The script grew (2026-12-22, night)
+
+All of these are in use now: `dialog` (reads what Live asks and can press its button from inside;
+seen: "Installing Brass Quartet by Spitfire Audio:" while a pack installed), `monitor`, `arrange`,
+`sound` and `browse` (Live's browser: sounds, packs), `delete`, `bus`, `record`, `main`, `version`,
+and `explore` (runs Python inside Live; only while the marker file
+`~/Library/Application Support/FooHands/ableton-explore` exists).
+
+- **New code without restarting Live:** `ableton/reload` copies the script and reloads the module
+  inside the running Live through `explore`, then swaps the running object's class. Restarting
+  Live also works (2 s to the script answering on a saved set) but pauses pack downloads.
+- **Quitting** with the set saved: `Live > Quit Live` asks nothing, even with downloads running.
+  Paused downloads then read "press Enter to continue downloading", finished ones "press Enter
+  to install"; `hands download-pack` does all three.
+- **Sounds by script:** `{"ask": "sound", "track": "Harp", "name": "Harp Concert"}` finds a
+  browser sound by name and replaces the track's devices (0.2 to 1.7 s each). Tonight's seats:
+  strings on "Long All-in-one - String Quartet", brass on "Long All-in-one - Brass Quartet"
+  (both Spitfire packs), flutes from the Core Library for the four woodwinds (no oboe, clarinet
+  or bassoon there), "Harp Concert", Drift on Timpani, "Warm Analog Pad" on a sixteenth seat
+  "Synth" (channel 16).
+- **A port that does not exist yet:** Live offers a MIDI input only while its source exists, but
+  keeps a track's choice by name afterwards. The seats were pointed at "Musicologist orchestra
+  Live" while a stand-in source of that name existed; after it was gone they still read that input.
+
+## Rendering to a file with no export dialog
+
+`ableton/render NOTES.json OUT.wav`: the script writes the notes into the Arrangement, every seat
+plays into an audio track "Mix" (with Live's Reverb on it), and "Mix" is recorded into the track
+"Render" (`Song.record_mode`, real time). The file lands in the project's `Samples/Recorded`
+and is copied out. Learned on the way:
+
+- An input of "Resampling" records Live's main output after the main volume: with the main volume
+  down the file is silent. Recording from a track ("Mix", "Post Mixer") is independent of it,
+  so a render can run with the room silent.
+- A track on monitoring In does not play its clips: the render switches seats to Auto and back.
+- A Session clip on a track plays instead of its Arrangement: the render removes them
+  (`back_to_arranger` is also set false).
+- Live names the recorded file a moment after stopping: ask again until it is there.
+- Checked: six seats, 8 beats at 90, file 8.45 s, 48 kHz 24 bit stereo, sound from second 0 to 6
+  (peaks −14 to −23 dBFS), then the tail falls to −80. Not checked by ear.
+
+## (older note, kept for the record) Waiting in the script for the next start of Live
 
 `dialog` (read what Live asks and press its button from inside: `Application.current_dialog_message`,
 `press_current_dialog_button`, both in the official reference), `monitor`, `arrange` (notes into

@@ -12,12 +12,17 @@ Questions ("ask"):
                               monitoring In, and seat["instrument"] loaded when the track has none
   clip    track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] [slot=0] [fire=true]
                               write notes into a Session clip (and start it)
-  arrange track=NAME start=BEAT length=BEATS notes=[...]     the same into the Arrangement
+  arrange track=NAME start=BEAT length=BEATS notes=[...] [replace=true]   the same into the Arrangement
+                              (replace: first remove the track's clips; with no notes, only that)
   monitor track=NAME state=In|Auto|Off
   sound   track=NAME name=TEXT [in=sounds|instruments|packs]  replace the track's devices by a browser sound
   browse  in=packs [path=[...]]                               list names in Live's browser
   dialog  [press=N]            what Live is asking; press its button N (counted from 0)
   delete  track=NAME
+  bus     seats=[NAMES] [name=Mix] [reverb=true]             all seats play into one audio track
+  record  on=true|false [from=Mix] [into=Render] [start=BEAT]  record that track to a file, in real time
+  main    [volume=0..1]        Live's main volume (0.85 is 0 dB)
+  version
   explore code=PYTHON          learning only, and only while a marker file exists (see below)
   play / stop / tempo bpm=N
 """
@@ -26,6 +31,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
+VERSION = 5
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 
 
@@ -87,7 +93,7 @@ class FooHands(ControlSurface):
 
     def _state(self):
         song = self.song()
-        return {"ok": True, "tempo": song.tempo, "playing": bool(song.is_playing),
+        return {"ok": True, "tempo": song.tempo, "playing": bool(song.is_playing), "main": str(song.master_track.mixer_device.volume),
                 "set": getattr(song, "name", None), "file": getattr(song, "file_path", None),
                 "tracks": [self._track(t) for t in song.tracks]}
 
@@ -156,6 +162,59 @@ class FooHands(ControlSurface):
                 if found is not None: return found
         return None
 
+    def _named(self, name):
+        return next((t for t in self.song().tracks if t.name == name), None)
+
+    @staticmethod
+    def _route(track, what, wanted):
+        """Sets track.input_routing_type / output_routing_type / ..._channel to the offered entry called `wanted`."""
+        if getattr(track, what).display_name == wanted: return True
+        for entry in getattr(track, "available_" + what + "s"):
+            if entry.display_name == wanted:
+                setattr(track, what, entry)
+                return True
+        return False
+
+    def _bus(self, name, seats, reverb):
+        song = self.song(); did = []
+        bus = self._named(name)
+        if bus is None:
+            bus = song.create_audio_track(-1); bus.name = name; did.append("made track %s" % name)
+            return {"ok": True, "ready": False, "did": did, "why": "made the track; ask again to route the seats into it"}
+        if bus.current_monitoring_state != 0: bus.current_monitoring_state = 0; did.append("%s: monitoring In" % name)
+        if reverb and not len(bus.devices):
+            bus.insert_device("Reverb"); did.append("%s: Reverb" % name)
+        missing = []
+        for seat in seats:
+            t = self._named(seat)
+            if t is None: missing.append(seat); continue
+            if t.output_routing_type.display_name != name:
+                if self._route(t, "output_routing_type", name): did.append("%s plays into %s" % (seat, name))
+                else: missing.append(seat)
+        return {"ok": True, "ready": not missing, "did": did, "why": ("not routed: " + ", ".join(missing)) if missing else ""}
+
+    def _record(self, q):
+        song = self.song()
+        into = self._named(q.get("into", "Render"))
+        if q.get("on"):
+            if into is None:
+                into = song.create_audio_track(-1); into.name = q.get("into", "Render")
+                return {"ok": True, "ready": False, "why": "made the track %s; ask again to start" % into.name}
+            if not self._route(into, "input_routing_type", q.get("from", "Mix")): return {"ok": False, "why": "%s cannot listen to %s" % (into.name, q.get("from", "Mix"))}
+            self._route(into, "input_routing_channel", "Post Mixer")
+            into.current_monitoring_state = 2          # Off: the recording track itself stays silent
+            for clip in list(into.arrangement_clips): into.delete_clip(clip)
+            into.arm = True
+            song.back_to_arranger = False
+            song.current_song_time = float(q.get("start", 0))
+            song.record_mode = True
+            song.start_playing()
+            return {"ok": True, "ready": True}
+        song.stop_playing(); song.record_mode = False
+        if into is None: return {"ok": False, "why": "no track to record into"}
+        into.arm = False
+        return {"ok": True, "files": [c.file_path for c in into.arrangement_clips], "position": song.current_song_time}
+
     def _setup(self, seats):
         song = self.song()
         did = []
@@ -219,6 +278,11 @@ class FooHands(ControlSurface):
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             import Live
+            if q.get("replace"):
+                for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)
+                for slot in t.clip_slots:          # a Session clip would play instead of the Arrangement
+                    if slot.has_clip: slot.delete_clip()
+            if not q.get("notes"): return {"ok": True}
             clip = t.create_midi_clip(float(q.get("start", 0)), float(q["length"]))
             clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
             return {"ok": True}
@@ -241,6 +305,15 @@ class FooHands(ControlSurface):
             for i, t in enumerate(self.song().tracks):
                 if t.name == q["track"]: self.song().delete_track(i); return {"ok": True}
             return {"ok": False, "why": "no track called %s" % q["track"]}
+        if ask == "bus":       # one audio track NAME (default "Mix") that every seat plays into, itself playing to Main
+            return self._bus(q.get("name", "Mix"), q["seats"], q.get("reverb"))
+        if ask == "record":    # on=true: record what track "from" plays into track "into" (Arrangement, from beat "start"); on=false: stop and name the file
+            return self._record(q)
+        if ask == "main":      # Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence)
+            v = self.song().master_track.mixer_device.volume
+            if "volume" in q: v.value = float(q["volume"])
+            return {"ok": True, "volume": v.value, "shown": str(v)}
+        if ask == "version": return {"ok": True, "version": VERSION}
         if ask == "explore":   # for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result).
             # Off unless the file below exists (make it by hand while exploring, remove it afterwards).
             import os
