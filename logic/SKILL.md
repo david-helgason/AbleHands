@@ -312,3 +312,14 @@ iCloud files off the Mac at once.
   same way. `brctl status` (with a time limit) lists pending downloads without touching files.
 - Keep the working project outside iCloud-synced folders (the Music folder is), and open it
   directly so the chooser is not shown.
+
+## Only one seat sounds live: the stack is not selected (2026-12-21)
+
+After Logic was restarted on the saved project, the app's notes arrived but the orchestra was
+silent except one seat: the selection was a single seat (Violins I), not the "Orchestra" stack.
+Live MIDI reaches every seat only while the stack is selected. Check the inspector's first strip
+(`w0/7/0/1/0/0 LayoutItem "<name>"`): it must read "Orchestra". Select it with
+`hands select --kind LayoutArea --name Mixer --in Group:Mixer --number 1`.
+While Logic is HIDDEN (`where` says "hidden") a select is accepted and does nothing, and
+`open -g` does not unhide it: Logic has to be brought forward once (`open -b com.apple.logic10`).
+Any study that selects a seat should select the stack again when it ends.
