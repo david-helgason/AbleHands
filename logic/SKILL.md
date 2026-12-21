@@ -360,8 +360,9 @@ Measured with the orchestra project (43 MB on disk) and a copy of it, opened wit
   the `open`. So switching can be automatic only if the caller answers this question, and the
   answer has to be decided beforehand (throw away or keep).
 - After every open the selected track is the one saved in the file (a seat, not the stack in the
-  saved template), so `live-ready --fix` is needed each time (about 3 s), or the template must be
-  saved once with the stack selected.
+  template as it was then), so `live-ready --fix` was needed each time (about 3 s). On 2026-12-22
+  the orchestra project was saved with the stack selected (the user's word), and it now reopens
+  ready: closed, reopened, read back. Save any per-song project the same way.
 - `live-ready` now names a dialog that is in the way, with its text.
 Not measured: how long until the first note sounds after opening (samples loading), and projects
 with more or different instruments.
