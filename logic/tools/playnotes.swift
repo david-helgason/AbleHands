@@ -1,6 +1,6 @@
 import CoreMIDI
 import Foundation
-// playnotes FILE.json [WAIT]   plays {"notes": [[start s, pitch, velocity, length s, channel 1-16], ...]}
+// playnotes FILE.json [WAIT]   plays {"notes": [[start s, pitch, velocity, length s, channel 1-16], ...], "controls": [...] (optional)}
 // on a virtual MIDI source named by HANDS_MIDI_PORT (default "FooHands"; see logic/setting).
 var client = MIDIClientRef(); MIDIClientCreate("playnotes" as CFString, nil, nil, &client)
 var src = MIDIEndpointRef(); MIDISourceCreate(client, (ProcessInfo.processInfo.environment["HANDS_MIDI_PORT"] ?? "FooHands") as CFString, &src)
@@ -12,6 +12,10 @@ for n in notes {
     let ch = UInt8(n[4]) - 1
     events.append((n[0], [0x90 | ch, UInt8(n[1]), UInt8(n[2])]))
     events.append((n[0] + n[3], [0x80 | ch, UInt8(n[1]), 0]))
+}
+// optional "controls": [[time s, controller, value, channel 1-16], ...]
+if let cs = (try! JSONSerialization.jsonObject(with: data) as! [String: Any])["controls"] as? [[Double]] {
+    for c in cs { events.append((c[0], [0xB0 | (UInt8(c[3]) - 1), UInt8(c[1]), UInt8(c[2])])) }
 }
 events.sort { $0.0 < $1.0 || ($0.0 == $1.0 && $0.1[0] < $1.1[0]) }
 Thread.sleep(forTimeInterval: args.count > 2 ? Double(args[2])! : 3)

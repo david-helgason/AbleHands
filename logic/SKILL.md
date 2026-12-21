@@ -242,3 +242,26 @@ Two things learned on the way:
 - Two MIDI sources with the same name: while the app's own source of that name existed, the seats
   heard only it and not a second source of the same name made by the test sender (recording ran,
   no notes arrived). With the app quit, the test sender was heard again. Run one sender at a time.
+
+## MIDI volume (controller 7), measured by meter (2026-12-21)
+
+`studies/06-cc7-by-fader`, Logic behind, peak meter read part way into an 8 s note.
+- CC7 never moves the channel strip's fader (it stayed at 0.0 dB for every value): the instrument
+  itself gets quieter. So the mixer does not show what CC7 did.
+- CC7 sticks: a later note without a CC7 message plays at the last value sent. A sender should
+  set CC7 at the start of a passage and not assume full volume.
+- Flute (a Sampler seat) follows 40·log10(value/127) dB closely: 110 −2.5, 90 −5.9, 70 −10.3,
+  50 −17, 30 −25, 10 −45 dB.
+- Violins I (Studio Strings), relative to 127: 120 0, 110 −1.5, 100 −5.6, 90 −9.2, 80 −14.8,
+  70 −19.5, 50 −29.7, 30 −40.6, 10 −50 dB. That is flat at the top, then about 0.5 dB per step:
+  much steeper than the Flute. Repeats agreed within 0.1 dB.
+- Trumpet (Studio Horns) has the same shape: 120 −0.7, 110 −4.9, 100 −10.5, 90 −14.4, 70 −25,
+  50 −35, 30 −46, 10 −56 dB. At 127 its peak read 0.0 dB (velocity 100), so full CC7 on the
+  Trumpet is at the edge of clipping. Some Trumpet repeats disagreed (see below).
+- So one CC7 number does not mean the same loudness on every seat: 70 is −10 dB on the Flute and
+  about −20 to −25 dB on strings and brass.
+- Method limit: with someone using the Mac the tool is slow, and now and then a reading is empty
+  or is the previous case's value (the clear came too late). Repeat each value and trust values
+  that agree.
+- Not measured: the value a seat has when the project is freshly opened, and whether a saved
+  project keeps a CC7 value.

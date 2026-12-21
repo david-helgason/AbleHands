@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""studies/07-momentary-styles   (look-only must be off; works with Logic behind, no bounce)
+Question: do the Trumpet's "momentary" styles (here key 7, Fall Long) apply only while their key
+is held? Each case is one 8 s note, peak meter cleared part way in and read a second later: a
+fall has died away by then (meter empty or low), a sustained note still reads its level.
+  A  no style key                          must be sustained (control)
+  B  key 7 held from 0.2 s before to 0.5 s after the note starts
+  C  key 7 pressed and let go 0.4 s before the note
+  D  no style key again, right after B/C   has the seat gone back to sustain?
+  E  key 5 (Staccato, a permanent style), let go before the note   must be short (control)
+  F  no style key again                    stays short if 5 is permanent
+Ends with key 0 (Sustain) and CC7 127."""
+import json, os, re, subprocess, time
+here = os.path.dirname(os.path.abspath(__file__)); os.chdir(os.path.join(here, ".."))
+H = "../bin/hands"; P = subprocess.run(["./setting", "project"], capture_output=True, text=True).stdout.strip()
+env = dict(os.environ, HANDS_MIDI_PORT=subprocess.run(["./setting", "midi_port"], capture_output=True, text=True).stdout.strip())
+def hands(*a): return subprocess.run([H, *a], capture_output=True, text=True).stdout
+def peak():
+    m = re.search(r'Button "peak level meter(?:, )?([^"]*)"', hands("see")); return (m.group(1) or "empty (silent)") if m else "no meter found"
+def clear(): hands("press", "--kind", "Button", "--name-has", "peak level meter", "--nth", "1", "--project", P)
+ch, pitch, T = 6, 70, 1.0
+hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", P)
+hands("select", "--kind", "LayoutArea", "--name", "Mixer", "--in", "Group:Mixer", "--number", "7", "--project", P)
+CASES = [("A no key (after key 0)", [[0.0, 0, 90, 0.1, ch]]), ("B key 7 held across the note start", [[T - 0.2, 7, 90, 0.7, ch]]),
+         ("C key 7 let go 0.4 s before", [[T - 0.5, 7, 90, 0.1, ch]]), ("D no key", []),
+         ("E key 5 let go 0.4 s before", [[T - 0.5, 5, 90, 0.1, ch]]), ("F no key", [])]
+for rnd in (1, 2):
+    print("--- round", rnd)
+    for label, keys in CASES:
+        json.dump({"notes": keys + [[T, pitch, 100, 8.0, ch]], "controls": [[0.0, 7, 110, ch]]}, open("out/momentary-case.json", "w"))
+        p = subprocess.Popen(["out/playnotes", "out/momentary-case.json", "0.5"], env=env, stdout=subprocess.DEVNULL)
+        time.sleep(0.5 + T + 2.0); clear(); time.sleep(1.0); v = peak(); p.wait(); time.sleep(1.0)
+        print(f"  {label:36s} {v}")
+json.dump({"notes": [[0.0, 0, 90, 0.1, ch]], "controls": [[0.0, 7, 127, ch]]}, open("out/momentary-case.json", "w"))
+subprocess.run(["out/playnotes", "out/momentary-case.json", "0.5"], env=env, stdout=subprocess.DEVNULL)
