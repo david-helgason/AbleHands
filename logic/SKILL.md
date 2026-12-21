@@ -431,3 +431,20 @@ looks at an unknown question and quotes its text. Lessons: do not kill Logic whi
 changes (quit it through its menu, or save first); a killed Logic with an unchanged project
 leaves no such question (earlier cold-start tests). The alert arriving after the project window
 was again not seen: here it came before.
+
+## Whose Accessibility permission counts (2026-12-22)
+
+macOS counts a command-line program under the permission of the app that started it. Run from a
+terminal or an editor that has the permission, `bin/hands` works; run from an app that has none it
+was refused, and `live-ready` used to turn that into "the project is not open". Now:
+
+- `live-ready` and `live-save` answer exit 2 with "Accessibility" in "why" (tested with a stand-in
+  tool that refuses).
+- When the calling app has no permission, `bin/hands` starts itself again as a program that answers
+  for itself, so a permission given to `bin/hands` itself counts for every caller.
+  `HANDS_OWN_PERMISSION=1` does that at once. Tested: with it, and no grant to `bin/hands` yet, the
+  tool is refused, where the same call without it works: so the responsibility does move.
+  Not tested: the call succeeding after a grant.
+- The grant is the user's step: System Settings > Privacy & Security > Accessibility, "+", choose
+  `bin/hands`. A build without a signing identity changes the program's identity, and macOS then
+  drops the grant: sign the build with a stable identity, or grant again after each build.

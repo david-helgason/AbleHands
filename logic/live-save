@@ -24,9 +24,12 @@ if app: os.environ["HANDS_APP_SAVE"] = "1"
 project = argv[0]; answer = {"saved": False, "did": [], "why": ""}
 def finish(code, why=""):
     answer["why"] = why; answer["saved"] = code == 0; print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)
+NO_AX = "FooHands may not use Accessibility: the app that runs this command (or FooHands itself) needs that permission in System Settings > Privacy & Security > Accessibility"
 def hands(*a, limit=10):
-    try: r = subprocess.run([H, *a], capture_output=True, text=True, timeout=limit); return r.stdout + r.stderr
+    try: r = subprocess.run([H, *a], capture_output=True, text=True, timeout=limit)
     except subprocess.TimeoutExpired: return None
+    if "may not use Accessibility" in r.stderr: finish(2, NO_AX)
+    return r.stdout + r.stderr
 if subprocess.run(["pgrep", "-f", "Logic Pro.app/Contents/MacOS/Logic Pro"], capture_output=True).returncode != 0: finish(1, "Logic is not running")
 w = hands("where")
 if w is None: finish(2, "Logic is not answering")

@@ -68,13 +68,16 @@ def on_this_mac(path):
         return "dataless" not in out
     except subprocess.TimeoutExpired: return False
 answer = {"ready": False, "logic": None, "project": None, "port": None, "seats": "not checked", "stack": None, "did": [], "why": ""}
+NO_AX = "FooHands may not use Accessibility: the app that runs this command (or FooHands itself) needs that permission in System Settings > Privacy & Security > Accessibility"
 def finish(code, why=""):
     answer["why"] = why; answer["ready"] = code == 0
     print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)
 def hands(*a, limit=8):
     """Output of one hands call, or None when Logic did not answer in time."""
-    try: return subprocess.run([H, *a], capture_output=True, text=True, timeout=limit).stdout
+    try: r = subprocess.run([H, *a], capture_output=True, text=True, timeout=limit)
     except subprocess.TimeoutExpired: return None
+    if "may not use Accessibility" in r.stderr: finish(2, NO_AX)     # macOS counts the permission of the app that started this command
+    return r.stdout
 def running(): return subprocess.run(["pgrep", "-f", "Logic Pro.app/Contents/MacOS/Logic Pro"], capture_output=True).returncode == 0
 def sources():
     exe = os.path.join(here, "out/midi-sources")

@@ -169,8 +169,28 @@ func parse(_ arguments: [String]) -> Options {
     return options
 }
 
+// macOS counts a command-line program under the permission of the app that started it (Terminal,
+// an editor, another app). When that app has no Accessibility permission, hands starts itself again
+// as a program that answers for itself, so that a permission given to bin/hands itself counts,
+// whoever calls it. HANDS_OWN_PERMISSION=1 does this at once (to test the grant).
+@_silgen_name("responsibility_spawnattrs_setdisclaim")
+func responsibility_spawnattrs_setdisclaim(_ attrs: UnsafeMutablePointer<posix_spawnattr_t?>, _ disclaim: Int32) -> Int32
+func startAgainOnOwnPermission() {
+    guard ProcessInfo.processInfo.environment["HANDS_ANSWERS_FOR_ITSELF"] == nil, let path = Bundle.main.executablePath else { return }
+    setenv("HANDS_ANSWERS_FOR_ITSELF", "1", 1)
+    var attrs: posix_spawnattr_t?
+    posix_spawnattr_init(&attrs)
+    posix_spawnattr_setflags(&attrs, Int16(POSIX_SPAWN_SETEXEC))      // replaces this process: same id, same output, same time limit
+    guard responsibility_spawnattrs_setdisclaim(&attrs, 1) == 0 else { return }
+    var argv: [UnsafeMutablePointer<CChar>?] = CommandLine.arguments.map { strdup($0) } + [nil]
+    posix_spawn(nil, path, nil, &attrs, &argv, environ)                // returns only on failure
+}
+
 func logic() -> (app: NSRunningApplication, root: AXUIElement) {
-    guard AXIsProcessTrusted() else { fail("this program may not use Accessibility (the app that runs it needs that permission)") }
+    if !AXIsProcessTrusted() {
+        startAgainOnOwnPermission()   // returns only when that was tried already or could not be done
+        fail("this program may not use Accessibility (the app that runs it, or bin/hands itself, needs that permission)")
+    }
     // Asked three times: the system's list of running apps once came back without Logic while it was busy.
     for attempt in 0..<3 {
         if attempt > 0 { usleep(400_000) }
@@ -1957,6 +1977,7 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
     }
 }
 
+if ProcessInfo.processInfo.environment["HANDS_OWN_PERMISSION"] == "1" { startAgainOnOwnPermission() }
 var arguments = Array(CommandLine.arguments.dropFirst())
 // --app BUNDLE_ID anywhere on the line picks the app to touch (default: Logic Pro, or HANDS_APP).
 if let at = arguments.firstIndex(of: "--app") {
