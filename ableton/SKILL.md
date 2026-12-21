@@ -116,3 +116,20 @@ should follow Export (not yet seen).
 `press_current_dialog_button`, both in the official reference), `monitor`, `arrange` (notes into
 the Arrangement, needed for export), `sound` and `browse` (pack sounds through the browser),
 `delete`. Written, not yet run: Live reads a script only when it starts, and it is busy downloading.
+
+## The window's track controls (2026-12-22)
+
+Each track is a Group named after it in the Session mixer (`--in "Group:Flute"`), readable and
+pressable with Live behind and even when the track is scrolled out of view:
+PopUpButton "Input Type" / "Input Channel", RadioGroup "Monitoring" with RadioButtons "In", "Auto",
+"Off", PopUpButton "Output Type", Sliders for the sends, "Track Pan", "Track Volume" (up/down steps),
+CheckBoxes "Track Activator", "Solo/Cue", "Arm Recording", and a Button whose name is the peak
+level: "Peak, −∞dB" before any sound, "Peak, -9.07dB" after. Clip slots are Groups
+"in track NAME, scene N". The script is the first choice for all of this; the window is the second
+way to read a level in dB.
+
+Checked: Flute set to Auto by its RadioButton, a clip of three notes written and started by the
+script: meter 0.72, peak button -9.07dB, song playing. Set back to In afterwards.
+
+Heard by the user (2026-12-22): notes from the sending app's own port "Musicologist orchestra"
+sound on the tracks.
