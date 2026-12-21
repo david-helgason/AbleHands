@@ -323,3 +323,16 @@ Live MIDI reaches every seat only while the stack is selected. Check the inspect
 While Logic is HIDDEN (`where` says "hidden") a select is accepted and does nothing, and
 `open -g` does not unhide it: Logic has to be brought forward once (`open -b com.apple.logic10`).
 Any study that selects a seat should select the stack again when it ends.
+
+## Is Logic ready for live playing: `live-ready` (2026-12-21)
+
+`logic/live-ready "project" PORT` answers with one line of JSON and an exit code (0 ready, 1 not
+ready, 2 could not tell, 3 a fix was refused). It only looks: Logic runs, the project is open, no
+dialog is up, a MIDI source called PORT exists, and the "Orchestra" stack is the selected track.
+It works with Logic behind or hidden and with look-only on, and takes 2 to 4 s (the first run
+builds a small helper and takes longer). `--fix` opens the project in the background and selects
+the stack, bringing Logic forward once when it is hidden or a select does not take; it obeys
+look-only. `--fix --seats` also reads all seats' MIDI Input (about 15 s). Every step has a time
+limit, so a frozen Logic gives exit 2 within seconds.
+Tested live: ready; missing port; other project; stack not selected, with and without look-only;
+Logic hidden; the seat check. NOT tested: the branch that starts Logic and opens the project.

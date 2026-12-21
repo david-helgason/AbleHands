@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""live-ready "text in project window title" PORT [--fix] [--seats]
+Is Logic ready to play live notes from PORT? Prints ONE line of JSON and exits 0 (ready),
+1 (not ready), 2 (could not tell: locked screen, Logic not answering) or 3 (a fix was refused).
+
+Without --fix it only looks: nothing is pressed, Logic stays where it is, look-only may be on.
+It checks, in order: Logic runs; the project is the open one; no dialog is up; a MIDI source
+called PORT exists; the "Orchestra" stack is the selected track (live MIDI reaches every seat
+only then).
+
+With --fix it puts right what it can: opens the project (in the background) if Logic is not
+running or has another project, and selects the stack (Logic comes forward once if it is hidden:
+a hidden Logic ignores a select). --fix obeys the look-only guard like every other act: with
+look-only on it does nothing and says so.
+
+--seats (only with --fix) also reads every seat's MIDI Input, which means selecting each seat in
+turn (15-25 s); the stack is selected again afterwards.
+
+Every step has a time limit, so a frozen Logic gives an answer within seconds, not a hang.
+Settings: `stack` (default "Orchestra") and `project_file` (default
+~/Music/Logic/<project>.logicx) may be set like the other settings (see logic/setting)."""
+import json, os, re, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
+args = [a for a in sys.argv[1:] if not a.startswith("--")]; flags = {a for a in sys.argv[1:] if a.startswith("--")}
+if len(args) != 2 or flags - {"--fix", "--seats"}: sys.exit(__doc__)
+project, port = args; fix = "--fix" in flags
+def setting(key, default):
+    out = subprocess.run([os.path.join(here, "setting"), key], capture_output=True, text=True)
+    return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else default
+stack = setting("stack", "Orchestra")
+project_file = os.path.expanduser(setting("project_file", f"~/Music/Logic/{project}.logicx"))
+answer = {"ready": False, "logic": None, "project": None, "port": None, "seats": "not checked", "stack": None, "did": [], "why": ""}
+def finish(code, why=""):
+    answer["why"] = why; answer["ready"] = code == 0
+    print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)
+def hands(*a, limit=8):
+    """Output of one hands call, or None when Logic did not answer in time."""
+    try: return subprocess.run([H, *a], capture_output=True, text=True, timeout=limit).stdout
+    except subprocess.TimeoutExpired: return None
+def running(): return subprocess.run(["pgrep", "-f", "Logic Pro.app/Contents/MacOS/Logic Pro"], capture_output=True).returncode == 0
+def sources():
+    exe = os.path.join(here, "out/midi-sources")
+    if not os.path.exists(exe):
+        os.makedirs(os.path.dirname(exe), exist_ok=True)
+        subprocess.run(["swiftc", "-O", os.path.join(here, "tools/midi-sources.swift"), "-o", exe], capture_output=True, timeout=120)
+    try: return subprocess.run([exe], capture_output=True, text=True, timeout=5).stdout.splitlines()
+    except (subprocess.TimeoutExpired, FileNotFoundError): return None
+def look_only(): return "look-only is on" in (hands("press", "--kind", "Button", "--name", "no such button", "--project", project, "--dry") or "") \
+    or os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"
+def refuse(why):
+    if look_only(): finish(3, why + "; look-only is on, so nothing was done")
+
+# 1. Logic runs, 2. the project is the open one
+def where():
+    w = hands("where")
+    if w is None: finish(2, "Logic is not answering (frozen, or busy opening a project)")
+    return w
+answer["logic"] = running()
+w = where() if answer["logic"] else ""
+if "screen is locked" in w: finish(2, "the Mac's screen is locked, so Logic cannot be seen")
+answer["project"] = bool(answer["logic"]) and project in "".join(l for l in w.splitlines() if "Window" in l)
+if not answer["project"]:
+    why = "Logic is not running" if not answer["logic"] else f"the project “{project}” is not open in Logic"
+    if not fix: finish(1, why)
+    refuse(why)
+    if not os.path.exists(project_file): finish(1, why + f", and {project_file} does not exist")
+    subprocess.run(["open", "-g", project_file]); answer["did"].append("opened the project")
+    until = time.time() + 45
+    while time.time() < until:
+        time.sleep(2)
+        if running() and project in (hands("where", limit=5) or ""): break
+    else: finish(2, "the project did not open within 45 s (Logic may be waiting on a dialog or on files that are not on this Mac)")
+    answer["logic"] = answer["project"] = True; time.sleep(2); w = where()
+
+# 3. no dialog in the way
+seen = hands("see", limit=12)
+if seen is None: finish(2, "Logic is not answering")
+m = re.search(r'^\S+\s+(Sheet|Dialog)\b[^\n]*', seen, re.M)
+if m and "AXStandardWindow" not in m.group(0): finish(1, "Logic shows a dialog that needs an answer first")
+
+# 4. the port exists
+names = sources()
+answer["port"] = None if names is None else port in names
+if answer["port"] is False: finish(1, f"no MIDI port called “{port}” exists: the sending app is not running or its orchestra switch is off")
+
+# 5. the stack is the selected track (the inspector's first channel strip is the selected track's)
+def selected():
+    s = hands("see", limit=12) or ""
+    m = re.search(r'^w0/\d+/0/1/0/0\s+LayoutItem "([^"]*)"', s, re.M); return m.group(1) if m else None
+def select_stack():
+    """Selects the stack and checks it took; a hidden Logic ignores a select, and now and then a
+    select right after others is lost, so: up to three tries, Logic brought forward from the second."""
+    for attempt in (1, 2, 3):
+        if "hidden" in (hands("where") or "") or attempt > 1:
+            subprocess.run(["open", "-b", "com.apple.logic10"]); time.sleep(2)
+            if "brought Logic forward" not in answer["did"]: answer["did"].append("brought Logic forward")
+        hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)
+        time.sleep(0.5); hands("select", "--kind", "LayoutArea", "--name", "Mixer", "--in", "Group:Mixer", "--number", "1", "--project", project); time.sleep(1)
+        if selected() == stack: return True
+    return False
+now = selected(); answer["stack"] = now == stack
+if "--seats" in flags and fix:
+    refuse("reading the seats means selecting each one")
+    wrong = []
+    listing = hands("see", "--kind", "LayoutItem", "--max", "20000", limit=15) or ""
+    for name in dict.fromkeys(re.findall(r'LayoutItem "Track \d+ “([^”]+)”"', listing)):
+        if name == stack: continue
+        r = subprocess.run([H, "run", os.path.join(here, "recipes/read-midi-input.json"), "--arg", f"track={name}", "--project", project], capture_output=True, text=True, timeout=30).stdout
+        got = re.search(r'PopUpButton "MIDI Input" =(.*)', r)
+        if not got or got.group(1).strip() != port: wrong.append(name)
+    answer["seats"] = not wrong; answer["did"].append("read every seat's MIDI Input"); answer["stack"] = False; now = None
+    if wrong: select_stack(); finish(1, "these seats do not listen to the port: " + ", ".join(wrong))
+if not answer["stack"]:
+    why = f"the “{stack}” track is not selected" + (f" (“{now}” is)" if now else "")
+    if not fix: finish(1, why)
+    refuse(why)
+    answer["stack"] = select_stack()
+    if not answer["stack"]: finish(1, why + ", and selecting it did not take")
+    answer["did"].append(f"selected the “{stack}” track")
+finish(0)
