@@ -1,0 +1,84 @@
+{
+ "name": "Move the playhead to a bar and beat",
+ "what": "Sets the control bar's playhead position to bar {{bar}}, beat {{beat}} and reads both back.",
+ "needs": [
+  "bar",
+  "beat"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1 on 2026-12-21, Logic behind and stopped. Not tried while playing, nor a bar beyond the project end.",
+ "steps": [
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{beat}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{bar}}"
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{beat}}"
+   }
+  }
+ ]
+}

@@ -265,3 +265,24 @@ Two things learned on the way:
   that agree.
 - Not measured: the value a seat has when the project is freshly opened, and whether a saved
   project keeps a CC7 value.
+
+## Hold-only ("momentary") styles, measured (2026-12-21)
+
+`studies/07-momentary-styles`, Trumpet, two rounds that agreed exactly:
+- Key 7 (Fall Long) held from 0.2 s before the note to 0.5 s after its start: the note is a fall.
+- Key 7 pressed and let go 0.4 s before the note: the note is an ordinary sustain. So a
+  hold-only style must still be down when its note starts; the next note without the key is back
+  in the style that was set before (no reset needed).
+- Key 5 (Staccato, permanent) let go before the note: short, and the following note without any
+  key is short too, until another permanent key is sent.
+Only key 7 was tried; 9, 11, 12, 13, 14 are marked the same way in the set and were not tested.
+
+## Playhead, Flashback Capture, and what needs the front (2026-12-21)
+
+- The playhead moves by setting the control bar's sliders "bar" and "beat" (Group "Playhead
+  Position"), with Logic behind: recipe `playhead`.
+- Flashback Capture works with Logic behind: notes played into the selected seat while stopped
+  become a region when the button is pressed: recipe `flashback-capture`. A way to get notes into
+  a region without recording.
+- Edit > Delete is greyed while Logic is behind, so `delete-region` needs the front, like import,
+  bounce and save. Recording, capture, playhead, tempo, seat ports, meters and faders do not.
