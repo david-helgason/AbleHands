@@ -15,15 +15,14 @@ delete the study.
 | Study | Question | Why it matters |
 |---|---|---|
 | `02-live-keyswitch-seats` | Do live key switches work by sound on every seat set up for them? | Answered 2026-12-21: yes on all seven. Trombone and Double basses first failed because their octave offset had silently stayed 0; fixed in `articulation-remote`. Keep as a check after changing the template. |
-| `03-recording-reliability` | How often does a take record nothing? | Plain `record` failed silently now and then; `record-track` is 3 of 3 so far. |
+| `03-recording-reliability` | How often does a take record nothing? | Run 2026-12-21: 10 of 10 takes recorded with `record-track`. (The bounces after takes 5-10 were skipped because Logic was no longer in front; the count is of regions, not of sound.) |
 
 ## To explore by hand (no script yet)
 
-- **Oboe and Bassoon ignore articulations.** With their set picked and notes marked Staccato,
-  Vibrato or Legato, all sound the same (Flute, Clarinet, Horn, Tuba do follow Staccato). Their
-  patches are the two with three articulations. Ideas: load the full patch instead of the strip
-  setting (the Library does not list the legacy patches; try opening the `.patch` another way),
-  or compare the seat's Sampler instrument name with the patch's ("Oboe Solo+.exs").
+- **Oboe and Bassoon ignore articulations.** Cause found 2026-12-21: the seats load the one-style
+  instruments "Oboe Solo.exs" and "Bassoon Solo.exs"; the seats that work load a "+" instrument
+  holding all styles. To fix, find out whether Logic's sound library offers a fuller Oboe and
+  Bassoon (a download, so ask first) and load those.
 
 - **Live key switches on the Sampler seats.** Their switch notes are 24, 26 (28) inside the patch.
   Try `articulation-remote` on Flute; the recipe was written for Studio Strings and Studio Horns

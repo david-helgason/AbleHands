@@ -143,8 +143,10 @@ vertical part of a region's position when it is set, a track cannot be selected 
   out of the patch into `~/Music/Audio Music Apps/Articulation Settings/fooHands/`; **restart
   Logic** (it lists new sets only at launch); then `articulation-set` picks it on the track.
 - Heard in a render: Flute, Clarinet, Horn and Tuba then play a clearly short Staccato (the
-  template has their sets). Oboe and Bassoon ignore every marking (Staccato, Vibrato, Legato all
-  sound the same) even with their set; cause not found. Harp, Timpani and other percussion have
+  template has their sets). Oboe and Bassoon ignore every marking: their seats load
+  the one-style instruments "Oboe Solo.exs" and "Bassoon Solo.exs", while the seats that follow
+  markings load a "+" instrument ("Flute Solo+.exs") that holds all styles; no "+" Oboe or
+  Bassoon is installed on this Mac. Harp, Timpani and other percussion have
   no articulations.
 - Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
   set (off as shipped). The `articulation-remote` recipe turns it on and moves the switch notes two
