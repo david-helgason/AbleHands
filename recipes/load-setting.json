@@ -1,0 +1,225 @@
+{
+ "name": "Load a sound from the channel strip's setting menu",
+ "what": "Selects track number N (named {{track}}), opens the setting menu of its strip in the Inspector, chooses the row at the end of a path such as Orchestral > Woodwinds > Flute Solo, and renames the track back, since Logic renames it after the sound.",
+ "needs": [
+  "number",
+  "track",
+  "was",
+  "path",
+  "sound"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the setting button on a strip (named after the current setting) opens a menu with submenus per category, including the legacy Orchestral sounds the Browser does not list. Logic reports the open menu at the button's place and a row inside a submenu takes a press. Takes about a second, against 30-80 s through the Browser. 'sound' is the last part of the path: the setting button carries that name afterwards. 'was' is the setting the strip shows now (its setting button is named after it; Deluxe Classic on a new default track).",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "View > Show Mixer",
+   "unless": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "and it must be track N under the expected name",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Inspector",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Button",
+    "name": "Track, {{track}}",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "the Inspector's strip must be this track's",
+   "find": {
+    "kind": "TextField",
+    "name": "name",
+    "value": "{{track}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "{{was}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "to": "{{path}}"
+  },
+  {
+   "do": "wait",
+   "note": "the strip must now carry the sound's name",
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "{{sound}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Rename Track"
+  },
+  {
+   "do": "fill",
+   "to": "{{track}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Button",
+    "name": "{{sound}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   }
+  }
+ ]
+}

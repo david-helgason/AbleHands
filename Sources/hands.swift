@@ -25,6 +25,7 @@
 // It must match exactly one control; none or several is a failure, never a guess.
 //
 //   hands choose FIND --to ROW            open a pop-up and press the row with that title
+//   hands choose-path FIND --to "A > B"  open a button's menu and press a row inside its submenus
 //   hands rows   FIND                     open a pop-up, print its rows, close it (value unchanged)
 //   hands fill --to TEXT [--was TEXT]     write into the text field Logic has the cursor in, and confirm
 //   hands click  FIND [--is VALUE]        one guarded real click, for controls that ignore a press (needs Logic in front)
@@ -505,13 +506,17 @@ func log(_ message: String) {
 let knownAlerts: [(name: String, says: String, button: String)] = [
     // Logic's audio device has gone (AirPods disconnected…); OK accepts the fallback Logic has already made.
     ("the audio interface alert", "The last selected audio interface is not available.", "OK"),
+    // A new audio device has appeared (AirPods, a phone's microphone). The user wants Logic to stay on
+    // the device it has (decided 2026-12-21), so the answer is always Don’t Use. The text goes on with
+    // the device's name: it is known by how it starts.
+    ("the use-this-audio-device question", "Do you want to use the audio device ", "Don’t Use"),
 ]
 
 /// The name of the known alert this window is, if it is one.
 func knownAlert(_ window: AXUIElement) -> (name: String, button: AXUIElement)? {
     let kids = children(window)
     let texts = kids.filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXStaticTextRole as String) }.compactMap { text(attribute($0, kAXValueAttribute)) }
-    for alert in knownAlerts where texts.contains(alert.says) {
+    for alert in knownAlerts where texts.contains(where: { $0.hasPrefix(alert.says) }) {
         let buttons = kids.filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXButtonRole as String) && text(attribute($0, kAXTitleAttribute)) == alert.button }
         if buttons.count == 1 { return (alert.name, buttons[0]) }
     }
@@ -999,7 +1004,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     if let rawUnless = step["unless"] as? [String: Any], (try? resolve(try Find(rawUnless))) != nil {
         return "skipped (\(try Find(rawUnless).words) is there): \(verb)"
     }
-    let acting = ["press", "ensure", "set", "pick", "select", "choose", "rows", "menu", "raise", "close", "fill", "click"].contains(verb)
+    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
     anyWindow = (step["any_window"] as? Bool) ?? false
@@ -1293,6 +1298,55 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             throw Trouble(message: "\(wanted) was chosen in \(find.words) but its value is \((try? resolve(find)).map { value(of: $0.element) } ?? "unreadable")")
         }
         return "chose \(wanted) in \(find.words)"
+    case "choose-path":
+        // A button whose menu has submenus (a strip's setting button: Orchestral > Woodwinds >
+        // Flute Solo). The open menu hangs nowhere in the tree; Logic reports it when asked what
+        // is at the button's place, submenus included, and a row deep inside takes a press
+        // without the submenus being opened on screen.
+        guard let wanted = step["to"] as? String else { throw Trouble(message: "choose-path needs \"to\"") }
+        let found = try resolve(find)
+        if run.dry { return "would open \(oneLine(found)) and choose \(wanted)" }
+        guard let box = frame(found.element) else { throw Trouble(message: "\(find.words) has no place on screen") }
+        let (_, root) = logic()
+        func openMenu() -> AXUIElement? {
+            for point in [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY)] {
+                var hit: AXUIElement?
+                guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &hit) == .success, var element = hit else { continue }
+                for _ in 0..<4 {
+                    if (attribute(element, kAXRoleAttribute) as? String) == (kAXMenuRole as String) { return element }
+                    guard let up = attribute(element, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+                    // swiftlint:disable:next force_cast
+                    element = up as! AXUIElement
+                }
+            }
+            return nil
+        }
+        // The press answers only when the menu closes again, so its own result says nothing.
+        _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
+        log("did  open menu  \(oneLine(found))")
+        var top: AXUIElement?
+        guard waitFor(2, { top = openMenu(); return top != nil }), let menu = top else { throw Trouble(message: "\(find.words) was pressed but no menu opened at its place") }
+        func giveUp(_ message: String) -> Trouble {
+            _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
+            return Trouble(message: message + " (the menu was closed again, nothing chosen)")
+        }
+        var level = menu
+        let parts = wanted.components(separatedBy: " > ")
+        for (index, part) in parts.enumerated() {
+            let rows = children(level).filter { (text(attribute($0, kAXTitleAttribute)) ?? "") == part }
+            guard rows.count == 1 else {
+                let titles = children(level).compactMap { text(attribute($0, kAXTitleAttribute)) }.filter { !$0.isEmpty }
+                throw giveUp("the menu of \(find.words) has \(rows.count) rows called \"\(part)\" (rows: \(titles.joined(separator: ", ")))")
+            }
+            if index == parts.count - 1 {
+                guard AXUIElementPerformAction(rows[0], kAXPressAction as CFString) == .success else { throw giveUp("row \(part) did not take the press") }
+            } else {
+                guard let sub = children(rows[0]).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) else { throw giveUp("row \(part) has no submenu") }
+                level = sub
+            }
+        }
+        log("did  choose \(wanted)  \(oneLine(found))")
+        return "chose \(wanted) in the menu of \(find.words)"
     case "rows":
         // Opens a held menu, reads it, and lets go where it opened: the value stays as it was.
         let found = try resolve(find)
@@ -1552,7 +1606,7 @@ case "read-selftest":
         print("read \(rows.count) rows in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(rows.map(\.text).joined(separator: " | "))")
         print("\(right) of \(wanted.count) rows read exactly and in place")
     } catch { fail("\(error)") }
-case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "rows", "raise", "close", "fill", "click", "run"].contains(verb):
+case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "run"].contains(verb):
     command(verb, Array(arguments.dropFirst()))
 default:
     print("""
