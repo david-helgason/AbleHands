@@ -1540,6 +1540,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         try perform(hits[0], kAXPressAction as String, "row \(wanted)")
         log("did  choose \(wanted)  \(oneLine(found))")
         // A menu button is a list of commands and has no value to read back: the next step checks.
+        // "command": true: the row is a command in a pop-up of values ("Edit Articulation Set…"); the
+        // pop-up keeps its value, so there is nothing to read back and the next step checks.
+        if (step["command"] as? Bool) == true { return "chose the command \(wanted) in \(find.words)" }
         if (attribute(found.element, kAXRoleAttribute) as? String) == "AXMenuButton" {
             // Such a menu can stay drawn after a row deep inside took the press: see it closed.
             if !waitFor(1, { rows().isEmpty }) {

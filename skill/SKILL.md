@@ -111,7 +111,18 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Articulation: only per-note articulation set in the Piano Roll is followed by playback and bounces
   (`region-articulation`). The pop-up in the instrument's own window resets on the next note, and
   key-switch notes (24 and up) inside an imported region do nothing.
-- A track listening to a port that does not exist (no sender running) cannot be record-enabled.
+- Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
+  set (off as shipped). The `articulation-remote` recipe turns it on and moves the switch notes two
+  octaves down, to notes 0-17, clear of every instrument's range. The orchestra template has this on
+  for Trumpet, Trombone and the five string seats. Strings: 0 Sustain, 1 Tremolo, 2 Accented Sustain,
+  3 Fortepiano Slow, 4 Fortepiano Fast, 5 Spiccato, 6 Staccato, 7 Pizzicato, 8 Trill Semi,
+  9 Trill Whole. Brass: 0 Sustain, 1 Growl, 2-4 Expressive Medium/Long/Short, 5 Staccato,
+  6 Marcato Short, 7 Fall Long, 8 Marcato Long, 9 Fall Medium, 10 Passionate, 11 Fall Short, 12 Doit,
+  13 Scoop, 14 Shake. A switch stays until the next one. Switch notes inside an imported region are
+  still ignored: renders use `region-articulation`.
+- Recording live notes onto a seat: the sender must be running a few seconds before the track is
+  selected (a track listening to a port that does not exist cannot be armed), and the region shows up
+  a moment after Stop. It still failed in some runs for no reason found; check for the region and retry.
 
 ## When a recipe fails
 
