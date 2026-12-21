@@ -46,6 +46,14 @@ Not yet tried: trill, tremolo, growl, vibrato (study 4 is ready for the first th
   holding all styles. To fix, find out whether Logic's sound library offers a fuller Oboe and
   Bassoon (a download, so ask first) and load those.
 
+- **Capture what was just played.** The control bar has Button "Flashback Capture" (Logic keeps
+  the MIDI that came in while it was not recording). Try: play notes into a selected seat with
+  the transport stopped, press it, and see whether a region appears. If yes, a live performance
+  can be kept after the fact, with no record step to get wrong.
+- **Jump to a bar from outside.** Group "Playhead Position" holds Slider "bar" and Slider "beat",
+  both settable. Try setting bar to 5 with Logic behind and read it back; compare with the
+  `go-to-bar` recipe and with an MMC locate message.
+
 - **Transpose and quantize a region.** Open a region in the Piano Roll and read the editor's own
   Edit and Functions menu buttons (Group "Piano Roll" holding CheckBox "Collapse Mode"). The main
   menu acts on whichever pane has focus, so use the pane's menus. Low value: notes arrive already
