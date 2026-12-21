@@ -53,6 +53,36 @@
   },
   {
    "do": "wait",
+   "note": "track N is selected (another may still be: a region selected elsewhere keeps its track selected through the first ask)",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "note": "asked a second time, Logic drops the other selection"
+  },
+  {
+   "do": "wait",
    "note": "exactly one track may be selected",
    "find": {
     "kind": "LayoutItem",
