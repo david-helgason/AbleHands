@@ -1,7 +1,9 @@
 #!/bin/sh
 # whatsapp/note-to-self "TEXT"   sends TEXT to your own WhatsApp notes chat ("My notes").
-# Brings WhatsApp to the front, uses the clipboard for a moment (its text is put back; anything
-# on it that is not text is lost), and sends to nobody but yourself. Look-only must be off:
+# Brings WhatsApp to the front and sends to nobody but yourself.
+# USES THE CLIPBOARD: its text is held in memory (never written to a file, never printed),
+# replaced by TEXT for a moment and put back; anything on it that is not text is lost.
+# Do not run this unasked: the clipboard may hold a secret. Look-only must be off:
 # that is your call.
 [ -n "$1" ] || { echo 'usage: whatsapp/note-to-self "TEXT"'; exit 1; }
 cd "$(dirname "$0")/.." || exit 1

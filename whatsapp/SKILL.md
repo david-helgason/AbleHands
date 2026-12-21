@@ -53,8 +53,12 @@ button beside the field stays "Voice message". What works, with no keystroke sen
    "Send messages, photos…"). The sent message shows as StaticText "Your message, <text>,
    <time>, Sent to You, …".
 
-`whatsapp/note-to-self "TEXT"` does this for the chat with yourself and puts the clipboard's
-text back. Its second recipe was written from the steps above and has not been run as a whole.
+**This route uses the clipboard.** It reads what is on it, replaces it with the message, and
+puts the old text back. The clipboard may hold a secret (a password, a key): never print, log
+or save what was read, keep it in memory only, and do not use this route unasked. Anything on
+the clipboard that is not text is lost.
+
+`whatsapp/note-to-self "TEXT"` does this for the chat with yourself. Its second recipe was written from the steps above and has not been run as a whole.
 There is no recipe for sending to anyone else, on purpose. Never press "Voice message": it
 would start a recording.
 
