@@ -16,6 +16,7 @@ delete the study.
 |---|---|---|
 | `02-live-keyswitch-seats` | Do live key switches work by sound on every seat set up for them? | Answered 2026-12-21: yes on all seven. Trombone and Double basses first failed because their octave offset had silently stayed 0; fixed in `articulation-remote`. Keep as a check after changing the template. |
 | `03-recording-reliability` | How often does a take record nothing? | Run 2026-12-21: 10 of 10 takes recorded with `record-track`. (The bounces after takes 5-10 were skipped because Logic was no longer in front; the count is of regions, not of sound.) |
+| `04-styles-by-ear` | Do the rarer live styles (tremolo, trill, growl, shake…) sound, and can the listening model name them? | Prepared 2026-12-21, not yet run. |
 
 ## A second pair of ears
 
