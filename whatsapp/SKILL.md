@@ -90,3 +90,21 @@ would start a recording.
 - After every export a sheet with an "OK" button stays up until pressed.
 - macOS does not let other programs read WhatsApp's own storage folder, so the media files cannot simply
   be copied from disk. Do not try to get around that.
+
+## The iCloud backup, as seen from a Mac (2026-12-21)
+
+A Mac signed in to the same iCloud account shows the iPhone's WhatsApp backup as files, at
+`~/Library/Mobile Documents/57T9237FN3~net~whatsapp~WhatsApp/Accounts/<phone number>/backup/`.
+The files are placeholders until asked for: `brctl download FILE` fetches one, `brctl evict FILE`
+releases it again, and `ls -lO` shows `dataless` and the real size. Looked at one backup only.
+
+- Media sits in plain tar archives: `Media.tar`, `Video.tar`, `Document.tar`, `GIFs.tar`,
+  `Stickers.tar`, `Thumbnail.tar`, each with a small `_1` companion holding the newest items. Inside:
+  `/Media/<chat id>/<x>/<y>/<id>.jpg|.opus|.pdf|.thumb`. The pictures, voice notes and documents in
+  the `_1` archives were ordinary, unencrypted files. The big archives were not opened (tens of GB).
+- Every database is encrypted: `ChatStorage.sqlite.enc` (the messages) and a dozen smaller `.enc`
+  files. They look like random bytes after a short header. No open tool was found that opens them;
+  the exporter people use (WhatsApp-Chat-Exporter) reads a local phone backup instead.
+- `Backup.plist` is readable: version, date, and a size per archive.
+- So: media can be had from here without the phone; which message a file belongs to cannot, since
+  that link is in the encrypted database. The folder per chat id is the only clue.
