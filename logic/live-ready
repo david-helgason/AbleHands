@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""live-ready "text in project window title" PORT [--fix [--user-pressed]] [--seats]
+"""live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]
 Is Logic ready to play live notes from PORT? Prints ONE line of JSON and exits 0 (ready),
 1 (not ready), 2 (could not tell: locked screen, Logic not answering) or 3 (a fix was refused).
+
+--file names the project file itself. "The project is the open one" then means a Logic window
+shows that very file (by its path, not its title), and --fix opens that file. Without --file the
+window title must contain the text, and --fix opens the `project_file` setting. The title text is
+needed either way: every act names the window it is meant for. A file that iCloud has taken off
+this Mac is never opened (Logic would freeze on it): the answer says so.
 
 Without --fix it only looks: nothing is pressed, Logic stays where it is, look-only may be on.
 It checks, in order: Logic runs; the project is the open one; no dialog is up; a MIDI source
@@ -15,7 +21,8 @@ look-only on it does nothing and says so.
 
 --user-pressed (only with --fix) is for one caller: an app whose own user has just pressed a
 "set up Logic" button. With it, --fix does its two acts (open the project, select the stack) even
-while look-only is on, and nothing more: the tool lets through only `select` and showing the Mixer,
+while look-only is on, answering Logic's audio-device alert at start-up if it is in the way, and
+nothing more: the tool lets through only `select` and showing the Mixer,
 and logs each use. The app must never pass it on its own initiative (not at launch, not on Play), and
 must never touch the look-only marker. It does not cover --seats.
 
@@ -27,7 +34,12 @@ Settings: `stack` (default "Orchestra") and `project_file` (default
 ~/Music/Logic/<project>.logicx) may be set like the other settings (see logic/setting)."""
 import json, os, re, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
-args = [a for a in sys.argv[1:] if not a.startswith("--")]; flags = {a for a in sys.argv[1:] if a.startswith("--")}
+argv = sys.argv[1:]; the_file = None
+if "--file" in argv:
+    i = argv.index("--file")
+    if i + 1 >= len(argv): sys.exit(__doc__)
+    the_file = os.path.realpath(os.path.expanduser(argv[i + 1])); del argv[i:i + 2]
+args = [a for a in argv if not a.startswith("--")]; flags = {a for a in argv if a.startswith("--")}
 if len(args) != 2 or flags - {"--fix", "--seats", "--user-pressed"}: sys.exit(__doc__)
 pressed = "--user-pressed" in flags and "--fix" in flags
 if pressed: os.environ["HANDS_USER_PRESSED"] = "1"
@@ -36,7 +48,23 @@ def setting(key, default):
     out = subprocess.run([os.path.join(here, "setting"), key], capture_output=True, text=True)
     return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else default
 stack = setting("stack", "Orchestra")
-project_file = os.path.expanduser(setting("project_file", f"~/Music/Logic/{project}.logicx"))
+project_file = the_file or os.path.expanduser(setting("project_file", f"~/Music/Logic/{project}.logicx"))
+def is_open(where_text):
+    """Does a Logic window show the project? By file path when --file was given, else by title."""
+    for line in where_text.splitlines():
+        if "Window" not in line: continue
+        if the_file:
+            m = re.search(r'  file (.*)$', line)
+            if m and os.path.realpath(m.group(1).rstrip("/")) == the_file: return True
+        elif project in line.split("  file ")[0]: return True
+    return False
+def on_this_mac(path):
+    """False when iCloud holds the file and this Mac only a placeholder. Looked up with a time
+    limit, since touching such a file can block."""
+    try:
+        out = subprocess.run(["ls", "-ldO", path, os.path.join(path, "Alternatives", "000", "ProjectData")], capture_output=True, text=True, timeout=4).stdout
+        return "dataless" not in out
+    except subprocess.TimeoutExpired: return False
 answer = {"ready": False, "logic": None, "project": None, "port": None, "seats": "not checked", "stack": None, "did": [], "why": ""}
 def finish(code, why=""):
     answer["why"] = why; answer["ready"] = code == 0
@@ -66,18 +94,26 @@ def where():
 answer["logic"] = running()
 w = where() if answer["logic"] else ""
 if "screen is locked" in w: finish(2, "the Mac's screen is locked, so Logic cannot be seen")
-answer["project"] = bool(answer["logic"]) and project in "".join(l for l in w.splitlines() if "Window" in l)
+answer["project"] = bool(answer["logic"]) and is_open(w)
 if not answer["project"]:
     why = "Logic is not running" if not answer["logic"] else f"the project “{project}” is not open in Logic"
+    known_alert = "AXDialog" in w and "  = " in w                  # hands marks the alerts it knows how to answer
+    if answer["logic"] and "AXDialog" in w and not (fix and known_alert):
+        finish(1, why + (", and Logic's audio alert is waiting for its OK" if known_alert else ", and Logic shows a dialog that needs an answer first"))
     if not fix: finish(1, why)
     refuse(why)
     if not os.path.exists(project_file): finish(1, why + f", and {project_file} does not exist")
+    if not on_this_mac(project_file): finish(1, why + ", and its file is in iCloud but not on this Mac, so it was not opened")
     subprocess.run(["open", "-g", project_file]); answer["did"].append("opened the project")
     if pressed and look_only(): open(os.path.expanduser("~/Library/Logs/FooHands/hands.log"), "a").write(time.strftime("%Y-%m-%dT%H:%M:%S") + "  user-pressed: live-ready opened the project while look-only is on\n")
     until = time.time() + 45
     while time.time() < until:
         time.sleep(2)
-        if running() and project in (hands("where", limit=5) or ""): break
+        now_where = hands("where", limit=5) or ""
+        if running() and is_open(now_where): break
+        if "AXDialog" in now_where and "  = " in now_where:          # a known alert (the audio-device one at start-up) holds the project back:
+            hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)   # any allowed act answers it first
+            if "answered the start-up alert" not in answer["did"]: answer["did"].append("answered the start-up alert")
     else: finish(2, "the project did not open within 45 s (Logic may be waiting on a dialog or on files that are not on this Mac)")
     answer["logic"] = answer["project"] = True; time.sleep(2); w = where()
 

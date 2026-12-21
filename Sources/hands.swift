@@ -320,7 +320,9 @@ func whereIsLogic() {
         let (kind, name, _) = describe(window)
         let known = knownAlert(window).map { "  = \($0.name)" } ?? ""
         let sheets = children(window).filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXSheetRole as String) }.count
-        print("w\(index)  \(kind) \"\(name ?? "")\"  \(text(attribute(window, kAXSubroleAttribute)) ?? "")" + (sheets > 0 ? "  with \(sheets) sheet(s)" : "") + known)
+        // The file a document window shows, when the app says: a title can be shared, a path cannot.
+        let file = (attribute(window, kAXDocumentAttribute) as? String).flatMap { URL(string: $0)?.path }.map { "  file \($0)" } ?? ""
+        print("w\(index)  \(kind) \"\(name ?? "")\"  \(text(attribute(window, kAXSubroleAttribute)) ?? "")" + (sheets > 0 ? "  with \(sheets) sheet(s)" : "") + known + file)
     }
     if windows.isEmpty { print("no windows") }
     if screenLocked() { print("the Mac's screen is locked: \(appName) shows no windows until someone unlocks it") }
@@ -610,7 +612,12 @@ func knownAlert(_ window: AXUIElement) -> (name: String, button: AXUIElement)? {
 /// comes up at any moment and makes Logic slow or deaf to what is asked of it.
 @discardableResult
 func answerKnownAlerts() -> Bool {
-    if lookOnly() { return false }
+    // Under look-only only the user-pressed exception answers a known alert, and only on the way
+    // to one of its two steps: Logic's start-up alert otherwise keeps the project from opening.
+    if lookOnly() {
+        guard userPressedAllows() else { return false }
+        log("user-pressed: answering known alerts while look-only is on")
+    }
     var answered = false
     for window in windowsOfLogic() {
         let subrole = attribute(window.element, kAXSubroleAttribute) as? String
@@ -630,8 +637,9 @@ var currentVerb = ""
 var currentTarget = ""
 /// The one exception to look-only: HANDS_USER_PRESSED=1 says a person pressed a button in their
 /// own app for this. It lets through `select` (choosing a Mixer strip) and `ensure` on the one
-/// control named "Mixer" (showing the Mixer so a strip can be chosen), and nothing else: no other
-/// ensure, no press, set, menu, typing or clicking. Every use is logged. `logic/live-ready --fix --user-pressed` sets it;
+/// control named "Mixer" (showing the Mixer so a strip can be chosen); on the way to those two it
+/// also answers the known alerts (Logic's audio-device alerts, one fixed button each). Nothing
+/// else: no other ensure, no press, set, menu, typing or clicking. Every use is logged. `logic/live-ready --fix --user-pressed` sets it;
 /// nothing else should.
 func userPressedAllows() -> Bool {
     ProcessInfo.processInfo.environment["HANDS_USER_PRESSED"] == "1"

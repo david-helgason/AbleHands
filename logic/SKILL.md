@@ -366,3 +366,26 @@ Measured with the orchestra project (43 MB on disk) and a copy of it, opened wit
 - `live-ready` now names a dialog that is in the way, with its text.
 Not measured: how long until the first note sounds after opening (samples loading), and projects
 with more or different instruments.
+
+## A project per song: `--file`, `live-save`, and what a copy does (2026-12-22)
+
+- `hands where` now prints each document window's file path (`file /path/X.logicx`).
+- `live-ready TITLE PORT --file X.logicx`: "open" means a window shows that very file; `--fix`
+  opens that file. A file that iCloud holds but this Mac does not (`dataless`) is never opened.
+- Starting Logic from nothing: the audio-device alert can come up BEFORE the project window and
+  hold the project back until it is answered (seen once; another time both appeared together).
+  `--fix` answers it on the way (any allowed act answers a known alert first); under look-only
+  that needs `--user-pressed`, whose exception now also covers the known alerts. Cold start to
+  ready through `--fix --user-pressed`, look-only on: 9.7 s.
+- `live-save TITLE [--file X.logicx]`: saves the open project and checks the data file was just
+  written; Logic comes forward for it and the app that had the front gets it back; about 2.5 s.
+  It obeys look-only (exit 3) and refuses a wrong project or an open dialog.
+- A copy of the project made with `rsync -a` opened with the title "Name.logicx - Tracks"; a copy
+  made with `cp -R` opened as "Name - Tracks". (Likely the hidden-extension mark, an extended
+  attribute rsync drops without -E; not checked further.) Either way the title contains the
+  name, the copy without "Project File Backups" is about 5 MB, and it opens with the stack
+  selected when the original was saved so.
+- Not tried: a project inside iCloud Drive. Logic freezes on files iCloud has taken off the Mac
+  (see above), and a project is many small files that Logic rewrites on save.
+Tested live: cold start with --file and the flag under look-only; match by path (right and wrong
+file); live-save refused under look-only, refused for the wrong file, saved after a change.
