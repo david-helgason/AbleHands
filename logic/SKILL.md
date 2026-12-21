@@ -389,3 +389,23 @@ with more or different instruments.
   (see above), and a project is many small files that Logic rewrites on save.
 Tested live: cold start with --file and the flag under look-only; match by path (right and wrong
 file); live-save refused under look-only, refused for the wrong file, saved after a change.
+
+## The app may save, and its button may answer "save the changes?" (2026-12-22)
+
+The user's rulings, in their words: "Yes to both", "I never edit my own Logic files",
+"(they're all generated)". So for the app that owns these projects, Save is always the right
+answer; nothing of the user's own hand can be overwritten.
+- `live-ready ... --fix --user-pressed`: when another project is open with changes and Logic asks
+  "Do you want to save the changes made to the document ...?", it presses Save and goes on.
+  Without the flag it reports the question and stops (exit 1, or 3 under look-only).
+- `live-save TITLE [--file X] --app`: the save also happens while look-only is on.
+- In the tool: `HANDS_USER_PRESSED=1` additionally lets `press` on a button named "Save" through,
+  and only while that save question is up; `HANDS_APP_SAVE=1` lets through `raise` and the one
+  menu row "File > Save". Checked as still refused under look-only: File > Close Project and a
+  Cycle press with HANDS_APP_SAVE; a Save press with no question up and File > Save with
+  HANDS_USER_PRESSED.
+- This rule is for the generated per-song projects. Scripts here that render or study keep
+  answering "Don’t Save": the saved orchestra project is the clean template.
+Tested under look-only: cold start to ready (9.8 s, alert answered); app save; changed copy open,
+button asks for another file: Save pressed, switched in 9.1 s, and the copy reopened with its
+changed tempo, so the Save was real.

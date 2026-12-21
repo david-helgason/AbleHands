@@ -22,7 +22,9 @@ look-only on it does nothing and says so.
 --user-pressed (only with --fix) is for one caller: an app whose own user has just pressed a
 "set up Logic" button. With it, --fix does its two acts (open the project, select the stack) even
 while look-only is on, answering Logic's audio-device alert at start-up if it is in the way, and
-nothing more: the tool lets through only `select` and showing the Mixer,
+answering Logic's "save the changes?" question with Save when another project is open with
+changes (the user's ruling: their Logic projects are the app's own copies, kept as they go).
+Nothing more: the tool lets through only `select` and showing the Mixer,
 and logs each use. The app must never pass it on its own initiative (not at launch, not on Play), and
 must never touch the look-only marker. It does not cover --seats.
 
@@ -83,6 +85,16 @@ def sources():
     except (subprocess.TimeoutExpired, FileNotFoundError): return None
 def look_only(): return "look-only is on" in (hands("press", "--kind", "Button", "--name", "no such button", "--project", project, "--dry") or "") \
     or os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"
+SAVE_Q = "Do you want to save the changes made to the document"
+def save_question(): return SAVE_Q in (hands("see", limit=10) or "")
+def answer_save(where_text):
+    """Presses Save on Logic's save question (only with --user-pressed: the user's ruling of
+    2026-12-22, their projects are the app's own copies). The act has to name the open window."""
+    m = re.search(r'Window "([^"]+?)(?:\.logicx)? - ', where_text)
+    r = hands("press", "--kind", "Button", "--name", "Save", "--in-dialog", "--project", m.group(1) if m else project, limit=15) or ""
+    if "pressed" in r and "refused" not in r:
+        answer["did"].append("answered Logic's save question with Save"); return True
+    return False
 def refuse(why, covered=True):
     if look_only() and not (pressed and covered): finish(3, why + "; look-only is on, so nothing was done")
 
@@ -98,7 +110,9 @@ answer["project"] = bool(answer["logic"]) and is_open(w)
 if not answer["project"]:
     why = "Logic is not running" if not answer["logic"] else f"the project “{project}” is not open in Logic"
     known_alert = "AXDialog" in w and "  = " in w                  # hands marks the alerts it knows how to answer
-    if answer["logic"] and "AXDialog" in w and not (fix and known_alert):
+    save_q = answer["logic"] and "AXDialog" in w and not known_alert and save_question()
+    if save_q and not (fix and pressed): finish(1, why + ", and Logic is asking whether to save the changes to the project that is open")
+    if answer["logic"] and "AXDialog" in w and not (fix and known_alert) and not save_q:
         finish(1, why + (", and Logic's audio alert is waiting for its OK" if known_alert else ", and Logic shows a dialog that needs an answer first"))
     if not fix: finish(1, why)
     refuse(why)
@@ -111,6 +125,10 @@ if not answer["project"]:
         time.sleep(2)
         now_where = hands("where", limit=5) or ""
         if running() and is_open(now_where): break
+        if "AXDialog" in now_where and "  = " not in now_where and save_question():
+            if not pressed: finish(1, "Logic is asking whether to save the changes to the project that was open; answer it in Logic")
+            if not answer_save(now_where): finish(1, "Logic is asking whether to save the changes, and pressing Save did not work")
+            continue
         if "AXDialog" in now_where and "  = " in now_where:          # a known alert (the audio-device one at start-up) holds the project back:
             hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)   # any allowed act answers it first
             if "answered the start-up alert" not in answer["did"]: answer["did"].append("answered the start-up alert")
@@ -118,7 +136,12 @@ if not answer["project"]:
     answer["logic"] = answer["project"] = True; time.sleep(2); w = where()
 
 # 3. no dialog in the way (the save question when switching projects, the audio alert at start)
-if "AXDialog" in where():
+w3 = where()
+if fix and "AXDialog" in w3 and "  = " in w3 and (pressed or not look_only()):      # the known start-up alert, up beside the project
+    hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)
+    if "answered the start-up alert" not in answer["did"]: answer["did"].append("answered the start-up alert")
+    time.sleep(1); w3 = where()
+if "AXDialog" in w3:
     d = hands("see", limit=12) or ""
     said = re.search(r'StaticText =([^\[\n]*)', d)
     finish(1, "Logic shows a dialog that needs an answer first" + (f": “{said.group(1).strip()}”" if said else ""))

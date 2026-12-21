@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""live-save "text in project window title" [--file PROJECT.logicx]
+"""live-save "text in project window title" [--file PROJECT.logicx] [--app]
 Saves the open Logic project (File > Save) and checks its data file was written just now.
 Prints ONE line of JSON, {"saved": true|false, "did": [...], "why": "..."}, and exits 0 (saved),
 1 (not saved), 2 (could not tell: locked screen, Logic not answering) or 3 (refused).
@@ -7,7 +7,10 @@ With --file the open project must be that very file (by path); without it the wi
 contain the text. Logic comes forward for the save (its Save menu is greyed while it is behind)
 and the app that was in front gets the front back.
 It refuses while Logic shows a dialog, and it obeys look-only like every other act: with
-look-only on it does nothing and says so. Every step has a time limit."""
+look-only on it does nothing and says so, unless --app is given.
+--app is for one caller: an app saving the project it works in, by itself (the user's ruling of
+2026-12-22). The save then also happens while look-only is on; the tool lets through only
+bringing the window forward and File > Save, and logs it. No session should pass it for itself. Every step has a time limit."""
 import json, os, re, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 argv = sys.argv[1:]; the_file = None
@@ -15,7 +18,9 @@ if "--file" in argv:
     i = argv.index("--file")
     if i + 1 >= len(argv): sys.exit(__doc__)
     the_file = os.path.realpath(os.path.expanduser(argv[i + 1])); del argv[i:i + 2]
+app = "--app" in argv; argv = [a for a in argv if a != "--app"]
 if len(argv) != 1 or argv[0].startswith("--"): sys.exit(__doc__)
+if app: os.environ["HANDS_APP_SAVE"] = "1"
 project = argv[0]; answer = {"saved": False, "did": [], "why": ""}
 def finish(code, why=""):
     answer["why"] = why; answer["saved"] = code == 0; print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)
@@ -36,7 +41,7 @@ def is_open():
     return False
 if not is_open(): finish(1, f"the project “{project}” is not the one open in Logic")
 if "AXDialog" in w or "sheet" in w: finish(1, "Logic shows a dialog that needs an answer first")
-if os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1":
+if not app and (os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"):
     finish(3, "look-only is on, so nothing was saved")
 def front_app():
     try:

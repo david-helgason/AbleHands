@@ -638,12 +638,30 @@ var currentTarget = ""
 /// The one exception to look-only: HANDS_USER_PRESSED=1 says a person pressed a button in their
 /// own app for this. It lets through `select` (choosing a Mixer strip) and `ensure` on the one
 /// control named "Mixer" (showing the Mixer so a strip can be chosen); on the way to those two it
-/// also answers the known alerts (Logic's audio-device alerts, one fixed button each). Nothing
+/// also answers the known alerts (Logic's audio-device alerts, one fixed button each), and it may
+/// press "Save" on Logic's save-the-changes question. HANDS_APP_SAVE=1 is the second exception:
+/// File > Save for an app saving its own project. Nothing
 /// else: no other ensure, no press, set, menu, typing or clicking. Every use is logged. `logic/live-ready --fix --user-pressed` sets it;
 /// nothing else should.
 func userPressedAllows() -> Bool {
-    ProcessInfo.processInfo.environment["HANDS_USER_PRESSED"] == "1"
-        && (currentVerb == "select" || (currentVerb == "ensure" && currentTarget == "Mixer"))
+    let env = ProcessInfo.processInfo.environment
+    if env["HANDS_USER_PRESSED"] == "1" {
+        if currentVerb == "select" || (currentVerb == "ensure" && currentTarget == "Mixer") { return true }
+        // Logic's "save the changes?" question, answered with Save and with nothing else.
+        if currentVerb == "press" && currentTarget == "Save" && saveQuestionIsUp() { return true }
+    }
+    // HANDS_APP_SAVE=1: an app saving the project it works in (`logic/live-save --app`). It lets
+    // through bringing the window forward and the one menu row File > Save, nothing else.
+    if env["HANDS_APP_SAVE"] == "1" && (currentVerb == "raise" || (currentVerb == "menu" && currentTarget == "File > Save")) { return true }
+    return false
+}
+/// True while a dialog of the app asks whether to save the changes to a document.
+func saveQuestionIsUp() -> Bool {
+    for window in windowsOfLogic() where (attribute(window.element, kAXSubroleAttribute) as? String) == (kAXDialogSubrole as String) {
+        let texts = children(window.element).filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXStaticTextRole as String) }.compactMap { text(attribute($0, kAXValueAttribute)) }
+        if texts.contains(where: { $0.hasPrefix("Do you want to save the changes made to the document") }) { return true }
+    }
+    return false
 }
 func refusal(project: String?, inDialog: Bool = false) -> String? {
     if lookOnly() {
@@ -1173,7 +1191,7 @@ func runStep(_ step: [String: Any], _ run: Run) throws -> String {
 
 func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
-    currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? ""
+    currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
     projectText = run.project
     let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
