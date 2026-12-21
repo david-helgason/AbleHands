@@ -63,3 +63,9 @@ names are the same as the Live Object Model's, plus a few more.
 Two tracks (Drift on channel 11, Analog on channel 14), monitoring In, one note each over a test
 port: both meters rose (0.71 and 0.74 of full) and fell when the notes ended. No track has to be
 selected for this, unlike Logic's stack.
+
+## Packs: not solved
+
+A pack row in "Available Packs" says "press Enter to start downloading". A click on the row or on
+its size only selects it; its own menu (`hands showmenu`) holds only "Refresh"; no download control
+is in the Accessibility tree. FooHands sends no keystrokes, so it cannot start a download yet.

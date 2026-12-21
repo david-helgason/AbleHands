@@ -38,6 +38,7 @@
 //   hands fill --to TEXT [--was TEXT]     write into the text field Logic has the cursor in, and confirm
 //   hands click  FIND [--is VALUE]        one guarded real click, for controls that ignore a press (needs Logic in front)
 //   hands unfold|fold FIND                open or close an outline row that has rows under it (a browser folder)
+//   hands showmenu FIND                   ask a control for its own (right-click) menu; then press a row of it
 //   hands close  FIND                     close a window by its close button
 //   hands raise  FIND                     make a window Logic's main one (Logic stays where it is)
 //   hands select FIND                     select a strip in the Mixer (the way to select a track)
@@ -1218,7 +1219,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
     currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
     projectText = run.project
-    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold"].contains(verb)
+    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
     anyWindow = (step["any_window"] as? Bool) ?? false
@@ -1781,6 +1782,15 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         let rows = try heldMenu(found.element, find.words, choose: nil)
         return "rows of \(find.words): " + rows.map(\.text).joined(separator: " | ")
+    case "showmenu":
+        // Asks the control for its own menu (what a right-click shows). The rows then appear as
+        // controls of the app (in Live: MenuItem rows in a window of their own) for a press.
+        let found = try resolve(find)
+        if run.dry { return "would ask \(oneLine(found)) for its menu" }
+        let result = AXUIElementPerformAction(found.element, kAXShowMenuAction as CFString)
+        guard result == .success else { throw Trouble(message: "\(find.words) did not show a menu (Accessibility error \(result.rawValue))") }
+        log("did  showmenu  \(oneLine(found))")
+        return "asked \(oneLine(found)) for its menu"
     case "unfold", "fold":
         // An outline row with rows under it (a folder in a browser list): open or close it.
         let found = try resolve(find)
@@ -2046,7 +2056,7 @@ case "read-selftest":
         print("read \(rows.count) rows in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(rows.map(\.text).joined(separator: " | "))")
         print("\(right) of \(wanted.count) rows read exactly and in place")
     } catch { fail("\(error)") }
-case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "run"].contains(verb):
+case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "run"].contains(verb):
     command(verb, Array(arguments.dropFirst()))
 default:
     print("""

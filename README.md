@@ -6,7 +6,9 @@ guessing and without a model in the loop for things that are already known to wo
 
 It grew up controlling Logic Pro, and everything it has learned about Logic lives in
 [`logic/`](logic/). The tool itself is not tied to Logic: `--app` points it at any app. A second
-app, WhatsApp, has a first small folder in [`whatsapp/`](whatsapp/).
+app, WhatsApp, has a first small folder in [`whatsapp/`](whatsapp/). A third, Ableton Live, is in
+[`ableton/`](ableton/): there most of the work is done by a small script of our own inside Live, and
+the tool only does what a script cannot (Live's settings and start-up notices).
 
 **Status: early, and not broadly tested.** It has been used on one Mac, in depth with one app
 (Logic Pro 13.0.1) and briefly with a second (WhatsApp: finding and opening things, and one message sent to
