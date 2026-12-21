@@ -1,0 +1,109 @@
+{
+ "name": "Delete a track",
+ "what": "Selects track {{number}} (it must be named {{track}}) and deletes it with Track > Delete Track. Meant for empty tracks: if the track holds regions Logic may ask first, and the recipe then stops at its check.",
+ "needs": [
+  "number",
+  "track"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: Track > Delete Track removes the selected track; tracks below move up a number. The final check (no header 'Track N name' any more) cannot tell if the next track has the same name: delete same-named tracks from the highest number down.",
+ "steps": [
+  {
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "and it must be track N under the expected name",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Delete Track"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,233 @@
+{
+ "name": "Move a region to another track",
+ "what": "Cuts the region {{region}} from track {{from_number}} ({{from_track}}) and pastes it on track {{to_number}} ({{to_track}}) at bar {{bar}}. The region must be the only one of that name on its track, and the target track must not already have one of that name.",
+ "needs": [
+  "region",
+  "from_number",
+  "from_track",
+  "to_number",
+  "to_track",
+  "bar"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: a region in a track's lane takes a set of its own 'selected'; Edit > Cut then removes it, and Edit > Paste puts it on the selected track at the playhead. No dragging and no keys. Paste puts the region's start at the playhead, so use the bar the region started at to keep its timing. Cut and Paste act on the Tracks area only while it has the keyboard focus: with the Mixer open they are greyed, so the Mixer is hidden for them and shown only to select the target track. The Mixer is left hidden.",
+ "steps": [
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 0,
+   "note": "the target must not already hold a region of this name",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{to_number}} “{{to_track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "with the Mixer open the keyboard focus is in the Mixer and Edit > Cut is greyed",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{from_number}} “{{from_track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Edit > Cut"
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{from_number}} “{{from_track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "the target track is selected through its Mixer strip",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{to_number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "and it must be track N under the expected name",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{to_number}} “{{to_track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "and the Mixer is hidden again so that Paste goes to the Tracks area",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "{{bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "menu",
+   "row": "Edit > Paste"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{to_number}} “{{to_track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}

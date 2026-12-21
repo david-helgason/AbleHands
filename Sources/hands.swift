@@ -1428,6 +1428,14 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         func selected() -> Bool { (attribute(found.element, kAXSelectedAttribute) as? Bool) ?? false }
         if selected() { return "already selected: \(oneLine(found))" }
+        // A region in a track's lane has its own "selected" that can be set (a Mixer strip has not:
+        // it never reads as selected itself, and goes through its list below).
+        var direct: DarwinBoolean = false
+        if !run.dry, AXUIElementIsAttributeSettable(found.element, kAXSelectedAttribute as CFString, &direct) == .success, direct.boolValue,
+           AXUIElementSetAttributeValue(found.element, kAXSelectedAttribute as CFString, kCFBooleanTrue) == .success, waitFor(1, selected) {
+            log("did  select  \(oneLine(found))")
+            return "selected \(oneLine(found))"
+        }
         guard let parent = attribute(found.element, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else {
             throw Trouble(message: "\(find.words) has no list around it")
         }
