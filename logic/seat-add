@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """seat-add "text in window title" NAME CHANNEL "SETTING > PATH" [PORT]
 Adds a seat at the end of the orchestra: a new software instrument track below the last
-track (new-track selects it, so the seat lands inside the stack), listening to CHANNEL on PORT (default "Musicologist
-proof"), carrying the channel strip setting at the end of the path, e.g.
+track (new-track selects it, so the seat lands inside the stack), listening to CHANNEL on PORT (default: the midi_port
+setting), carrying the channel strip setting at the end of the path, e.g.
 "Orchestral > Woodwinds > Piccolo" (the strip's setting menu). Runs only recipes. Look-only must be off and
 Logic in front: that is your call. The port must exist (the app or a sender is running).
 The change is not saved."""
 import re, subprocess, sys, os
 here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
 project, name, channel, patch = sys.argv[1:5]
-port = sys.argv[5] if len(sys.argv) > 5 else "Musicologist proof"
+port = sys.argv[5] if len(sys.argv) > 5 else subprocess.run([os.path.join(here, "setting"), "midi_port"], capture_output=True, text=True).stdout.strip()
 def run(cmd, what):
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0: sys.exit(f"{what} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-12:]))

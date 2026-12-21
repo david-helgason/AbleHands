@@ -1939,7 +1939,7 @@ case "read-file":
     } catch { fail("\(error)") }
 case "read-selftest":
     // Draws a menu-like column of rows and reads it back: checks the text reading with no Logic and no capture.
-    let wanted = ["All", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "IAC Driver Bus 1", "Musicologist proof"]
+    let wanted = ["All", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "IAC Driver Bus 1", "Virtual MIDI Port"]
     let size = CGSize(width: 212, height: CGFloat(wanted.count) * 22 + 8)
     let image = NSImage(size: size, flipped: true) { _ in
         NSColor(white: 0.16, alpha: 1).setFill()

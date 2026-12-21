@@ -4,7 +4,7 @@
 # bars 1-9 as ~/Music/Logic/Bounces/NAME.wav and prints its level. The notes file must use the
 # seat's channel (NUMBER - 1). Says plainly when no region was recorded.
 cd "$(dirname "$0")/.." || exit 1
-P="Musicologist orchestra"; TRACK=$1; N=$2; NOTES=$3; NAME=$4
+P=$(./setting project); HANDS_MIDI_PORT=$(./setting midi_port); export HANDS_MIDI_PORT; TRACK=$1; N=$2; NOTES=$3; NAME=$4
 [ -x out/playnotes ] || swiftc -O tools/playnotes.swift -o out/playnotes || exit 1
 out/playnotes "$NOTES" 9 >/dev/null &
 sleep 3

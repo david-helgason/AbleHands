@@ -45,19 +45,23 @@ and the tool refuses to act. Nothing can be done about it from here; ask for it 
 
 ## The orchestra project
 
-`~/Music/Logic/Musicologist orchestra.logicx`: track 1 is the summing stack "Orchestra" (fader at
--10 dB), tracks 2-16 are the seats, each listening on port "Musicologist proof", channels 1-15:
+Two names are settings, not fixed: the project (text in its window title) and the MIDI port the
+seats listen to. `logic/setting project` and `logic/setting midi_port` print them; put your own in
+`logic/settings.local.json` (not in the repository) or in `HANDS_PROJECT` / `HANDS_MIDI_PORT`.
+
+The orchestra project: track 1 is the summing stack "Orchestra" (fader at
+-10 dB), tracks 2-16 are the seats, each listening on the `midi_port` setting, channels 1-15:
 Flute, Oboe, Clarinet, Bassoon, Horn, Trumpet, Trombone, Tuba, Timpani, Harp, Violins I, Violins II,
 Violas, Cellos, Double basses. Select the stack and every seat sounds from live MIDI on its channel.
 The saved file is the clean template: after rendering, close with "Don’t Save" and reopen.
 
-Adding a seat: `logic/seat-add "Musicologist orchestra" Piccolo 16 "Orchestral > Woodwinds > Piccolo"`
+Adding a seat: `logic/seat-add "$(logic/setting project)" Piccolo 16 "Orchestral > Woodwinds > Piccolo"`
 (new track at the end of the stack, sound, port and channel; 7 s; the port must exist, so the app or
 a sender must be running; not saved).
 
 ## Rendering a passage
 
-`logic/render "Musicologist orchestra" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
+`logic/render "$(logic/setting project)" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
 Notes are `[start s, pitch, velocity, length s, channel 1-16]`, with an optional sixth item, an
 articulation name. Optional `"controls": [[s, controller, value, channel]]`. Steps inside:
 `logic/tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or

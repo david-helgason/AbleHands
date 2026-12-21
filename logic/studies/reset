@@ -2,7 +2,7 @@
 # studies/reset   (run through studies/live) closes the orchestra project without saving, reopens
 # it, and selects the Orchestra strip: the clean template again.
 cd "$(dirname "$0")/.." || exit 1
-P="Musicologist orchestra"
+P=$(./setting project)
 ../bin/hands run recipes/close-library.json --project "$P" | tail -1
 ../bin/hands run recipes/close-project.json --arg changes="Don’t Save" --arg project="$P" --project "$P" | tail -1
 sleep 2

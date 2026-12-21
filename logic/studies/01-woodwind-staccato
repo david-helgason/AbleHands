@@ -4,6 +4,6 @@
 # Each seat plays a plain 1 s note, then 2 s later the same note marked Staccato.
 # Yes looks like: every second note of a pair dies away clearly sooner than the first.
 cd "$(dirname "$0")/.." || exit 1
-./render "Musicologist orchestra" studies/data/woodwind-staccato.json "study woodwind staccato" | tail -3
+./render "$(./setting project)" studies/data/woodwind-staccato.json "study woodwind staccato" | tail -3
 python3 tools/level.py "$HOME/Music/Logic/Bounces/study woodwind staccato.wav"
 echo "pairs start at 0, 4, 8, 12, 16, 20 s: Flute, Oboe, Clarinet, Bassoon, Horn, Tuba (plain, then staccato 2 s later)"

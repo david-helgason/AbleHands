@@ -106,6 +106,11 @@ optional and defaults to Logic Pro.
   only looking has been tried. Expect to learn each app's quirks the way `logic/SKILL.md`
   records Logic's; that file is the best guide to what such quirks look like.
 
+## Licence
+
+Free to use for anything and to pass on unchanged; change it for your own use; do not sell it
+or pass on changed copies of the tool. Recipes you write are yours. See [`LICENSE`](LICENSE).
+
 ## Layout
 
 | Path | What |
@@ -118,3 +123,4 @@ optional and defaults to Logic Pro.
 | `logic/tools/` | small helpers: notes to MIDI file, live MIDI senders, level meter, patch reader |
 | `logic/studies/` | open questions about Logic, as ready-to-run experiments |
 | `logic/examples/` | note files to render |
+| `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
