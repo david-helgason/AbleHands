@@ -1,22 +1,21 @@
-OLD-SKOOL FREEWARE LICENSE
+MIT License
 
-FooHands is free, © 2026 David Helgason.
+Copyright (c) 2026 David Helgason
 
-YOU MAY use it on as many computers as you like and pass on unchanged copies to others. The
-tool, and the recipes written for it, may be used for anything, paid work included.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-YOU MAY change it for your own use: that is how it is meant to be used, since a recipe has to
-be repaired whenever an app changes.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-YOU MAY NOT sell it or pass on changed copies of the tool.
-
-WHAT YOU MAKE IS YOURS. The recipes and scripts you write for the tool belong to you, and you
-may share them as you like. So does everything you make in the apps it touches.
-
-OTHER PEOPLE'S APPS. FooHands works on apps that belong to others. It contains none of them
-and is not affiliated with their makers. Logic Pro is a trademark of Apple Inc.
-
-NO WARRANTY. The tool is provided as it is, with no warranty of any kind. It presses real
-controls in real apps on your computer: what you point it at, and what happens there, is your
-responsibility. To the extent the law allows, David Helgason is not liable for any damage or
-loss that comes from using it.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -7,6 +7,9 @@ guessing and without a model in the loop for things that are already known to wo
 It grew up controlling Logic Pro, and everything it has learned about Logic lives in
 [`logic/`](logic/). The tool itself is not tied to Logic: `--app` points it at any app.
 
+**Status: early, and not broadly tested.** It has been used on one Mac, with one app (Logic Pro
+13.0.1). It works there; expect rough edges anywhere else, and please report them.
+
 Not affiliated with Apple. Logic Pro is a trademark of Apple Inc.
 
 ## The idea
@@ -102,14 +105,28 @@ optional and defaults to Logic Pro.
   text field that has the cursor, waiting and checking, recipes, all the guards.
 - Logic-only, and harmless elsewhere: `select` (a Mixer strip), `--each-track`, the check that
   a project was saved, and two audio-device alerts the tool answers by itself.
-- **Tested only on Logic Pro 13.0.1** (38 recipes, each run live at least once). On other apps
-  only looking has been tried. Expect to learn each app's quirks the way `logic/SKILL.md`
-  records Logic's; that file is the best guide to what such quirks look like.
+- **Tested only on Logic Pro 13.0.1, on one Mac** (41 recipes, each run live at least once). On
+  other apps only looking has been tried. Expect to learn each app's quirks the way
+  `logic/SKILL.md` records Logic's; that file is the best guide to what such quirks look like.
+
+## What it can do in Logic Pro today
+
+- Build a project: tracks, sounds, MIDI input port and channel per track, articulation sets.
+- Render: a notes file in, a bounced audio file out, with tempo, time signature and playing
+  styles per note.
+- Play live from another program over MIDI: one track per channel, loudness by controller,
+  playing styles by key-switch notes, play and stop by MIDI Machine Control, shared tempo by
+  Ableton Link (Logic's own setting; no Link code is in this repository).
+- Mix: volume, pan, sends, mute, solo; read each strip's peak meter.
+
+Details, limits and the many things Logic does that will trip you are in
+[`logic/SKILL.md`](logic/SKILL.md).
 
 ## More apps, recipes and learnings are welcome
 
-Logic Pro is only the first app. If you teach FooHands another one, or learn something new
-about Logic, please send it back as a pull request or an issue:
+Pull requests are welcome. Logic Pro is only the first app: if you teach FooHands another one,
+learn something new about Logic, or find it failing on your Mac or your version of an app,
+please send it back as a pull request or an issue:
 
 - **A new app**: a folder beside `logic/`, with its recipes and a `SKILL.md` that records what
   the app does that will trip the next person.
@@ -117,6 +134,8 @@ about Logic, please send it back as a pull request or an issue:
   and `unsettled` (what you saw there).
 - **Learnings**: quirks, dead ends and things that only look like they work are as useful as
   recipes. Add them to the app's `SKILL.md`.
+- **The tool itself**: keep the guards. A change that makes it guess, or act where it used to
+  refuse, needs a very good reason.
 
 ## Thanks
 
@@ -128,8 +147,7 @@ Logic 13 takes track selection only from the Mixer.
 
 ## Licence
 
-Free to use for anything and to pass on unchanged; change it for your own use; do not sell it
-or pass on changed copies of the tool. Recipes you write are yours. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE).
 
 ## Layout
 
@@ -139,8 +157,8 @@ or pass on changed copies of the tool. Recipes you write are yours. See [`LICENS
 | `build` | builds `bin/hands` |
 | `logic/SKILL.md` | everything learned about driving Logic Pro, written as an agent skill |
 | `logic/recipes/` | verified recipes for Logic |
-| `logic/render`, `seat-import`, `seat-add` | scripts that chain recipes: notes in, audio file out |
-| `logic/tools/` | small helpers: notes to MIDI file, live MIDI senders, level meter, patch reader |
-| `logic/studies/` | open questions about Logic, as ready-to-run experiments |
+| `logic/render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs` | scripts that chain recipes: notes in, audio file out; set up and re-point tracks |
+| `logic/tools/` | small helpers: notes to MIDI file, live MIDI senders, play and stop by MMC, level meter, patch readers |
+| `logic/studies/` | testing: open questions about Logic as ready-to-run experiments, and the aids they use (a wrapper for live runs, a script that asks a listening model what a render sounds like). Not needed to use the tool. |
 | `logic/examples/` | note files to render |
 | `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |

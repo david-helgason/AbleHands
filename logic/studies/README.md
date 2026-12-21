@@ -20,7 +20,7 @@ delete the study.
 
 ## A second pair of ears
 
-`logic/tools/listen.py FILE.wav` sends a render to a listening model (Gemini) and prints what it
+`logic/studies/listen.py FILE.wav` sends a render to a listening model (Gemini) and prints what it
 hears. Tried 2026-12-21 with gemini-4-carbon on five renders whose answer was known (33 notes):
 
 - **Playing style: right every time.** Pizzicato against bowed, staccato against sustained, and

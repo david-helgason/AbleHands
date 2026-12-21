@@ -180,7 +180,7 @@ vertical part of a region's position when it is set, a track cannot be selected 
   is a held peak: one press on any strip's peak meter clears them all, then read again.
 - A seat whose port is absent reads MIDI Input "⚠️ (port name)"; the mark goes when any program
   makes a port of that name again (matched by name, seen with three different senders).
-- To hear what loudness cannot show, `logic/tools/listen.py FILE.wav` asks a listening model
+- To hear what loudness cannot show, `logic/studies/listen.py FILE.wav` asks a listening model
   (Gemini; key from the keychain; the audio leaves this Mac). Tested: it names the playing style
   right (staccato, pizzicato, sustained) but often the wrong instrument. See `logic/studies/README.md`.
 - Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
