@@ -160,6 +160,8 @@ vertical part of a region's position when it is set, a track cannot be selected 
   in Logic reaches the others. Proven with `logic/tools/linkpeer.cpp` (needs Ableton's Link
   library, GPL, not in this repository; build line at the top of the file). Not saved in the
   template. While in Link mode the `tempo` recipe's read-back can fail on a half step.
+  The first time Link is switched on, macOS asks whether Logic may find devices on the local
+  network; only a person at the Mac can answer that.
 - A pop-up shows a new choice before Logic has taken it: closing the window within a few
   milliseconds lost the choice (Octave Offset, Sync Mode). The tool now waits 0.3 s after
   every choose; if a setting still does not hold, open the window again and read it.
