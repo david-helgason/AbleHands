@@ -1377,7 +1377,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         var found = try resolve(find)
         // A row of a list or outline (a file in an open panel): found by something in it, such as
         // its name field, and selected through the row's own "selected".
-        if step["number"] == nil, step["values"] == nil {
+        if step["number"] == nil, step["values"] == nil, step["numbers"] == nil {
             var climb = found.element, rowAbove: AXUIElement?
             for _ in 0..<4 {
                 if (attribute(climb, kAXRoleAttribute) as? String) == (kAXRowRole as String) { rowAbove = climb; break }
@@ -1394,6 +1394,18 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 log("did  select row  \(oneLine(found))")
                 return "selected the row of \(oneLine(found))"
             }
+        }
+        // "numbers": "A-B": the find is the Mixer's list of strips, and strips A to B are selected
+        // together (to delete a run of tracks at once). The next steps must check the headers.
+        if let raw = step["numbers"] as? String {
+            let ends = raw.split(separator: "-").compactMap { Int($0) }
+            let strips = children(found.element).filter { (attribute($0, kAXRoleAttribute) as? String) == "AXLayoutItem" }
+            guard ends.count == 2, ends[0] >= 1, ends[0] <= ends[1], ends[1] <= strips.count else { throw Trouble(message: "\(find.words) has \(strips.count) strips, no numbers \(raw)") }
+            if run.dry { return "would select strips \(raw) together" }
+            let result = AXUIElementSetAttributeValue(found.element, kAXSelectedChildrenAttribute as CFString, Array(strips[(ends[0] - 1)...(ends[1] - 1)]) as CFArray)
+            guard result == .success else { throw Trouble(message: "strips \(raw) could not be selected together (Accessibility error \(result.rawValue))") }
+            log("did  select together  strips \(raw)")
+            return "asked Logic to select strips \(raw) together"
         }
         // "number": the find is then the Mixer's list of strips, and the strip is its Nth one
         // (for tracks that share a name). Strips stand in track order, but nothing here proves

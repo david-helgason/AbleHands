@@ -35,6 +35,8 @@ for n in new:
         if seat not in before: sys.exit(f"no track {seat} for {region}: stopped")
         recipe("move-region", region=region, from_number=n, from_track=tracks[n], to_number=seat, to_track=before[seat], bar=1)
         moved += 1; print(f"{region} -> track {seat} {before[seat]}", flush=True)
-for n in sorted(new, reverse=True):
-    recipe("delete-track", number=n, track=tracks[n])
+if new == list(range(new[0], new[0] + len(new))) and new[-1] == len(tracks) and len(new) > 1:
+    recipe("delete-tracks", first=new[0], last=new[-1], before=new[0] - 1)      # all at once
+else:
+    for n in sorted(new, reverse=True): recipe("delete-track", number=n, track=tracks[n])
 print(f"{moved} parts on their seats, {len(new)} imported tracks deleted")

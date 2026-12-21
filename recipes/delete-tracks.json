@@ -1,0 +1,157 @@
+{
+ "name": "Delete a run of tracks at the end of the project",
+ "what": "Selects tracks {{first}} to {{last}} together and deletes them with one Track > Delete Track. {{last}} must be the project's last track ({{last_track}}). Meant for empty tracks, such as those a MIDI import leaves behind.",
+ "needs": [
+  "first",
+  "last",
+  "before"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: several Mixer strips can be selected together, and Track > Delete Track then removes all the selected tracks.",
+ "steps": [
+  {
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "the run must end at the last track",
+   "timeout": 0,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last}} “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 0,
+   "note": "and there must be no track after it",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{next_track}} “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "numbers": "{{first}}-{{last}}"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{first}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 0,
+   "note": "the track before the run must not be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{before}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Delete Track"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{first}} “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}
