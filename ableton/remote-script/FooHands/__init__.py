@@ -1,0 +1,193 @@
+"""FooHands for Ableton Live: a small control surface script of our own.
+
+Live loads it when the user picks "FooHands" under Settings > Link, Tempo & MIDI > Control Surface.
+It listens on 127.0.0.1 (UDP, port below) and answers one JSON question per packet with one JSON
+answer. Nothing leaves this Mac; nothing is pressed on screen; no Accessibility permission is used.
+
+Questions ("ask"):
+  state                       what is open: tempo, playing, every track with its MIDI input, channel,
+                              monitoring and devices
+  ready   seats=[...]         are these seats listening?  seat = {"name", "port", "channel"}
+  setup   seats=[...]         make what is missing: one MIDI track per seat, input = port and channel,
+                              monitoring In, and seat["instrument"] loaded when the track has none
+  clip    track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] [slot=0] [fire=true]
+                              write notes into a Session clip (and start it)
+  play / stop / tempo bpm=N
+"""
+import json, socket
+
+from _Framework.ControlSurface import ControlSurface
+
+PORT = 19741
+MONITOR = {0: "In", 1: "Auto", 2: "Off"}
+
+
+def create_instance(c_instance):
+    return FooHands(c_instance)
+
+
+class FooHands(ControlSurface):
+    def __init__(self, c_instance):
+        super(FooHands, self).__init__(c_instance)
+        self._sock = None
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("127.0.0.1", PORT))
+            s.setblocking(False)
+            self._sock = s
+            self.log_message("FooHands: listening on 127.0.0.1:%d" % PORT)
+        except Exception as e:  # the port is taken: say so in Live's log and stay silent
+            self.log_message("FooHands: could not listen on port %d: %r" % (PORT, e))
+
+    def disconnect(self):
+        if self._sock:
+            self._sock.close()
+            self._sock = None
+        super(FooHands, self).disconnect()
+
+    def update_display(self):  # Live calls this about ten times a second
+        super(FooHands, self).update_display()
+        if not self._sock:
+            return
+        for _ in range(8):
+            try:
+                data, sender = self._sock.recvfrom(65535)
+            except (BlockingIOError, socket.error):
+                return
+            try:
+                question = json.loads(data.decode("utf-8"))
+                answer = self._answer(question)
+            except Exception as e:
+                answer = {"ok": False, "why": repr(e)}
+            try:
+                self._sock.sendto(json.dumps(answer).encode("utf-8"), sender)
+            except Exception as e:
+                self.log_message("FooHands: could not answer: %r" % e)
+
+    # --- looking ---
+
+    def _track(self, t):
+        d = {"name": t.name, "midi": bool(t.has_midi_input), "devices": [x.name for x in t.devices]}
+        if t.has_midi_input:
+            d["input"] = t.input_routing_type.display_name
+            d["channel"] = t.input_routing_channel.display_name
+            d["monitoring"] = MONITOR.get(t.current_monitoring_state, "?")
+            d["arm"] = bool(t.arm) if t.can_be_armed else None
+        if t.has_audio_output:
+            d["meter"] = round(max(t.output_meter_left, t.output_meter_right), 3)   # 0 silent .. 1 full
+        return d
+
+    def _state(self):
+        song = self.song()
+        return {"ok": True, "tempo": song.tempo, "playing": bool(song.is_playing),
+                "set": getattr(song, "name", None), "file": getattr(song, "file_path", None),
+                "tracks": [self._track(t) for t in song.tracks]}
+
+    @staticmethod
+    def _channel_name(n):
+        return "Ch. %d" % int(n)
+
+    def _find(self, seat):
+        for t in self.song().tracks:
+            if t.name == seat["name"]:
+                return t
+        return None
+
+    def _seat_report(self, seat):
+        t = self._find(seat)
+        if t is None:
+            return {"name": seat["name"], "ready": False, "why": "no track with this name"}
+        r = self._track(t)
+        wrong = []
+        if r.get("input") != seat["port"]: wrong.append("input is %s" % r.get("input"))
+        if r.get("channel") != self._channel_name(seat["channel"]): wrong.append("channel is %s" % r.get("channel"))
+        if r.get("monitoring") != "In": wrong.append("monitoring is %s" % r.get("monitoring"))
+        if not any(x.can_have_chains or x.type == 1 for x in t.devices): wrong.append("no instrument")
+        r.update({"ready": not wrong, "why": "; ".join(wrong)})
+        return r
+
+    def _ready(self, seats):
+        reports = [self._seat_report(s) for s in seats]
+        return {"ok": True, "ready": all(r["ready"] for r in reports), "seats": reports}
+
+    # --- changing ---
+
+    def _load(self, track, wanted):
+        """Loads a built-in instrument by name ("Drift", "Analog" ...) onto the track."""
+        try:                                   # Track.insert_device: Live 12.3 and later, built-in devices by name
+            track.insert_device(wanted)
+            return ""
+        except Exception:
+            pass
+        browser = self.application().browser    # older Live: through the browser
+        found = None
+        stack = [(browser.instruments, 0)]
+        while stack and found is None:
+            item, depth = stack.pop()
+            for child in item.children:
+                base = child.name.rsplit(".", 1)[0]
+                if child.is_loadable and (child.name == wanted or base == wanted):
+                    found = child
+                    break
+                if depth < 1 and child.is_folder:
+                    stack.append((child, depth + 1))
+        if found is None:
+            return "no instrument called %s in Live's browser" % wanted
+        self.song().view.selected_track = track
+        browser.load_item(found)
+        return ""
+
+    def _setup(self, seats):
+        song = self.song()
+        did = []
+        for seat in seats:
+            t = self._find(seat)
+            if t is None:
+                t = song.create_midi_track(-1)
+                t.name = seat["name"]
+                did.append("made track %s" % seat["name"])
+            if t.input_routing_type.display_name != seat["port"]:
+                for kind in t.available_input_routing_types:
+                    if kind.display_name == seat["port"]:
+                        t.input_routing_type = kind
+                        did.append("%s: input %s" % (seat["name"], seat["port"]))
+                        break
+                else:
+                    did.append("%s: Live offers no MIDI input called %s" % (seat["name"], seat["port"]))
+            wanted_channel = self._channel_name(seat["channel"])
+            if t.input_routing_channel.display_name != wanted_channel:
+                for ch in t.available_input_routing_channels:
+                    if ch.display_name == wanted_channel:
+                        t.input_routing_channel = ch
+                        did.append("%s: %s" % (seat["name"], wanted_channel))
+                        break
+            if t.current_monitoring_state != 0:
+                t.current_monitoring_state = 0
+                did.append("%s: monitoring In" % seat["name"])
+            if seat.get("instrument") and not len(t.devices):
+                problem = self._load(t, seat["instrument"])
+                did.append(problem or "%s: loaded %s" % (seat["name"], seat["instrument"]))
+        answer = self._ready(seats)   # a freshly loaded instrument may show up only on the next look
+        answer["did"] = did
+        return answer
+
+    def _answer(self, q):
+        ask = q.get("ask")
+        if ask == "state": return self._state()
+        if ask == "ready": return self._ready(q["seats"])
+        if ask == "setup": return self._setup(q["seats"])
+        if ask == "clip":      # write notes into a Session clip: track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            slot = t.clip_slots[int(q.get("slot", 0))]
+            if slot.has_clip: slot.delete_clip()
+            slot.create_clip(float(q["length"]))
+            import Live
+            slot.clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
+            if q.get("fire"): slot.fire()
+            return {"ok": True}
+        if ask == "play": self.song().start_playing(); return {"ok": True}
+        if ask == "stop": self.song().stop_playing(); return {"ok": True}
+        if ask == "tempo": self.song().tempo = float(q["bpm"]); return {"ok": True, "tempo": self.song().tempo}
+        return {"ok": False, "why": "unknown question %r" % ask}

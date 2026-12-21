@@ -37,6 +37,7 @@
 //   hands rows   FIND                     open a pop-up, print its rows, close it (value unchanged)
 //   hands fill --to TEXT [--was TEXT]     write into the text field Logic has the cursor in, and confirm
 //   hands click  FIND [--is VALUE]        one guarded real click, for controls that ignore a press (needs Logic in front)
+//   hands unfold|fold FIND                open or close an outline row that has rows under it (a browser folder)
 //   hands close  FIND                     close a window by its close button
 //   hands raise  FIND                     make a window Logic's main one (Logic stays where it is)
 //   hands select FIND                     select a strip in the Mixer (the way to select a track)
@@ -695,7 +696,7 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
     if noProject {
         let open = windows.filter { (attribute($0.element, kAXSubroleAttribute) as? String) == (kAXStandardWindowSubrole as String) }.compactMap { describe($0.element).name }
         guard open.isEmpty else { return "--no-project was given but \(appName) has a window open (\(open.joined(separator: ", ")))" }
-        guard windows.isEmpty else { return "--no-project was given but \(appName) shows a dialog or panel" }
+        guard windows.isEmpty || inDialog else { return "--no-project was given but \(appName) shows a dialog or panel" }   // with --in-dialog the act is aimed at that dialog (an app starting up with a notice and no project yet)
         return nil
     }
     guard let project, !project.isEmpty else { return "no --project was given (text that must be in the project window's title)" }
@@ -703,6 +704,10 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
         let role = attribute(window.element, kAXRoleAttribute) as? String
         let subrole = attribute(window.element, kAXSubroleAttribute) as? String
         if subrole == (kAXDialogSubrole as String) || subrole == (kAXSystemDialogSubrole as String) {
+            // Ableton Live reports its main window as a dialog: a "dialog" with the project's name
+            // in its title and a full control bar is the project window, not a question.
+            if targetBundleID == "com.ableton.live", (describe(window.element).name ?? "").lowercased().contains(project.lowercased()),
+               (attribute(window.element, kAXSizeAttribute).flatMap { v -> CGSize? in var z = CGSize.zero; return AXValueGetValue(v as! AXValue, .cgSize, &z) ? z : nil }?.width ?? 0) > 700 { continue }
             guard let alert = knownAlert(window.element) else {
                 let title = describe(window.element).name ?? ""
                 return "\(appName) shows a dialog" + (title.isEmpty ? "" : " (\(title))")
@@ -1213,7 +1218,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
     currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
     projectText = run.project
-    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click"].contains(verb)
+    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
     anyWindow = (step["any_window"] as? Bool) ?? false
@@ -1776,6 +1781,16 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         let rows = try heldMenu(found.element, find.words, choose: nil)
         return "rows of \(find.words): " + rows.map(\.text).joined(separator: " | ")
+    case "unfold", "fold":
+        // An outline row with rows under it (a folder in a browser list): open or close it.
+        let found = try resolve(find)
+        let want = verb == "unfold"
+        if run.dry { return "would \(verb) \(oneLine(found))" }
+        if (attribute(found.element, "AXDisclosing") as? Bool) == want { return "\(oneLine(found)) was already \(want ? "open" : "closed")" }
+        let result = AXUIElementSetAttributeValue(found.element, "AXDisclosing" as CFString, (want ? kCFBooleanTrue : kCFBooleanFalse)!)
+        guard result == .success else { throw Trouble(message: "\(find.words) could not be \(verb)ed (Accessibility error \(result.rawValue))") }
+        log("did  \(verb)  \(oneLine(found))")
+        return "\(verb)ed \(oneLine(found))"
     case "pick":
         let found = try resolve(find)
         var row: AXUIElement? = found.element
@@ -2031,7 +2046,7 @@ case "read-selftest":
         print("read \(rows.count) rows in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(rows.map(\.text).joined(separator: " | "))")
         print("\(right) of \(wanted.count) rows read exactly and in place")
     } catch { fail("\(error)") }
-case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "run"].contains(verb):
+case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "run"].contains(verb):
     command(verb, Array(arguments.dropFirst()))
 default:
     print("""
