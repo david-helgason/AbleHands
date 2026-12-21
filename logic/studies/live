@@ -13,7 +13,7 @@ if ! $H where | grep -q 'AXStandardWindow'; then echo "Logic shows no project wi
 idle=$(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {print int($NF/1000000000); exit}')
 if [ -z "$LIVE_ANYWAY" ] && [ "${idle:-999}" -lt 60 ] && ! $H where | grep -q ', in front'; then
   echo "the Mac was used ${idle} s ago and Logic is not in front: nothing was done"; exit 3; fi
-for M in "$HOME/Library/Application Support/FooHands/look-only" "$HOME/Library/Application Support/LogicProMCP/look-only"; do
+for M in "$HOME/Library/Application Support/FooHands/look-only"; do
   [ -e "$M" ] && { mv "$M" "$M.off" || exit 1; MOVED="$MOVED|$M"; }
 done
 restore() { IFS='|'; for M in $MOVED; do [ -n "$M" ] && mv "$M.off" "$M"; done; }

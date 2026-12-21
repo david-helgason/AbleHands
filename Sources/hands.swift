@@ -561,12 +561,10 @@ func list(_ hits: [Found]) -> String {
 /// Look-only: while this file exists (or HANDS_LOOK_ONLY=1) the tool reads and never acts.
 /// The folder's earlier name, from when the tool was only for Logic, is still honoured.
 let lookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/FooHands/look-only"
-let oldLookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/LogicProMCP/look-only"
 let logPath = NSHomeDirectory() + "/Library/Logs/FooHands/hands.log"
 func lookOnly() -> Bool {
     let env = ProcessInfo.processInfo.environment
-    return FileManager.default.fileExists(atPath: lookOnlyMarker) || FileManager.default.fileExists(atPath: oldLookOnlyMarker)
-        || env["HANDS_LOOK_ONLY"] == "1" || env["LOGIC_MCP_LOOK_ONLY"] == "1"
+    return FileManager.default.fileExists(atPath: lookOnlyMarker) || env["HANDS_LOOK_ONLY"] == "1"
 }
 
 func log(_ message: String) {
