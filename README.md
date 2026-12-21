@@ -33,7 +33,9 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
 - Acting needs `--project TEXT`, which must be part of the window's title, so a command cannot
   land on a different document than the one it was written for.
 - **Look-only**: while `~/Library/Application Support/FooHands/look-only` exists (or
-  `HANDS_LOOK_ONLY=1`), the tool reads and never acts.
+  `HANDS_LOOK_ONLY=1`), the tool reads and never acts. One narrow, logged exception:
+  `HANDS_USER_PRESSED=1` lets `select` and showing the Mixer through, for an app's own
+  "set up" button (see `logic/live-ready`).
 - Acting is refused while the app shows a dialog or sheet (unless the step says it is meant for
   one), and while the Mac's screen is locked.
 - **No keystrokes are ever sent.** Real mouse events are a last resort for controls that ignore
