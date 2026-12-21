@@ -9,7 +9,7 @@
   "then"
  ],
  "verified_on": "13.0.1",
- "unsettled": "Seen on Logic 13.0.1: Inspector > Track > More > pop-up \"Articulation Set\" has the command row \"Edit Articulation Set…\"; the editor is a window named \"<track> - <set>\" with tabs Switches / Articulations / Output. On Switches: CheckBox \"MIDI Remote\" (off as shipped, which is why key switches did nothing), \"MIDI Channel:\" pop-up, \"Octave Offset:\" pop-up (rows \"+10\" … \"+ 1\", \" 0\", \"-1\" … \"-10\": the single-digit positive rows and 0 carry a space). The change stays with the track in the project. Strings switches (factory, before offset): 24 Sustain, 25 Tremolo, 26 Accented Sustain, 27 Fortepiano Slow, 28 Fortepiano Fast, 29 Spiccato, 30 Staccato, 31 Pizzicato, 32 Trill Semi, 33 Trill Whole, 34-41 falls, scoops, crescendos, glissandos (not on basses). Trumpet/Trombone: 24 Sustain, 25 Growl, 26-28 Expressive Medium/Long/Short, 29 Staccato, 30 Marcato Short, 31 Fall Long, 32 Marcato Long, 33 Fall Medium, 34 Passionate, 35 Fall Short, 36 Doit, 37 Scoop, 38 Shake. Proven by recording live notes and bouncing: switch then note gives pizzicato, sustain, tremolo.",
+ "unsettled": "Seen on Logic 13.0.1: Inspector > Track > More > pop-up \"Articulation Set\" has the command row \"Edit Articulation Set…\"; the editor is a window named \"<track> - <set>\" with tabs Switches / Articulations / Output. On Switches: CheckBox \"MIDI Remote\" (off as shipped, which is why key switches did nothing), \"MIDI Channel:\" pop-up, \"Octave Offset:\" pop-up (rows \"+10\" … \"+ 1\", \" 0\", \"-1\" … \"-10\": the single-digit positive rows and 0 carry a space). The change stays with the track in the project. Strings switches (factory, before offset): 24 Sustain, 25 Tremolo, 26 Accented Sustain, 27 Fortepiano Slow, 28 Fortepiano Fast, 29 Spiccato, 30 Staccato, 31 Pizzicato, 32 Trill Semi, 33 Trill Whole, 34-41 falls, scoops, crescendos, glissandos (not on basses). Trumpet/Trombone: 24 Sustain, 25 Growl, 26-28 Expressive Medium/Long/Short, 29 Staccato, 30 Marcato Short, 31 Fall Long, 32 Marcato Long, 33 Fall Medium, 34 Passionate, 35 Fall Short, 36 Doit, 37 Scoop, 38 Shake. Proven by recording live notes and bouncing: switch then note gives pizzicato, sustain, tremolo. The octave offset can show the new value in the editor and still be 0 when the editor is opened again (seen on Trombone and Double basses, 2026-12-21; the switch notes then sound as notes). The recipe therefore switches tabs after choosing and opens the editor a second time to read the offset back.",
  "steps": [
   {
    "do": "ensure",
@@ -174,6 +174,146 @@
     }
    },
    "to": "{{octave}}"
+  },
+  {
+   "do": "wait",
+   "note": "the offset must read back; MIDI Remote alone passing hid a seat left at 0",
+   "any_window": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Octave Offset:"
+    },
+    "value": "{{octave}}"
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "switching tabs and back; without it the offset was seen to fall back to 0 on closing",
+   "any_window": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "Articulations",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "{{track}} - "
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "any_window": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "Switches",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "{{track}} - "
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Octave Offset:"
+    },
+    "value": "{{octave}}"
+   }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "CheckBox",
+    "name": "MIDI Remote",
+    "value": "{{state}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "{{track}} - "
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "{{track}} - "
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "{{track}} - "
+   }
+  },
+  {
+   "do": "choose",
+   "command": true,
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Articulation Set",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "to": "Edit Articulation Set…",
+   "note": "open the editor again: only a second look proves the offset was kept"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "{{track}} - "
+   }
+  },
+  {
+   "do": "ensure",
+   "any_window": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "Switches",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "{{track}} - "
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "timeout": 3,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Octave Offset:"
+    },
+    "value": "{{octave}}"
+   }
   },
   {
    "do": "wait",

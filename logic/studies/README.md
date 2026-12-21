@@ -14,7 +14,7 @@ delete the study.
 
 | Study | Question | Why it matters |
 |---|---|---|
-| `02-live-keyswitch-seats` | Why do live key switches fail on Trombone and Double basses? | Run 2026-12-21: Violins II, Violas, Cellos pass; on Trombone (switch 5) and Double basses (switch 7) both notes come out equally long, with MIDI Remote on and offset -2 chosen again. Check which articulation set and patch each of the two seats really carries, and try other switch numbers. |
+| `02-live-keyswitch-seats` | Do live key switches work by sound on every seat set up for them? | Answered 2026-12-21: yes on all seven. Trombone and Double basses first failed because their octave offset had silently stayed 0; fixed in `articulation-remote`. Keep as a check after changing the template. |
 | `03-recording-reliability` | How often does a take record nothing? | Plain `record` failed silently now and then; `record-track` is 3 of 3 so far. |
 
 ## To explore by hand (no script yet)

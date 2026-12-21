@@ -160,9 +160,11 @@ vertical part of a region's position when it is set, a track cannot be selected 
   (it checks the track has the focus and reports "recording"), `stop`, `has-region`. Plain `record`
   sometimes recorded nothing for no reason found. Track header buttons (Record Enable, Has Focus)
   ignore presses but read true. Recorded key switches are kept as articulations and play back.
-- Live key switches proven by sound on Violins I, Violins II, Violas, Cellos and Trumpet (short
-  style short, sustain full length). On Trombone (switch 5) and Double basses (switch 7) the
-  switch does nothing although MIDI Remote reads on; cause not found (see `logic/studies/`).
+- Live key switches proven by sound on Trumpet, Trombone and all five string seats (short style
+  short, sustain full length). If a switch does nothing and the switch note itself is heard as a
+  low note, the seat's Octave Offset is not what you think: the editor can show -2 and still
+  hold 0 after it is closed. `articulation-remote` now switches tabs after choosing and opens
+  the editor a second time to read the offset back.
 - Pan proven by sound: hard left leaves the right side about 11 dB down, not silent (the reverb
   returns stay in the middle).
 - Live delay: `read-audio-settings` prints output device, buffer size and latency (seen: 128
