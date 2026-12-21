@@ -224,3 +224,21 @@ loudness per quarter second, the usual proof by sound.
    must prove the thing happened, by a value read back, a file date, or a measured bounce.
 4. Run with `--first-run`, then note what was learned in the recipe's `unsettled` field.
 5. Prove sound by measuring a bounce (level per quarter second), not by assuming.
+
+## Live key switches: timing does not matter much (2026-12-21)
+
+Measured on Violins I (pizzicato) and Trumpet (staccato) with `studies/05-switch-timing-by-meter`,
+one run per case, each case after a reset to sustain one second earlier. Every way of sending the
+switch gave the short style: 0.1 s long or as good as no length (1 ms), and sent 0.4, 0.2, 0.1,
+0.05 or 0.002 s before the note, also when the switch was still held as the note began. So a key
+switch can go out right before its note; 2 ms of lead was enough. Not measured: switch and note at
+the very same instant, chords, or a switch arriving after the note-on.
+
+Two things learned on the way:
+- A study can be judged without a bounce and with Logic behind: select the seat, press the peak
+  meter in the inspector to clear it part way into a long note, read it a second later. A short
+  style reads empty, a sustained note reads its level. The tool needs 0.5 to 1.5 s per look, so
+  use notes of 8 s.
+- Two MIDI sources with the same name: while the app's own source of that name existed, the seats
+  heard only it and not a second source of the same name made by the test sender (recording ran,
+  no notes arrived). With the app quit, the test sender was heard again. Run one sender at a time.

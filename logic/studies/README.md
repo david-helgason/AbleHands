@@ -74,3 +74,5 @@ Not yet tried: trill, tremolo, growl, vibrato (study 4 is ready for the first th
   "Orchestral > Woodwinds > Piccolo". The legacy orchestral patches on disk are listed by
   `logic/tools/patch-articulations.py`; check that each name is also the menu row's name (seen so far:
   Flute Solo, Piccolo).
+
+`05-switch-timing-by-meter` answers the switch-timing question from the level meter, with Logic behind and no bounce; run on 2026-12-21, result in `../SKILL.md` (all timings worked). `05-switch-timing` (by bounce) was not completed.
