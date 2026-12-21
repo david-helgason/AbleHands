@@ -8,7 +8,7 @@ answered right on renders whose answer was known (see studies/README.md).
 
 Each file is sent to Google's Gemini service, shrunk first to mono 16-bit 22 kHz. The key is read
 from the Mac's keychain and never printed; put one there yourself (made at aistudio.google.com/apikey):
-    security add-generic-password -s fooHands.gemini -a gemini-api-key -w
+    security add-generic-password -s FooHands.gemini -a gemini-api-key -w
 Another keychain item can be named with the settings gemini_keychain and gemini_model."""
 import base64, json, os, subprocess, sys, tempfile, urllib.error, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -30,7 +30,7 @@ def setting(key, default):
     return default
 
 def key():
-    r = subprocess.run(["security", "find-generic-password", "-s", setting("gemini_keychain", "fooHands.gemini"), "-a", "gemini-api-key", "-w"], capture_output=True, text=True)
+    r = subprocess.run(["security", "find-generic-password", "-s", setting("gemini_keychain", "FooHands.gemini"), "-a", "gemini-api-key", "-w"], capture_output=True, text=True)
     if r.returncode != 0 or not r.stdout.strip(): sys.exit("No Gemini key in the keychain. See the top of this file.")
     return r.stdout.strip()
 

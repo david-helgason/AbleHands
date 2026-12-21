@@ -1,8 +1,8 @@
 import CoreMIDI
 import Foundation
-// mcu: poses as a Mackie Control on a virtual MIDI port pair called "fooHands MCU".
+// mcu: poses as a Mackie Control on a virtual MIDI port pair called "FooHands MCU".
 // NOT YET TESTED AGAINST LOGIC: it needs a Mackie Control installed by hand in
-// Logic Pro > Control Surfaces > Setup… with both its ports set to "fooHands MCU".
+// Logic Pro > Control Surfaces > Setup… with both its ports set to "FooHands MCU".
 // Seen on Logic 13.0.1: the moment the port appears Logic asks it "which device are you?"
 // (sysex F0 00 00 66 <10|11|14|15|17> 00 F7). This tool does NOT answer: a correct answer
 // would make Logic install the control surface by itself, which is the user's decision.
@@ -18,7 +18,7 @@ import Foundation
 // forward 92, stop 93, play 94, record 95. Faders are pitch bend on channels 1-9, touch
 // notes 104-112. Logic answers with the same notes for the lamps, pitch bend for the
 // faders, and sysex F0 00 00 66 14 12 <place> <text> F7 for the two display lines.
-let name = "fooHands MCU" as CFString
+let name = "FooHands MCU" as CFString
 var client = MIDIClientRef(); MIDIClientCreate("mcu" as CFString, nil, nil, &client)
 var out = MIDIEndpointRef(); MIDISourceCreate(client, name, &out)        // we -> Logic
 var display = [UInt8](repeating: 32, count: 112)

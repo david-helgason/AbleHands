@@ -1,4 +1,4 @@
-# fooHands
+# FooHands
 
 A small command-line tool for touching Mac apps through Accessibility, built so that an AI
 assistant (or a shell script) can operate an app that has no real scripting interface, without
@@ -27,7 +27,7 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
 - A find must match **exactly one** control. None or several is a failure, never a guess.
 - Acting needs `--project TEXT`, which must be part of the window's title, so a command cannot
   land on a different document than the one it was written for.
-- **Look-only**: while `~/Library/Application Support/fooHands/look-only` exists (or
+- **Look-only**: while `~/Library/Application Support/FooHands/look-only` exists (or
   `HANDS_LOOK_ONLY=1`), the tool reads and never acts.
 - Acting is refused while the app shows a dialog or sheet (unless the step says it is meant for
   one), and while the Mac's screen is locked.
@@ -36,7 +36,7 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
   that point, and the app itself reports that very control there.
 - A recipe that was never verified, or was verified on another app version, runs only with
   `--first-run`. `--dry` finds every control and does nothing.
-- Every act is logged to `~/Library/Logs/fooHands/hands.log`.
+- Every act is logged to `~/Library/Logs/FooHands/hands.log`.
 
 ## Build and try
 
@@ -108,7 +108,7 @@ optional and defaults to Logic Pro.
 
 ## More apps, recipes and learnings are welcome
 
-Logic Pro is only the first app. If you teach fooHands another one, or learn something new
+Logic Pro is only the first app. If you teach FooHands another one, or learn something new
 about Logic, please send it back as a pull request or an issue:
 
 - **A new app**: a folder beside `logic/`, with its recipes and a `SKILL.md` that records what
@@ -120,7 +120,7 @@ about Logic, please send it back as a pull request or an issue:
 
 ## Thanks
 
-fooHands was started after studying [logic-pro-mcp](https://github.com/koltyj/logic-pro-mcp)
+FooHands was started after studying [logic-pro-mcp](https://github.com/koltyj/logic-pro-mcp)
 by Kolton Jacobs (MIT licence), by way of the
 [MongLong0214 fork](https://github.com/MongLong0214/logic-pro-mcp). No code was taken from
 either, but they showed what Logic lets Accessibility reach and where it does not, and that

@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 H=../bin/hands
 if $H where | grep -q 'screen is locked'; then echo "the screen is locked: nothing was done"; exit 3; fi
 if ! $H where | grep -q 'AXStandardWindow'; then echo "Logic shows no project window: nothing was done"; exit 3; fi
-for M in "$HOME/Library/Application Support/fooHands/look-only" "$HOME/Library/Application Support/LogicProMCP/look-only"; do
+for M in "$HOME/Library/Application Support/FooHands/look-only" "$HOME/Library/Application Support/LogicProMCP/look-only"; do
   [ -e "$M" ] && { mv "$M" "$M.off" || exit 1; MOVED="$MOVED|$M"; }
 done
 restore() { IFS='|'; for M in $MOVED; do [ -n "$M" ] && mv "$M.off" "$M"; done; }

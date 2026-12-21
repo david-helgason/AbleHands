@@ -1,6 +1,6 @@
 # Logic Pro
 
-What fooHands knows about driving Logic Pro (verified on 13.0.1).
+What FooHands knows about driving Logic Pro (verified on 13.0.1).
 
 - [`SKILL.md`](SKILL.md): the rules, the orchestra project the recipes were built around, how to
   render a passage, and a long list of what Logic does that will trip you. Written as an agent

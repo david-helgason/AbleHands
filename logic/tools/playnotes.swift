@@ -1,9 +1,9 @@
 import CoreMIDI
 import Foundation
 // playnotes FILE.json [WAIT]   plays {"notes": [[start s, pitch, velocity, length s, channel 1-16], ...]}
-// on a virtual MIDI source named by HANDS_MIDI_PORT (default "fooHands"; see logic/setting).
+// on a virtual MIDI source named by HANDS_MIDI_PORT (default "FooHands"; see logic/setting).
 var client = MIDIClientRef(); MIDIClientCreate("playnotes" as CFString, nil, nil, &client)
-var src = MIDIEndpointRef(); MIDISourceCreate(client, (ProcessInfo.processInfo.environment["HANDS_MIDI_PORT"] ?? "fooHands") as CFString, &src)
+var src = MIDIEndpointRef(); MIDISourceCreate(client, (ProcessInfo.processInfo.environment["HANDS_MIDI_PORT"] ?? "FooHands") as CFString, &src)
 let args = CommandLine.arguments
 let data = try! Data(contentsOf: URL(fileURLWithPath: args[1]))
 let notes = (try! JSONSerialization.jsonObject(with: data) as! [String: Any])["notes"] as! [[Double]]
