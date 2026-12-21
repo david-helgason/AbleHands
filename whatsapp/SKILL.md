@@ -1,6 +1,6 @@
 ---
 name: foohands-whatsapp
-description: What FooHands knows about driving WhatsApp for Mac. Early: navigation works, sending is not solved.
+description: What FooHands knows about driving WhatsApp for Mac. Early: navigation works; sending text is proven once, to the chat with yourself.
 ---
 
 # WhatsApp (Mac), seen on 26.49.75
@@ -40,10 +40,23 @@ The window title is "WhatsApp", so acting needs `--project WhatsApp`.
 - `fill` reports that the field "cannot do that" (there is no confirm action) although the text
   went in. Use `set`.
 
-## Not solved: sending text
+## Sending text (proven once, to the chat with yourself)
 
-`set` puts text into "Compose message" and it reads back, but WhatsApp does not notice: the
-button beside it stays "Voice message" (no Send button appears) and Edit > Select All stays
-greyed. FooHands sends no keystrokes, so Return is not an option. Untried: the same with
-WhatsApp in front and the field focused; the Chat > Send submenu (photo, file, contact, poll)
-for things that are not typed. Do not press "Voice message": it would start a recording.
+Setting the message field by Accessibility puts text in, but WhatsApp does not notice it: the
+button beside the field stays "Voice message". What works, with no keystroke sent:
+
+1. One guarded real click in TextArea "Compose message" (needs WhatsApp in front) gives it the
+   cursor; Edit > Paste is greyed until then.
+2. Put the text on the clipboard and press the menu row Edit > Paste. WhatsApp now shows
+   Button "Send" in place of "Voice message".
+3. Press it by its exact name (it starts with U+200E; `name_has: Send` also matches the banner
+   "Send messages, photos…"). The sent message shows as StaticText "Your message, <text>,
+   <time>, Sent to You, …".
+
+`whatsapp/note-to-self "TEXT"` does this for the chat with yourself and puts the clipboard's
+text back. Its second recipe was written from the steps above and has not been run as a whole.
+There is no recipe for sending to anyone else, on purpose. Never press "Voice message": it
+would start a recording.
+
+- A press on a search result straight after `set` is swallowed; `open-own-notes` waits for the
+  heading "Contacts on WhatsApp" first.

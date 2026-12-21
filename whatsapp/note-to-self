@@ -1,0 +1,14 @@
+#!/bin/sh
+# whatsapp/note-to-self "TEXT"   sends TEXT to your own WhatsApp notes chat ("My notes").
+# Brings WhatsApp to the front, uses the clipboard for a moment (its text is put back; anything
+# on it that is not text is lost), and sends to nobody but yourself. Look-only must be off:
+# that is your call.
+[ -n "$1" ] || { echo 'usage: whatsapp/note-to-self "TEXT"'; exit 1; }
+cd "$(dirname "$0")/.." || exit 1
+H="bin/hands"; A=net.whatsapp.WhatsApp
+open -b $A; sleep 1.2
+$H run whatsapp/recipes/open-own-notes.json --project WhatsApp | tail -1 | grep -q '^done' || { echo "could not open the chat with yourself"; exit 2; }
+old=$(pbpaste); printf '%s' "$1" | pbcopy
+$H run whatsapp/recipes/paste-and-send-to-self.json --first-run --arg text="$1" --project WhatsApp; code=$?
+printf '%s' "$old" | pbcopy
+exit $code

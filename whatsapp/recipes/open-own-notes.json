@@ -30,6 +30,16 @@
   {
    "do": "wait",
    "in_dialog": true,
+   "note": "the list must have settled on the search results: a press before that is swallowed",
+   "find": {
+    "kind": "Heading",
+    "name_has": "Contacts on",
+    "nth": 1
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
    "find": {
     "kind": "Button",
     "name_has": "My notes",

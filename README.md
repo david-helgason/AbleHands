@@ -9,8 +9,8 @@ It grew up controlling Logic Pro, and everything it has learned about Logic live
 app, WhatsApp, has a first small folder in [`whatsapp/`](whatsapp/).
 
 **Status: early, and not broadly tested.** It has been used on one Mac, in depth with one app
-(Logic Pro 13.0.1) and briefly with a second (WhatsApp: finding and opening things works,
-sending text does not yet). Expect rough edges anywhere else, and please report them.
+(Logic Pro 13.0.1) and briefly with a second (WhatsApp: finding and opening things, and one message sent to
+the owner's own notes). Expect rough edges anywhere else, and please report them.
 
 Not affiliated with Apple. Logic Pro is a trademark of Apple Inc.
 
@@ -108,7 +108,7 @@ optional and defaults to Logic Pro.
 - Logic-only, and harmless elsewhere: `select` (a Mixer strip), `--each-track`, the check that
   a project was saved, and two audio-device alerts the tool answers by itself.
 - **Tested in depth only on Logic Pro 13.0.1, on one Mac** (41 recipes, each run live at least
-  once). WhatsApp has one recipe; on other apps only looking has been tried. Expect to learn each app's quirks the way
+  once). WhatsApp has two recipes; on other apps only looking has been tried. Expect to learn each app's quirks the way
   `logic/SKILL.md` records Logic's; that file is the best guide to what such quirks look like.
 
 ## What it can do in Logic Pro today
