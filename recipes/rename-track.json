@@ -1,0 +1,112 @@
+{
+ "name": "Rename a track, found by its number",
+ "what": "Selects track number N through its Mixer strip, checks that header N is the selected one, then renames it.",
+ "needs": [
+  "number",
+  "name"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: Track > Rename Track opens the selected track's name for typing and is greyed unless Logic is in front with the project window main. Strips in the Mixer stand in track order; the recipe does not trust that and waits for header N to be selected before renaming.",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "View > Show Mixer",
+   "unless": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected: with several selected Logic applies a rename or an Inspector change to all of them (a find that matches several fails)",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "header N must be the selected one before anything is renamed",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{number}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Rename Track"
+  },
+  {
+   "do": "fill",
+   "to": "{{name}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{name}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "name": "Load a patch on a track",
+ "what": "Selects the track, finds the patch in the Browser by name and picks it, so the patch replaces the track's sound.",
+ "needs": [
+  "track",
+  "patch"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: Logic renames the track to the patch when the track still has a default name, so later steps must use the new name.",
+ "steps": [
+  {
+   "do": "menu",
+   "note": "open the Mixer panel: on Logic 13 a track can only be selected through its Mixer strip",
+   "row": "View > Show Mixer",
+   "unless": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "note": "select the track's strip in the Mixer (found by its name field: the strip's own description can lag behind a rename)",
+   "find": {
+    "kind": "TextField",
+    "name": "name",
+    "value": "{{track}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected: with several selected Logic applies a rename or an Inspector change to all of them (a find that matches several fails)",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "the track's header must now be the selected one",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "open the Browser panel (the toolbar's button for it is called Library)",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Library",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "note": "show instrument patches only",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Instruments",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Sidebar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "note": "picking must replace the selected track's sound",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Replace on selection",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "note": "the patch must be in the list",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{patch}}",
+    "in": [
+     {
+      "kind": "Table"
+     },
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   }
+  },
+  {
+   "do": "pick",
+   "note": "pick the patch's row",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{patch}}",
+    "in": [
+     {
+      "kind": "Table"
+     },
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "the selected track's channel strip must now show the patch",
+   "timeout": 8,
+   "find": {
+    "kind": "Button",
+    "name": "{{patch}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   }
+  }
+ ]
+}

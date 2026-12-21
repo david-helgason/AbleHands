@@ -1,0 +1,67 @@
+{
+ "name": "Move the playhead to the start of a bar",
+ "what": "Sets the playhead's bar, and its beat to 1.",
+ "needs": [
+  "bar"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the Play checkbox and the Stop button in the control bar take an Accessibility press with Logic behind. The Stop button's name changes (Stop while playing; Go to Beginning once stopped), so it is found by the word Stop and only looked for while Play is on. The playhead's bar and beat are sliders in the Transport Display that take a set.",
+ "steps": [
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "{{bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ],
+    "value": "{{bar}}"
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ],
+    "value": "1"
+   }
+  }
+ ]
+}

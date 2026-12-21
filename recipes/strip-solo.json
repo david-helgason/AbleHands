@@ -1,0 +1,96 @@
+{
+ "name": "Turn a track's solo on or off",
+ "what": "Presses the solo button on the track's Mixer strip unless it already says the wanted state (on or off).",
+ "needs": [
+  "track",
+  "state"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: Mixer strip buttons and sliders take Accessibility presses and sets with Logic behind. A slider moves one step per set, so the tool repeats until the value is reached. Fader values: 173 is 0.0 dB (the default), 0 is silence, 233 the top. Pan: -64 full left, 0 centre, 63 full right. A strip is found by the name field it holds: its own description can be stale, and for outputs and stacks it can be a row of numbers.",
+ "steps": [
+  {
+   "do": "menu",
+   "note": "open the Mixer panel",
+   "row": "View > Show Mixer",
+   "unless": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "solo",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Button",
+    "name": "solo",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ],
+    "value": "{{state}}"
+   }
+  }
+ ]
+}

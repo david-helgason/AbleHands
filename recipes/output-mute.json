@@ -1,0 +1,82 @@
+{
+ "name": "Mute or unmute the main output",
+ "what": "Presses mute on the Stereo Out strip the Inspector shows beside the selected track's strip. That second strip is the selected track's output: it is Stereo Out only when the selected track plays straight to Stereo Out (a stack's main track does; a seat inside a stack shows the stack instead, and the recipe then fails at its find, changing nothing).",
+ "needs": [
+  "state"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: Mixer strip buttons and sliders take Accessibility presses and sets with Logic behind. A slider moves one step per set, so the tool repeats until the value is reached. Fader values: 173 is 0.0 dB (the default), 0 is silence, 233 the top. Pan: -64 full left, 0 centre, 63 full right. A strip is found by the name field it holds: its own description can be stale, and for outputs and stacks it can be a row of numbers.",
+ "steps": [
+  {
+   "do": "ensure",
+   "note": "open the Inspector panel",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Inspector",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "mute",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "Stereo Out"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Button",
+    "name": "mute",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "Stereo Out"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "value": "{{state}}"
+   }
+  }
+ ]
+}

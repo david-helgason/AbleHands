@@ -1,0 +1,93 @@
+{
+ "name": "Add a software instrument track and name it",
+ "what": "Creates a new software instrument track from the Track menu and gives it a name. The new track ends up selected.",
+ "needs": [
+  "name"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the Track menu is greyed unless Logic is the app in front AND the project window is its main window (another Logic window, like the Sound Library, takes that place when Logic comes forward). 'Rename Track' opens a text field whose text can be set and confirmed without keys. A new track is first called after Logic's default patch (it was 'Deluxe Classic'). {{next_track}} is worked out by the tool: the number of tracks in the header plus one.",
+ "steps": [
+  {
+   "do": "expect",
+   "note": "no track of this name may exist yet",
+   "gone": true,
+   "timeout": 0,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{name}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "note": "the Track menu acts on the main window",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > New Software Instrument Track"
+  },
+  {
+   "do": "wait",
+   "note": "the new track must exist and be the selected one before anything is renamed",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{next_track}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected: with several selected Logic applies a rename or an Inspector change to all of them (a find that matches several fails)",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "note": "opens the new (selected) track's name for typing",
+   "row": "Track > Rename Track"
+  },
+  {
+   "do": "fill",
+   "to": "{{name}}"
+  },
+  {
+   "do": "expect",
+   "note": "the new track must be there under its name, and selected",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{next_track}} “{{name}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

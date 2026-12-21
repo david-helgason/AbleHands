@@ -1,0 +1,1565 @@
+// hands: a small tool of our own for Logic. It looks (see, menus, where), it acts on one named
+// control at a time (press, set, pick, ensure, menu), and it runs recipes: files of such steps.
+//
+// Looking:
+//   hands where
+//   hands see   [--under PATH] [--depth N] [--name TEXT] [--kind ROLE] [--pressable] [--max N]
+//   hands menus [--under "View"] [--name TEXT]
+// Acting (each needs --project TEXT, which must be part of the project window's title):
+//   hands press  FIND                     press the control
+//   hands ensure FIND --is VALUE          press it only if its value is not VALUE, then wait for VALUE
+//   hands set    FIND --to VALUE [--confirm]
+//   hands pick   FIND                     select the table row the control sits in
+//   hands menu   "View > Show Browser"    press a menu row
+//   hands read|wait|look FIND             no change: print the value / wait for it / print its part
+//   hands run RECIPE.json [--arg key=value]... [--first-run] [--each-track]
+//     (--each-track runs it once per track in the Tracks header, with track = that track's name)
+// Add --dry to any of them to find every control and say what would be done, doing nothing.
+// Add --in-dialog to act on a control inside an open sheet or dialog (otherwise acting is refused
+// while one shows); with it, nothing outside a sheet or dialog can be found.
+// With --project a find looks only in windows whose title contains that text; add --any-window
+// to look in all of Logic's windows (the Sound Library, a plug-in window).
+// One alert is known by its exact words and answered by the tool itself (logged, and said on
+// stderr): Logic's "The last selected audio interface is not available." gets its OK.
+// FIND is: [--in Kind:Name]... [--kind KIND] [--name NAME | --name-has TEXT] [--value VALUE]
+// It must match exactly one control; none or several is a failure, never a guess.
+//
+//   hands choose FIND --to ROW            open a pop-up and press the row with that title
+//   hands rows   FIND                     open a pop-up, print its rows, close it (value unchanged)
+//   hands fill --to TEXT [--was TEXT]     write into the text field Logic has the cursor in, and confirm
+//   hands click  FIND [--is VALUE]        one guarded real click, for controls that ignore a press (needs Logic in front)
+//   hands close  FIND                     close a window by its close button
+//   hands raise  FIND                     make a window Logic's main one (Logic stays where it is)
+//   hands select FIND                     select a strip in the Mixer (the way to select a track)
+//
+// Every act is aimed at one control through Accessibility, and Logic need not be in front.
+// Logic 13's inspector pop-ups keep their open menu out of the tree: its rows are found by
+// asking Logic what is at the pop-up's place. Only if that fails does the tool use the real
+// mouse (aimedClick, heldMenu: Logic must be in front, on top at the point, and report that
+// very control there) and read the held-open menu from the screen. No keys are ever sent. Acting is
+// refused while the look-only marker exists, while Logic shows a dialog or sheet, and when the
+// project window's title does not contain --project. Every act is written to
+// ~/Library/Logs/LogicProMCP/hands.log.
+//
+// PATH (w0/3/1) is for looking around only: child numbers move when panels open and close.
+//
+// Build:  ./build   (swiftc -O -swift-version 5 Sources/hands.swift -o bin/hands)
+
+import AppKit
+import ApplicationServices
+import ScreenCaptureKit
+import Vision
+
+let logicBundleIDs = ["com.apple.logic10"]
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
+    var value: AnyObject?
+    return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+}
+
+/// Several attributes in one question to Logic (a search asks about every control, and each
+/// question is a round trip: one instead of six makes a find several times faster).
+func several(_ element: AXUIElement, _ names: [String]) -> [AnyObject?] {
+    var raw: CFArray?
+    guard AXUIElementCopyMultipleAttributeValues(element, names as CFArray, AXCopyMultipleAttributeOptions(rawValue: 0), &raw) == .success,
+          let list = raw as? [AnyObject], list.count == names.count else { return names.map { attribute(element, $0) } }
+    return list.map { value in
+        if value is NSNull { return nil }
+        // swiftlint:disable:next force_cast
+        if CFGetTypeID(value) == AXValueGetTypeID(), AXValueGetType(value as! AXValue) == .axError { return nil }
+        return value
+    }
+}
+
+func children(_ element: AXUIElement) -> [AXUIElement] {
+    (attribute(element, kAXChildrenAttribute) as? [AXUIElement]) ?? []
+}
+
+func actions(_ element: AXUIElement) -> [String] {
+    var names: CFArray?
+    guard AXUIElementCopyActionNames(element, &names) == .success, let list = names as? [String] else { return [] }
+    return list
+}
+
+func text(_ value: AnyObject?) -> String? {
+    if let string = value as? String { return string.isEmpty ? nil : string }
+    if let number = value as? NSNumber { return number.stringValue }
+    return nil
+}
+
+func frame(_ element: AXUIElement) -> CGRect? {
+    guard let rawPosition = attribute(element, kAXPositionAttribute),
+          let rawSize = attribute(element, kAXSizeAttribute),
+          CFGetTypeID(rawPosition) == AXValueGetTypeID(), CFGetTypeID(rawSize) == AXValueGetTypeID() else { return nil }
+    var point = CGPoint.zero
+    var size = CGSize.zero
+    // swiftlint:disable force_cast
+    guard AXValueGetValue(rawPosition as! AXValue, .cgPoint, &point),
+          AXValueGetValue(rawSize as! AXValue, .cgSize, &size) else { return nil }
+    // swiftlint:enable force_cast
+    return CGRect(origin: point, size: size)
+}
+
+/// The short words for what a control can do, in place of AX's own names.
+func abilities(_ element: AXUIElement) -> [String] {
+    let known: [String: String] = [
+        kAXPressAction as String: "press", kAXShowMenuAction as String: "menu",
+        kAXIncrementAction as String: "up", kAXDecrementAction as String: "down",
+        kAXConfirmAction as String: "confirm", kAXPickAction as String: "pick",
+        kAXCancelAction as String: "cancel",
+    ]
+    var out = actions(element).compactMap { known[$0] }
+    var settable: DarwinBoolean = false
+    if AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue {
+        out.append("set")
+    }
+    return out
+}
+
+struct Options {
+    var under: String?
+    var depth = 40
+    var name: String?
+    var kind: String?
+    var pressable = false
+    var max = 400
+}
+
+func parse(_ arguments: [String]) -> Options {
+    var options = Options()
+    var index = 0
+    func next() -> String {
+        index += 1
+        guard index < arguments.count else { fail("\(arguments[index - 1]) needs a value") }
+        return arguments[index]
+    }
+    while index < arguments.count {
+        switch arguments[index] {
+        case "--under": options.under = next()
+        case "--depth": options.depth = Int(next()) ?? 40
+        case "--name": options.name = next().lowercased()
+        case "--kind": options.kind = next().lowercased()
+        case "--pressable": options.pressable = true
+        case "--max": options.max = Int(next()) ?? 400
+        default: fail("unknown option \(arguments[index])")
+        }
+        index += 1
+    }
+    return options
+}
+
+func logic() -> (app: NSRunningApplication, root: AXUIElement) {
+    guard AXIsProcessTrusted() else { fail("this program may not use Accessibility (the app that runs it needs that permission)") }
+    for id in logicBundleIDs {
+        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+            let root = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(root, 3)
+            return (app, root)
+        }
+    }
+    fail("Logic Pro is not running")
+}
+
+func describe(_ element: AXUIElement) -> (kind: String, name: String?, value: String?) {
+    let role = (attribute(element, kAXRoleAttribute) as? String) ?? "?"
+    let kind = role.hasPrefix("AX") ? String(role.dropFirst(2)) : role
+    let name = text(attribute(element, kAXTitleAttribute)) ?? text(attribute(element, kAXDescriptionAttribute))
+    return (kind, name, text(attribute(element, kAXValueAttribute)))
+}
+
+var printed = 0
+var visited = 0
+
+func line(_ path: String, _ element: AXUIElement, _ options: Options) {
+    let (kind, name, value) = describe(element)
+    let able = abilities(element)
+    if let wanted = options.kind, !kind.lowercased().contains(wanted) { return }
+    if let wanted = options.name {
+        let haystack = ((name ?? "") + " " + (value ?? "")).lowercased()
+        if !haystack.contains(wanted) { return }
+    }
+    if options.pressable && !able.contains("press") { return }
+    // A line with nothing to say and nothing to do is left out unless it was asked for.
+    if options.kind == nil && options.name == nil && name == nil && value == nil && able.isEmpty { return }
+    guard printed < options.max else { return }
+    printed += 1
+    var out = "\(path)  \(kind)"
+    if let name { out += " \"\(name)\"" }
+    if let value, value != name { out += " =\(value.prefix(60))" }
+    if !able.isEmpty { out += " [\(able.joined(separator: ","))]" }
+    if let box = frame(element) { out += " (\(Int(box.minX)),\(Int(box.minY)) \(Int(box.width))×\(Int(box.height)))" }
+    print(out)
+}
+
+func walk(_ element: AXUIElement, _ path: String, _ depth: Int, _ options: Options) {
+    visited += 1
+    guard visited < 30_000 else { return }
+    line(path, element, options)
+    guard depth < options.depth else { return }
+    for (index, child) in children(element).enumerated() {
+        walk(child, "\(path)/\(index)", depth + 1, options)
+    }
+}
+
+func element(at path: String, root: AXUIElement) -> AXUIElement {
+    var parts = path.split(separator: "/").map(String.init)
+    guard let first = parts.first, first.hasPrefix("w"), let windowIndex = Int(first.dropFirst()) else {
+        fail("a path starts with a window, like w0/3/1")
+    }
+    parts.removeFirst()
+    let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    guard windowIndex < windows.count else { fail("Logic has no window \(windowIndex)") }
+    var current = windows[windowIndex]
+    for part in parts {
+        let kids = children(current)
+        guard let index = Int(part), index < kids.count else { fail("nothing at \(path) (stopped at \(part))") }
+        current = kids[index]
+    }
+    return current
+}
+
+func see(_ options: Options) {
+    let (_, root) = logic()
+    let started = Date()
+    if let under = options.under {
+        walk(element(at: under, root: root), under, 0, options)
+    } else {
+        let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        if windows.isEmpty { print("Logic shows no window (it may be hidden, or have no project open)") }
+        for (index, window) in windows.enumerated() { walk(window, "w\(index)", 0, options) }
+    }
+    let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
+    print("— \(printed) lines of \(visited) controls read in \(seconds) s" + (printed >= options.max ? " (stopped at --max \(options.max))" : ""))
+}
+
+func menus(_ arguments: [String]) {
+    var under: String?
+    var name: String?
+    var index = 0
+    while index < arguments.count {
+        if arguments[index] == "--under", index + 1 < arguments.count { under = arguments[index + 1].lowercased(); index += 1 }
+        else if arguments[index] == "--name", index + 1 < arguments.count { name = arguments[index + 1].lowercased(); index += 1 }
+        else { fail("unknown option \(arguments[index])") }
+        index += 1
+    }
+    let (_, root) = logic()
+    guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { fail("Logic's menu bar did not read") }
+    // swiftlint:disable:next force_cast
+    let bar = rawBar as! AXUIElement
+    var count = 0
+    func rows(_ menuHolder: AXUIElement, _ trail: [String]) {
+        for menu in children(menuHolder) {
+            for item in children(menu) {
+                guard let title = text(attribute(item, kAXTitleAttribute)) else { continue }
+                let path = trail + [title]
+                let enabled = (attribute(item, kAXEnabledAttribute) as? Bool) ?? true
+                let key = text(attribute(item, "AXMenuItemCmdChar"))
+                let mark = text(attribute(item, "AXMenuItemMarkChar"))
+                let hasSubmenu = !children(item).isEmpty
+                let joined = path.joined(separator: " > ")
+                if name == nil || joined.lowercased().contains(name!) {
+                    count += 1
+                    var out = joined
+                    if let key { out += "   (key \(key))" }
+                    if let mark { out += "   [\(mark)]" }
+                    if !enabled { out += "   (greyed)" }
+                    if hasSubmenu { out += "   ▸" }
+                    print(out)
+                }
+                if hasSubmenu && path.count < 4 { rows(item, path) }
+            }
+        }
+    }
+    for barItem in children(bar).dropFirst() {   // the Apple menu is left out
+        guard let title = text(attribute(barItem, kAXTitleAttribute)) else { continue }
+        if let under, title.lowercased() != under { continue }
+        rows(barItem, [title])
+    }
+    print("— \(count) menu rows")
+}
+
+func whereIsLogic() {
+    let (app, root) = logic()
+    let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    print("Logic Pro \(Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")"
+        + ", \(app.isHidden ? "hidden" : "showing"), \(app.isActive ? "in front" : "not in front")")
+    for (index, window) in windows.enumerated() {
+        let (kind, name, _) = describe(window)
+        let known = knownAlert(window).map { "  = \($0.name)" } ?? ""
+        let sheets = children(window).filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXSheetRole as String) }.count
+        print("w\(index)  \(kind) \"\(name ?? "")\"  \(text(attribute(window, kAXSubroleAttribute)) ?? "")" + (sheets > 0 ? "  with \(sheets) sheet(s)" : "") + known)
+    }
+    if windows.isEmpty { print("no windows") }
+}
+
+// MARK: - Finding one control by kind and name
+
+struct Trouble: Error { let message: String }
+
+struct Find {
+    var kind: String?
+    var name: String?
+    var nameHas: String?
+    var value: String?
+    var selected: Bool?
+    var scopes: [Find] = []
+    /// What the control must directly contain (a Mixer strip is known by its name field: its own
+    /// description can be stale or a row of numbers).
+    var holds: [Find] = []
+
+    init() {}
+    init(_ raw: [String: Any]) throws {
+        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds"]
+        if let odd = raw.keys.first(where: { !known.contains($0) }) { throw Trouble(message: "a find has no \"\(odd)\"") }
+        kind = raw["kind"] as? String
+        name = raw["name"] as? String
+        nameHas = raw["name_has"] as? String
+        value = raw["value"] as? String
+        selected = raw["selected"] as? Bool
+        scopes = try ((raw["in"] as? [[String: Any]]) ?? []).map(Find.init)
+        holds = try ((raw["holds"] as? [[String: Any]]) ?? []).map(Find.init)
+        if kind == nil && name == nil && nameHas == nil && value == nil { throw Trouble(message: "a find needs a kind, a name or a value") }
+    }
+
+    var words: String {
+        var out = kind ?? "control"
+        if let name { out += " \"\(name)\"" }
+        if let nameHas { out += " with \"\(nameHas)\" in its name" }
+        if let value { out += " =\(value)" }
+        if let selected { out += selected ? " (selected)" : " (not selected)" }
+        if !holds.isEmpty { out += " holding " + holds.map(\.words).joined(separator: " and ") }
+        if !scopes.isEmpty { out += " in " + scopes.map(\.words).joined(separator: " in ") }
+        return out
+    }
+
+    func fits(kind itsKind: String, name itsName: String?, value itsValue: String?, selected itsSelected: Bool) -> Bool {
+        if let kind, itsKind.caseInsensitiveCompare(kind) != .orderedSame { return false }
+        if let name, (itsName ?? "").caseInsensitiveCompare(name) != .orderedSame { return false }
+        if let nameHas, !(itsName ?? "").lowercased().contains(nameHas.lowercased()) { return false }
+        if let value, (itsValue ?? "").caseInsensitiveCompare(value) != .orderedSame { return false }
+        if let selected, itsSelected != selected { return false }
+        return true
+    }
+}
+
+let searchAttributes = [kAXRoleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXSelectedAttribute, kAXChildrenAttribute] as [String]
+
+typealias Found = (path: String, element: AXUIElement)
+
+/// What one reading of the window found. A recipe asks many questions about the same window:
+/// it is read once and the answers are reused until something is done to Logic (every act
+/// forgets the reading), a wait asks again, or the reading is more than a second old.
+final class Node {
+    let path: String, element: AXUIElement, kind: String, name: String?, value: String?, selected: Bool
+    private let childElements: [AXUIElement]
+    private let depth: Int
+    /// The controls inside this one, read only when somebody looks: a find that names its place
+    /// never reads the rest of the window (the Browser alone can hold ten thousand controls).
+    lazy var kids: [Node] = depth >= 40 ? [] : childElements.enumerated().map { Node("\(path)/\($0.offset)", $0.element, depth + 1) }
+    init(_ path: String, _ element: AXUIElement, _ depth: Int) {
+        let read = several(element, searchAttributes)
+        let role = (read[0] as? String) ?? "?"
+        self.path = path
+        self.element = element
+        self.depth = depth
+        kind = role.hasPrefix("AX") ? String(role.dropFirst(2)) : role
+        name = text(read[1]) ?? text(read[2])
+        value = text(read[3])
+        selected = (read[4] as? Bool) ?? false
+        childElements = (read[5] as? [AXUIElement]) ?? []
+        controlsRead += 1
+    }
+}
+
+var controlsRead = 0
+
+var reading: (at: Date, windows: [Node])?
+func forgetReading() { reading = nil }
+
+/// Which windows a find looks in. With --project: only windows whose title contains that
+/// text (another window, like the Sound Library while it downloads, can answer very slowly or
+/// not at all, and is nobody's business in a project step). With --any-window, or with no
+/// project given: all of them. With --in-dialog: only open dialogs and sheets.
+var projectText: String?
+var anyWindow = false
+
+func windowsRead() -> [Node] {
+    if let reading, Date().timeIntervalSince(reading.at) < 1 { return reading.windows }
+    let (_, root) = logic()
+    var windows: [Node] = []
+    for (index, window) in ((attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []).enumerated() {
+        let path = "w\(index)"
+        if dialogOnly {
+            let subrole = (attribute(window, kAXSubroleAttribute) as? String) ?? ""
+            if subrole == (kAXDialogSubrole as String) || subrole == (kAXSystemDialogSubrole as String) {
+                windows.append(Node(path, window, 0))
+            } else {
+                for (at, child) in children(window).enumerated() where (attribute(child, kAXRoleAttribute) as? String) == (kAXSheetRole as String) {
+                    windows.append(Node("\(path)/\(at)", child, 0))
+                }
+            }
+        } else if anyWindow || projectText == nil || (text(attribute(window, kAXTitleAttribute)) ?? "").lowercased().contains(projectText!.lowercased()) {
+            windows.append(Node(path, window, 0))
+        }
+    }
+    reading = (Date(), windows)
+    return windows
+}
+
+/// For a place ("in"): the matches nearest the top, level by level, reading no deeper than
+/// the level where the first one is found. A place of the same description further down
+/// (inside another panel) is not looked for: the nearest one is the one meant.
+func searchNearest(_ roots: [Node], _ find: Find) -> [Node] {
+    var level = roots
+    var depth = 0
+    while !level.isEmpty && depth < 40 {
+        let hits = level.filter { find.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) }
+        if !hits.isEmpty { return hits }
+        level = level.flatMap(\.kids)
+        depth += 1
+    }
+    return []
+}
+
+func search(_ roots: [Node], _ find: Find) -> [Node] {
+    var out: [Node] = []
+    func go(_ node: Node) {
+        if find.fits(kind: node.kind, name: node.name, value: node.value, selected: node.selected) { out.append(node) }
+        node.kids.forEach(go)
+    }
+    roots.forEach(go)
+    return out
+}
+
+func windowsOfLogic() -> [Found] {
+    let (_, root) = logic()
+    return ((attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []).enumerated().map { ("w\($0.offset)", $0.element) }
+}
+
+func oneLine(_ found: Found) -> String {
+    let (kind, name, value) = describe(found.element)
+    return "\(found.path)  \(kind)" + (name.map { " \"\($0)\"" } ?? "") + (value.map { " =\($0.prefix(40))" } ?? "")
+}
+
+/// Set by --in-dialog (a step's "in_dialog": true): the step is meant for an open sheet or
+/// dialog. Acting is then allowed while one shows, and only controls inside one can be found.
+var dialogOnly = false
+
+/// Exactly one control, or a failure that says what was there instead.
+func resolve(_ find: Find) throws -> Found {
+    var roots = windowsRead()
+    if dialogOnly && roots.isEmpty { throw Trouble(message: "--in-dialog was given and Logic shows no dialog or sheet") }
+    if roots.isEmpty { throw Trouble(message: "no window of Logic's has \"\(projectText ?? "")\" in its title") }
+    for scope in find.scopes.reversed() {   // outermost is written last: "X in A in B"
+        var plain = scope
+        plain.scopes = []
+        let hits = searchNearest(roots, plain).filter { node in plain.holds.allSatisfy { h in node.kids.contains { h.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) } } }
+        guard hits.count == 1 else {
+            throw Trouble(message: "the place \(plain.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) }))
+        }
+        roots = hits
+    }
+    var plain = find
+    plain.scopes = []
+    let before = controlsRead, searchStarted = Date()
+    // A window is found among the windows themselves, without reading what is in them.
+    let hits = plain.kind?.lowercased() == "window" && find.scopes.isEmpty
+        ? roots.filter { plain.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) }
+        : search(roots, plain)
+    note("find \(find.words): \(controlsRead - before) controls newly read in \(Int(Date().timeIntervalSince(searchStarted) * 1000)) ms")
+    guard hits.count == 1 else { throw Trouble(message: "\(find.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) })) }
+    return (hits[0].path, hits[0].element)
+}
+
+func list(_ hits: [Found]) -> String {
+    hits.isEmpty ? "" : ":\n" + hits.prefix(8).map { "    " + oneLine($0) }.joined(separator: "\n")
+}
+
+// MARK: - The guards on acting
+
+let lookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/LogicProMCP/look-only"
+let logPath = NSHomeDirectory() + "/Library/Logs/LogicProMCP/hands.log"
+
+func log(_ message: String) {
+    forgetReading()   // something was done (or refused): what was read may no longer hold
+    let folder = (logPath as NSString).deletingLastPathComponent
+    try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    let stamp = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withInternetDateTime])
+    let data = Data("\(stamp)  \(message)\n".utf8)
+    if let handle = FileHandle(forWritingAtPath: logPath) {
+        handle.seekToEndOfFile()
+        handle.write(data)
+        handle.closeFile()
+    } else {
+        FileManager.default.createFile(atPath: logPath, contents: data, attributes: [.posixPermissions: 0o600])
+    }
+}
+
+/// Alerts the tool knows by their exact words and may answer itself, each with the one button
+/// it presses. Only these; any other dialog still stops everything.
+let knownAlerts: [(name: String, says: String, button: String)] = [
+    // Logic's audio device has gone (AirPods disconnected…); OK accepts the fallback Logic has already made.
+    ("the audio interface alert", "The last selected audio interface is not available.", "OK"),
+]
+
+/// The name of the known alert this window is, if it is one.
+func knownAlert(_ window: AXUIElement) -> (name: String, button: AXUIElement)? {
+    let kids = children(window)
+    let texts = kids.filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXStaticTextRole as String) }.compactMap { text(attribute($0, kAXValueAttribute)) }
+    for alert in knownAlerts where texts.contains(alert.says) {
+        let buttons = kids.filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXButtonRole as String) && text(attribute($0, kAXTitleAttribute)) == alert.button }
+        if buttons.count == 1 { return (alert.name, buttons[0]) }
+    }
+    return nil
+}
+
+/// Answers any known alert that is open (never while look-only is on). True if one was answered.
+/// Called before every step and again when a step fails: on this Mac the audio interface alert
+/// comes up at any moment and makes Logic slow or deaf to what is asked of it.
+@discardableResult
+func answerKnownAlerts() -> Bool {
+    if FileManager.default.fileExists(atPath: lookOnlyMarker) || ProcessInfo.processInfo.environment["LOGIC_MCP_LOOK_ONLY"] == "1" { return false }
+    var answered = false
+    for window in windowsOfLogic() {
+        let subrole = attribute(window.element, kAXSubroleAttribute) as? String
+        guard subrole == (kAXDialogSubrole as String) || subrole == (kAXSystemDialogSubrole as String), let alert = knownAlert(window.element) else { continue }
+        guard AXUIElementPerformAction(alert.button, kAXPressAction as CFString) == .success else { continue }
+        _ = waitFor(3, { !windowsOfLogic().contains { CFEqual($0.element, window.element) } })
+        log("did  answered \(alert.name) with its one known button")
+        FileHandle.standardError.write(Data("note: \(alert.name) was open; answered it and went on\n".utf8))
+        answered = true
+    }
+    return answered
+}
+
+/// Why acting is not allowed right now, or nil when it is.
+func refusal(project: String?, inDialog: Bool = false) -> String? {
+    if FileManager.default.fileExists(atPath: lookOnlyMarker) || ProcessInfo.processInfo.environment["LOGIC_MCP_LOOK_ONLY"] == "1" {
+        return "look-only is on"
+    }
+    guard let project, !project.isEmpty else { return "no --project was given (text that must be in the project window's title)" }
+    let windows = windowsOfLogic()
+    for window in windows where !inDialog {
+        let role = attribute(window.element, kAXRoleAttribute) as? String
+        let subrole = attribute(window.element, kAXSubroleAttribute) as? String
+        if subrole == (kAXDialogSubrole as String) || subrole == (kAXSystemDialogSubrole as String) {
+            guard let alert = knownAlert(window.element) else {
+                let title = describe(window.element).name ?? ""
+                return "Logic shows a dialog" + (title.isEmpty ? "" : " (\(title))")
+            }
+            // A known, harmless alert: answer it, say so, and look again.
+            guard AXUIElementPerformAction(alert.button, kAXPressAction as CFString) == .success,
+                  waitFor(3, { !windowsOfLogic().contains { CFEqual($0.element, window.element) } }) else {
+                return "\(alert.name) is open and did not close"
+            }
+            log("did  answered \(alert.name) with its one known button")
+            FileHandle.standardError.write(Data("note: \(alert.name) was open; answered it and went on\n".utf8))
+            return refusal(project: project, inDialog: inDialog)
+        }
+        if children(window.element).contains(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXSheetRole as String) }) || role == (kAXSheetRole as String) {
+            return "Logic shows a sheet"
+        }
+    }
+    let titles = windows.compactMap { describe($0.element).name }
+    guard titles.contains(where: { $0.lowercased().contains(project.lowercased()) }) else {
+        return "no window title contains \"\(project)\" (open: \(titles.joined(separator: ", ")))"
+    }
+    return nil
+}
+
+/// Why a real mouse press at `point` would not land in Logic, or nil when it would.
+/// The topmost window there must be Logic's. The Dock and the Window Server keep see-through
+/// layers over the whole screen (the pointer, the menu bar, the Dock's own layer); those are
+/// passed over only when macOS itself, asked what is at the point, answers with a Logic control.
+func notLogicAt(_ point: CGPoint, _ app: NSRunningApplication) -> String? {
+    var systemHit: AXUIElement?
+    var hitPid: pid_t = 0
+    let systemSaysLogic = AXUIElementCopyElementAtPosition(AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &systemHit) == .success
+        && systemHit.map { AXUIElementGetPid($0, &hitPid) == .success && hitPid == app.processIdentifier } == true
+    let windows = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []
+    let top = windows.first { info in
+        guard let raw = info[kCGWindowBounds as String] as? [String: CGFloat], (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+              CGRect(x: raw["X"] ?? 0, y: raw["Y"] ?? 0, width: raw["Width"] ?? 0, height: raw["Height"] ?? 0).contains(point) else { return false }
+        let owner = info[kCGWindowOwnerName as String] as? String ?? ""
+        let layer = (info[kCGWindowLayer as String] as? Int) ?? 0
+        if systemSaysLogic && layer > 0 && (owner == "Dock" || owner == "Window Server") { return false }
+        return true
+    }
+    if (top?[kCGWindowOwnerPID as String] as? pid_t) == app.processIdentifier { return nil }
+    return "the window on top at its place belongs to \(top?[kCGWindowOwnerName as String] as? String ?? "nothing"), not Logic"
+}
+
+// MARK: - The one real click
+
+/// Some of Logic's pop-ups ignore an Accessibility press and open only for a real mouse click.
+/// This is the only place the tool sends one. It is sent only when all of this holds, checked
+/// immediately before: Logic is the app in front, the topmost window at the point is Logic's,
+/// and the control Logic itself reports at the point is the very control that was found.
+func aimedClick(_ target: AXUIElement, _ what: String) throws {
+    let (app, root) = logic()
+    guard app.isActive else { throw Trouble(message: "\(what) needs a real click, and Logic is not in front") }
+    var point: CGPoint
+    if let raw = attribute(target, "AXActivationPoint"), CFGetTypeID(raw) == AXValueGetTypeID() {
+        point = .zero
+        // swiftlint:disable:next force_cast
+        AXValueGetValue(raw as! AXValue, .cgPoint, &point)
+    } else if let box = frame(target), box.width > 2, box.height > 2 {
+        point = CGPoint(x: box.midX, y: box.midY)
+    } else { throw Trouble(message: "\(what) has no place on screen") }
+    if let why = notLogicAt(point, app) { throw Trouble(message: "\(what): \(why)") }
+    var hit: AXUIElement?
+    guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &hit) == .success, var walker = hit else {
+        throw Trouble(message: "\(what): Logic reports no control at its place")
+    }
+    var same = CFEqual(walker, target)
+    for _ in 0..<3 where !same {
+        guard let parent = attribute(walker, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+        // swiftlint:disable:next force_cast
+        walker = parent as! AXUIElement
+        same = CFEqual(walker, target)
+    }
+    guard same else { throw Trouble(message: "\(what): another control is at its place") }
+    let before = CGEvent(source: nil)?.location
+    let source = CGEventSource(stateID: .hidSystemState)
+    for kind in [CGEventType.leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: source, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(60_000)
+    }
+    log("did  REAL CLICK at \(Int(point.x)),\(Int(point.y)) on \(what)")
+    if let before { CGWarpMouseCursorPosition(before) }
+}
+
+// MARK: - Menus that Accessibility cannot see
+
+/// Some of Logic's menus (the Track inspector's pop-ups) open only while the mouse is held and
+/// are invisible to Accessibility. For those the tool captures the menu's own window, reads its
+/// rows with the Mac's built-in text reading (Vision, on this Mac only), and releases on the row
+/// whose text is the wanted one. The picture stays in memory and is dropped at once.
+struct SeenRow { let text: String; let point: CGPoint }
+
+final class Box<T> { var value: T?; }
+
+/// A picture of one rectangle of the screen (screen points), at two pixels per point.
+func capture(_ bounds: CGRect) throws -> CGImage {
+    let box = Box<Result<CGImage, Error>>()
+    Task.detached {
+        do {
+            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            guard let display = content.displays.first(where: { $0.frame.contains(bounds.origin) }) else { throw Trouble(message: "the menu's display was not found") }
+            let configuration = SCStreamConfiguration()
+            configuration.showsCursor = false
+            configuration.width = Int(bounds.width * 2)
+            configuration.height = Int(bounds.height * 2)
+            configuration.sourceRect = bounds.offsetBy(dx: -display.frame.minX, dy: -display.frame.minY)
+            let filter = SCContentFilter(display: display, excludingWindows: [])
+            box.value = .success(try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration))
+        } catch { box.value = .failure(error) }
+    }
+    let end = Date().addingTimeInterval(4)
+    while box.value == nil && Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+    switch box.value {
+    case .success(let image): return image
+    case .failure(let error): throw Trouble(message: "the screen could not be captured: \((error as? Trouble)?.message ?? error.localizedDescription)")
+    case nil: throw Trouble(message: "capturing the screen took too long")
+    }
+}
+
+func pixels(_ image: CGImage) -> [UInt8]? {
+    var out = [UInt8](repeating: 0, count: image.width * image.height * 4)
+    guard let context = CGContext(data: &out, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return out
+}
+
+/// The menu's window is larger than the menu drawn in it, and the rest shows what lies behind.
+/// The menu itself is the part of the picture that changed when it opened (pixels, top-left origin).
+func changedPart(before: CGImage, after: CGImage) -> CGRect? {
+    guard before.width == after.width, before.height == after.height, let old = pixels(before), let new = pixels(after) else { return nil }
+    let width = after.width, height = after.height
+    var columns = [Int](repeating: 0, count: width), changed = [Bool](repeating: false, count: width * height)
+    for y in 0..<height {
+        for x in 0..<width {
+            let at = (y * width + x) * 4
+            if abs(Int(old[at]) - Int(new[at])) + abs(Int(old[at + 1]) - Int(new[at + 1])) + abs(Int(old[at + 2]) - Int(new[at + 2])) > 24 {
+                changed[y * width + x] = true
+                columns[x] += 1
+            }
+        }
+    }
+    // The widest run of columns, and then of rows inside it, where most pixels changed.
+    func run(_ counts: [Int]) -> Range<Int>? {
+        guard let most = counts.max(), most > 20 else { return nil }
+        var best: Range<Int>?, start: Int?
+        for (index, count) in (counts + [0]).enumerated() {
+            if count * 2 > most { if start == nil { start = index } } else if let from = start {
+                if best == nil || index - from > best!.count { best = from..<index }
+                start = nil
+            }
+        }
+        return best
+    }
+    guard let across = run(columns) else { return nil }
+    var rows = [Int](repeating: 0, count: height)
+    for y in 0..<height { for x in across where changed[y * width + x] { rows[y] += 1 } }
+    guard let down = run(rows) else { return nil }
+    return CGRect(x: across.lowerBound, y: down.lowerBound, width: across.count, height: down.count)
+}
+
+/// With HANDS_DEBUG=1 the held-menu reader says on stderr what it found. With HANDS_SAVE=FOLDER
+/// it also writes the menu's picture there (only ever asked for by the person at the Mac).
+let debugging = ProcessInfo.processInfo.environment["HANDS_DEBUG"] == "1"
+func note(_ message: String) { if debugging { FileHandle.standardError.write(Data(("  · " + message + "\n").utf8)) } }
+
+func examine(_ image: CGImage, _ label: String) {
+    guard debugging else { return }
+    let width = image.width, height = image.height
+    var pixels = [UInt8](repeating: 0, count: width * height * 4)
+    guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    var sum = 0.0, squares = 0.0, alpha = 0.0
+    let count = Double(width * height)
+    for index in stride(from: 0, to: pixels.count, by: 4) {
+        let light = (Double(pixels[index]) + Double(pixels[index + 1]) + Double(pixels[index + 2])) / 3
+        sum += light; squares += light * light; alpha += Double(pixels[index + 3])
+    }
+    let mean = sum / count
+    note("\(label): \(width)×\(height) px, brightness \(Int(mean)) of 255, spread \(Int((squares / count - mean * mean).squareRoot())), opacity \(Int(alpha / count)) of 255")
+    if let folder = ProcessInfo.processInfo.environment["HANDS_SAVE"], !folder.isEmpty,
+       let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) {
+        let file = folder + "/menu-\(label).png"
+        try? data.write(to: URL(fileURLWithPath: file))
+        note("saved \(file)")
+    }
+}
+
+/// Text rows of a picture, each with the screen point at its middle (`bounds` = where the picture sits on screen).
+func readRows(_ image: CGImage, bounds: CGRect) throws -> [SeenRow] {
+    // Lone digits are the hard case, and no single reading gets every row of a dark menu. The
+    // picture is read three ways: with its colours turned round (dark text on light, the one
+    // that proved right on Logic 13's menus), enlarged, and as it is. A later reading only
+    // fills places where the earlier ones saw nothing.
+    func redrawn(scale: Int, turned: Bool) -> CGImage? {
+        let width = image.width * scale, height = image.height * scale
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let all = CGRect(x: 0, y: 0, width: width, height: height)
+        context.interpolationQuality = .high
+        context.draw(image, in: all)
+        if turned {
+            context.setBlendMode(.difference)
+            context.setFillColor(CGColor(gray: 1, alpha: 1))
+            context.fill(all)
+        }
+        return context.makeImage()
+    }
+    var rows: [SeenRow] = []
+    for picture in [redrawn(scale: 1, turned: true), redrawn(scale: 2, turned: false), image] {
+        guard let picture else { continue }
+        for row in try readOnce(picture, bounds: bounds) where !rows.contains(where: { abs($0.point.y - row.point.y) < 8 && abs($0.point.x - row.point.x) < 40 }) {
+            rows.append(row)
+        }
+    }
+    return rows.sorted { $0.point.y < $1.point.y }
+}
+
+func readOnce(_ image: CGImage, bounds: CGRect) throws -> [SeenRow] {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = false
+    request.recognitionLanguages = ["en-US"]   // without this a lone "3" came back as a Cyrillic letter
+    try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+    return (request.results ?? []).compactMap { seen in
+        guard let best = seen.topCandidates(1).first else { return nil }
+        let box = seen.boundingBox   // 0…1, measured from the bottom left
+        var said = best.string.trimmingCharacters(in: .whitespaces)
+        // The tick in front of the chosen row is read as a letter: it is not part of the row's text.
+        for tick in ["v ", "V ", "✓ ", "√ "] where said.hasPrefix(tick) { said = String(said.dropFirst(2)) }
+        // A lone digit can come back as a look-alike letter ("3" as Cyrillic "З"): if swapping
+        // look-alikes makes the row a plain number, the number is what it says.
+        let swapped = String(said.map { ["З": "3", "з": "3", "О": "0", "O": "0", "б": "6", "l": "1", "I": "1"][String($0)].map(Character.init) ?? $0 })
+        if !swapped.isEmpty, swapped.allSatisfy(\.isNumber) { said = swapped }
+        if ["AII", "AlI", "AIl"].contains(said) { said = "All" }
+        return SeenRow(text: said,
+                       point: CGPoint(x: bounds.minX + box.midX * bounds.width, y: bounds.minY + (1 - box.midY) * bounds.height))
+    }
+}
+
+func logicMenuWindow(containing point: CGPoint, pid: pid_t) -> (id: CGWindowID, bounds: CGRect)? {
+    for info in (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? [] {
+        guard (info[kCGWindowOwnerPID as String] as? pid_t) == pid, ((info[kCGWindowLayer as String] as? Int) ?? 0) > 0,
+              let raw = info[kCGWindowBounds as String] as? [String: CGFloat], let id = info[kCGWindowNumber as String] as? CGWindowID else { continue }
+        let bounds = CGRect(x: raw["X"] ?? 0, y: raw["Y"] ?? 0, width: raw["Width"] ?? 0, height: raw["Height"] ?? 0)
+        if bounds.contains(point) { return (id, bounds) }
+    }
+    return nil
+}
+
+func mouse(_ kind: CGEventType, _ point: CGPoint) {
+    CGEvent(mouseEventSource: CGEventSource(stateID: .hidSystemState), mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+}
+
+/// Holds the pop-up's menu open, reads its rows, and releases on `wanted` (or, with nil, on
+/// the spot it was opened at, which leaves the value as it was). Returns the rows it read.
+func heldMenu(_ target: AXUIElement, _ what: String, choose wanted: String?) throws -> [SeenRow] {
+    let (app, root) = logic()
+    guard CGPreflightScreenCaptureAccess() else {
+        throw Trouble(message: "reading a menu needs the Screen Recording permission for the app running this tool (System Settings > Privacy & Security > Screen & System Audio Recording)")
+    }
+    guard app.isActive else { throw Trouble(message: "\(what) opens only for a real mouse press, and Logic is not in front") }
+    guard let box = frame(target), box.width > 60, box.height > 8 else { throw Trouble(message: "\(what) has no place on screen") }
+    let start = CGPoint(x: box.maxX - 26, y: box.midY)   // the value side: the label side opens nothing
+    var hit: AXUIElement?
+    guard AXUIElementCopyElementAtPosition(root, Float(start.x), Float(start.y), &hit) == .success, var walker = hit else {
+        throw Trouble(message: "\(what): Logic reports no control at its place")
+    }
+    note("at its place Logic reports: \(oneLine(("", walker)))")
+    var same = CFEqual(walker, target)
+    for _ in 0..<3 where !same {   // a part of the control (its text, its arrows) counts as the control
+        guard let parent = attribute(walker, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+        // swiftlint:disable:next force_cast
+        walker = parent as! AXUIElement
+        same = CFEqual(walker, target)
+    }
+    guard same else { throw Trouble(message: "\(what): another control is at its place (\(oneLine(("", hit!))))") }
+    if let why = notLogicAt(start, app) { throw Trouble(message: "\(what): \(why)") }
+    // The very first text reading after a build can take half a minute. It is done here, on a
+    // blank picture, before the mouse goes down, so the menu is never held open waiting for it.
+    let warmStarted = Date()
+    if let blank = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage() {
+        _ = try? readRows(blank, bounds: CGRect(x: 0, y: 0, width: 64, height: 64))
+    }
+    // The warm-up may have taken long: what was checked above is checked again.
+    guard Date().timeIntervalSince(warmStarted) < 2 || (NSRunningApplication(processIdentifier: app.processIdentifier)?.isActive ?? false) else {
+        throw Trouble(message: "\(what): Logic was no longer in front once the text reader was ready; run it again")
+    }
+    // The screen as it is before the menu opens: what changes when it opens is the menu.
+    var displayID: CGDirectDisplayID = 0, displayCount: UInt32 = 0
+    guard CGGetDisplaysWithPoint(start, 1, &displayID, &displayCount) == .success, displayCount == 1 else { throw Trouble(message: "\(what) is on no display") }
+    let screen = CGDisplayBounds(displayID)
+    let screenBefore = try capture(screen)
+    let before = CGEvent(source: nil)?.location
+    mouse(.mouseMoved, start)
+    usleep(120_000)
+    mouse(.leftMouseDown, start)
+    log("did  HELD PRESS at \(Int(start.x)),\(Int(start.y)) on \(what)")
+    var releaseAt = start
+    defer {
+        mouse(.leftMouseUp, releaseAt)
+        usleep(80_000)
+        if let before { mouse(.mouseMoved, before) }   // a real move, so Logic does not leave a help tag behind
+    }
+    var menu: (id: CGWindowID, bounds: CGRect)?
+    guard waitFor(1.5, { menu = logicMenuWindow(containing: start, pid: app.processIdentifier); return menu != nil }), let menu else {
+        throw Trouble(message: "\(what) was pressed and no menu opened")
+    }
+    usleep(120_000)   // let the menu finish drawing
+    if debugging {
+        for info in (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []
+        where (info[kCGWindowOwnerPID as String] as? pid_t) == app.processIdentifier {
+            let raw = info[kCGWindowBounds as String] as? [String: CGFloat] ?? [:]
+            note("Logic window \(info[kCGWindowNumber as String] ?? "?") layer \(info[kCGWindowLayer as String] ?? "?") at \(Int(raw["X"] ?? 0)),\(Int(raw["Y"] ?? 0)) \(Int(raw["Width"] ?? 0))×\(Int(raw["Height"] ?? 0))")
+        }
+        note("taken as the menu: window \(menu.id) at \(Int(menu.bounds.minX)),\(Int(menu.bounds.minY)) \(Int(menu.bounds.width))×\(Int(menu.bounds.height))")
+    }
+    let whole = menu.bounds.intersection(screen)
+    let picture = try capture(whole)
+    examine(picture, "window")
+    let factor = CGFloat(screenBefore.width) / screen.width
+    guard let was = screenBefore.cropping(to: CGRect(x: (whole.minX - screen.minX) * factor, y: (whole.minY - screen.minY) * factor,
+                                                     width: CGFloat(picture.width), height: CGFloat(picture.height))),
+          let part = changedPart(before: was, after: picture), part.width > 40, part.height > 20, let menuPicture = picture.cropping(to: part) else {
+        throw Trouble(message: "\(what): its menu opened but could not be told from what is behind it")
+    }
+    examine(menuPicture, "menu")
+    let partOnScreen = CGRect(x: whole.minX + part.minX / 2, y: whole.minY + part.minY / 2, width: part.width / 2, height: part.height / 2)
+    note("the menu itself: \(Int(partOnScreen.minX)),\(Int(partOnScreen.minY)) \(Int(partOnScreen.width))×\(Int(partOnScreen.height))")
+    let rows = try readRows(menuPicture, bounds: partOnScreen)
+    guard !rows.isEmpty else { throw Trouble(message: "\(what): its menu opened but no text could be read from it") }
+    guard let wanted else { return rows }
+    let hits = rows.filter { $0.text.caseInsensitiveCompare(wanted) == .orderedSame }
+    guard hits.count == 1, partOnScreen.contains(hits[0].point) else {
+        throw Trouble(message: "\(what): \(hits.count) rows read as \"\(wanted)\" (read: \(rows.map(\.text).joined(separator: " | ")))")
+    }
+    // Move there in small steps, as a hand would, so the menu follows.
+    let goal = CGPoint(x: start.x, y: hits[0].point.y)
+    for step in 1...12 {
+        let part = CGFloat(step) / 12
+        mouse(.leftMouseDragged, CGPoint(x: start.x, y: start.y + (goal.y - start.y) * part))
+        usleep(15_000)
+    }
+    usleep(120_000)
+    releaseAt = goal
+    log("did  RELEASE on row \"\(wanted)\" at \(Int(goal.x)),\(Int(goal.y)) of \(what)")
+    return rows
+}
+
+/// The rows of whatever menu Logic has open now.
+func openMenuRows(near popup: AXUIElement) -> [AXUIElement] {
+    let (_, root) = logic()
+    var out: [AXUIElement] = []
+    func go(_ element: AXUIElement, _ depth: Int) {
+        if (attribute(element, kAXRoleAttribute) as? String) == (kAXMenuItemRole as String) { out.append(element) }
+        if depth < 3 { children(element).forEach { go($0, depth + 1) } }
+    }
+    children(popup).forEach { go($0, 0) }
+    if out.isEmpty {
+        for child in children(root) where (attribute(child, kAXRoleAttribute) as? String) == (kAXMenuRole as String) { go(child, 0) }
+    }
+    if out.isEmpty, let box = frame(popup) {
+        // Logic 13's inspector pop-ups: the open menu hangs nowhere in the tree, but Logic
+        // reports its rows when asked what is at the pop-up's place.
+        var hit: AXUIElement?
+        if AXUIElementCopyElementAtPosition(root, Float(box.maxX - 26), Float(box.midY), &hit) == .success, let hit,
+           (attribute(hit, kAXRoleAttribute) as? String) == (kAXMenuItemRole as String),
+           let menu = attribute(hit, kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
+            // swiftlint:disable:next force_cast
+            go(menu as! AXUIElement, 0)
+        }
+    }
+    if out.isEmpty, let focused = attribute(root, kAXFocusedUIElementAttribute), CFGetTypeID(focused) == AXUIElementGetTypeID() {
+        // swiftlint:disable:next force_cast
+        var menu = focused as! AXUIElement
+        for _ in 0..<3 {
+            if (attribute(menu, kAXRoleAttribute) as? String) == (kAXMenuRole as String) { go(menu, 0); break }
+            guard let parent = attribute(menu, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+            // swiftlint:disable:next force_cast
+            menu = parent as! AXUIElement
+        }
+    }
+    return out
+}
+
+// MARK: - Steps
+
+struct Run {
+    var project: String?
+    var dry = false
+}
+
+func value(of element: AXUIElement) -> String { text(attribute(element, kAXValueAttribute)) ?? "" }
+
+func waitFor(_ seconds: Double, _ test: () -> Bool) -> Bool {
+    let end = Date().addingTimeInterval(seconds)
+    var first = true
+    while true {
+        // A wait is for something to change, so each further look is a fresh one. The first may
+        // use what was just read: nothing has been done since (every act forgets the reading).
+        if !first { forgetReading() }
+        first = false
+        if test() { return true }
+        if Date() >= end { return false }
+        usleep(100_000)
+    }
+}
+
+func perform(_ element: AXUIElement, _ action: String, _ what: String) throws {
+    guard actions(element).contains(action) else { throw Trouble(message: "\(what) cannot do that (it offers: \(abilities(element).joined(separator: ",")))") }
+    let result = AXUIElementPerformAction(element, action as CFString)
+    guard result == .success else { throw Trouble(message: "\(what) did not take it (Accessibility error \(result.rawValue))") }
+}
+
+func menuRow(_ trail: String) throws -> AXUIElement {
+    let (_, root) = logic()
+    guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { throw Trouble(message: "Logic's menu bar did not read") }
+    // swiftlint:disable:next force_cast
+    var current = rawBar as! AXUIElement
+    let parts = trail.components(separatedBy: " > ")
+    for (depth, part) in parts.enumerated() {
+        let rows = depth == 0 ? children(current) : children(current).flatMap(children)
+        let hits = rows.filter { (text(attribute($0, kAXTitleAttribute)) ?? "").caseInsensitiveCompare(part) == .orderedSame }
+        guard hits.count == 1 else { throw Trouble(message: "menu row \"\(part)\" of \"\(trail)\" matched \(hits.count) rows") }
+        current = hits[0]
+    }
+    guard (attribute(current, kAXEnabledAttribute) as? Bool) ?? true else { throw Trouble(message: "menu row \"\(trail)\" is greyed") }
+    return current
+}
+
+/// One step. Returns the line to print. Throws when the step cannot be done as written.
+func runStep(_ step: [String: Any], _ run: Run) throws -> String {
+    if !run.dry { answerKnownAlerts() }
+    do { return try runStepOnce(step, run) } catch let trouble as Trouble {
+        // Any trouble may be the alert's doing: if one is open now, answer it and try the step once more.
+        guard !run.dry, answerKnownAlerts() else { throw trouble }
+        forgetReading()
+        return try runStepOnce(step, run)
+    }
+}
+
+func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
+    guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
+    projectText = run.project
+    if let rawUnless = step["unless"] as? [String: Any], (try? resolve(try Find(rawUnless))) != nil {
+        return "skipped (\(try Find(rawUnless).words) is there): \(verb)"
+    }
+    let acting = ["press", "ensure", "set", "pick", "select", "choose", "rows", "menu", "raise", "close", "fill", "click"].contains(verb)
+    let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
+    dialogOnly = (step["in_dialog"] as? Bool) ?? false
+    anyWindow = (step["any_window"] as? Bool) ?? false
+    projectText = run.project
+    if dialogOnly != wasDialogOnly || anyWindow != wasAnyWindow { forgetReading() }
+    if dialogOnly && verb == "menu" { throw Trouble(message: "a menu row is not inside a dialog") }
+    if acting && !run.dry, let why = refusal(project: run.project, inDialog: dialogOnly) {
+        log("REFUSED  \(verb)  \(why)")
+        throw Trouble(message: "refused: \(why)")
+    }
+    if verb == "menu" {
+        guard let trail = step["row"] as? String else { throw Trouble(message: "menu needs \"row\"") }
+        // A row can be greyed for a moment after a window is raised or Logic comes forward: wait for it.
+        var row: AXUIElement?, last = Trouble(message: "menu row \"\(trail)\" was not found")
+        _ = waitFor(run.dry ? 0 : ((step["timeout"] as? NSNumber)?.doubleValue ?? 3)) {
+            do { row = try menuRow(trail); return true } catch let trouble as Trouble { last = trouble; return false } catch { return false }
+        }
+        guard let row else { throw last }
+        if run.dry { return "would press menu row \(trail)" }
+        try perform(row, kAXPressAction as String, "menu row \(trail)")
+        log("did  menu  \(trail)")
+        return "pressed menu row \(trail)"
+    }
+    if verb == "fill" {
+        // Writes into the text field Logic itself has put the cursor in (after "Rename Track", in
+        // a save sheet…) and confirms it. No keys are sent. "was" names the text that must be in
+        // the field now: with another text there, the field is confirmed unchanged and the step fails.
+        guard let to = step["to"] as? String else { throw Trouble(message: "fill needs \"to\"") }
+        let (_, root) = logic()
+        var field: AXUIElement?
+        _ = waitFor(run.dry ? 0 : 2) {
+            guard let raw = attribute(root, kAXFocusedUIElementAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID() else { return false }
+            // swiftlint:disable:next force_cast
+            let element = raw as! AXUIElement
+            guard [kAXTextFieldRole as String, kAXTextAreaRole as String].contains((attribute(element, kAXRoleAttribute) as? String) ?? "") else { return false }
+            field = element
+            return true
+        }
+        guard let field else { throw Trouble(message: "Logic has no text field open for typing") }
+        var settable: DarwinBoolean = false
+        guard AXUIElementIsAttributeSettable(field, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else {
+            throw Trouble(message: "the text field Logic has open cannot be written to")
+        }
+        let now = value(of: field)
+        if run.dry { return "would write \"\(to)\" into the open text field (now \"\(now)\")" }
+        if let was = step["was"] as? String, now != was {
+            _ = AXUIElementPerformAction(field, kAXConfirmAction as CFString)
+            throw Trouble(message: "the open text field holds \"\(now)\", not \"\(was)\"; left as it was")
+        }
+        guard AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, to as NSString) == .success else {
+            throw Trouble(message: "the open text field did not take the text")
+        }
+        if (step["confirm"] as? Bool) ?? true { try perform(field, kAXConfirmAction as String, "the open text field") }
+        log("did  fill  \"\(now)\" -> \"\(to)\"")
+        return "wrote \"\(to)\" into the open text field (was \"\(now)\")"
+    }
+    guard let rawFind = step["find"] as? [String: Any] else { throw Trouble(message: "\(verb) needs \"find\"") }
+    let find = try Find(rawFind)
+    let timeout = (step["timeout"] as? NSNumber)?.doubleValue ?? 4
+    switch verb {
+    case "read":
+        let found = try resolve(find)
+        return "\(oneLine(found))"
+    case "attrs":
+        let found = try resolve(find)
+        var names: CFArray?
+        AXUIElementCopyAttributeNames(found.element, &names)
+        for name in (names as? [String]) ?? [] {
+            var settable: DarwinBoolean = false
+            AXUIElementIsAttributeSettable(found.element, name as CFString, &settable)
+            let raw = attribute(found.element, name)
+            let shown = text(raw) ?? (raw.map { String(describing: $0).prefix(70).replacingOccurrences(of: "\n", with: " ") } ?? "-")
+            print("    \(name)\(settable.boolValue ? " [settable]" : "") = \(shown)")
+        }
+        print("    actions: \(actions(found.element).joined(separator: ", "))")
+        return oneLine(found)
+    case "look":
+        let found = try resolve(find)
+        var options = Options()
+        options.depth = (step["depth"] as? NSNumber)?.intValue ?? 8
+        options.max = 150
+        walk(found.element, found.path, 0, options)
+        return "looked at \(find.words)"
+    case "wait", "expect":
+        let gone = (step["gone"] as? Bool) ?? false
+        if run.dry && verb == "wait" { return "would wait up to \(timeout) s for \(find.words)" + (gone ? " to go" : "") }
+        var last = ""
+        let ok = waitFor(run.dry ? 0 : timeout) {
+            do { _ = try resolve(find); return !gone } catch let trouble as Trouble { last = trouble.message; return gone && last.contains("matched 0") } catch { return false }
+        }
+        guard ok else { throw Trouble(message: (verb == "expect" ? "the check failed: " : "waited \(timeout) s: ") + (last.isEmpty ? "\(find.words) is still there" : last)) }
+        return (verb == "expect" ? "check passed: " : "there: ") + find.words + (gone ? " is gone" : "")
+    case "press":
+        let found = try resolve(find)
+        if run.dry { return "would press \(oneLine(found))" }
+        try perform(found.element, kAXPressAction as String, find.words)
+        log("did  press  \(oneLine(found))")
+        return "pressed \(oneLine(found))"
+    case "raise":
+        // Makes a window Logic's main one (menus act on the main window). Logic itself is not
+        // brought forward. When Logic has just come forward it may put another window back on
+        // top a moment later, so the window is raised until it has stayed main for half a second.
+        let found = try resolve(find)
+        func isMain() -> Bool { (attribute(found.element, kAXMainAttribute) as? Bool) == true }
+        if run.dry { return isMain() ? "already the main window: \(oneLine(found))" : "would make \(oneLine(found)) Logic's main window" }
+        var raised = false
+        let end = Date().addingTimeInterval(max(timeout, 4))
+        var stableSince: Date?
+        while Date() < end {
+            if isMain() {
+                if stableSince == nil { stableSince = Date() }
+                if Date().timeIntervalSince(stableSince!) >= 0.5 { break }
+            } else {
+                stableSince = nil
+                try perform(found.element, kAXRaiseAction as String, find.words)
+                _ = AXUIElementSetAttributeValue(found.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+                raised = true
+            }
+            usleep(100_000)
+        }
+        guard isMain() else { throw Trouble(message: "\(find.words) was raised but did not stay Logic's main window") }
+        if raised { log("did  raise  \(oneLine(found))") }
+        return raised ? "made \(find.words) Logic's main window" : "already the main window: \(oneLine(found))"
+    case "click":
+        // For the few controls that ignore an Accessibility press (a track header's buttons): one
+        // real click, sent only with Logic in front, on top at the point, and reporting this control there.
+        let found = try resolve(find)
+        if let wanted = step["is"] as? String, value(of: found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
+        if run.dry { return "would click \(oneLine(found))" }
+        try aimedClick(found.element, find.words)
+        if let wanted = step["is"] as? String {
+            guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
+                throw Trouble(message: "\(find.words) was clicked but did not become \(wanted)")
+            }
+            return "clicked, now \(wanted): \(find.words)"
+        }
+        return "clicked \(oneLine(found))"
+    case "close":
+        // Closes a window by its own close button (for a dialog window: with in_dialog).
+        let found = try resolve(find)
+        guard let raw = attribute(found.element, kAXCloseButtonAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID() else {
+            throw Trouble(message: "\(find.words) has no close button")
+        }
+        if run.dry { return "would close \(oneLine(found))" }
+        // swiftlint:disable:next force_cast
+        try perform(raw as! AXUIElement, kAXPressAction as String, "the close button of \(find.words)")
+        log("did  close  \(oneLine(found))")
+        guard waitFor(timeout, { !windowsOfLogic().contains { CFEqual($0.element, found.element) } }) else {
+            throw Trouble(message: "\(find.words) was asked to close and is still there")
+        }
+        return "closed \(find.words)"
+    case "ensure":
+        guard let wanted = step["is"] as? String else { throw Trouble(message: "ensure needs \"is\"") }
+        let found = try resolve(find)
+        if value(of: found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
+        if run.dry { return "would press \(oneLine(found)) to make it \(wanted)" }
+        try perform(found.element, kAXPressAction as String, find.words)
+        log("did  press (ensure \(wanted))  \(oneLine(found))")
+        // The control may be rebuilt by the press, so it is found again while waiting.
+        guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
+            throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)")
+        }
+        return "pressed, now \(wanted): \(find.words)"
+    case "set":
+        guard let to = step["to"] else { throw Trouble(message: "set needs \"to\"") }
+        let found = try resolve(find)
+        var settable: DarwinBoolean = false
+        guard AXUIElementIsAttributeSettable(found.element, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else {
+            throw Trouble(message: "\(find.words) cannot be set")
+        }
+        let confirm = (step["confirm"] as? Bool) ?? false
+        if run.dry { return "would set \(oneLine(found)) to \(to)" + (confirm ? " and confirm" : "") }
+        var newValue: AnyObject = "\(to)" as NSString
+        if attribute(found.element, kAXValueAttribute) is NSNumber, let number = Double("\(to)") { newValue = NSNumber(value: number) }
+        let result = AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, newValue)
+        guard result == .success else { throw Trouble(message: "\(find.words) did not take the value (Accessibility error \(result.rawValue))") }
+        // Logic's faders and knobs take a set as one step towards the value: keep stepping until
+        // the control reads the value, or stops moving.
+        if let goal = Double("\(to)"), attribute(found.element, kAXValueAttribute) is NSNumber {
+            var last = Double(value(of: found.element)) ?? goal
+            var steps = 0
+            while last != goal && steps < 400 {
+                guard AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: goal)) == .success else { break }
+                let now = Double(value(of: found.element)) ?? last
+                if now == last { usleep(30_000); if (Double(value(of: found.element)) ?? last) == last { break } }
+                last = Double(value(of: found.element)) ?? now
+                steps += 1
+            }
+            guard last == goal else { throw Trouble(message: "\(find.words) was set towards \(to) and stopped at \(value(of: found.element))") }
+        }
+        log("did  set to \(to)  \(oneLine(found))")
+        if confirm { try perform(found.element, kAXConfirmAction as String, find.words) }
+        return "set \(find.words) to \(to)"
+    case "select":
+        // For things in a list that says which of its children are selected (Mixer strips).
+        // The find may name something inside the strip (its name field: a strip's own
+        // description can lag behind a rename); the strip is then the layout item around it.
+        var found = try resolve(find)
+        // "number": the find is then the Mixer's list of strips, and the strip is its Nth one
+        // (for tracks that share a name). Strips stand in track order, but nothing here proves
+        // it: the next step must check that header "Track N" became the selected one.
+        if let raw = step["number"], let number = Int("\(raw)") {
+            let strips = children(found.element).filter { (attribute($0, kAXRoleAttribute) as? String) == "AXLayoutItem" }
+            guard number >= 1, number <= strips.count else { throw Trouble(message: "\(find.words) has \(strips.count) strips, no number \(number)") }
+            found = (found.path + "/\(number - 1)", strips[number - 1])
+        }
+        for _ in 0..<4 where (attribute(found.element, kAXRoleAttribute) as? String) != "AXLayoutItem" {
+            guard let up = attribute(found.element, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+            // swiftlint:disable:next force_cast
+            found = (found.path.split(separator: "/").dropLast().joined(separator: "/"), up as! AXUIElement)
+        }
+        guard (attribute(found.element, kAXRoleAttribute) as? String) == "AXLayoutItem" else { throw Trouble(message: "\(find.words) is not in a Mixer strip") }
+        // "values": several names at once. The find's value is then each of them in turn, and
+        // all those strips are selected together (Logic arms every selected instrument track,
+        // so they all sound from live MIDI).
+        if let names = step["values"] as? [String], !names.isEmpty {
+            var strips: [AXUIElement] = []
+            for name in names {
+                var one = find
+                one.value = name
+                var hit = try resolve(one)
+                for _ in 0..<4 where (attribute(hit.element, kAXRoleAttribute) as? String) != "AXLayoutItem" {
+                    guard let up = attribute(hit.element, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+                    // swiftlint:disable:next force_cast
+                    hit = (hit.path, up as! AXUIElement)
+                }
+                strips.append(hit.element)
+            }
+            guard let parent = attribute(strips[0], kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { throw Trouble(message: "the strips have no list around them") }
+            if run.dry { return "would select \(names.count) strips together: \(names.joined(separator: ", "))" }
+            // swiftlint:disable:next force_cast
+            let result = AXUIElementSetAttributeValue(parent as! AXUIElement, kAXSelectedChildrenAttribute as CFString, strips as CFArray)
+            guard result == .success else { throw Trouble(message: "the strips could not be selected together (Accessibility error \(result.rawValue))") }
+            log("did  select together  \(names.joined(separator: ", "))")
+            return "asked Logic to select \(names.count) strips together: \(names.joined(separator: ", "))"
+        }
+        func selected() -> Bool { (attribute(found.element, kAXSelectedAttribute) as? Bool) ?? false }
+        if selected() { return "already selected: \(oneLine(found))" }
+        guard let parent = attribute(found.element, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else {
+            throw Trouble(message: "\(find.words) has no list around it")
+        }
+        if run.dry { return "would select \(oneLine(found))" }
+        // swiftlint:disable:next force_cast
+        let result = AXUIElementSetAttributeValue(parent as! AXUIElement, kAXSelectedChildrenAttribute as CFString, [found.element] as CFArray)
+        guard result == .success else { throw Trouble(message: "\(find.words) could not be selected (Accessibility error \(result.rawValue))") }
+        log("did  select  \(oneLine(found))")
+        // Logic answers "done" whether or not anything moved, and a Mixer strip never reads as
+        // selected itself: the next step must check what was meant to follow (wait … selected).
+        return "asked Logic to select \(oneLine(found))"
+    case "choose":
+        // A pop-up: open it, press the row with the wanted title, and see the value change.
+        guard let wanted = step["to"] as? String else { throw Trouble(message: "choose needs \"to\"") }
+        let found = try resolve(find)
+        if value(of: found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
+        if run.dry { return "would open \(oneLine(found)) and choose \(wanted)" }
+        func rows() -> [AXUIElement] { openMenuRows(near: found.element) }
+        try perform(found.element, kAXPressAction as String, find.words)
+        log("did  open pop-up  \(oneLine(found))")
+        if !waitFor(0.6, { !rows().isEmpty }) {
+            // Not a menu Accessibility can see: hold it open, read it, release on the row.
+            let was = value(of: found.element)
+            _ = try heldMenu(found.element, find.words, choose: wanted)
+            let now = { ((try? resolve(find)).map { value(of: $0.element) } ?? "") }
+            guard waitFor(timeout, { now().caseInsensitiveCompare(wanted) == .orderedSame }) else {
+                let got = now()
+                var message = "\(wanted) was released on in \(find.words) but its value reads \(got)"
+                if got.caseInsensitiveCompare(was) != .orderedSame, let again = try? resolve(find) {
+                    _ = try? heldMenu(again.element, find.words, choose: was)
+                    message += "; put back to \(was): now \(now())"
+                }
+                throw Trouble(message: message)
+            }
+            log("did  choose \(wanted) by reading the menu  \(oneLine(found))")
+            return "chose \(wanted) in \(find.words) (by reading its menu)"
+        }
+        let titles = rows().map { text(attribute($0, kAXTitleAttribute)) ?? "" }
+        let hits = rows().filter { (text(attribute($0, kAXTitleAttribute)) ?? "").caseInsensitiveCompare(wanted) == .orderedSame }
+        guard hits.count == 1 else {
+            // Close the pop-up again before giving up: nothing is left open.
+            for row in rows().prefix(1) {
+                if let menu = attribute(row, kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
+                    // swiftlint:disable:next force_cast
+                    _ = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
+                }
+            }
+            throw Trouble(message: "\(find.words) has \(hits.count) rows called \"\(wanted)\" (rows: \(titles.filter { !$0.isEmpty }.joined(separator: ", ")))")
+        }
+        try perform(hits[0], kAXPressAction as String, "row \(wanted)")
+        log("did  choose \(wanted)  \(oneLine(found))")
+        guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
+            throw Trouble(message: "\(wanted) was chosen in \(find.words) but its value is \((try? resolve(find)).map { value(of: $0.element) } ?? "unreadable")")
+        }
+        return "chose \(wanted) in \(find.words)"
+    case "rows":
+        // Opens a held menu, reads it, and lets go where it opened: the value stays as it was.
+        let found = try resolve(find)
+        if run.dry { return "would open \(oneLine(found)) and read its rows" }
+        // First the quiet way: press it and ask Logic for the open menu's rows, then close it.
+        if (try? perform(found.element, kAXPressAction as String, find.words)) != nil {
+            log("did  open pop-up (to read its rows)  \(oneLine(found))")
+            var seen: [AXUIElement] = []
+            if waitFor(0.6, { seen = openMenuRows(near: found.element); return !seen.isEmpty }) {
+                let titles = seen.map { text(attribute($0, kAXTitleAttribute)) ?? "—" }
+                if let menu = attribute(seen[0], kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
+                    // swiftlint:disable:next force_cast
+                    let closed = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
+                    if closed != .success || !waitFor(1, { openMenuRows(near: found.element).isEmpty }) {
+                        throw Trouble(message: "the menu of \(find.words) was read (\(titles.joined(separator: " | "))) but did not close")
+                    }
+                }
+                return "rows of \(find.words): " + titles.joined(separator: " | ")
+            }
+        }
+        let rows = try heldMenu(found.element, find.words, choose: nil)
+        return "rows of \(find.words): " + rows.map(\.text).joined(separator: " | ")
+    case "pick":
+        let found = try resolve(find)
+        var row: AXUIElement? = found.element
+        while let candidate = row, (attribute(candidate, kAXRoleAttribute) as? String) != (kAXRowRole as String) {
+            guard let parent = attribute(candidate, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { row = nil; break }
+            // swiftlint:disable:next force_cast
+            row = (parent as! AXUIElement)
+        }
+        guard let row else { throw Trouble(message: "\(find.words) is not inside a table row") }
+        if run.dry { return "would select the row of \(oneLine(found))" }
+        var result = AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue)
+        if result != .success, let table = attribute(row, kAXParentAttribute), CFGetTypeID(table) == AXUIElementGetTypeID() {
+            // swiftlint:disable:next force_cast
+            result = AXUIElementSetAttributeValue(table as! AXUIElement, kAXSelectedRowsAttribute as CFString, [row] as CFArray)
+        }
+        guard result == .success else { throw Trouble(message: "the row of \(find.words) could not be selected (Accessibility error \(result.rawValue))") }
+        log("did  pick row  \(oneLine(found))")
+        return "selected the row of \(find.words)"
+    default:
+        throw Trouble(message: "no step called \"\(verb)\"")
+    }
+}
+
+// MARK: - Recipes
+
+func fill(_ thing: Any, _ arguments: [String: String]) throws -> Any {
+    if let string = thing as? String {
+        var out = string
+        for (key, value) in arguments { out = out.replacingOccurrences(of: "{{\(key)}}", with: value) }
+        if let open = out.range(of: "{{") { throw Trouble(message: "nothing was given for \(out[open.lowerBound...])") }
+        return out
+    }
+    if let list = thing as? [Any] { return try list.map { try fill($0, arguments) } }
+    if let map = thing as? [String: Any] { return try map.mapValues { try fill($0, arguments) } }
+    return thing
+}
+
+func logicVersion() -> String {
+    let (app, _) = logic()
+    return Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+}
+
+func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstRun: Bool) -> Int32 {
+    guard let data = FileManager.default.contents(atPath: file),
+          let recipe = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+          let rawSteps = recipe["steps"] as? [[String: Any]], !rawSteps.isEmpty else { fail("\(file) is not a recipe (JSON with \"steps\")") }
+    let name = (recipe["name"] as? String) ?? file
+    let verified = recipe["verified_on"] as? String
+    let version = logicVersion()
+    if let last = rawSteps.last?["do"] as? String, last != "expect" && verified != nil { fail("\(name): a verified recipe must end in a check (\"expect\")") }
+    if !run.dry {
+        if verified == nil && !firstRun { fail("\(name) has never been seen to work. Run it with --first-run, watching Logic.") }
+        if let verified, verified != version && !firstRun { fail("\(name) was verified on Logic \(verified); this is \(version). Run it with --first-run, watching Logic.") }
+    }
+    // Some things Logic only does as the app in front (its Track menu is greyed otherwise). The
+    // tool never brings Logic forward itself: a recipe that needs it says so and stops if it is not.
+    if (recipe["needs_front"] as? Bool) == true && !run.dry && !logic().app.isActive {
+        fail("\(name) needs Logic Pro in front (its menus are greyed otherwise). Bring Logic forward and run it again.")
+    }
+    print("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  Logic \(version), verified on \(verified ?? "nothing yet")")
+    let started = Date()
+    for (index, raw) in rawSteps.enumerated() {
+        let label = "\(index + 1)/\(rawSteps.count)"
+        do {
+            // swiftlint:disable:next force_cast
+            let step = try fill(raw, arguments) as! [String: Any]
+            let stepStarted = Date()
+            let said = try runStep(step, run)
+            print("  \(label)  " + said + (debugging ? "   [\(Int(Date().timeIntervalSince(stepStarted) * 1000)) ms]" : ""))
+        } catch let trouble as Trouble {
+            if run.dry {
+                print("  \(label)  not findable now (it may only appear after earlier steps): \(trouble.message)")
+                continue
+            }
+            print("  \(label)  FAILED: \(trouble.message)")
+            if let note = raw["note"] as? String { print("        the step was meant to: \(note)") }
+            log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
+            print("stopped at step \(index + 1). Nothing after it was done. This is where to look again.")
+            return 2
+        } catch { return 2 }
+    }
+    let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
+    print(run.dry ? "dry run over in \(seconds) s" : "done in \(seconds) s")
+    if !run.dry { log("recipe \(name) done in \(seconds) s") }
+    return 0
+}
+
+// MARK: - Command line
+
+func command(_ verb: String, _ arguments: [String]) -> Never {
+    var run = Run()
+    var find: [String: Any] = [:]
+    var scopes: [[String: Any]] = []
+    var step: [String: Any] = ["do": verb]
+    var recipeArguments: [String: String] = [:]
+    var firstRun = false
+    var eachTrack = false
+    var bare: [String] = []
+    var index = 0
+    func next() -> String {
+        index += 1
+        guard index < arguments.count else { fail("\(arguments[index - 1]) needs a value") }
+        return arguments[index]
+    }
+    while index < arguments.count {
+        switch arguments[index] {
+        case "--project": run.project = next()
+        case "--dry": run.dry = true
+        case "--first-run": firstRun = true
+        case "--each-track": eachTrack = true
+        case "--kind": find["kind"] = next()
+        case "--name": find["name"] = next()
+        case "--name-has": find["name_has"] = next()
+        case "--value": find["value"] = next()
+        case "--in":
+            let parts = next().split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+            var scope: [String: Any] = [:]
+            if let kind = parts.first, !kind.isEmpty { scope["kind"] = kind }
+            if parts.count > 1, !parts[1].isEmpty { scope["name"] = parts[1] }
+            scopes.append(scope)
+        case "--to": step["to"] = next()
+        case "--is": step["is"] = next()
+        case "--was": step["was"] = next()
+        case "--values": step["values"] = next().components(separatedBy: "|")
+        case "--confirm": step["confirm"] = true
+        case "--number": step["number"] = next()
+        case "--gone": step["gone"] = true
+        case "--in-dialog": step["in_dialog"] = true
+        case "--any-window": step["any_window"] = true
+        case "--timeout": step["timeout"] = NSNumber(value: Double(next()) ?? 4)
+        case "--depth": step["depth"] = NSNumber(value: Int(next()) ?? 8)
+        case "--arg":
+            let parts = next().split(separator: "=", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { fail("--arg wants key=value") }
+            recipeArguments[parts[0]] = parts[1]
+        default:
+            if arguments[index].hasPrefix("--") { fail("unknown option \(arguments[index])") }
+            bare.append(arguments[index])
+        }
+        index += 1
+    }
+    if verb == "run" {
+        guard let file = bare.first else { fail("run needs a recipe file") }
+        if eachTrack {
+            // The recipe once for every track in the Tracks header, with track = its name, in one go.
+            var names: [String] = []
+            projectText = run.project
+            let header = searchNearest(windowsRead(), try! Find(["kind": "Group", "name": "Tracks header"]))
+            for item in header.flatMap({ search([$0], try! Find(["kind": "LayoutItem", "name_has": "Track "])) }) {
+                guard let name = item.name, name.hasPrefix("Track "), let open = name.firstIndex(of: "“"), name.hasSuffix("”") else { continue }
+                names.append(String(name[name.index(after: open)...].dropLast()))
+            }
+            guard !names.isEmpty else { fail("no tracks were found in the Tracks header") }
+            var worst: Int32 = 0
+            for name in names {
+                print("track: \(name)")
+                recipeArguments["track"] = name
+                worst = max(worst, runRecipe(file, recipeArguments, run, firstRun: firstRun))
+            }
+            exit(worst)
+        }
+        if recipeArguments["project"] == nil, let project = run.project { recipeArguments["project"] = project }
+        if recipeArguments["next_track"] == nil, !eachTrack {
+            // {{next_track}}: the number a newly added track will get (tracks in the header now, plus one).
+            projectText = run.project
+            let header = searchNearest(windowsRead(), try! Find(["kind": "Group", "name": "Tracks header"]))
+            let tracks = header.flatMap { search([$0], try! Find(["kind": "LayoutItem", "name_has": "Track "])) }.filter { ($0.name ?? "").hasPrefix("Track ") }
+            recipeArguments["next_track"] = String(tracks.count + 1)
+            forgetReading()
+        }
+        exit(runRecipe(file, recipeArguments, run, firstRun: firstRun))
+    }
+    if verb == "menu" {
+        guard let row = bare.first else { fail("menu needs a row, like \"View > Show Browser\"") }
+        step["row"] = row
+    } else if verb != "fill" {
+        if !scopes.isEmpty { find["in"] = scopes }
+        step["find"] = find
+    }
+    do {
+        print(try runStep(step, run))
+        exit(0)
+    } catch let trouble as Trouble {
+        fail(trouble.message)
+    } catch {
+        fail("\(error)")
+    }
+}
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+switch arguments.first {
+case "see": see(parse(Array(arguments.dropFirst())))
+case "menus": menus(Array(arguments.dropFirst()))
+case "where": whereIsLogic()
+case "read-file":
+    // Reads the rows of a saved picture (optionally only a part: x y width height in pixels). For tuning the reader offline.
+    let rest = Array(arguments.dropFirst())
+    guard let file = rest.first, let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: file) as CFURL, nil),
+          var picture = CGImageSourceCreateImageAtIndex(source, 0, nil) else { fail("read-file needs a picture") }
+    let numbers = rest.dropFirst().compactMap { Int($0) }
+    if numbers.count == 4, let part = picture.cropping(to: CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])) { picture = part }
+    do {
+        let rows = try readRows(picture, bounds: CGRect(x: 0, y: 0, width: picture.width, height: picture.height))
+        for row in rows { print("\(Int(row.point.x)),\(Int(row.point.y))  \(row.text)") }
+    } catch { fail("\(error)") }
+case "read-selftest":
+    // Draws a menu-like column of rows and reads it back: checks the text reading with no Logic and no capture.
+    let wanted = ["All", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "IAC Driver Bus 1", "Musicologist proof"]
+    let size = CGSize(width: 212, height: CGFloat(wanted.count) * 22 + 8)
+    let image = NSImage(size: size, flipped: true) { _ in
+        NSColor(white: 0.16, alpha: 1).setFill()
+        NSRect(origin: .zero, size: size).fill()
+        for (index, row) in wanted.enumerated() {
+            (row as NSString).draw(at: NSPoint(x: 22, y: 4 + CGFloat(index) * 22 + 3), withAttributes: [.font: NSFont.menuFont(ofSize: 13), .foregroundColor: NSColor.white])
+        }
+        return true
+    }
+    guard let drawn = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { fail("no canvas") }
+    drawn.size = size
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: drawn)
+    image.draw(in: NSRect(origin: .zero, size: size))
+    NSGraphicsContext.restoreGraphicsState()
+    guard let picture = drawn.cgImage else { fail("no picture") }
+    do {
+        let started = Date()
+        let rows = try readRows(picture, bounds: CGRect(origin: .zero, size: size))
+        var right = 0
+        for (index, row) in wanted.enumerated() {
+            let expectedY = 4 + CGFloat(index) * 22 + 11
+            let hits = rows.filter { $0.text == row }
+            let ok = hits.count == 1 && abs(hits[0].point.y - expectedY) < 6
+            if ok { right += 1 } else { print("  wrong: \"\(row)\" -> \(hits.map { "y=\(Int($0.point.y))" }) (expected y=\(Int(expectedY)))") }
+        }
+        print("read \(rows.count) rows in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(rows.map(\.text).joined(separator: " | "))")
+        print("\(right) of \(wanted.count) rows read exactly and in place")
+    } catch { fail("\(error)") }
+case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "rows", "raise", "close", "fill", "click", "run"].contains(verb):
+    command(verb, Array(arguments.dropFirst()))
+default:
+    print("""
+    hands where | see | menus                         look (see the top of hands.swift)
+    hands press|ensure|set|pick|read|wait|look FIND   one control, found by kind and name
+    hands menu "View > Show Browser"
+    hands run RECIPE.json [--arg key=value]... [--first-run]
+    acting needs --project TEXT; --dry does nothing and says what it would do
+    """)
+}
