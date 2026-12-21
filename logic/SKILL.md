@@ -132,6 +132,12 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Loudness: controller 7 works on every seat. Controller 11 only on the eight sampler seats.
   Controller 1 shapes nothing. Trumpet and Trombone answer velocity with tone, barely with loudness.
   Live controller 7 does not move the Mixer faders.
+  Measured from renders (dB, rough): velocity 40 against 115 gives 13-19 on woodwinds, Horn,
+  Tuba, Timpani, Harp; 8-18 on strings; 3 on Trumpet, 1 on Trombone. Controller 7 at 70
+  against 127 gives 7-16 on all seats but the strings (the usual 40·log law says 10) and 24-31
+  on the strings, which are far steeper. With nothing sent, strings sit 5-9 dB below their
+  level at 127; the other seats sit at or near it. Not measured: the exact rest value, whether
+  a sent value stays after the sender stops, whether it is saved.
 - Articulation: only per-note articulation set in the Piano Roll is followed by playback and bounces
   (`region-articulation`). The pop-up in the instrument's own window resets on the next note, and
   key-switch notes (24 and up) inside an imported region do nothing.

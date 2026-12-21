@@ -46,6 +46,13 @@ Not yet tried: trill, tremolo, growl, vibrato (study 4 is ready for the first th
   holding all styles. To fix, find out whether Logic's sound library offers a fuller Oboe and
   Bassoon (a download, so ask first) and load those.
 
+- **Controller 7 properly.** Per seat: hold values 127, 100, 80, 64, 40 on one long note and
+  read the level at each; compare with no controller sent (the rest value); then stop the sender,
+  render again without controllers and see whether the last value stayed; save, reopen, again.
+  Wanted by the live player, above all for the strings, whose curve is steep.
+- **Switch note timing.** How short may the lead be (0.4 s is proven; try 0.2, 0.1, 0.02, 0), and
+  does a switch still held when the note starts work? Then the momentary styles (falls, doit,
+  scoop, shake): held through the note, or struck before it?
 - **Capture what was just played.** The control bar has Button "Flashback Capture" (Logic keeps
   the MIDI that came in while it was not recording). Try: play notes into a selected seat with
   the transport stopped, press it, and see whether a region appears. If yes, a live performance
