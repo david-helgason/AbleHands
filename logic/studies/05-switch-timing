@@ -1,0 +1,21 @@
+#!/bin/sh
+# Question: how must a live key switch be sent? Five notes per seat, each after a reset to
+# sustain and then the short style (pizzicato on Violins I, staccato on Trumpet) sent as:
+#   1  0.1 s long, 0.4 s before the note   (the proven way; must come out short)
+#   2  no length,  0.4 s before
+#   3  no length,  0.05 s before
+#   4  no length,  0.002 s before          (as good as no lead)
+#   5  0.1 s long, 0.05 s before           (still held when the note starts)
+# "No length" is 1 ms: playnotes sends a note-off before a note-on at the same instant.
+# Yes looks like: the note is short (level gone within a second). A long note means that way
+# of sending does not work.
+cd "$(dirname "$0")/.." || exit 1
+P=$(./setting project)
+while IFS=: read track number file; do
+  echo "=== $track"
+  studies/record-seat "$track" "$number" "studies/data/switch-timing-$file.json" "study switch timing $file" | tail -1
+  ../bin/hands run recipes/delete-region.json --arg region="$track" --arg number="$number" --arg track="$track" --project "$P" | tail -1
+done <<EOF
+Violins I:12:violins-i
+Trumpet:7:trumpet
+EOF
