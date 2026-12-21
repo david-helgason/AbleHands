@@ -169,6 +169,11 @@ vertical part of a region's position when it is set, a track cannot be selected 
   (15 seats in 15 s). The port must exist then; if not, the first seat fails and nothing changes.
   Logic keeps dead rows "⚠️ (port)" in the MIDI Input menu for ports it once knew.
 - Bounce needs Logic in front (its menus are greyed otherwise), so a render cannot run behind.
+- Is a seat sounding right now? Each mixer strip has Button "peak level meter, -14.6 dB" (no
+  number = nothing since the last clear); readable with look-only on and Logic behind. The value
+  is a held peak: one press on any strip's peak meter clears them all, then read again.
+- A seat whose port is absent reads MIDI Input "⚠️ (port name)"; the mark goes when any program
+  makes a port of that name again (matched by name, seen with three different senders).
 - To hear what loudness cannot show, `logic/tools/listen.py FILE.wav` asks a listening model
   (Gemini; key from the keychain; the audio leaves this Mac). Tested: it names the playing style
   right (staccato, pizzicato, sustained) but often the wrong instrument. See `logic/studies/README.md`.
