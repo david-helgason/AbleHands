@@ -448,3 +448,5 @@ was refused, and `live-ready` used to turn that into "the project is not open". 
 - The grant is the user's step: System Settings > Privacy & Security > Accessibility, "+", choose
   `bin/hands`. A build without a signing identity changes the program's identity, and macOS then
   drops the grant: sign the build with a stable identity, or grant again after each build.
+  `./build` signs when `.sign-identity` (git-ignored) or `HANDS_SIGN_IDENTITY` names an identity;
+  on this Mac it does, with a Developer ID identity.

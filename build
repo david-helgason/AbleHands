@@ -1,2 +1,9 @@
 #!/bin/sh
-cd "$(dirname "$0")" && swiftc -O -swift-version 5 Sources/hands.swift -o bin/hands && echo built bin/hands
+# Builds bin/hands. If a signing identity is named (env HANDS_SIGN_IDENTITY, or the first line of
+# the git-ignored file .sign-identity: a name or hash from `security find-identity -p codesigning`),
+# the program is signed with it, so that an Accessibility permission given to bin/hands itself
+# survives the next build. Without one the build is unsigned and such a permission is lost each time.
+cd "$(dirname "$0")" && swiftc -O -swift-version 5 Sources/hands.swift -o bin/hands || exit 1
+ID="${HANDS_SIGN_IDENTITY:-$(head -1 .sign-identity 2>/dev/null)}"
+if [ -n "$ID" ]; then codesign --force --sign "$ID" --identifier foohands.hands bin/hands || exit 1; echo "built and signed bin/hands"
+else echo "built bin/hands (unsigned)"; fi
