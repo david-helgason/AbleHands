@@ -40,6 +40,20 @@ The window title is "WhatsApp", so acting needs `--project WhatsApp`.
 - `fill` reports that the field "cannot do that" (there is no confirm action) although the text
   went in. Use `set`.
 
+## Getting a chat's history
+
+- On screen only the messages in view are in the tree (six or so), and nothing in the tree
+  scrolls, so reading history off the screen is a dead end.
+- **Chat > Export chat works and is the way** (recipe `export-open-chat`, text only): a zip
+  lands in Downloads with one `_chat.txt`, a line per message with date, time and sender.
+  Tried once on a long chat: 34,737 messages in a few seconds. Opening the chat and exporting
+  both worked with WhatsApp behind, but the export brings WhatsApp to the front by itself.
+- The Mac app holds only what the phone synced to it, so an export may start later than the
+  chat did. The one tried reached back 16 months; whether that was the chat's beginning or the
+  sync limit is not known.
+- Opening the chat to export it marks its unread messages as read.
+- The export is the owner's private data: keep it out of the repository, and do not print it.
+
 ## Sending text (proven once, to the chat with yourself)
 
 Setting the message field by Accessibility puts text in, but WhatsApp does not notice it: the

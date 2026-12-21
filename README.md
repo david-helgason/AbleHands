@@ -108,7 +108,7 @@ optional and defaults to Logic Pro.
 - Logic-only, and harmless elsewhere: `select` (a Mixer strip), `--each-track`, the check that
   a project was saved, and two audio-device alerts the tool answers by itself.
 - **Tested in depth only on Logic Pro 13.0.1, on one Mac** (41 recipes, each run live at least
-  once). WhatsApp has two recipes; on other apps only looking has been tried. Expect to learn each app's quirks the way
+  once). WhatsApp has three recipes; on other apps only looking has been tried. Expect to learn each app's quirks the way
   `logic/SKILL.md` records Logic's; that file is the best guide to what such quirks look like.
 
 ## What it can do in Logic Pro today

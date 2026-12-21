@@ -1,0 +1,35 @@
+{
+ "name": "Export the open chat (text only)",
+ "app": "net.whatsapp.WhatsApp",
+ "what": "Exports the chat that is open, without media, through WhatsApp's own Chat > Export chat. WhatsApp writes '~/Downloads/WhatsApp Chat - <chat name>.zip' holding one file, _chat.txt, with a line per message: [dd/mm/yyyy, hh.mm.ss] sender: text. It holds what this Mac has of the chat, which may be less than the phone has.",
+ "needs": [],
+ "unsettled": "Seen on WhatsApp 26.49.75, steps done one by one on 2026-12-21, the recipe as a whole not yet run (hence no verified_on). The menu row opens a Popover with Heading 'Export chat' and Buttons 'With all media', 'With selected media...', 'Without media'. After 'Without media' there is no save dialog: the zip appears in Downloads within seconds (35,000 messages took under 10 s, 0.6 MB), and WhatsApp brings itself to the front for a moment. The recipe cannot check the file; the caller should look for it.",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "‎Chat > ‎Export chat"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Button",
+    "name_has": "Without media"
+   }
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name_has": "Without media"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "Heading",
+    "name_has": "Export chat"
+   }
+  }
+ ]
+}
