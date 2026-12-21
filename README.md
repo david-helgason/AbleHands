@@ -5,10 +5,12 @@ assistant (or a shell script) can operate an app that has no real scripting inte
 guessing and without a model in the loop for things that are already known to work.
 
 It grew up controlling Logic Pro, and everything it has learned about Logic lives in
-[`logic/`](logic/). The tool itself is not tied to Logic: `--app` points it at any app.
+[`logic/`](logic/). The tool itself is not tied to Logic: `--app` points it at any app. A second
+app, WhatsApp, has a first small folder in [`whatsapp/`](whatsapp/).
 
-**Status: early, and not broadly tested.** It has been used on one Mac, with one app (Logic Pro
-13.0.1). It works there; expect rough edges anywhere else, and please report them.
+**Status: early, and not broadly tested.** It has been used on one Mac, in depth with one app
+(Logic Pro 13.0.1) and briefly with a second (WhatsApp: finding and opening things works,
+sending text does not yet). Expect rough edges anywhere else, and please report them.
 
 Not affiliated with Apple. Logic Pro is a trademark of Apple Inc.
 
@@ -105,8 +107,8 @@ optional and defaults to Logic Pro.
   text field that has the cursor, waiting and checking, recipes, all the guards.
 - Logic-only, and harmless elsewhere: `select` (a Mixer strip), `--each-track`, the check that
   a project was saved, and two audio-device alerts the tool answers by itself.
-- **Tested only on Logic Pro 13.0.1, on one Mac** (41 recipes, each run live at least once). On
-  other apps only looking has been tried. Expect to learn each app's quirks the way
+- **Tested in depth only on Logic Pro 13.0.1, on one Mac** (41 recipes, each run live at least
+  once). WhatsApp has one recipe; on other apps only looking has been tried. Expect to learn each app's quirks the way
   `logic/SKILL.md` records Logic's; that file is the best guide to what such quirks look like.
 
 ## What it can do in Logic Pro today
@@ -161,4 +163,5 @@ MIT. See [`LICENSE`](LICENSE).
 | `logic/tools/` | small helpers: notes to MIDI file, live MIDI senders, play and stop by MMC, level meter, patch readers |
 | `logic/studies/` | testing: open questions about Logic as ready-to-run experiments, and the aids they use (a wrapper for live runs, a script that asks a listening model what a render sounds like). Not needed to use the tool. |
 | `logic/examples/` | note files to render |
+| `whatsapp/` | a first look at a second app: one recipe and what was learned |
 | `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |

@@ -1,0 +1,56 @@
+{
+ "name": "Open the chat with yourself",
+ "app": "net.whatsapp.WhatsApp",
+ "what": "Opens WhatsApp's own-notes chat (the chat with yourself, 'My notes'), found through File > New Chat and its search field. Nothing is sent. A safe place to try things: nobody else sees it.",
+ "needs": [],
+ "verified_on": "26.49.75",
+ "unsettled": "Seen on WhatsApp 26.49.75 (Mac): File > New Chat opens a sheet with Heading 'New chat', TextField 'Name, number, @username' and a list of Buttons. The search text 'You' brings up a Button whose name ends in '(You), My notes'. Every result is in the tree twice, hence nth 1. Menu rows and control names start with an invisible left-to-right mark (U+200E): match names with name_has, and copy menu rows from `hands menus`. All of this worked with WhatsApp behind another app.",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "File > ‎New Chat"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "name_has": "Name, number"
+   }
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "name_has": "Name, number"
+   },
+   "to": "You"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name_has": "My notes",
+    "nth": 1
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name_has": "My notes",
+    "nth": 1
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Button",
+    "name_has": "My notes (You)"
+   }
+  }
+ ]
+}
