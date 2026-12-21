@@ -159,7 +159,7 @@ MIT. See [`LICENSE`](LICENSE).
 | `build` | builds `bin/hands` |
 | `logic/SKILL.md` | everything learned about driving Logic Pro, written as an agent skill |
 | `logic/recipes/` | verified recipes for Logic |
-| `logic/render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs` | scripts that chain recipes: notes in, audio file out; set up and re-point tracks |
+| `logic/render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs`, `live-ready` | scripts that chain recipes: notes in, audio file out; set up and re-point tracks; check Logic is ready for live notes |
 | `logic/tools/` | small helpers: notes to MIDI file, live MIDI senders, play and stop by MMC, level meter, patch readers |
 | `logic/studies/` | testing: open questions about Logic as ready-to-run experiments, and the aids they use (a wrapper for live runs, a script that asks a listening model what a render sounds like). Not needed to use the tool. |
 | `logic/examples/` | note files to render |
