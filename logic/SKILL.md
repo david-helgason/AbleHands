@@ -336,3 +336,11 @@ look-only. `--fix --seats` also reads all seats' MIDI Input (about 15 s). Every 
 limit, so a frozen Logic gives exit 2 within seconds.
 Tested live: ready; missing port; other project; stack not selected, with and without look-only;
 Logic hidden; the seat check. NOT tested: the branch that starts Logic and opens the project.
+
+`--fix --user-pressed` (2026-12-21, the user's ruling: "Yes, add the flag") is for an app whose own
+user has just pressed a "set up Logic" button: the two acts then also happen while look-only is
+on. In the tool this is `HANDS_USER_PRESSED=1`, which lets through only `select` and `ensure` on
+the control named "Mixer", and logs each use; press, set, menus, other ensures and whole recipes
+stay refused (checked: play and Cycle are refused, a recipe stops at its first step). It does not
+cover `--seats`. The first version let every `ensure` through, and a test started playback with
+look-only on: when widening a guard, test what must still be refused, not only what must work.

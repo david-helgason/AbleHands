@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""live-ready "text in project window title" PORT [--fix] [--seats]
+"""live-ready "text in project window title" PORT [--fix [--user-pressed]] [--seats]
 Is Logic ready to play live notes from PORT? Prints ONE line of JSON and exits 0 (ready),
 1 (not ready), 2 (could not tell: locked screen, Logic not answering) or 3 (a fix was refused).
 
@@ -13,6 +13,12 @@ running or has another project, and selects the stack (Logic comes forward once 
 a hidden Logic ignores a select). --fix obeys the look-only guard like every other act: with
 look-only on it does nothing and says so.
 
+--user-pressed (only with --fix) is for one caller: an app whose own user has just pressed a
+"set up Logic" button. With it, --fix does its two acts (open the project, select the stack) even
+while look-only is on, and nothing more: the tool lets through only `select` and showing the Mixer,
+and logs each use. The app must never pass it on its own initiative (not at launch, not on Play), and
+must never touch the look-only marker. It does not cover --seats.
+
 --seats (only with --fix) also reads every seat's MIDI Input, which means selecting each seat in
 turn (15-25 s); the stack is selected again afterwards.
 
@@ -22,7 +28,9 @@ Settings: `stack` (default "Orchestra") and `project_file` (default
 import json, os, re, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; flags = {a for a in sys.argv[1:] if a.startswith("--")}
-if len(args) != 2 or flags - {"--fix", "--seats"}: sys.exit(__doc__)
+if len(args) != 2 or flags - {"--fix", "--seats", "--user-pressed"}: sys.exit(__doc__)
+pressed = "--user-pressed" in flags and "--fix" in flags
+if pressed: os.environ["HANDS_USER_PRESSED"] = "1"
 project, port = args; fix = "--fix" in flags
 def setting(key, default):
     out = subprocess.run([os.path.join(here, "setting"), key], capture_output=True, text=True)
@@ -47,8 +55,8 @@ def sources():
     except (subprocess.TimeoutExpired, FileNotFoundError): return None
 def look_only(): return "look-only is on" in (hands("press", "--kind", "Button", "--name", "no such button", "--project", project, "--dry") or "") \
     or os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"
-def refuse(why):
-    if look_only(): finish(3, why + "; look-only is on, so nothing was done")
+def refuse(why, covered=True):
+    if look_only() and not (pressed and covered): finish(3, why + "; look-only is on, so nothing was done")
 
 # 1. Logic runs, 2. the project is the open one
 def where():
@@ -65,6 +73,7 @@ if not answer["project"]:
     refuse(why)
     if not os.path.exists(project_file): finish(1, why + f", and {project_file} does not exist")
     subprocess.run(["open", "-g", project_file]); answer["did"].append("opened the project")
+    if pressed and look_only(): open(os.path.expanduser("~/Library/Logs/FooHands/hands.log"), "a").write(time.strftime("%Y-%m-%dT%H:%M:%S") + "  user-pressed: live-ready opened the project while look-only is on\n")
     until = time.time() + 45
     while time.time() < until:
         time.sleep(2)
@@ -100,7 +109,7 @@ def select_stack():
     return False
 now = selected(); answer["stack"] = now == stack
 if "--seats" in flags and fix:
-    refuse("reading the seats means selecting each one")
+    refuse("reading the seats means selecting each one", covered=False)
     wrong = []
     listing = hands("see", "--kind", "LayoutItem", "--max", "20000", limit=15) or ""
     for name in dict.fromkeys(re.findall(r'LayoutItem "Track \d+ “([^”]+)”"', listing)):

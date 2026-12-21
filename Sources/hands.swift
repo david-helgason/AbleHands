@@ -625,9 +625,22 @@ func answerKnownAlerts() -> Bool {
 }
 
 /// Why acting is not allowed right now, or nil when it is.
+/// The verb of the step being run; `refusal` needs it for the one exception to look-only.
+var currentVerb = ""
+var currentTarget = ""
+/// The one exception to look-only: HANDS_USER_PRESSED=1 says a person pressed a button in their
+/// own app for this. It lets through `select` (choosing a Mixer strip) and `ensure` on the one
+/// control named "Mixer" (showing the Mixer so a strip can be chosen), and nothing else: no other
+/// ensure, no press, set, menu, typing or clicking. Every use is logged. `logic/live-ready --fix --user-pressed` sets it;
+/// nothing else should.
+func userPressedAllows() -> Bool {
+    ProcessInfo.processInfo.environment["HANDS_USER_PRESSED"] == "1"
+        && (currentVerb == "select" || (currentVerb == "ensure" && currentTarget == "Mixer"))
+}
 func refusal(project: String?, inDialog: Bool = false) -> String? {
     if lookOnly() {
-        return "look-only is on"
+        guard userPressedAllows() else { return "look-only is on" }
+        log("user-pressed: \(currentVerb) allowed while look-only is on")
     }
     if screenLocked() { return "the Mac's screen is locked (\(appName) shows no windows until it is unlocked)" }
     let windows = windowsOfLogic()
@@ -1152,6 +1165,7 @@ func runStep(_ step: [String: Any], _ run: Run) throws -> String {
 
 func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
+    currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? ""
     projectText = run.project
     let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
