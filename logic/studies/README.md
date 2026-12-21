@@ -38,10 +38,6 @@ Not yet tried: trill, tremolo, growl, vibrato, or a full orchestra.
   holding all styles. To fix, find out whether Logic's sound library offers a fuller Oboe and
   Bassoon (a download, so ask first) and load those.
 
-- **Live key switches on the Sampler seats.** Their switch notes are 24, 26 (28) inside the patch.
-  Try `articulation-remote` on Flute; the recipe was written for Studio Strings and Studio Horns
-  and its window may differ for a Sampler patch. If it works, move the switches to notes 0-17 as
-  on the other seats, then save the template.
 - **Transpose and quantize a region.** Open a region in the Piano Roll and read the editor's own
   Edit and Functions menu buttons (Group "Piano Roll" holding CheckBox "Collapse Mode"). The main
   menu acts on whichever pane has focus, so use the pane's menus. Low value: notes arrive already

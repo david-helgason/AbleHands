@@ -1,0 +1,75 @@
+{
+ "name": "Let play and stop come from outside (MMC)",
+ "what": "Sets the project's 'Listen to MIDI Machine Control (MMC) input' to {{state}} (1 or 0). With it on, Logic plays and stops when an MMC play or stop message arrives on any MIDI port (tools/mmc.swift sends them). The setting belongs to the project: save the project to keep it.",
+ "needs": [
+  "state"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: File > Project Settings > Synchronization… opens a dialog window named '<project> - Project Settings' with tabs General / Audio / MIDI / Unitor. General has pop-up 'Sync Mode:' with rows Internal, Ableton Link, MTC, Manual. The MMC checkbox is on the MIDI tab. Proven by sending MMC play then stop from a virtual port and reading the control bar's Play checkbox (1, then 0).",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "File > Project Settings > Synchronization…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "MIDI",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Project Settings"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "find": {
+    "kind": "CheckBox",
+    "name": "Listen to MIDI Machine Control (MMC) input"
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "CheckBox",
+    "name": "Listen to MIDI Machine Control (MMC) input",
+    "value": "{{state}}"
+   }
+  },
+  {
+   "do": "close",
+   "any_window": true,
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Project Settings"
+   }
+  }
+ ]
+}

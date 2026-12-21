@@ -148,6 +148,18 @@ vertical part of a region's position when it is set, a track cannot be selected 
   markings load a "+" instrument ("Flute Solo+.exs") that holds all styles; no "+" Oboe or
   Bassoon is installed on this Mac. Harp, Timpani and other percussion have
   no articulations.
+- Live key switches also work on the Sampler seats that have a set (Flute, Clarinet, Horn, Tuba),
+  proven by sound: with `articulation-remote` at octave -2, note 2 = Staccato, note 0 = Legato
+  (Oboe and Bassoon have three styles in their set but one-style sounds, so nothing changes).
+- Playing from outside, no clicks: `mmc-listen` turns on the project's "Listen to MMC input";
+  then `logic/tools/mmc.swift play|stop` on any virtual port starts and stops Logic, also with
+  Logic behind another app. Tempo: the `tempo` recipe takes 0.2 s as a command, works while
+  playing and with Logic behind; whole numbers only. Sync Mode offers Internal, Ableton Link,
+  MTC, Manual; Link is untried (a Link peer needs Ableton's library).
+- `logic/seat-ports "project" PORT [--save]` points every seat at a port, keeping channels
+  (15 seats in 15 s). The port must exist then; if not, the first seat fails and nothing changes.
+  Logic keeps dead rows "⚠️ (port)" in the MIDI Input menu for ports it once knew.
+- Bounce needs Logic in front (its menus are greyed otherwise), so a render cannot run behind.
 - To hear what loudness cannot show, `logic/tools/listen.py FILE.wav` asks a listening model
   (Gemini; key from the keychain; the audio leaves this Mac). Tested: it names the playing style
   right (staccato, pizzicato, sustained) but often the wrong instrument. See `logic/studies/README.md`.
