@@ -17,6 +17,20 @@ delete the study.
 | `02-live-keyswitch-seats` | Do live key switches work by sound on every seat set up for them? | Answered 2026-12-21: yes on all seven. Trombone and Double basses first failed because their octave offset had silently stayed 0; fixed in `articulation-remote`. Keep as a check after changing the template. |
 | `03-recording-reliability` | How often does a take record nothing? | Run 2026-12-21: 10 of 10 takes recorded with `record-track`. (The bounces after takes 5-10 were skipped because Logic was no longer in front; the count is of regions, not of sound.) |
 
+## A second pair of ears
+
+`logic/tools/listen.py FILE.wav` sends a render to a listening model (Gemini) and prints what it
+hears. Tried 2026-12-21 with gemini-4-carbon on five renders whose answer was known (33 notes):
+
+- **Playing style: right every time.** Pizzicato against bowed, staccato against sustained, and
+  the two seats known to ignore staccato (Oboe, Bassoon) heard as sustained both times.
+- **Note times and count: right.**
+- **Which instrument: not reliable.** Horn heard as trumpet, Oboe heard as trumpet in one file
+  and as oboe in another, low brass and low strings named with doubt.
+
+So use it to check a playing style; do not use it to check that the right sound is loaded.
+Not yet tried: trill, tremolo, growl, vibrato, or a full orchestra.
+
 ## To explore by hand (no script yet)
 
 - **Oboe and Bassoon ignore articulations.** Cause found 2026-12-21: the seats load the one-style

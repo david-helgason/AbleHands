@@ -148,6 +148,9 @@ vertical part of a region's position when it is set, a track cannot be selected 
   markings load a "+" instrument ("Flute Solo+.exs") that holds all styles; no "+" Oboe or
   Bassoon is installed on this Mac. Harp, Timpani and other percussion have
   no articulations.
+- To hear what loudness cannot show, `logic/tools/listen.py FILE.wav` asks a listening model
+  (Gemini; key from the keychain; the audio leaves this Mac). Tested: it names the playing style
+  right (staccato, pizzicato, sustained) but often the wrong instrument. See `logic/studies/README.md`.
 - Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
   set (off as shipped). The `articulation-remote` recipe turns it on and moves the switch notes two
   octaves down, to notes 0-17, clear of every instrument's range. The orchestra template has this on
