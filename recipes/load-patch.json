@@ -100,6 +100,15 @@
    "is": "1"
   },
   {
+   "do": "wait",
+   "note": "the Library pane takes a moment to open; nothing in it can be found before",
+   "timeout": 5,
+   "find": {
+    "kind": "Group",
+    "name": "Sidebar"
+   }
+  },
+  {
    "do": "ensure",
    "note": "show instrument patches only",
    "find": {
@@ -181,6 +190,21 @@
      }
     ]
    }
+  },
+  {
+   "do": "ensure",
+   "note": "close the Library again: while it is open every find in Logic takes half a minute",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Library",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
   }
  ]
 }

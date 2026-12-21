@@ -47,6 +47,10 @@ Flute, Oboe, Clarinet, Bassoon, Horn, Trumpet, Trombone, Tuba, Timpani, Harp, Vi
 Violas, Cellos, Double basses. Select the stack and every seat sounds from live MIDI on its channel.
 The saved file is the clean template: after rendering, close with "Don’t Save" and reopen.
 
+Adding a seat: `./seat-add "Musicologist orchestra" Piccolo 16 "Orchestral > Woodwinds > Piccolo"`
+(new track at the end of the stack, sound, port and channel; 7 s; the port must exist, so the app or
+a sender must be running; not saved).
+
 ## Rendering a passage
 
 `./render "Musicologist orchestra" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
@@ -77,6 +81,9 @@ vertical part of a region's position when it is set, a track cannot be selected 
   picks by place on screen, top to bottom, then left to right.
 - The cycle range is only readable with the transport display in Custom mode (`cycle` recipe sets it).
   Custom mode pushes Metronome and Count In off the control bar.
+- The Library (Browser) pane, while open, lists about 2,000 patches and makes every find take half
+  a minute. Close it (`close-library`; `load-patch` now does so itself). For a sound, prefer the
+  strip's own setting menu (`load-setting`, about a second).
 - Panes rebuild for a moment when another pane opens or closes: put a `wait` before the next find.
 
 **Menus**

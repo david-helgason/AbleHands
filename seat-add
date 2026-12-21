@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""seat-add "text in window title" NAME CHANNEL "SETTING > PATH" [PORT]
+Adds a seat at the end of the orchestra: a new software instrument track below the last
+track (new-track selects it, so the seat lands inside the stack), listening to CHANNEL on PORT (default "Musicologist
+proof"), carrying the channel strip setting at the end of the path, e.g.
+"Orchestral > Woodwinds > Piccolo" (the strip's setting menu). Runs only recipes. Look-only must be off and
+Logic in front: that is your call. The port must exist (the app or a sender is running).
+The change is not saved."""
+import re, subprocess, sys, os
+here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "bin/hands")
+project, name, channel, patch = sys.argv[1:5]
+port = sys.argv[5] if len(sys.argv) > 5 else "Musicologist proof"
+def run(cmd, what):
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    if out.returncode != 0: sys.exit(f"{what} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-12:]))
+    return out.stdout
+def recipe(rname, **args):
+    cmd = [hands, "run", f"{here}/recipes/{rname}.json", "--project", project]
+    for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
+    run(cmd, f"{rname} {args}")
+def tracks():
+    text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
+    return {int(n): t for n, t in re.findall(r'LayoutItem "Track (\d+) “(.*?)”"', text)}
+before = tracks()
+if name in before.values(): sys.exit(f"there already is a track called {name}")
+last = max(before)
+recipe("new-track", name=name)
+after = tracks()
+if len(after) != len(before) + 1 or after.get(last + 1) != name: sys.exit(f"expected {name} as track {last + 1}, found {after}")
+# The strip's own setting menu, not the Library: with the Library open every find takes half a
+# minute. load-setting renames the track back, which also puts the name on the Mixer strip.
+recipe("load-setting", number=last + 1, track=name, was="Deluxe Classic", path=patch, sound=patch.split(" > ")[-1])
+recipe("midi-input", track=name, port=port, channel=channel)
+print(f"seat {name}: track {last + 1}, channel {channel}, patch {patch}")

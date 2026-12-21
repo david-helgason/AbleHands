@@ -1,0 +1,37 @@
+{
+ "name": "Close the Library",
+ "what": "Closes the Library (Browser) pane if it is open. With it open, its list of about 2,000 patches makes every find take half a minute.",
+ "needs": [],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the control bar's checkbox for the pane is called Library; the menu row is View > Browser and has no separate Hide name.",
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Library",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Library",
+    "value": "0",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  }
+ ]
+}
