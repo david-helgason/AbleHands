@@ -1108,7 +1108,8 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     projectText = run.project
     if dialogOnly != wasDialogOnly || anyWindow != wasAnyWindow { forgetReading() }
     // "unless" is looked for where the step itself looks (in the dialog, for an in_dialog step).
-    if let rawUnless = step["unless"] as? [String: Any], (try? resolve(try Find(rawUnless))) != nil {
+    // "unless_wait": seconds to give the thing a chance to show (a file list still filling).
+    if let rawUnless = step["unless"] as? [String: Any], waitFor(run.dry ? 0 : ((step["unless_wait"] as? NSNumber)?.doubleValue ?? 0), { (try? resolve(try Find(rawUnless))) != nil }) {
         return "skipped (\(try Find(rawUnless).words) is there): \(verb)"
     }
     if dialogOnly && verb == "menu" { throw Trouble(message: "a menu row is not inside a dialog") }
@@ -1357,6 +1358,12 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 if now == last { usleep(30_000); if (Double(value(of: found.element)) ?? last) == last { break } }
                 last = Double(value(of: found.element)) ?? now
                 steps += 1
+            }
+            // "up_to": true accepts the control stopping short of the value (a field Logic caps, such
+            // as the end of a bounce at the end of the music); the result says where it stopped.
+            if last != goal, (step["up_to"] as? Bool) == true {
+                log("did  set towards \(to), stopped at \(value(of: found.element))  \(oneLine(found))")
+                return "set \(find.words) towards \(to); Logic stopped it at \(value(of: found.element))"
             }
             guard last == goal else { throw Trouble(message: "\(find.words) was set towards \(to) and stopped at \(value(of: found.element))") }
         }

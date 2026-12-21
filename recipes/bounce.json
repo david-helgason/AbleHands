@@ -8,7 +8,7 @@
  ],
  "needs_front": true,
  "verified_on": "13.0.1",
- "unsettled": "Seen on Logic 13.0.1: Start and End are unnamed groups of sliders, found by the label before them; their first slider takes Logic's own position number ({{X_position}}, worked out by the tool for a 4/4 project). An offline bounce of 16 s takes a few seconds. If a file of that name exists Logic asks about replacing it: the recipe stops there and leaves the question. The audio-device question often shows right after a bounce; the tool answers it at the next step.",
+ "unsettled": "Seen on Logic 13.0.1: Start and End are unnamed groups of sliders, found by the label before them; their first slider takes Logic's own position number ({{X_position}}, worked out by the tool for a 4/4 project). An offline bounce of 16 s takes a few seconds. If a file of that name exists Logic asks about replacing it: the recipe stops there and leaves the question. The audio-device question often shows right after a bounce; the tool answers it at the next step. The Start and End fields can stand between bar lines (End defaults to the end of the music); each of their four sliders moves in its own unit (bar, beat, division, tick), so all four are set in turn.",
  "steps": [
   {
    "do": "raise",
@@ -46,7 +46,67 @@
       }
      }
     ]
-   }
+   },
+   "up_to": true,
+   "note": "Start: the bar slider moves in whole bars from wherever the field stood, so the beat, division and tick sliders finish the job; the last one must land exactly"
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{from_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 1",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Start:"
+      }
+     }
+    ]
+   },
+   "up_to": true
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{from_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 2",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Start:"
+      }
+     }
+    ]
+   },
+   "up_to": true
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{from_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 3",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Start:"
+      }
+     }
+    ]
+   },
+   "up_to": true,
+   "note": "lands within one tick (1/3840 of a bar) of the bar line: a field can stand between ticks"
   },
   {
    "do": "set",
@@ -64,7 +124,67 @@
       }
      }
     ]
-   }
+   },
+   "up_to": true,
+   "note": "End: the bar slider moves in whole bars from wherever the field stood, so the beat, division and tick sliders finish the job; the last one must land exactly"
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{to_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 1",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "End:"
+      }
+     }
+    ]
+   },
+   "up_to": true
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{to_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 2",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "End:"
+      }
+     }
+    ]
+   },
+   "up_to": true
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{to_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 3",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "End:"
+      }
+     }
+    ]
+   },
+   "up_to": true,
+   "note": "lands within one tick (1/3840 of a bar) of the bar line: a field can stand between ticks"
   },
   {
    "do": "ensure",

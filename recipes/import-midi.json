@@ -53,7 +53,8 @@
     "kind": "TextField",
     "value": "{{file}}"
    },
-   "note": "open the folder, unless the panel is already inside it (it opens where it was last) and shows the file"
+   "note": "open the folder, unless the panel is already inside it (it opens where it was last) and shows the file",
+   "unless_wait": 2
   },
   {
    "do": "wait",

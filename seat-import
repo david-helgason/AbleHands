@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""seat-import "text in window title" FOLDER FILE.mid [OFFSET] [TEMPO]
+Imports a MIDI file made by tools/notes2mid.py and puts each part on its seat:
+the region "Channel N" goes to track N+OFFSET (default 1: track 1 is the stack) at bar 1,
+and the tracks the import made are deleted again. TEMPO is "Import Tempo" (default) or "No".
+Runs only recipes. Look-only must be off and Logic in front: that is your call."""
+import re, subprocess, sys, os
+here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "bin/hands")
+project, folder, file = sys.argv[1:4]
+offset = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+tempo = sys.argv[5] if len(sys.argv) > 5 else "Import Tempo"
+def recipe(name, **args):
+    cmd = [hands, "run", f"{here}/recipes/{name}.json", "--project", project]
+    for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    if out.returncode != 0: sys.exit(f"{name} {args} stopped:\n" + "\n".join(out.stdout.splitlines()[-4:]))
+def look():
+    text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
+    tracks = {int(n): name for n, name in re.findall(r'Group|LayoutItem "Track (\d+) “(.*?)”"', text) if n}
+    regions = {}   # lane index (track number - 1) -> region names
+    for lane, name in re.findall(r'/8/1/0/1/1/0/(\d+)/\d+ +LayoutItem "(.*?)"', text): regions.setdefault(int(lane) + 1, []).append(name)
+    return tracks, regions
+before, _ = look()
+recipe("go-to-bar", bar=1)
+recipe("import-midi", folder=folder, file=file, tempo=tempo)
+tracks, regions = look()
+new = sorted(n for n in tracks if n not in before or tracks[n] != before.get(n))
+if any(n <= len(before) for n in new): sys.exit(f"the import changed existing tracks {new}: nothing moved")
+moved = 0
+for n in new:
+    for region in regions.get(n, []):
+        m = re.fullmatch(r"Channel (\d+)", region)
+        if not m: sys.exit(f'track {n} holds a region called "{region}", not "Channel N": stopped')
+        seat = int(m.group(1)) + offset
+        if seat not in before: sys.exit(f"no track {seat} for {region}: stopped")
+        recipe("move-region", region=region, from_number=n, from_track=tracks[n], to_number=seat, to_track=before[seat], bar=1)
+        moved += 1; print(f"{region} -> track {seat} {before[seat]}", flush=True)
+for n in sorted(new, reverse=True):
+    recipe("delete-track", number=n, track=tracks[n])
+print(f"{moved} parts on their seats, {len(new)} imported tracks deleted")

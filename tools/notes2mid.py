@@ -17,6 +17,9 @@ def track(events):
 tracks = [track([(0, b"\xff\x51\x03" + int(60_000_000 / bpm).to_bytes(3, "big"))])]
 for ch in sorted({int(n[4]) for n in notes}):
     ev = [(0, b"\xff\x03" + vlq(len(f"Channel {ch}")) + f"Channel {ch}".encode())]
+    # A silent anchor at the very start (controller 110, unassigned, value 0): Logic starts an
+    # imported region at its first event, and with this every part's region starts at the same place.
+    ev.append((0, bytes([0xB0 | ch - 1, 110, 0])))
     for s, p, v, d, c in notes:
         if int(c) == ch:
             ev += [(tick(s), bytes([0x90 | ch - 1, int(p), int(v)])), (tick(s + d), bytes([0x80 | ch - 1, int(p), 0]))]
