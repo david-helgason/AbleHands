@@ -12,6 +12,12 @@ Questions ("ask"):
                               monitoring In, and seat["instrument"] loaded when the track has none
   clip    track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] [slot=0] [fire=true]
                               write notes into a Session clip (and start it)
+  arrange track=NAME start=BEAT length=BEATS notes=[...]     the same into the Arrangement
+  monitor track=NAME state=In|Auto|Off
+  sound   track=NAME name=TEXT [in=sounds|instruments|packs]  replace the track's devices by a browser sound
+  browse  in=packs [path=[...]]                               list names in Live's browser
+  dialog  [press=N]            what Live is asking; press its button N (counted from 0)
+  delete  track=NAME
   play / stop / tempo bpm=N
 """
 import json, socket
@@ -138,6 +144,17 @@ class FooHands(ControlSurface):
         browser.load_item(found)
         return ""
 
+    def _search(self, item, wanted, depth, seen):
+        """The first loadable browser item whose name (with or without its ending) is `wanted`; at most 4 levels and 20000 items."""
+        for child in item.children:
+            seen[0] += 1
+            if seen[0] > 20000: return None
+            if child.is_loadable and (child.name == wanted or child.name.rsplit(".", 1)[0] == wanted): return child
+            if child.is_folder and depth < 4:
+                found = self._search(child, wanted, depth + 1, seen)
+                if found is not None: return found
+        return None
+
     def _setup(self, seats):
         song = self.song()
         did = []
@@ -187,6 +204,42 @@ class FooHands(ControlSurface):
             slot.clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
             if q.get("fire"): slot.fire()
             return {"ok": True}
+        if ask == "dialog":    # what Live is asking, and (press=N) pressing its button number N, counted from 0
+            app = self.application()
+            if "press" in q and app.open_dialog_count:
+                app.press_current_dialog_button(int(q["press"]))
+            return {"ok": True, "open": app.open_dialog_count, "message": app.current_dialog_message}
+        if ask == "monitor":   # track=NAME state=In|Auto|Off   (a track on In does not play its own clips)
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            t.current_monitoring_state = {"In": 0, "Auto": 1, "Off": 2}[q["state"]]
+            return {"ok": True}
+        if ask == "arrange":   # notes into the Arrangement: track=NAME start=BEAT length=BEATS notes=[[pitch, start, duration, velocity], ...]
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            import Live
+            clip = t.create_midi_clip(float(q.get("start", 0)), float(q["length"]))
+            clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
+            return {"ok": True}
+        if ask == "sound":     # put a sound from Live's browser (a preset, a pack instrument) on a track: track=NAME name=TEXT [in=sounds|instruments|packs]
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            found = self._search(getattr(self.application().browser, q.get("in", "sounds")), q["name"], 0, [0])
+            if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["name"]}
+            for i in reversed(range(len(t.devices))): t.delete_device(i)
+            self.song().view.selected_track = t
+            self.application().browser.load_item(found)
+            return {"ok": True, "loaded": found.name}
+        if ask == "browse":    # names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]]
+            item = getattr(self.application().browser, q.get("in", "packs"))
+            for step in q.get("path", []):
+                item = next((c for c in item.children if c.name == step), None)
+                if item is None: return {"ok": False, "why": "nothing called %s there" % step}
+            return {"ok": True, "names": [c.name + ("/" if c.is_folder else "") for c in item.children][:400]}
+        if ask == "delete":    # track=NAME
+            for i, t in enumerate(self.song().tracks):
+                if t.name == q["track"]: self.song().delete_track(i); return {"ok": True}
+            return {"ok": False, "why": "no track called %s" % q["track"]}
         if ask == "play": self.song().start_playing(); return {"ok": True}
         if ask == "stop": self.song().stop_playing(); return {"ok": True}
         if ask == "tempo": self.song().tempo = float(q["bpm"]); return {"ok": True, "tempo": self.song().tempo}

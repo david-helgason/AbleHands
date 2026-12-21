@@ -78,3 +78,41 @@ front), checks it, and sends Enter to Live's process only. This is the tool's on
 the user's ruling of 2026-12-22. The row then reads "press Enter to pause downloading".
 Sizes seen: Orchestral Brass 3.1 GB, Mallets 2.9 GB, Strings 4.4 GB, Woodwinds 7.6 GB, Brass
 Quartet by Spitfire Audio 729.3 MB, String Quartet by Spitfire Audio 1 GB.
+
+## Sets: making, saving, opening (2026-12-22)
+
+Aim: as little screen pressing as possible. What it takes:
+
+- **A new set needs one Save As, once.** A copy of Live's own empty set
+  (`App-Resources/Builtin/Templates/DefaultLiveSet.als`) opens with `open -g file.als`, but Live
+  will not save over it: first "The Live Set you are about to save is located outside of a Project
+  folder" (cure: put the file in a folder that holds a folder called "Ableton Project Info"; an
+  empty one is enough), then "... was created with a version ..." with Cancel / Save As.... The
+  save panel then already points at the project folder: set the name field, press Save. All of it
+  worked with Live behind.
+- **After that, saving is one menu row**, `File > Save Live Set`: no dialog, Live behind, file
+  written (checked by its time and size after a tempo change made by the script).
+- **Opening** a set while another is open and unchanged: no question, 1 s to the window. With
+  unsaved changes Live asks "Save changes to "NAME" before closing?" (Don’t Save / Cancel / Save).
+- The script stays alive across set changes and reports the set's name and file path.
+- Measured: `open -g` of a saved set with fifteen seats (Drift on each) to "all fifteen ready" by
+  the script: 4.4 s. Making the fifteen seats in an empty set by script: 3 s, in two passes (the
+  first pass makes the tracks, the second sets the inputs of all but the first: a new track
+  offers its input list only on the next look).
+- This Mac's set: `~/Music/Ableton/FooHands/FooHands orchestra Project/Orchestra seats.als`.
+
+## Export (read, not yet run)
+
+`File > Export Audio/Video...` opens a dialog titled "Export Audio/Video": PopUpButton "Rendered
+Track Chooser" (Main), Sliders "Start of Rendered Audio File (Bar|Beat|Sixteenths)" and "Length
+of Rendered Audio File (...)" (they take up/down steps, not a set value), Buttons with On/Off
+values ("Normalize", "Render as Loop", "Encode PCM", "Encode MP3" ...), PopUpButtons "File Type"
+(AIFF), "Sample Rate", "Recording Bit Depth", then Buttons "Export" and "Cancel". A save panel
+should follow Export (not yet seen).
+
+## Waiting in the script for the next start of Live
+
+`dialog` (read what Live asks and press its button from inside: `Application.current_dialog_message`,
+`press_current_dialog_button`, both in the official reference), `monitor`, `arrange` (notes into
+the Arrangement, needed for export), `sound` and `browse` (pack sounds through the browser),
+`delete`. Written, not yet run: Live reads a script only when it starts, and it is busy downloading.
