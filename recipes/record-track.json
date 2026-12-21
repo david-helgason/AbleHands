@@ -1,0 +1,135 @@
+{
+ "name": "Record onto one track from a bar",
+ "what": "Checks that track number {{number}}, named {{track}}, has the focus (select its Mixer strip first), moves the playhead to bar {{bar}} and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region.",
+ "needs": [
+  "number",
+  "track",
+  "bar"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: recording onto 'the selected track' sometimes recorded nothing though the transport ran. A track header's Record Enable and Has Focus buttons ignore presses but read true: Has Focus =1 on the selected track, and Record Enable is named 'Record Enable, recording' while it records. Notes sent during the count-in bar are not recorded.",
+ "steps": [
+  {
+   "do": "expect",
+   "note": "the track must have the focus; header buttons cannot be pressed, so select its Mixer strip before this recipe",
+   "find": {
+    "kind": "RadioButton",
+    "name": "Has Focus",
+    "value": "1",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name": "Track {{number}} “{{track}}”"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "the control bar is rebuilt for a moment when a pane opens or closes",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Play",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning.",
+   "find": {
+    "kind": "Button",
+    "name_has": "Go to Beginning",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "unless": {
+    "kind": "Button",
+    "name_has": "Stop",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "{{bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Record",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Record",
+    "value": "1",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name_has": "recording",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name": "Track {{number}} “{{track}}”"
+     }
+    ]
+   }
+  }
+ ]
+}

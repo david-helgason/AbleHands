@@ -129,9 +129,14 @@ vertical part of a region's position when it is set, a track cannot be selected 
   6 Marcato Short, 7 Fall Long, 8 Marcato Long, 9 Fall Medium, 10 Passionate, 11 Fall Short, 12 Doit,
   13 Scoop, 14 Shake. A switch stays until the next one. Switch notes inside an imported region are
   still ignored: renders use `region-articulation`.
-- Recording live notes onto a seat: the sender must be running a few seconds before the track is
-  selected (a track listening to a port that does not exist cannot be armed), and the region shows up
-  a moment after Stop. It still failed in some runs for no reason found; check for the region and retry.
+- Recording live notes onto a seat: start the sender a few seconds first (a track listening to a
+  port that does not exist cannot be armed), select the seat's Mixer strip, then `record-track`
+  (it checks the track has the focus and reports "recording"), `stop`, `has-region`. Plain `record`
+  sometimes recorded nothing for no reason found. Track header buttons (Record Enable, Has Focus)
+  ignore presses but read true. Recorded key switches are kept as articulations and play back.
+- Live key switches proven by sound on Violins I and Trumpet (staccato short, sustain full length).
+- While bouncing, Logic shows a progress dialog titled just "Logic Pro"; the file is whole only when
+  it has closed (`bounce` waits for that).
 
 ## When a recipe fails
 

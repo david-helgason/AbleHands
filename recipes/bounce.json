@@ -278,6 +278,31 @@
     "kind": "Window",
     "name_has": "Bounce “"
    }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "note": "the progress window is a dialog called just \"Logic Pro\"; it comes up a moment after the Bounce dialog closes",
+   "only_if": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   },
+   "only_if_wait": 2,
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 180,
+   "note": "done only when the progress window has closed: before that the file is still being written",
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
   }
  ]
 }
