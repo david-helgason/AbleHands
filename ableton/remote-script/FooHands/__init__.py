@@ -22,6 +22,7 @@ Questions ("ask"):
   bus     seats=[NAMES] [name=Mix] [reverb=true]             all seats play into one audio track
   record  on=true|false [from=Mix] [into=Render] [start=BEAT]  record that track to a file, in real time
   macro   track=NAME [name=TEXT [value=N]]   read or set a knob of the track's first device
+  volume  track=NAME [value=0..1]            a track's fader (0.85 is 0 dB)
   main    [volume=0..1]        Live's main volume (0.85 is 0 dB)
   version
   explore code=PYTHON          learning only, and only while a marker file exists (see below)
@@ -32,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 6
+VERSION = 8
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 
 
@@ -114,8 +115,9 @@ class FooHands(ControlSurface):
             return {"name": seat["name"], "ready": False, "why": "no track with this name"}
         r = self._track(t)
         wrong = []
-        if r.get("input") != seat["port"]: wrong.append("input is %s" % r.get("input"))
-        if r.get("channel") != self._channel_name(seat["channel"]): wrong.append("channel is %s" % r.get("channel"))
+        if not r.get("input"): wrong.append("its MIDI input is not there now (Live shows none: the sending app's port %s does not exist)" % seat["port"])
+        elif r.get("input") != seat["port"]: wrong.append("input is %s" % r.get("input"))
+        if r.get("input") and r.get("channel") != self._channel_name(seat["channel"]): wrong.append("channel is %s" % r.get("channel"))
         if r.get("monitoring") != "In": wrong.append("monitoring is %s" % r.get("monitoring"))
         if not any(x.can_have_chains or x.type == 1 for x in t.devices): wrong.append("no instrument")
         r.update({"ready": not wrong, "why": "; ".join(wrong)})
@@ -319,6 +321,12 @@ class FooHands(ControlSurface):
             if p is None: return {"ok": False, "why": "no knob called %s on %s" % (q["name"], t.devices[0].name)}
             if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
             return {"ok": True, "value": p.value, "shown": str(p)}
+        if ask == "volume":    # a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB)
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            v = t.mixer_device.volume
+            if "value" in q: v.value = float(q["value"])
+            return {"ok": True, "value": v.value, "shown": str(v)}
         if ask == "main":      # Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence)
             v = self.song().master_track.mixer_device.volume
             if "volume" in q: v.value = float(q["volume"])

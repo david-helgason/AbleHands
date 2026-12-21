@@ -133,6 +133,8 @@ and `explore` (runs Python inside Live; only while the marker file
 - **A port that does not exist yet:** Live offers a MIDI input only while its source exists, but
   keeps a track's choice by name afterwards. The seats were pointed at "Musicologist orchestra
   Live" while a stand-in source of that name existed; after it was gone they still read that input.
+  Later the same tracks showed an empty input; when a source of that name came back they read it
+  again at once, channel kept. So: an absent port reads as no input, and comes back by itself.
 
 ## Rendering to a file with no export dialog
 
@@ -192,3 +194,10 @@ Tasto for strings; Soft, Staccatissimo, Staccato for brass): not on a seat yet.
 Not built yet: switching from the sending app while it plays. Two ways are open: the app asks the
 script (about a tenth of a second late at worst, since Live calls the script ten times a second),
 or the script listens to the app's MIDI port and turns controller moves into knob turns.
+
+## The seat plan as a file
+
+`ableton/seats.json` lists each seat's channel, sound and fader, and the Mix track;
+`ableton/live-seats` makes the open set match it by script alone (`--look` only compares,
+`--port NAME` overrides the port). With it the whole set can be rebuilt from an empty one, which
+matters because saving still needs the screen: Live has no call for it.

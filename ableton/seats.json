@@ -1,0 +1,23 @@
+{
+  "about": "The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB). ableton/live-seats applies it. Sounds marked stand_in wait for the Orchestral packs.",
+  "port": "Musicologist orchestra Live",
+  "mix": {"name": "Mix", "reverb": true},
+  "seats": [
+    {"name": "Flute", "channel": 1, "sound": "Flute Mellow", "stand_in": true},
+    {"name": "Oboe", "channel": 2, "sound": "Flute Hard", "stand_in": true},
+    {"name": "Clarinet", "channel": 3, "sound": "Flute Basic", "stand_in": true},
+    {"name": "Bassoon", "channel": 4, "sound": "Flute Double", "stand_in": true},
+    {"name": "Horn", "channel": 5, "sound": "Long All-in-one - Brass Quartet", "volume": 1.0},
+    {"name": "Trumpet", "channel": 6, "sound": "Long All-in-one - Brass Quartet", "volume": 1.0},
+    {"name": "Trombone", "channel": 7, "sound": "Long All-in-one - Brass Quartet", "volume": 1.0},
+    {"name": "Tuba", "channel": 8, "sound": "Long All-in-one - Brass Quartet", "volume": 1.0},
+    {"name": "Timpani", "channel": 9, "sound": "Drift", "stand_in": true},
+    {"name": "Harp", "channel": 10, "sound": "Harp Concert", "volume": 0.7},
+    {"name": "Violins I", "channel": 11, "sound": "Long All-in-one - String Quartet"},
+    {"name": "Violins II", "channel": 12, "sound": "Long All-in-one - String Quartet"},
+    {"name": "Violas", "channel": 13, "sound": "Long All-in-one - String Quartet"},
+    {"name": "Cellos", "channel": 14, "sound": "Long All-in-one - String Quartet"},
+    {"name": "Double basses", "channel": 15, "sound": "Long All-in-one - String Quartet"},
+    {"name": "Synth", "channel": 16, "sound": "Warm Analog Pad"}
+  ]
+}

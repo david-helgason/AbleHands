@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Make the open Live set match ableton/seats.json (or another file):   ableton/live-seats [FILE] [--port NAME] [--look]
+
+For every seat: a MIDI track of that name on the port and channel, monitoring In, the named sound
+as its first device, its fader; then every seat plays into the Mix track. All by the script inside
+Live: nothing is pressed, no Accessibility. --look changes nothing. One JSON line
+{"ready", "did", "wrong"}; exit 0 as wanted, 1 not (yet), 2 Live or the script does not answer."""
+import json, os, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__))
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "20"], capture_output=True, text=True)
+    if r.returncode != 0: print(json.dumps({"ready": False, "why": "the FooHands script in Live does not answer"})); sys.exit(2)
+    return json.loads(r.stdout)
+args = [a for a in sys.argv[1:] if not a.startswith("--")]; look = "--look" in sys.argv
+plan = json.load(open(args[0] if args else os.path.join(here, "seats.json")))
+port = sys.argv[sys.argv.index("--port") + 1] if "--port" in sys.argv else plan["port"]
+seats = [{"name": s["name"], "port": port, "channel": s["channel"]} for s in plan["seats"]]
+did, wrong = [], []
+def check():
+    wrong.clear()
+    state = {t["name"]: t for t in ask({"ask": "state"})["tracks"]}
+    for s in plan["seats"]:
+        t = state.get(s["name"])
+        if t is None: wrong.append("%s: no track" % s["name"]); continue
+        if not t.get("input"): wrong.append("%s: its MIDI input is not there now (the port %s does not exist)" % (s["name"], port))
+        elif t.get("input") != port or t.get("channel") != "Ch. %d" % s["channel"] or t.get("monitoring") != "In": wrong.append("%s: input %s %s, monitoring %s" % (s["name"], t.get("input"), t.get("channel"), t.get("monitoring")))
+        if s["sound"] not in t["devices"][:1]: wrong.append("%s: sound is %s" % (s["name"], t["devices"][:1]))
+    return state
+state = check()
+if not look and wrong:
+    for _ in range(3):
+        r = ask({"ask": "setup", "seats": seats}); did += r.get("did", [])
+        if r.get("ready"): break
+        time.sleep(0.5)
+    state = check()
+    for s in plan["seats"]:
+        t = state.get(s["name"])
+        if t is not None and s["sound"] not in t["devices"][:1]:
+            r = ask({"ask": "sound", "track": s["name"], "name": s["sound"]})
+            if not r.get("ok"):                       # not a browser sound: a built-in device by its name
+                r = ask({"ask": "setup", "seats": [dict(seats[plan["seats"].index(s)], instrument=s["sound"])]}) if not t["devices"] else r
+            did.append("%s: %s" % (s["name"], s["sound"] if r.get("ok") else r.get("why")))
+    time.sleep(1.0)
+if not look:
+    for s in plan["seats"]:
+        if "volume" in s: ask({"ask": "volume", "track": s["name"], "value": s["volume"]})
+    if plan.get("mix"):
+        for _ in range(3):
+            r = ask({"ask": "bus", "name": plan["mix"]["name"], "seats": [s["name"] for s in plan["seats"]], "reverb": plan["mix"].get("reverb")}); did += r.get("did", [])
+            if r.get("ready"): break
+            time.sleep(0.5)
+    check()
+print(json.dumps({"ready": not wrong, "did": did, "wrong": wrong}, ensure_ascii=False)); sys.exit(0 if not wrong else 1)
