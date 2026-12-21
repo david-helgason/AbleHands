@@ -30,7 +30,14 @@ hears. Tried 2026-12-21 with gemini-4-carbon on five renders whose answer was kn
   and as oboe in another, low brass and low strings named with doubt.
 
 So use it to check a playing style; do not use it to check that the right sound is loaded.
-Not yet tried: trill, tremolo, growl, vibrato, or a full orchestra.
+**A full orchestra (tried 2026-12-21 on a 30 s passage of all 15 seats): the big picture only.**
+It heard strings and harp for certain, flute as likely, horns as a guess, and it noticed the
+moment the brass came in (12 s) as "the texture thickens". It did not name oboe, clarinet,
+bassoon, trumpet, trombone or tuba, and said there was no percussion although the timpani
+played. The loudness shape was right. So it cannot confirm that a given seat sounds inside a
+full mix; for that, read the seat's peak meter or render the seat alone.
+
+Not yet tried: trill, tremolo, growl, vibrato (study 4 is ready for the first three).
 
 ## To explore by hand (no script yet)
 
