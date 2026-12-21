@@ -409,3 +409,13 @@ answer; nothing of the user's own hand can be overwritten.
 Tested under look-only: cold start to ready (9.8 s, alert answered); app save; changed copy open,
 button asks for another file: Save pressed, switched in 9.1 s, and the copy reopened with its
 changed tempo, so the Save was real.
+
+## The start-up alert can come late (2026-12-22)
+
+First real press of the app's button on a cold start: the project window came up, the command
+finished, and Logic's audio-interface alert appeared only afterwards and stood there. Since then
+`live-ready --fix`, whenever it opened the project itself, watches up to 8 s for the alert and
+answers it, and every form looks once more for a dialog before it says "ready". Tested against a
+standing alert (answered, logged); the late-arriving case itself has not been reproduced since.
+Also seen: a project inside iCloud Drive (in a song bundle, 4.9 MB, files on this Mac) opened in
+Logic normally. The freeze risk is only for files iCloud has taken off the Mac.

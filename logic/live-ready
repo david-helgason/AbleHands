@@ -136,11 +136,23 @@ if not answer["project"]:
     answer["logic"] = answer["project"] = True; time.sleep(2); w = where()
 
 # 3. no dialog in the way (the save question when switching projects, the audio alert at start)
+def answer_known_alert(w):
+    """Answers Logic's known start-up alert if it is up and we may act. True if it was up."""
+    if not ("AXDialog" in w and "  = " in w): return False
+    if fix and (pressed or not look_only()):
+        hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)   # any allowed act answers it first
+        if "answered the start-up alert" not in answer["did"]: answer["did"].append("answered the start-up alert")
+        time.sleep(1)
+    return True
+if fix and "opened the project" in answer["did"]:
+    # The alert can come up some seconds AFTER the project window (seen live on a cold start: the
+    # run finished "ready" and the alert then stood there). So after opening, watch for it a while.
+    until = time.time() + 8
+    while time.time() < until:
+        if answer_known_alert(hands("where", limit=5) or ""): break
+        time.sleep(0.7)
 w3 = where()
-if fix and "AXDialog" in w3 and "  = " in w3 and (pressed or not look_only()):      # the known start-up alert, up beside the project
-    hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)
-    if "answered the start-up alert" not in answer["did"]: answer["did"].append("answered the start-up alert")
-    time.sleep(1); w3 = where()
+if answer_known_alert(w3): w3 = where()
 if "AXDialog" in w3:
     d = hands("see", limit=12) or ""
     said = re.search(r'StaticText =([^\[\n]*)', d)
@@ -188,4 +200,8 @@ if not answer["stack"]:
     answer["stack"] = select_stack()
     if not answer["stack"]: finish(1, why + ", and selecting it did not take")
     answer["did"].append(f"selected the “{stack}” track")
+# Last look: an alert that came up while we were busy must not be reported as "ready".
+w9 = where()
+if answer_known_alert(w9): w9 = where()
+if "AXDialog" in w9: finish(1, "Logic's audio alert is waiting for its OK" if "  = " in w9 else "Logic shows a dialog that needs an answer first")
 finish(0)
