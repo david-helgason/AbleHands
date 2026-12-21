@@ -121,6 +121,7 @@ if not answer["project"]:
     subprocess.run(["open", "-g", project_file]); answer["did"].append("opened the project")
     if pressed and look_only(): open(os.path.expanduser("~/Library/Logs/FooHands/hands.log"), "a").write(time.strftime("%Y-%m-%dT%H:%M:%S") + "  user-pressed: live-ready opened the project while look-only is on\n")
     until = time.time() + 45
+    unknown_looks = 0
     while time.time() < until:
         time.sleep(2)
         now_where = hands("where", limit=5) or ""
@@ -132,6 +133,11 @@ if not answer["project"]:
         if "AXDialog" in now_where and "  = " in now_where:          # a known alert (the audio-device one at start-up) holds the project back:
             hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)   # any allowed act answers it first
             if "answered the start-up alert" not in answer["did"]: answer["did"].append("answered the start-up alert")
+        elif "AXDialog" in now_where:                                # some other question (seen: "Logic Pro has auto-saved a version of project ...", after Logic was killed with changes unsaved)
+            unknown_looks += 1
+            if unknown_looks >= 3:
+                said = " ".join(re.findall(r'StaticText =(.*)', hands("look", "--kind", "StaticText", "--in-dialog", limit=10) or ""))
+                finish(1, "Logic is asking a question this tool does not answer; answer it in Logic" + (f": {said}" if said else ""))
     else: finish(2, "the project did not open within 45 s (Logic may be waiting on a dialog or on files that are not on this Mac)")
     answer["logic"] = answer["project"] = True; time.sleep(2); w = where()
 

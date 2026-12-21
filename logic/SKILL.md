@@ -419,3 +419,15 @@ answers it, and every form looks once more for a dialog before it says "ready". 
 standing alert (answered, logged); the late-arriving case itself has not been reproduced since.
 Also seen: a project inside iCloud Drive (in a song bundle, 4.9 MB, files on this Mac) opened in
 Logic normally. The freeze risk is only for files iCloud has taken off the Mac.
+
+### Cold start tested for real (2026-12-22, 00:43)
+
+Logic was quit with a kill signal while the song project had unsaved changes, then started through
+`live-ready --fix`. The audio alert came within 4 s and was answered (logged). Then a second
+question stood in the way: "Logic Pro has auto-saved a version of project ... Do you want to open
+the auto-saved version ... or the last version you saved?" with buttons "Saved" and "Auto-saved".
+The tool does not answer it; the run waited its full 45 s. Since then the run stops after three
+looks at an unknown question and quotes its text. Lessons: do not kill Logic while a project has
+changes (quit it through its menu, or save first); a killed Logic with an unchanged project
+leaves no such question (earlier cold-start tests). The alert arriving after the project window
+was again not seen: here it came before.
