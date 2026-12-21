@@ -8,11 +8,11 @@ P="Musicologist orchestra"; TRACK=$1; N=$2; NOTES=$3; NAME=$4
 [ -x out/playnotes ] || swiftc -O tools/playnotes.swift -o out/playnotes || exit 1
 out/playnotes "$NOTES" 9 >/dev/null &
 sleep 3
-bin/hands select --kind LayoutArea --name Mixer --in Group:Mixer --number "$N" --project "$P" | tail -1
+../bin/hands select --kind LayoutArea --name Mixer --in Group:Mixer --number "$N" --project "$P" | tail -1
 sleep 0.5
-bin/hands run recipes/record-track.json --arg number="$N" --arg track="$TRACK" --arg bar=1 --project "$P" | tail -2
-wait; bin/hands run recipes/stop.json --project "$P" | tail -1; sleep 1.5
-if bin/hands run recipes/has-region.json --arg number="$N" --arg track="$TRACK" --project "$P" | grep -q 'check passed'; then
-  bin/hands run recipes/bounce.json --arg from_bar=1 --arg to_bar=9 --arg name="$NAME" --arg if_exists=Replace --project "$P" | tail -1
+../bin/hands run recipes/record-track.json --arg number="$N" --arg track="$TRACK" --arg bar=1 --project "$P" | tail -2
+wait; ../bin/hands run recipes/stop.json --project "$P" | tail -1; sleep 1.5
+if ../bin/hands run recipes/has-region.json --arg number="$N" --arg track="$TRACK" --project "$P" | grep -q 'check passed'; then
+  ../bin/hands run recipes/bounce.json --arg from_bar=1 --arg to_bar=9 --arg name="$NAME" --arg if_exists=Replace --project "$P" | tail -1
   python3 tools/level.py "$HOME/Music/Logic/Bounces/$NAME.wav"
 else echo "NO REGION was recorded on $TRACK"; exit 4; fi

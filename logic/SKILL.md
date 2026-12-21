@@ -1,17 +1,18 @@
 ---
 name: foohands-logic
-description: Control Logic Pro on this Mac with the fooHands tool (bin/hands) and its recipes - set up tracks and sounds, import MIDI onto orchestral seats, set articulations, bounce audio. Use when asked to make Logic do something, to render a passage through the orchestra project, or when a recipe fails and must be repaired.
+description: Control Logic Pro with the fooHands tool (bin/hands) and the recipes in logic/ - set up tracks and sounds, import MIDI onto orchestral seats, set articulations, bounce audio. Use when asked to make Logic do something, to render a passage through the orchestra project, or when a recipe fails and must be repaired.
 ---
 
 # fooHands: controlling Logic Pro
 
-fooHands does the Logic setup that MIDI cannot. It works through macOS Accessibility: it finds one
+Paths below are from the repository root. fooHands is a general tool for touching Mac apps; this
+folder is what it knows about Logic Pro. Here it does the Logic setup that MIDI cannot. It works through macOS Accessibility: it finds one
 control by kind and name, acts on it, and checks the result. Three layers:
 
 1. **Primitives** in `bin/hands` (source `Sources/hands.swift`, build with `./build`, then
    `bin/hands read-selftest` must say "19 of 19").
-2. **Recipes** in `recipes/*.json`: steps of primitives ending in a check (`expect`). They run with no
-   model in the loop: `bin/hands run recipes/NAME.json --project "text in window title" --arg key=value`.
+2. **Recipes** in `logic/recipes/*.json`: steps of primitives ending in a check (`expect`). They run with no
+   model in the loop: `bin/hands run logic/recipes/NAME.json --project "text in window title" --arg key=value`.
 3. **Repair**: only when a recipe step fails does a model look at Logic (`bin/hands see`, `where`,
    `attrs`, `rows`) and rewrite the recipe. Every recipe carries `verified_on` and an `unsettled` field
    that says what was seen on that Logic version. Read it before changing a recipe; update it after.
@@ -20,13 +21,13 @@ control by kind and name, acts on it, and checks the result. Three layers:
 
 - A find must match exactly one control. None or several is a failure, never a guess.
 - Acting needs `--project TEXT` (contained in the window title) or `--no-project` (Logic has no window).
-- Acting is refused while `~/Library/Application Support/LogicProMCP/look-only` exists. Turn it off by
+- Acting is refused while `~/Library/Application Support/fooHands/look-only` exists. Turn it off by
   renaming it to `look-only.off`, and **always rename it back after the run**.
 - Acting is refused while Logic shows a dialog or sheet, except steps marked `in_dialog` and the two
   known audio alerts, which the tool answers itself.
 - No keystrokes are ever sent. Real mouse events exist only in `aimedClick` and `heldMenu`.
 - Never click Allow on a permission prompt. Downloads need the user's yes each time.
-- Every act is logged to `~/Library/Logs/LogicProMCP/hands.log`. Read its tail first when something is odd.
+- Every act is logged to `~/Library/Logs/fooHands/hands.log`. Read its tail first when something is odd.
 - A new or changed recipe runs only with `--first-run` until it has passed live; `--dry` finds
   everything and does nothing.
 - Work on scratch projects or the orchestra template. If the open project is anything else, ask.
@@ -50,16 +51,16 @@ Flute, Oboe, Clarinet, Bassoon, Horn, Trumpet, Trombone, Tuba, Timpani, Harp, Vi
 Violas, Cellos, Double basses. Select the stack and every seat sounds from live MIDI on its channel.
 The saved file is the clean template: after rendering, close with "Don’t Save" and reopen.
 
-Adding a seat: `./seat-add "Musicologist orchestra" Piccolo 16 "Orchestral > Woodwinds > Piccolo"`
+Adding a seat: `logic/seat-add "Musicologist orchestra" Piccolo 16 "Orchestral > Woodwinds > Piccolo"`
 (new track at the end of the stack, sound, port and channel; 7 s; the port must exist, so the app or
 a sender must be running; not saved).
 
 ## Rendering a passage
 
-`./render "Musicologist orchestra" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
+`logic/render "Musicologist orchestra" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
 Notes are `[start s, pitch, velocity, length s, channel 1-16]`, with an optional sixth item, an
 articulation name. Optional `"controls": [[s, controller, value, channel]]`. Steps inside:
-`tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or
+`logic/tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or
 "Channel N Pizzicato"), `seat-import` (import, move each region to its seat at bar 1, set
 articulations, delete the imported tracks), `bounce`. Another metre: `"signature": "3/4"` in the notes
 file; Logic takes it from the imported file.
@@ -130,11 +131,11 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Articulation: only per-note articulation set in the Piano Roll is followed by playback and bounces
   (`region-articulation`). The pop-up in the instrument's own window resets on the next note, and
   key-switch notes (24 and up) inside an imported region do nothing.
-- What a patch can do is on disk: `tools/patch-articulations.py` lists, for every orchestral patch
+- What a patch can do is on disk: `logic/tools/patch-articulations.py` lists, for every orchestral patch
   in the Logic app, its articulations (ID and name) and factory switch notes. The legacy Sampler
   patches have them too (woodwinds and brass: Legato, Staccato; Oboe and Bassoon also Vibrato;
   legacy strings six styles; Harp, Timpani and the other percussion none). Not yet tried on the
-  seats: see `studies/`.
+  seats: see `logic/studies/`.
 - Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
   set (off as shipped). The `articulation-remote` recipe turns it on and moves the switch notes two
   octaves down, to notes 0-17, clear of every instrument's range. The orchestra template has this on
@@ -159,8 +160,8 @@ vertical part of a region's position when it is set, a track cannot be selected 
 
 ## Open questions
 
-`studies/` holds ready-to-run scripts for what is not yet known, one question each, and a
-README with the ones still to explore by hand. `tools/level.py FILE.wav` prints a bounce's
+`logic/studies/` holds ready-to-run scripts for what is not yet known, one question each, and a
+README with the ones still to explore by hand. `logic/tools/level.py FILE.wav` prints a bounce's
 loudness per quarter second, the usual proof by sound.
 
 ## When a recipe fails

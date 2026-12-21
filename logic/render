@@ -9,7 +9,7 @@ A second render into the same, untouched project re-imports only the parts (chan
 changed: it remembers what it put there in out/render-state.json and checks the seats still hold it.
 Runs only recipes. Look-only must be off and Logic in front: that is your call."""
 import json, math, os, subprocess, sys, time
-here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "bin/hands")
+here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
 project, notes_file, name = sys.argv[1:4]; bpm = float(sys.argv[4]) if len(sys.argv) > 4 else 120.0
 started = time.time()
 def run(cmd, what):

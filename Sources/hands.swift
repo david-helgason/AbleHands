@@ -1,5 +1,11 @@
-// hands: a small tool of our own for Logic. It looks (see, menus, where), it acts on one named
-// control at a time (press, set, pick, ensure, menu), and it runs recipes: files of such steps.
+// hands: a small tool for touching one Mac app through Accessibility, one named control at a
+// time. It looks (see, menus, where), it acts on one control (press, set, pick, ensure, menu),
+// and it runs recipes: files of such steps that end in a check.
+//
+// The app is Logic Pro unless told otherwise: --app BUNDLE_ID on any command, HANDS_APP in the
+// environment, or "app" in a recipe. Logic is where the tool grew up, so some steps (select a
+// Mixer strip, --each-track, the two known audio alerts) only make sense there, and where the
+// text below says "project" read "the app's document window".
 //
 // Looking:
 //   hands where
@@ -44,7 +50,7 @@
 // very control there) and read the held-open menu from the screen. No keys are ever sent. Acting is
 // refused while the look-only marker exists, while Logic shows a dialog or sheet, and when the
 // project window's title does not contain --project. Every act is written to
-// ~/Library/Logs/LogicProMCP/hands.log.
+// ~/Library/Logs/fooHands/hands.log.
 //
 // PATH (w0/3/1) is for looking around only: child numbers move when panels open and close.
 //
@@ -55,7 +61,12 @@ import ApplicationServices
 import ScreenCaptureKit
 import Vision
 
-let logicBundleIDs = ["com.apple.logic10"]
+/// The app being touched, by bundle identifier: Logic Pro unless --app, HANDS_APP or a recipe's
+/// "app" names another. `appName` is what messages call it (the running app's own name once found).
+let logicBundleID = "com.apple.logic10"
+var targetBundleID = ProcessInfo.processInfo.environment["HANDS_APP"] ?? logicBundleID
+var appName = targetBundleID == logicBundleID ? "Logic Pro" : targetBundleID
+func target(_ bundleID: String) { targetBundleID = bundleID; appName = bundleID == logicBundleID ? "Logic Pro" : bundleID }
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -163,15 +174,16 @@ func logic() -> (app: NSRunningApplication, root: AXUIElement) {
     // Asked three times: the system's list of running apps once came back without Logic while it was busy.
     for attempt in 0..<3 {
         if attempt > 0 { usleep(400_000) }
-        for id in logicBundleIDs {
+        for id in [targetBundleID] {
             if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+                if let name = app.localizedName { appName = name }
                 let root = AXUIElementCreateApplication(app.processIdentifier)
                 AXUIElementSetMessagingTimeout(root, 3)
                 return (app, root)
             }
         }
     }
-    fail("Logic Pro is not running")
+    fail("\(appName) is not running")
 }
 
 func describe(_ element: AXUIElement) -> (kind: String, name: String?, value: String?) {
@@ -222,7 +234,7 @@ func element(at path: String, root: AXUIElement) -> AXUIElement {
     }
     parts.removeFirst()
     let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    guard windowIndex < windows.count else { fail("Logic has no window \(windowIndex)") }
+    guard windowIndex < windows.count else { fail("\(appName) has no window \(windowIndex)") }
     var current = windows[windowIndex]
     for part in parts {
         let kids = children(current)
@@ -239,7 +251,7 @@ func see(_ options: Options) {
         walk(element(at: under, root: root), under, 0, options)
     } else {
         let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-        if windows.isEmpty { print("Logic shows no window (it may be hidden, or have no project open)") }
+        if windows.isEmpty { print("\(appName) shows no window (it may be hidden, or have no project open)") }
         for (index, window) in windows.enumerated() { walk(window, "w\(index)", 0, options) }
     }
     let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
@@ -257,7 +269,7 @@ func menus(_ arguments: [String]) {
         index += 1
     }
     let (_, root) = logic()
-    guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { fail("Logic's menu bar did not read") }
+    guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { fail("\(appName)'s menu bar did not read") }
     // swiftlint:disable:next force_cast
     let bar = rawBar as! AXUIElement
     var count = 0
@@ -302,7 +314,7 @@ func screenLocked() -> Bool {
 func whereIsLogic() {
     let (app, root) = logic()
     let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    print("Logic Pro \(Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")"
+    print("\(appName) \(Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")"
         + ", \(app.isHidden ? "hidden" : "showing"), \(app.isActive ? "in front" : "not in front")")
     for (index, window) in windows.enumerated() {
         let (kind, name, _) = describe(window)
@@ -311,7 +323,7 @@ func whereIsLogic() {
         print("w\(index)  \(kind) \"\(name ?? "")\"  \(text(attribute(window, kAXSubroleAttribute)) ?? "")" + (sheets > 0 ? "  with \(sheets) sheet(s)" : "") + known)
     }
     if windows.isEmpty { print("no windows") }
-    if screenLocked() { print("the Mac's screen is locked: Logic shows no windows until someone unlocks it") }
+    if screenLocked() { print("the Mac's screen is locked: \(appName) shows no windows until someone unlocks it") }
 }
 
 // MARK: - Finding one control by kind and name
@@ -515,8 +527,8 @@ func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
 /// Exactly one control, or a failure that says what was there instead.
 func resolve(_ find: Find) throws -> Found {
     var roots = windowsRead()
-    if dialogOnly && roots.isEmpty { throw Trouble(message: "--in-dialog was given and Logic shows no dialog or sheet") }
-    if roots.isEmpty { throw Trouble(message: "no window of Logic's has \"\(projectText ?? "")\" in its title") }
+    if dialogOnly && roots.isEmpty { throw Trouble(message: "--in-dialog was given and \(appName) shows no dialog or sheet") }
+    if roots.isEmpty { throw Trouble(message: "no window of \(appName)'s has \"\(projectText ?? "")\" in its title") }
     for scope in find.scopes.reversed() {   // outermost is written last: "X in A in B"
         var plain = scope
         plain.scopes = []
@@ -546,8 +558,16 @@ func list(_ hits: [Found]) -> String {
 
 // MARK: - The guards on acting
 
-let lookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/LogicProMCP/look-only"
-let logPath = NSHomeDirectory() + "/Library/Logs/LogicProMCP/hands.log"
+/// Look-only: while this file exists (or HANDS_LOOK_ONLY=1) the tool reads and never acts.
+/// The folder's earlier name, from when the tool was only for Logic, is still honoured.
+let lookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/fooHands/look-only"
+let oldLookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/LogicProMCP/look-only"
+let logPath = NSHomeDirectory() + "/Library/Logs/fooHands/hands.log"
+func lookOnly() -> Bool {
+    let env = ProcessInfo.processInfo.environment
+    return FileManager.default.fileExists(atPath: lookOnlyMarker) || FileManager.default.fileExists(atPath: oldLookOnlyMarker)
+        || env["HANDS_LOOK_ONLY"] == "1" || env["LOGIC_MCP_LOOK_ONLY"] == "1"
+}
 
 func log(_ message: String) {
     forgetReading()   // something was done (or refused): what was read may no longer hold
@@ -577,6 +597,7 @@ let knownAlerts: [(name: String, says: String, button: String)] = [
 
 /// The name of the known alert this window is, if it is one.
 func knownAlert(_ window: AXUIElement) -> (name: String, button: AXUIElement)? {
+    guard targetBundleID == logicBundleID else { return nil }   // the known alerts are Logic's
     let kids = children(window)
     let texts = kids.filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXStaticTextRole as String) }.compactMap { text(attribute($0, kAXValueAttribute)) }
     for alert in knownAlerts where texts.contains(where: { $0.hasPrefix(alert.says) }) {
@@ -591,7 +612,7 @@ func knownAlert(_ window: AXUIElement) -> (name: String, button: AXUIElement)? {
 /// comes up at any moment and makes Logic slow or deaf to what is asked of it.
 @discardableResult
 func answerKnownAlerts() -> Bool {
-    if FileManager.default.fileExists(atPath: lookOnlyMarker) || ProcessInfo.processInfo.environment["LOGIC_MCP_LOOK_ONLY"] == "1" { return false }
+    if lookOnly() { return false }
     var answered = false
     for window in windowsOfLogic() {
         let subrole = attribute(window.element, kAXSubroleAttribute) as? String
@@ -607,17 +628,17 @@ func answerKnownAlerts() -> Bool {
 
 /// Why acting is not allowed right now, or nil when it is.
 func refusal(project: String?, inDialog: Bool = false) -> String? {
-    if FileManager.default.fileExists(atPath: lookOnlyMarker) || ProcessInfo.processInfo.environment["LOGIC_MCP_LOOK_ONLY"] == "1" {
+    if lookOnly() {
         return "look-only is on"
     }
-    if screenLocked() { return "the Mac's screen is locked (Logic shows no windows until it is unlocked)" }
+    if screenLocked() { return "the Mac's screen is locked (\(appName) shows no windows until it is unlocked)" }
     let windows = windowsOfLogic()
     // "no_project" (--no-project): for the steps that open or create a project. Allowed only
     // while Logic has no project window at all; the project text is then not asked for.
     if noProject {
         let open = windows.filter { (attribute($0.element, kAXSubroleAttribute) as? String) == (kAXStandardWindowSubrole as String) }.compactMap { describe($0.element).name }
-        guard open.isEmpty else { return "--no-project was given but Logic has a window open (\(open.joined(separator: ", ")))" }
-        guard windows.isEmpty else { return "--no-project was given but Logic shows a dialog or panel" }
+        guard open.isEmpty else { return "--no-project was given but \(appName) has a window open (\(open.joined(separator: ", ")))" }
+        guard windows.isEmpty else { return "--no-project was given but \(appName) shows a dialog or panel" }
         return nil
     }
     guard let project, !project.isEmpty else { return "no --project was given (text that must be in the project window's title)" }
@@ -627,7 +648,7 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
         if subrole == (kAXDialogSubrole as String) || subrole == (kAXSystemDialogSubrole as String) {
             guard let alert = knownAlert(window.element) else {
                 let title = describe(window.element).name ?? ""
-                return "Logic shows a dialog" + (title.isEmpty ? "" : " (\(title))")
+                return "\(appName) shows a dialog" + (title.isEmpty ? "" : " (\(title))")
             }
             // A known, harmless alert: answer it, say so, and look again.
             guard AXUIElementPerformAction(alert.button, kAXPressAction as CFString) == .success,
@@ -639,7 +660,7 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
             return refusal(project: project, inDialog: inDialog)
         }
         if children(window.element).contains(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXSheetRole as String) }) || role == (kAXSheetRole as String) {
-            return "Logic shows a sheet"
+            return "\(appName) shows a sheet"
         }
     }
     let titles = windows.compactMap { describe($0.element).name }
@@ -668,7 +689,7 @@ func notLogicAt(_ point: CGPoint, _ app: NSRunningApplication) -> String? {
         return true
     }
     if (top?[kCGWindowOwnerPID as String] as? pid_t) == app.processIdentifier { return nil }
-    return "the window on top at its place belongs to \(top?[kCGWindowOwnerName as String] as? String ?? "nothing"), not Logic"
+    return "the window on top at its place belongs to \(top?[kCGWindowOwnerName as String] as? String ?? "nothing"), not \(appName)"
 }
 
 // MARK: - The one real click
@@ -679,7 +700,7 @@ func notLogicAt(_ point: CGPoint, _ app: NSRunningApplication) -> String? {
 /// and the control Logic itself reports at the point is the very control that was found.
 func aimedClick(_ target: AXUIElement, _ what: String) throws {
     let (app, root) = logic()
-    guard app.isActive else { throw Trouble(message: "\(what) needs a real click, and Logic is not in front") }
+    guard app.isActive else { throw Trouble(message: "\(what) needs a real click, and \(appName) is not in front") }
     var point: CGPoint
     if let raw = attribute(target, "AXActivationPoint"), CFGetTypeID(raw) == AXValueGetTypeID() {
         point = .zero
@@ -691,7 +712,7 @@ func aimedClick(_ target: AXUIElement, _ what: String) throws {
     if let why = notLogicAt(point, app) { throw Trouble(message: "\(what): \(why)") }
     var hit: AXUIElement?
     guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &hit) == .success, var walker = hit else {
-        throw Trouble(message: "\(what): Logic reports no control at its place")
+        throw Trouble(message: "\(what): \(appName) reports no control at its place")
     }
     var same = CFEqual(walker, target)
     for _ in 0..<3 where !same {
@@ -889,14 +910,14 @@ func heldMenu(_ target: AXUIElement, _ what: String, choose wanted: String?) thr
     guard CGPreflightScreenCaptureAccess() else {
         throw Trouble(message: "reading a menu needs the Screen Recording permission for the app running this tool (System Settings > Privacy & Security > Screen & System Audio Recording)")
     }
-    guard app.isActive else { throw Trouble(message: "\(what) opens only for a real mouse press, and Logic is not in front") }
+    guard app.isActive else { throw Trouble(message: "\(what) opens only for a real mouse press, and \(appName) is not in front") }
     guard let box = frame(target), box.width > 60, box.height > 8 else { throw Trouble(message: "\(what) has no place on screen") }
     let start = CGPoint(x: box.maxX - 26, y: box.midY)   // the value side: the label side opens nothing
     var hit: AXUIElement?
     guard AXUIElementCopyElementAtPosition(root, Float(start.x), Float(start.y), &hit) == .success, var walker = hit else {
-        throw Trouble(message: "\(what): Logic reports no control at its place")
+        throw Trouble(message: "\(what): \(appName) reports no control at its place")
     }
-    note("at its place Logic reports: \(oneLine(("", walker)))")
+    note("at its place \(appName) reports: \(oneLine(("", walker)))")
     var same = CFEqual(walker, target)
     for _ in 0..<3 where !same {   // a part of the control (its text, its arrows) counts as the control
         guard let parent = attribute(walker, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
@@ -915,7 +936,7 @@ func heldMenu(_ target: AXUIElement, _ what: String, choose wanted: String?) thr
     }
     // The warm-up may have taken long: what was checked above is checked again.
     guard Date().timeIntervalSince(warmStarted) < 2 || (NSRunningApplication(processIdentifier: app.processIdentifier)?.isActive ?? false) else {
-        throw Trouble(message: "\(what): Logic was no longer in front once the text reader was ready; run it again")
+        throw Trouble(message: "\(what): \(appName) was no longer in front once the text reader was ready; run it again")
     }
     // The screen as it is before the menu opens: what changes when it opens is the menu.
     var displayID: CGDirectDisplayID = 0, displayCount: UInt32 = 0
@@ -942,7 +963,7 @@ func heldMenu(_ target: AXUIElement, _ what: String, choose wanted: String?) thr
         for info in (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []
         where (info[kCGWindowOwnerPID as String] as? pid_t) == app.processIdentifier {
             let raw = info[kCGWindowBounds as String] as? [String: CGFloat] ?? [:]
-            note("Logic window \(info[kCGWindowNumber as String] ?? "?") layer \(info[kCGWindowLayer as String] ?? "?") at \(Int(raw["X"] ?? 0)),\(Int(raw["Y"] ?? 0)) \(Int(raw["Width"] ?? 0))×\(Int(raw["Height"] ?? 0))")
+            note("\(appName) window \(info[kCGWindowNumber as String] ?? "?") layer \(info[kCGWindowLayer as String] ?? "?") at \(Int(raw["X"] ?? 0)),\(Int(raw["Y"] ?? 0)) \(Int(raw["Width"] ?? 0))×\(Int(raw["Height"] ?? 0))")
         }
         note("taken as the menu: window \(menu.id) at \(Int(menu.bounds.minX)),\(Int(menu.bounds.minY)) \(Int(menu.bounds.width))×\(Int(menu.bounds.height))")
     }
@@ -1106,7 +1127,7 @@ func pressReaching(_ element: AXUIElement, _ what: String, force: Bool = false) 
 
 func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
     let (_, root) = logic()
-    guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { throw Trouble(message: "Logic's menu bar did not read") }
+    guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { throw Trouble(message: "\(appName)'s menu bar did not read") }
     // swiftlint:disable:next force_cast
     var current = rawBar as! AXUIElement
     let parts = trail.components(separatedBy: " > ")
@@ -1177,7 +1198,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // nothing to save). Logic greys rows wholesale while it is in the background, so this is
         // only true with Logic in front, and is refused otherwise.
         guard let want = step["is"] as? String, ["enabled", "greyed"].contains(want) else { throw Trouble(message: "a menu row check needs \"is\": \"enabled\" or \"greyed\"") }
-        guard logic().app.isActive else { throw Trouble(message: "menu row \"\(trail)\" can only be judged with Logic in front") }
+        guard logic().app.isActive else { throw Trouble(message: "menu row \"\(trail)\" can only be judged with \(appName) in front") }
         var state = "not found"
         let ok = waitFor(run.dry ? 0 : ((step["timeout"] as? NSNumber)?.doubleValue ?? 3)) {
             do { _ = try menuRow(trail); state = "enabled" } catch let trouble as Trouble { state = trouble.message.hasSuffix("is greyed") ? "greyed" : trouble.message } catch {}
@@ -1242,10 +1263,10 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             field = element
             return true
         }
-        guard let field else { throw Trouble(message: "Logic has no text field open for typing") }
+        guard let field else { throw Trouble(message: "\(appName) has no text field open for typing") }
         var settable: DarwinBoolean = false
         guard AXUIElementIsAttributeSettable(field, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else {
-            throw Trouble(message: "the text field Logic has open cannot be written to")
+            throw Trouble(message: "the text field \(appName) has open cannot be written to")
         }
         let now = value(of: field)
         if run.dry { return "would write \"\(to)\" into the open text field (now \"\(now)\")" }
@@ -1292,7 +1313,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         if run.dry && verb == "wait" { return "would wait up to \(timeout) s for \(find.words)" + (gone ? " to go" : "") }
         var last = ""
         let ok = waitFor(run.dry ? 0 : timeout) {
-            do { _ = try resolve(find); return !gone } catch let trouble as Trouble { last = trouble.message; return gone && (last.contains("matched 0") || last.hasPrefix("no window of Logic's")) } catch { return false }
+            do { _ = try resolve(find); return !gone } catch let trouble as Trouble { last = trouble.message; return gone && (last.contains("matched 0") || last.hasPrefix("no window of \(appName)'s")) } catch { return false }
         }
         guard ok else { throw Trouble(message: (verb == "expect" ? "the check failed: " : "waited \(timeout) s: ") + (last.isEmpty ? "\(find.words) is still there" : last)) }
         return (verb == "expect" ? "check passed: " : "there: ") + find.words + (gone ? " is gone" : "")
@@ -1304,7 +1325,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         do { try pressReaching(found.element, find.words) } catch let trouble as Trouble {
             guard (step["error_ok"] as? Bool) == true, trouble.message.contains("Accessibility error") else { throw trouble }
             log("did  press (reported as failed: \(trouble.message))  \(oneLine(found))")
-            return "pressed \(oneLine(found)) (Logic reported an error; going on)"
+            return "pressed \(oneLine(found)) (\(appName) reported an error; going on)"
         }
         log("did  press  \(oneLine(found))")
         return "pressed \(oneLine(found))"
@@ -1314,7 +1335,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // top a moment later, so the window is raised until it has stayed main for half a second.
         let found = try resolve(find)
         func isMain() -> Bool { (attribute(found.element, kAXMainAttribute) as? Bool) == true }
-        if run.dry { return isMain() ? "already the main window: \(oneLine(found))" : "would make \(oneLine(found)) Logic's main window" }
+        if run.dry { return isMain() ? "already the main window: \(oneLine(found))" : "would make \(oneLine(found)) \(appName)'s main window" }
         var raised = false
         let end = Date().addingTimeInterval(max(timeout, 4))
         var stableSince: Date?
@@ -1330,9 +1351,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             }
             usleep(100_000)
         }
-        guard isMain() else { throw Trouble(message: "\(find.words) was raised but did not stay Logic's main window") }
+        guard isMain() else { throw Trouble(message: "\(find.words) was raised but did not stay \(appName)'s main window") }
         if raised { log("did  raise  \(oneLine(found))") }
-        return raised ? "made \(find.words) Logic's main window" : "already the main window: \(oneLine(found))"
+        return raised ? "made \(find.words) \(appName)'s main window" : "already the main window: \(oneLine(found))"
     case "click":
         // For the few controls that ignore an Accessibility press (a track header's buttons): one
         // real click, sent only with Logic in front, on top at the point, and reporting this control there.
@@ -1457,7 +1478,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             // as the end of a bounce at the end of the music); the result says where it stopped.
             if last != goal, (step["up_to"] as? Bool) == true {
                 log("did  set towards \(to), stopped at \(value(of: found.element))  \(oneLine(found))")
-                return "set \(find.words) towards \(to); Logic stopped it at \(value(of: found.element))"
+                return "set \(find.words) towards \(to); \(appName) stopped it at \(value(of: found.element))"
             }
             guard last == goal else { throw Trouble(message: "\(find.words) was set towards \(to) and stopped at \(value(of: found.element))") }
         }
@@ -1499,7 +1520,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             let result = AXUIElementSetAttributeValue(found.element, kAXSelectedChildrenAttribute as CFString, Array(strips[(ends[0] - 1)...(ends[1] - 1)]) as CFArray)
             guard result == .success else { throw Trouble(message: "strips \(raw) could not be selected together (Accessibility error \(result.rawValue))") }
             log("did  select together  strips \(raw)")
-            return "asked Logic to select strips \(raw) together"
+            return "asked \(appName) to select strips \(raw) together"
         }
         // "number": the find is then the Mixer's list of strips, and the strip is its Nth one
         // (for tracks that share a name). Strips stand in track order, but nothing here proves
@@ -1537,7 +1558,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             let result = AXUIElementSetAttributeValue(parent as! AXUIElement, kAXSelectedChildrenAttribute as CFString, strips as CFArray)
             guard result == .success else { throw Trouble(message: "the strips could not be selected together (Accessibility error \(result.rawValue))") }
             log("did  select together  \(names.joined(separator: ", "))")
-            return "asked Logic to select \(names.count) strips together: \(names.joined(separator: ", "))"
+            return "asked \(appName) to select \(names.count) strips together: \(names.joined(separator: ", "))"
         }
         func selected() -> Bool { (attribute(found.element, kAXSelectedAttribute) as? Bool) ?? false }
         if selected() { return "already selected: \(oneLine(found))" }
@@ -1559,7 +1580,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         log("did  select  \(oneLine(found))")
         // Logic answers "done" whether or not anything moved, and a Mixer strip never reads as
         // selected itself: the next step must check what was meant to follow (wait … selected).
-        return "asked Logic to select \(oneLine(found))"
+        return "asked \(appName) to select \(oneLine(found))"
     case "choose":
         // A pop-up: open it, press the row with the wanted title, and see the value change.
         guard let wanted = step["to"] as? String else { throw Trouble(message: "choose needs \"to\"") }
@@ -1742,18 +1763,19 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
           let rawSteps = recipe["steps"] as? [[String: Any]], !rawSteps.isEmpty else { fail("\(file) is not a recipe (JSON with \"steps\")") }
     let name = (recipe["name"] as? String) ?? file
     let verified = recipe["verified_on"] as? String
+    if let id = recipe["app"] as? String { target(id) }   // a recipe may name the app it is for
     let version = logicVersion()
     if let last = rawSteps.last?["do"] as? String, last != "expect" && verified != nil { fail("\(name): a verified recipe must end in a check (\"expect\")") }
     if !run.dry {
-        if verified == nil && !firstRun { fail("\(name) has never been seen to work. Run it with --first-run, watching Logic.") }
-        if let verified, verified != version && !firstRun { fail("\(name) was verified on Logic \(verified); this is \(version). Run it with --first-run, watching Logic.") }
+        if verified == nil && !firstRun { fail("\(name) has never been seen to work. Run it with --first-run, watching \(appName).") }
+        if let verified, verified != version && !firstRun { fail("\(name) was verified on \(appName) \(verified); this is \(version). Run it with --first-run, watching \(appName).") }
     }
     // Some things Logic only does as the app in front (its Track menu is greyed otherwise). The
     // tool never brings Logic forward itself: a recipe that needs it says so and stops if it is not.
     if (recipe["needs_front"] as? Bool) == true && !run.dry && !logic().app.isActive {
-        fail("\(name) needs Logic Pro in front (its menus are greyed otherwise). Bring Logic forward and run it again.")
+        fail("\(name) needs \(appName) in front (its menus are greyed otherwise). Bring \(appName) forward and run it again.")
     }
-    print("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  Logic \(version), verified on \(verified ?? "nothing yet")")
+    print("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  \(appName) \(version), verified on \(verified ?? "nothing yet")")
     let started = Date()
     for (index, raw) in rawSteps.enumerated() {
         let label = "\(index + 1)/\(rawSteps.count)"
@@ -1894,7 +1916,12 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
     }
 }
 
-let arguments = Array(CommandLine.arguments.dropFirst())
+var arguments = Array(CommandLine.arguments.dropFirst())
+// --app BUNDLE_ID anywhere on the line picks the app to touch (default: Logic Pro, or HANDS_APP).
+if let at = arguments.firstIndex(of: "--app") {
+    guard at + 1 < arguments.count else { fail("--app needs a bundle identifier, such as com.apple.TextEdit") }
+    target(arguments[at + 1]); arguments.removeSubrange(at...(at + 1))
+}
 switch arguments.first {
 case "see": see(parse(Array(arguments.dropFirst())))
 case "menus": menus(Array(arguments.dropFirst()))

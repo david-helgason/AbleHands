@@ -7,7 +7,7 @@ proof"), carrying the channel strip setting at the end of the path, e.g.
 Logic in front: that is your call. The port must exist (the app or a sender is running).
 The change is not saved."""
 import re, subprocess, sys, os
-here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "bin/hands")
+here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
 project, name, channel, patch = sys.argv[1:5]
 port = sys.argv[5] if len(sys.argv) > 5 else "Musicologist proof"
 def run(cmd, what):

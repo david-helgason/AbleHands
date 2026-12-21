@@ -1,0 +1,120 @@
+# fooHands
+
+A small command-line tool for touching Mac apps through Accessibility, built so that an AI
+assistant (or a shell script) can operate an app that has no real scripting interface, without
+guessing and without a model in the loop for things that are already known to work.
+
+It grew up controlling Logic Pro, and everything it has learned about Logic lives in
+[`logic/`](logic/). The tool itself is not tied to Logic: `--app` points it at any app.
+
+Not affiliated with Apple. Logic Pro is a trademark of Apple Inc.
+
+## The idea
+
+Three layers, each cheaper and more predictable than the one below it:
+
+1. **Primitives** (`bin/hands`). Look at an app (`where`, `see`, `menus`) and act on exactly one
+   control found by kind and name (`press`, `set`, `ensure`, `choose`, `menu`, …).
+2. **Recipes**. JSON files of primitive steps that end in a check. A recipe records the app
+   version it was verified on and what was seen there. Running one needs no AI at all.
+3. **Repair**. Only when a recipe step fails does someone (a person or a model) look at the app
+   again and rewrite the recipe.
+
+## Guards
+
+The tool is meant to be safe to hand to an agent on a machine people also use.
+
+- A find must match **exactly one** control. None or several is a failure, never a guess.
+- Acting needs `--project TEXT`, which must be part of the window's title, so a command cannot
+  land on a different document than the one it was written for.
+- **Look-only**: while `~/Library/Application Support/fooHands/look-only` exists (or
+  `HANDS_LOOK_ONLY=1`), the tool reads and never acts.
+- Acting is refused while the app shows a dialog or sheet (unless the step says it is meant for
+  one), and while the Mac's screen is locked.
+- **No keystrokes are ever sent.** Real mouse events are a last resort for controls that ignore
+  an Accessibility press, and are sent only when the app is in front, its window is on top at
+  that point, and the app itself reports that very control there.
+- A recipe that was never verified, or was verified on another app version, runs only with
+  `--first-run`. `--dry` finds every control and does nothing.
+- Every act is logged to `~/Library/Logs/fooHands/hands.log`.
+
+## Build and try
+
+Needs macOS with the Swift compiler (Xcode or its command-line tools). No packages.
+
+```bash
+./build
+```
+
+The program that runs it (your terminal app) needs the Accessibility permission in System
+Settings > Privacy & Security. Reading a held-open menu from the screen, a fallback used in
+Logic, also needs Screen Recording.
+
+```bash
+bin/hands --app com.apple.TextEdit where
+```
+
+```bash
+bin/hands --app com.apple.TextEdit see --max 200
+```
+
+```bash
+bin/hands --app com.apple.TextEdit menus --under Format
+```
+
+Acting, once you have turned look-only off, for a document whose window title contains "notes":
+
+```bash
+bin/hands --app com.apple.TextEdit menu "Format > Make Plain Text" --project notes --dry
+```
+
+The top of [`Sources/hands.swift`](Sources/hands.swift) lists every command and option.
+
+## Recipes
+
+```json
+{
+  "name": "Mute a Mixer strip",
+  "app": "com.apple.logic10",
+  "needs": ["track"],
+  "verified_on": "13.0.1",
+  "unsettled": "what was seen on that version, for whoever repairs this later",
+  "steps": [
+    {"do": "ensure", "find": {"kind": "Button", "name": "mute",
+       "in": [{"kind": "LayoutItem", "holds": [{"kind": "TextField", "name": "name", "value": "{{track}}"}]}]},
+     "is": "on"},
+    {"do": "expect", "find": {"kind": "Button", "name": "mute", "value": "on"}}
+  ]
+}
+```
+
+```bash
+bin/hands run RECIPE.json --project "text in the window title" --arg track=Flute
+```
+
+A find names a control by `kind` and `name` (or `name_has`, `value`), can be narrowed by where
+it sits (`in`, `holds`, `right_of`, `below`), and by `nth` when several are alike. `"app"` is
+optional and defaults to Logic Pro.
+
+## What is general and what is not
+
+- General: looking, finding, pressing, setting, choosing from pop-ups and menus, filling the
+  text field that has the cursor, waiting and checking, recipes, all the guards.
+- Logic-only, and harmless elsewhere: `select` (a Mixer strip), `--each-track`, the check that
+  a project was saved, and two audio-device alerts the tool answers by itself.
+- **Tested only on Logic Pro 13.0.1** (38 recipes, each run live at least once). On other apps
+  only looking has been tried. Expect to learn each app's quirks the way `logic/SKILL.md`
+  records Logic's; that file is the best guide to what such quirks look like.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `Sources/hands.swift` | the tool, one file |
+| `build` | builds `bin/hands` |
+| `logic/SKILL.md` | everything learned about driving Logic Pro, written as an agent skill |
+| `logic/recipes/` | verified recipes for Logic |
+| `logic/render`, `seat-import`, `seat-add` | scripts that chain recipes: notes in, audio file out |
+| `logic/tools/` | small helpers: notes to MIDI file, live MIDI senders, level meter, patch reader |
+| `logic/studies/` | open questions about Logic, as ready-to-run experiments |
+| `logic/examples/` | note files to render |
