@@ -56,11 +56,40 @@
    }
   },
   {
-   "do": "menu",
-   "note": "after an import every new region is selected: a Cut would take them all",
-   "row": "Edit > Select > Deselect All",
-   "timeout": 2,
-   "even_greyed": true
+   "do": "ensure",
+   "note": "an open editor can hold the keyboard focus, and Edit > Cut would then cut notes",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "choose-path",
+   "note": "after an import every new region is selected: a Cut would take them all. The Tracks area's own Edit menu is used because the main one acts on whichever pane has the keyboard focus.",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Select > Deselect All"
   },
   {
    "do": "select",
@@ -200,6 +229,44 @@
     ]
    },
    "is": "0"
+  },
+  {
+   "do": "wait",
+   "note": "the control bar is rebuilt for a moment when a pane opens or closes",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Play",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning.",
+   "find": {
+    "kind": "Button",
+    "name_has": "Go to Beginning",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "unless": {
+    "kind": "Button",
+    "name_has": "Stop",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
   },
   {
    "do": "set",

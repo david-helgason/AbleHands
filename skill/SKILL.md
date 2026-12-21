@@ -1,0 +1,117 @@
+---
+name: foohands-logic
+description: Control Logic Pro on this Mac with the fooHands tool (bin/hands) and its recipes - set up tracks and sounds, import MIDI onto orchestral seats, set articulations, bounce audio. Use when asked to make Logic do something, to render a passage through the orchestra project, or when a recipe fails and must be repaired.
+---
+
+# fooHands: controlling Logic Pro
+
+fooHands does the Logic setup that MIDI cannot. It works through macOS Accessibility: it finds one
+control by kind and name, acts on it, and checks the result. Three layers:
+
+1. **Primitives** in `bin/hands` (source `Sources/hands.swift`, build with `./build`, then
+   `bin/hands read-selftest` must say "19 of 19").
+2. **Recipes** in `recipes/*.json`: steps of primitives ending in a check (`expect`). They run with no
+   model in the loop: `bin/hands run recipes/NAME.json --project "text in window title" --arg key=value`.
+3. **Repair**: only when a recipe step fails does a model look at Logic (`bin/hands see`, `where`,
+   `attrs`, `rows`) and rewrite the recipe. Every recipe carries `verified_on` and an `unsettled` field
+   that says what was seen on that Logic version. Read it before changing a recipe; update it after.
+
+## Rules that are not negotiable
+
+- A find must match exactly one control. None or several is a failure, never a guess.
+- Acting needs `--project TEXT` (contained in the window title) or `--no-project` (Logic has no window).
+- Acting is refused while `~/Library/Application Support/LogicProMCP/look-only` exists. Turn it off by
+  renaming it to `look-only.off`, and **always rename it back after the run**.
+- Acting is refused while Logic shows a dialog or sheet, except steps marked `in_dialog` and the two
+  known audio alerts, which the tool answers itself.
+- No keystrokes are ever sent. Real mouse events exist only in `aimedClick` and `heldMenu`.
+- Never click Allow on a permission prompt. Downloads need the user's yes each time.
+- Every act is logged to `~/Library/Logs/LogicProMCP/hands.log`. Read its tail first when something is odd.
+- A new or changed recipe runs only with `--first-run` until it has passed live; `--dry` finds
+  everything and does nothing.
+- Work on scratch projects or the orchestra template. If the open project is anything else, ask.
+
+## Before any live step
+
+- `bin/hands where`. If it lists only `Application "Logic Pro"` and no window, the display is off or the
+  screen is locked. Stop and ask; do not debug.
+- If anything is slow or fails strangely, suspect the audio-device alert first (`where` shows it).
+- Most menu and pop-up steps need Logic in front. If another app takes the front mid-run (the user
+  typing), the recipe stops; that is not a bug. Clean up what was left and run again.
+
+## The orchestra project
+
+`~/Music/Logic/Musicologist orchestra.logicx`: track 1 is the summing stack "Orchestra" (fader at
+-10 dB), tracks 2-16 are the seats, each listening on port "Musicologist proof", channels 1-15:
+Flute, Oboe, Clarinet, Bassoon, Horn, Trumpet, Trombone, Tuba, Timpani, Harp, Violins I, Violins II,
+Violas, Cellos, Double basses. Select the stack and every seat sounds from live MIDI on its channel.
+The saved file is the clean template: after rendering, close with "Don’t Save" and reopen.
+
+## Rendering a passage
+
+`./render "Musicologist orchestra" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
+Notes are `[start s, pitch, velocity, length s, channel 1-16]`, with an optional sixth item, an
+articulation name. Optional `"controls": [[s, controller, value, channel]]`. Steps inside:
+`tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or
+"Channel N Pizzicato"), `seat-import` (import, move each region to its seat at bar 1, set
+articulations, delete the imported tracks), `bounce`. 4/4 only.
+
+## What Logic does that will trip you
+
+**Finding things**
+- Mixer strips are found by the name field they hold (`holds`), not their own description.
+- A strip scrolled out of sight ignores presses and shows its plug-in slots as "audio plug-in".
+  Select a strip (Logic scrolls to it) before reading or pressing its slots. The tool does this for
+  plain presses on a strip.
+- Labels and their fields: use `right_of` (same row) or `below` (label above the field).
+- Two Groups are called "Piano Roll"; the one holding CheckBox "Collapse Mode" has the editor's menus.
+- An unnamed control is found with `"name": ""`.
+- Panes rebuild for a moment when another pane opens or closes: put a `wait` before the next find.
+
+**Menus**
+- The main Edit menu acts on whichever pane has the keyboard focus. With the Mixer open, Cut and Paste
+  are greyed; with an editor open, Cut and Deselect All act on notes. Use the pane's own menu button
+  (Tracks area: Group "Tracks" holding Button "Leave Folder" > MenuButton "Edit") and close editors
+  before region edits.
+- Menu rows are refreshed only when the menu is opened, and all read greyed with Logic in the
+  background. The tool opens the menu to refresh when Logic is in front.
+- File > Save never greys out. Proof of a save is the date of the project's data file (`saved_within`).
+
+**Values**
+- Never set a slider to the value it already has: the tempo field then falls to 5 bpm. The tool skips
+  such sets.
+- Sliders move one step per set; the tool repeats. Fader 173 = 0 dB.
+- The playhead's bar and beat fields leave division and tick alone. Go to the beginning first
+  (Button "Go to Beginning", which reads "Stop" when already there), then set the bar.
+- Bounce dialog Start/End are four sliders each (bar, beat, division, tick); set all four.
+- The metronome is rendered into bounces while it is on.
+
+**Regions and tracks**
+- A MIDI import makes new tracks with Logic's own sounds; regions are named after the file's tracks and
+  start at their first event (hence the silent controller-110 anchor at tick 0).
+- Pasting a region over another deletes the earlier one unless the Tracks area's Drag mode is
+  Overlap (`drag-mode` recipe).
+- Imported parts of the same MIDI channel share one Mixer strip and one track name; they cannot be
+  picked by strip number except the first.
+- A new track is inserted below the selected track.
+- Bouncing over an existing file raises a Replace question (`if_exists=Replace`).
+- Closing a changed project raises the Save question (`close-project` takes `changes`).
+
+**Sound**
+- Loudness: controller 7 works on every seat. Controller 11 only on the eight sampler seats.
+  Controller 1 shapes nothing. Trumpet and Trombone answer velocity with tone, barely with loudness.
+  Live controller 7 does not move the Mixer faders.
+- Articulation: only per-note articulation set in the Piano Roll is followed by playback and bounces
+  (`region-articulation`). The pop-up in the instrument's own window resets on the next note, and
+  key-switch notes (24 and up) inside an imported region do nothing.
+- A track listening to a port that does not exist (no sender running) cannot be record-enabled.
+
+## When a recipe fails
+
+1. Read the failure line: it names the step and what matched (0 or several controls).
+2. `bin/hands where`, then `bin/hands see --max 30000 | grep …` around the control. Is a dialog open?
+   Did a pane close? Did the name change?
+3. Fix the find or add a `wait`, `unless`, or `only_if` step. Keep the final `expect` meaningful: it
+   must prove the thing happened, by a value read back, a file date, or a measured bounce.
+4. Run with `--first-run`, then note what was learned in the recipe's `unsettled` field.
+5. Prove sound by measuring a bounce (level per quarter second), not by assuming.

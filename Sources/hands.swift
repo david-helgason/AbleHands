@@ -319,10 +319,11 @@ struct Find {
     /// A label the control stands to the right of, on the same row and under the same parent (a
     /// dialog's unnamed field is known by the text before it: "Start:"). At most one.
     var rightOf: [Find] = []
+    var below: [Find] = []   // the control right under a uniquely found label, same parent
 
     init() {}
     init(_ raw: [String: Any]) throws {
-        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds", "right_of"]
+        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds", "right_of", "below"]
         if let odd = raw.keys.first(where: { !known.contains($0) }) { throw Trouble(message: "a find has no \"\(odd)\"") }
         kind = raw["kind"] as? String
         name = raw["name"] as? String
@@ -332,6 +333,7 @@ struct Find {
         scopes = try ((raw["in"] as? [[String: Any]]) ?? []).map(Find.init)
         holds = try ((raw["holds"] as? [[String: Any]]) ?? []).map(Find.init)
         if let label = raw["right_of"] as? [String: Any] { rightOf = [try Find(label)] }
+        if let label = raw["below"] as? [String: Any] { below = [try Find(label)] }
         if kind == nil && name == nil && nameHas == nil && value == nil { throw Trouble(message: "a find needs a kind, a name or a value") }
     }
 
@@ -343,6 +345,7 @@ struct Find {
         if let selected { out += selected ? " (selected)" : " (not selected)" }
         if !holds.isEmpty { out += " holding " + holds.map(\.words).joined(separator: " and ") }
         if let label = rightOf.first { out += " right of " + label.words }
+        if let label = below.first { out += " below " + label.words }
         if !scopes.isEmpty { out += " in " + scopes.map(\.words).joined(separator: " in ") }
         return out
     }
@@ -476,6 +479,16 @@ func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
         // The field after a label is the nearest one to its right.
         if let nearest = out.compactMap({ frame($0.element)?.minX }).min() { out = out.filter { frame($0.element)?.minX == nearest } }
     }
+    if var label = find.below.first {
+        label.scopes = []
+        let labels = search(roots, label)
+        guard labels.count == 1, let place = frame(labels[0].element) else { throw Trouble(message: "the label \(label.words) matched \(labels.count) controls") }
+        func parent(_ path: String) -> String { path.split(separator: "/").dropLast().joined(separator: "/") }
+        out = out.filter { hit in
+            parent(hit.path) == parent(labels[0].path) && (frame(hit.element).map { $0.minY >= place.maxY - 4 && $0.maxX > place.minX && $0.minX < place.maxX } ?? false)
+        }
+        if let nearest = out.compactMap({ frame($0.element)?.minY }).min() { out = out.filter { frame($0.element)?.minY == nearest } }
+    }
     return out
 }
 
@@ -489,7 +502,7 @@ func resolve(_ find: Find) throws -> Found {
         plain.scopes = []
         // A place known by what it holds or by its label is looked for everywhere, not only at the
         // nearest level that has controls of its kind (those may be other cells, in a sidebar).
-        let hits = try narrowed(plain.holds.isEmpty && plain.rightOf.isEmpty ? searchNearest(roots, plain) : search(roots, plain), plain, in: roots)
+        let hits = try narrowed(plain.holds.isEmpty && plain.rightOf.isEmpty && plain.below.isEmpty ? searchNearest(roots, plain) : search(roots, plain), plain, in: roots)
         guard hits.count == 1 else {
             throw Trouble(message: "the place \(plain.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) }))
         }
@@ -1265,7 +1278,13 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     case "press":
         let found = try resolve(find)
         if run.dry { return "would press \(oneLine(found))" }
-        try pressReaching(found.element, find.words)
+        // "error_ok": Logic can report a press as failed when the press itself brings up a sheet
+        // (Bounce over a file that exists). The step after it must check what was meant to follow.
+        do { try pressReaching(found.element, find.words) } catch let trouble as Trouble {
+            guard (step["error_ok"] as? Bool) == true, trouble.message.contains("Accessibility error") else { throw trouble }
+            log("did  press (reported as failed: \(trouble.message))  \(oneLine(found))")
+            return "pressed \(oneLine(found)) (Logic reported an error; going on)"
+        }
         log("did  press  \(oneLine(found))")
         return "pressed \(oneLine(found))"
     case "raise":
@@ -1516,6 +1535,20 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         try perform(hits[0], kAXPressAction as String, "row \(wanted)")
         log("did  choose \(wanted)  \(oneLine(found))")
+        // A menu button is a list of commands and has no value to read back: the next step checks.
+        if (attribute(found.element, kAXRoleAttribute) as? String) == "AXMenuButton" {
+            // Such a menu can stay drawn after a row deep inside took the press: see it closed.
+            if !waitFor(1, { rows().isEmpty }) {
+                for row in rows().prefix(1) {
+                    if let menu = attribute(row, kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
+                        // swiftlint:disable:next force_cast
+                        _ = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
+                    }
+                }
+                guard waitFor(1.5, { rows().isEmpty }) else { throw Trouble(message: "\(wanted) was chosen in the menu of \(find.words) but the menu did not close") }
+            }
+            return "chose \(wanted) in the menu of \(find.words)"
+        }
         guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
             throw Trouble(message: "\(wanted) was chosen in \(find.words) but its value is \((try? resolve(find)).map { value(of: $0.element) } ?? "unreadable")")
         }

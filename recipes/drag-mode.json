@@ -1,0 +1,38 @@
+{
+ "name": "Set how the Tracks area treats regions put on top of each other",
+ "what": "mode = Overlap keeps a region when another is pasted or moved over it (both stay and play); No Overlap is Logic's usual way, where the covered region is cut or deleted. Needed before putting several articulation regions of one part on the same seat.",
+ "needs": [
+  "mode"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the setting sits in the Tracks area's unnamed menu button (rows: Snap …, Drag > Overlap | No Overlap | X-Fade | Shuffle R | Shuffle L). Which mode is on cannot be read back, so the final check only proves the Tracks area is still there. With No Overlap, pasting a region over another of the same span deleted the earlier one.",
+ "steps": [
+  {
+   "do": "choose",
+   "find": {
+    "kind": "MenuButton",
+    "name": "",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "{{mode}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Group",
+    "name": "Tracks header"
+   }
+  }
+ ]
+}

@@ -8,6 +8,44 @@
  "unsettled": "Seen on Logic 13.0.1: the Play checkbox and the Stop button in the control bar take an Accessibility press with Logic behind. The Stop button's name changes (Stop while playing; Go to Beginning once stopped), so it is found by the word Stop and only looked for while Play is on. The playhead's bar and beat are sliders in the Transport Display that take a set.",
  "steps": [
   {
+   "do": "wait",
+   "note": "the control bar is rebuilt for a moment when a pane opens or closes",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Play",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning.",
+   "find": {
+    "kind": "Button",
+    "name_has": "Go to Beginning",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "unless": {
+    "kind": "Button",
+    "name_has": "Stop",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
    "do": "set",
    "find": {
     "kind": "Slider",

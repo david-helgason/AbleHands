@@ -94,9 +94,10 @@
   {
    "do": "expect",
    "gone": true,
+   "note": "one track fewer: the highest track number of before is gone (the deleted track's own number and name can pass to the next track, when both share a Mixer strip)",
    "find": {
     "kind": "LayoutItem",
-    "name": "Track {{number}} “{{track}}”",
+    "name_has": "Track {{last_track}} “",
     "in": [
      {
       "kind": "Group",

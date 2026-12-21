@@ -26,7 +26,7 @@ end = max(n[0] + n[3] for n in json.load(open(notes_file))["notes"])
 last_bar = math.ceil(end * bpm / 60 / 4) + 2          # the bar after the last one that sounds, plus one for the tail
 wav = os.path.expanduser(f"~/Music/Logic/Bounces/{name}.wav")
 if os.path.exists(wav): os.remove(wav)                # our own earlier render; else Logic asks about replacing it
-recipe("bounce", from_bar=1, to_bar=last_bar, name=name)
+recipe("bounce", from_bar=1, to_bar=last_bar, name=name, if_exists="Replace")
 for _ in range(100):
     if os.path.exists(wav) and time.time() - os.path.getmtime(wav) > 0.5: break
     time.sleep(0.2)

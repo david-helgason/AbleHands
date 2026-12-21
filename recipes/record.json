@@ -8,6 +8,44 @@
  "unsettled": "Seen on Logic 13.0.1: the control bar's Record checkbox takes a press with Logic behind. With Count In on, Logic plays one bar before the playhead position first (2 s at 120 bpm): notes sent during the count-in are not recorded. The recorded region gets the track's name.",
  "steps": [
   {
+   "do": "wait",
+   "note": "the control bar is rebuilt for a moment when a pane opens or closes",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Play",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning.",
+   "find": {
+    "kind": "Button",
+    "name_has": "Go to Beginning",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "unless": {
+    "kind": "Button",
+    "name_has": "Stop",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
    "do": "set",
    "find": {
     "kind": "Slider",

@@ -4,7 +4,8 @@
  "needs": [
   "from_bar",
   "to_bar",
-  "name"
+  "name",
+  "if_exists"
  ],
  "needs_front": true,
  "verified_on": "13.0.1",
@@ -250,6 +251,22 @@
    "find": {
     "kind": "Button",
     "name": "Bounce"
+   },
+   "error_ok": true,
+   "note": "Logic reports this press as failed when it brings up the Replace question"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "a file of this name is already there: if_exists = Replace overwrites it; any other word stops here with the question left open",
+   "only_if": {
+    "kind": "Button",
+    "name": "Replace"
+   },
+   "only_if_wait": 1.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{if_exists}}"
    }
   },
   {

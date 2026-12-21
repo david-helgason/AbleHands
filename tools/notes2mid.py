@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """notes2mid.py NOTES.json OUT.mid [BPM] : writes {"notes": [[start s, pitch, velocity, length s, channel 1-16], ...]}
 (and optional "controls": [[start s, controller number, value, channel], ...])
-as a type-1 MIDI file, one track per channel, at BPM (default 120). No libraries needed."""
+as a type-1 MIDI file, one track per channel, at BPM (default 120). No libraries needed.
+A note may carry a sixth item, an articulation name ("Pizzicato", "Staccato"...): such notes go to
+their own track "Channel N <articulation>", which seat-import turns into a region with that articulation."""
 import json, struct, sys
 data = json.load(open(sys.argv[1])); notes = data["notes"]
 controls = data.get("controls", [])   # optional: [[start s, controller, value, channel], ...]
@@ -18,16 +20,20 @@ def track(events):
     data += b"\x00\xff\x2f\x00"
     return b"MTrk" + struct.pack(">I", len(data)) + data
 tracks = [track([(0, b"\xff\x51\x03" + int(60_000_000 / bpm).to_bytes(3, "big"))])]
-for ch in sorted({int(n[4]) for n in notes}):
-    ev = [(0, b"\xff\x03" + vlq(len(f"Channel {ch}")) + f"Channel {ch}".encode())]
+art = lambda n: str(n[5]) if len(n) > 5 and n[5] else ""
+for ch, style in sorted({(int(n[4]), art(n)) for n in notes}):
+    name = f"Channel {ch}" + (f" {style}" if style else "")
+    ev = [(0, b"\xff\x03" + vlq(len(name.encode())) + name.encode())]
     # A silent anchor at the very start (controller 110, unassigned, value 0): Logic starts an
     # imported region at its first event, and with this every part's region starts at the same place.
     ev.append((0, bytes([0xB0 | ch - 1, 110, 0])))
-    for s, p, v, d, c in notes:
-        if int(c) == ch:
+    for n in notes:
+        s, p, v, d, c = n[:5]
+        if int(c) == ch and art(n) == style:
             ev += [(tick(s), bytes([0x90 | ch - 1, int(p), int(v)])), (tick(s + d), bytes([0x80 | ch - 1, int(p), 0]))]
-    for s, cc, v, c in controls:
-        if int(c) == ch: ev.append((tick(s), bytes([0xB0 | ch - 1, int(cc), int(v)])))
+    if not style:   # controllers ride with the plain part
+        for s, cc, v, c in controls:
+            if int(c) == ch: ev.append((tick(s), bytes([0xB0 | ch - 1, int(cc), int(v)])))
     tracks.append(track(ev))
 open(sys.argv[2], "wb").write(b"MThd" + struct.pack(">IHHH", 6, 1, len(tracks), PPQ) + b"".join(tracks))
-print(f"{len(tracks) - 1} channel tracks, {len(notes)} notes")
+print(f"{len(tracks) - 1} part tracks, {len(notes)} notes")
