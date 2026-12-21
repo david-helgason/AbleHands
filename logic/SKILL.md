@@ -25,7 +25,7 @@ control by kind and name, acts on it, and checks the result. Three layers:
   renaming it to `look-only.off`, and **always rename it back after the run**.
 - Acting is refused while Logic shows a dialog or sheet, except steps marked `in_dialog` and the two
   known audio alerts, which the tool answers itself.
-- No keystrokes are ever sent. Real mouse events exist only in `aimedClick` and `heldMenu`.
+- No keystrokes are ever sent to Logic (the tool's one keystroke is `download-pack`, for Ableton Live only). Real mouse events exist only in `aimedClick` and `heldMenu`.
 - Never click Allow on a permission prompt. Downloads need the user's yes each time.
 - Every act is logged to `~/Library/Logs/FooHands/hands.log`. Read its tail first when something is odd.
 - A new or changed recipe runs only with `--first-run` until it has passed live; `--dry` finds

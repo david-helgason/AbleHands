@@ -41,7 +41,9 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
   (File > Save). See `logic/live-ready` and `logic/live-save`.
 - Acting is refused while the app shows a dialog or sheet (unless the step says it is meant for
   one), and while the Mac's screen is locked.
-- **No keystrokes are ever sent.** Real mouse events are a last resort for controls that ignore
+- **No keystrokes are sent, with one exception:** `download-pack` sends the Enter key to Ableton Live's
+  own process, only for a browser row that says "press Enter to start downloading" and only when
+  that row has the focus (Live offers no other way to start a pack download). Real mouse events are a last resort for controls that ignore
   an Accessibility press, and are sent only when the app is in front, its window is on top at
   that point, and the app itself reports that very control there.
 - A recipe that was never verified, or was verified on another app version, runs only with

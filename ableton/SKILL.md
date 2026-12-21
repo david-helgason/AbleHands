@@ -64,8 +64,17 @@ Two tracks (Drift on channel 11, Analog on channel 14), monitoring In, one note 
 port: both meters rose (0.71 and 0.74 of full) and fell when the notes ended. No track has to be
 selected for this, unlike Logic's stack.
 
-## Packs: not solved
+## Packs
 
-A pack row in "Available Packs" says "press Enter to start downloading". A click on the row or on
-its size only selects it; its own menu (`hands showmenu`) holds only "Refresh"; no download control
-is in the Accessibility tree. FooHands sends no keystrokes, so it cannot start a download yet.
+Browser > Places > Packs > "N Available Packs" (`hands unfold`). The list holds only the rows in
+view; put a word into the browser's Search field (`hands set ... --confirm`) to bring the wanted
+packs into view. A pack row says "press Enter to start downloading"; a click only selects it and
+its own menu (`hands showmenu`) holds only "Refresh". So:
+
+    hands download-pack --kind Row --name-has "Orchestral Strings" --project Untitled --app com.ableton.live
+
+gives that row the keyboard focus (Live lets the focus be set directly, and it need not be in
+front), checks it, and sends Enter to Live's process only. This is the tool's one keystroke, by
+the user's ruling of 2026-12-22. The row then reads "press Enter to pause downloading".
+Sizes seen: Orchestral Brass 3.1 GB, Mallets 2.9 GB, Strings 4.4 GB, Woodwinds 7.6 GB, Brass
+Quartet by Spitfire Audio 729.3 MB, String Quartet by Spitfire Audio 1 GB.

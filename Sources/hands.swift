@@ -39,6 +39,8 @@
 //   hands click  FIND [--is VALUE]        one guarded real click, for controls that ignore a press (needs Logic in front)
 //   hands unfold|fold FIND                open or close an outline row that has rows under it (a browser folder)
 //   hands showmenu FIND                   ask a control for its own (right-click) menu; then press a row of it
+//   hands download-pack FIND              Ableton Live only: select a pack row that offers a download and send Enter to Live
+//                                          (the only keystroke this tool ever sends)
 //   hands close  FIND                     close a window by its close button
 //   hands raise  FIND                     make a window Logic's main one (Logic stays where it is)
 //   hands select FIND                     select a strip in the Mixer (the way to select a track)
@@ -49,7 +51,7 @@
 // Logic 13's inspector pop-ups keep their open menu out of the tree: its rows are found by
 // asking Logic what is at the pop-up's place. Only if that fails does the tool use the real
 // mouse (aimedClick, heldMenu: Logic must be in front, on top at the point, and report that
-// very control there) and read the held-open menu from the screen. No keys are ever sent. Acting is
+// very control there) and read the held-open menu from the screen. No keys are sent (one exception: download-pack, Ableton Live only). Acting is
 // refused while the look-only marker exists, while Logic shows a dialog or sheet, and when the
 // project window's title does not contain --project. Every act is written to
 // ~/Library/Logs/FooHands/hands.log.
@@ -1219,7 +1221,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
     currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
     projectText = run.project
-    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu"].contains(verb)
+    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "download-pack"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
     anyWindow = (step["any_window"] as? Bool) ?? false
@@ -1432,6 +1434,33 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             return "clicked, now \(wanted): \(find.words)"
         }
         return "clicked \(oneLine(found))"
+    case "download-pack":
+        // The ONE keystroke this tool sends (the user's ruling of 2026-12-22): Ableton Live starts a
+        // pack download only on the Enter key. Sent only to Live's own process, only for a browser
+        // row whose name says "press Enter to start downloading", and only once that very row
+        // has the keyboard focus.
+        let found = try resolve(find)
+        let name = describe(found.element).name ?? ""
+        guard targetBundleID == "com.ableton.live" else { throw Trouble(message: "download-pack is for Ableton Live only") }
+        guard (attribute(found.element, kAXRoleAttribute) as? String) == (kAXRowRole as String), name.hasSuffix("press Enter to start downloading") else {
+            throw Trouble(message: "\(find.words) is not a pack row that offers a download")
+        }
+        if run.dry { return "would focus \(oneLine(found)) and send Enter to Live" }
+        // Live marks the row the keys go to as focused, and lets the focus be set directly.
+        if (attribute(found.element, kAXFocusedAttribute) as? Bool) != true {
+            if AXUIElementSetAttributeValue(found.element, kAXFocusedAttribute as CFString, kCFBooleanTrue) != .success { try aimedClick(found.element, find.words) }
+            usleep(300_000)
+        }
+        guard (attribute(found.element, kAXFocusedAttribute) as? Bool) == true else { throw Trouble(message: "\(find.words) could not be made the focused row; no key was sent") }
+        let pid = logic().app.processIdentifier
+        let source = CGEventSource(stateID: .hidSystemState)
+        for down in [true, false] {
+            guard let key = CGEvent(keyboardEventSource: source, virtualKey: 36, keyDown: down) else { throw Trouble(message: "the Enter key could not be made") }
+            key.postToPid(pid)
+            usleep(60_000)
+        }
+        log("did  download-pack (Enter sent to Live only)  \(name)")
+        return "asked Live to download: \(name.components(separatedBy: ", press Enter")[0])"
     case "close":
         // Closes a window by its own close button (for a dialog window: with in_dialog).
         let found = try resolve(find)
@@ -2056,7 +2085,7 @@ case "read-selftest":
         print("read \(rows.count) rows in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(rows.map(\.text).joined(separator: " | "))")
         print("\(right) of \(wanted.count) rows read exactly and in place")
     } catch { fail("\(error)") }
-case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "run"].contains(verb):
+case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "download-pack", "run"].contains(verb):
     command(verb, Array(arguments.dropFirst()))
 default:
     print("""
