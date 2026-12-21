@@ -2,8 +2,15 @@
 """Render notes through the Live set's seats to an audio file, with no export dialog:
 
     ableton/render NOTES.json OUT.wav [--tail SECONDS]
+    ableton/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE]
 
-NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...}}
+NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...},
+             "moves": [[beat, "Violins I", "Technique", 127], ...]}          ("moves" is optional)
+SONG.mid:   a standard MIDI file; each MIDI channel goes to the seat that ableton/seats.json (or
+            --seats FILE) gives that channel. Its tempo changes are kept: the notes are placed by
+            their real time, and Live runs at a fixed 120.
+"moves" turn a knob of a seat's first device at a beat while the recording runs (about a tenth of
+a second exact), and the knobs are put back afterwards.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
 "Mix", and records "Mix" into the track "Render" in real time; the recorded file is copied to
 OUT.wav. Seats are switched to monitoring Auto for the render (a track on In does not play its
@@ -16,10 +23,61 @@ def ask(q, wait="20"):
     if r.returncode != 0: print(json.dumps({"done": False, "why": "the FooHands script in Live does not answer"})); sys.exit(2)
     return json.loads(r.stdout)
 def fail(why): print(json.dumps({"done": False, "why": why}, ensure_ascii=False)); sys.exit(1)
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
+args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--tail", "--seats")]
 if len(args) < 2: sys.exit(__doc__)
 tail = float(sys.argv[sys.argv.index("--tail") + 1]) if "--tail" in sys.argv else 3.0
-job = json.load(open(args[0])); tempo = float(job.get("tempo", 120)); seats = job["seats"]
+def midi_file(path, plan):
+    """A standard MIDI file as a job: notes by real time, in beats at 120."""
+    d = open(path, "rb").read()
+    if d[:4] != b"MThd": fail("not a MIDI file: " + path)
+    ntrk = int.from_bytes(d[10:12], "big"); div = int.from_bytes(d[12:14], "big")
+    if div & 0x8000: fail("MIDI files timed in frames are not read")
+    pos = 8 + int.from_bytes(d[4:8], "big"); tempos = [(0, 500000)]; raw = []   # raw: (tick on, tick off, channel, pitch, velocity)
+    for _ in range(ntrk):
+        if d[pos:pos + 4] != b"MTrk": break
+        end_t = pos + 8 + int.from_bytes(d[pos + 4:pos + 8], "big"); i = pos + 8; tick = 0; status = 0; held = {}
+        def varlen(i):
+            v = 0
+            while True:
+                b = d[i]; i += 1; v = (v << 7) | (b & 0x7F)
+                if not b & 0x80: return v, i
+        while i < end_t:
+            dt, i = varlen(i); tick += dt; b = d[i]
+            if b == 0xFF:
+                kind = d[i + 1]; n, j = varlen(i + 2)
+                if kind == 0x51: tempos.append((tick, int.from_bytes(d[j:j + 3], "big")))
+                i = j + n; continue
+            if b in (0xF0, 0xF7): n, j = varlen(i + 1); i = j + n; continue
+            if b & 0x80: status = b; i += 1
+            kind = status & 0xF0; ch = (status & 0x0F) + 1
+            if kind in (0xC0, 0xD0): i += 1; continue
+            a, v = d[i], d[i + 1]; i += 2
+            if kind == 0x90 and v > 0:
+                held.setdefault((ch, a), []).append((tick, v))
+            elif kind == 0x80 or kind == 0x90:
+                if held.get((ch, a)): on, vel = held[(ch, a)].pop(0); raw.append((on, tick, ch, a, vel))
+        pos = end_t
+    tempos.sort()
+    def seconds(tick):
+        t = 0.0
+        for k, (at, us) in enumerate(tempos):
+            nxt = tempos[k + 1][0] if k + 1 < len(tempos) else None
+            upto = tick if nxt is None or tick < nxt else nxt
+            if upto > at: t += (upto - at) * us / 1e6 / div
+            if nxt is None or tick < nxt: break
+        return t
+    by_channel = {s["channel"]: s["name"] for s in plan["seats"]}
+    seats = {}; lost = set()
+    for on, off, ch, pitch, vel in sorted(raw):
+        if ch not in by_channel: lost.add(ch); continue
+        a, b = seconds(on) * 2.0, seconds(off) * 2.0
+        seats.setdefault(by_channel[ch], []).append([pitch, round(a, 4), round(max(b - a, 0.02), 4), vel])
+    return {"tempo": 120, "seats": seats, "unplaced_channels": sorted(lost)}
+if args[0].lower().endswith((".mid", ".midi")):
+    plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else os.path.join(here, "seats.json")
+    job = midi_file(args[0], json.load(open(plan_file)))
+else: job = json.load(open(args[0]))
+tempo = float(job.get("tempo", 120)); seats = job["seats"]
 state = ask({"ask": "state"}); have = [t["name"] for t in state["tracks"]]
 unknown = [s for s in seats if s not in have]
 if unknown: fail("the set has no track called " + ", ".join(unknown))
@@ -38,20 +96,36 @@ for name in all_seats:
     if not r.get("ok"): fail("%s: %s" % (name, r.get("why")))
     ask({"ask": "monitor", "track": name, "state": "Auto"})
 if end <= 0: fail("no notes")
+moves = sorted(job.get("moves", [])); before = {}
+for beat, seat, knob, value in moves:           # remember where each knob stood
+    if (seat, knob) not in before:
+        r = ask({"ask": "macro", "track": seat, "name": knob})
+        if not r.get("ok"): fail("%s: %s" % (seat, r.get("why")))
+        before[(seat, knob)] = r["value"]
+r = {}
 try:
+    for beat, seat, knob, value in moves:       # the knobs that move at the very start, before the first note
+        if beat <= 0: ask({"ask": "macro", "track": seat, "name": knob, "value": value})
+    moves = [m for m in moves if m[0] > 0]
     for _ in range(2):
         r = ask({"ask": "record", "on": True, "from": "Mix", "into": "Render", "start": 0})
         if r.get("ready"): break
         time.sleep(0.5)
     else: fail("recording did not start: " + str(r.get("why")))
-    time.sleep(end * 60.0 / tempo + tail)
+    began = time.time(); stop_at = began + end * 60.0 / tempo + tail
+    for beat, seat, knob, value in moves:
+        time.sleep(max(0.0, began + beat * 60.0 / tempo - 0.08 - time.time()))   # the ask takes about a tenth of a second
+        ask({"ask": "macro", "track": seat, "name": knob, "value": value})
+    time.sleep(max(0.0, stop_at - time.time()))
     r = ask({"ask": "record", "on": False, "into": "Render"})
     for _ in range(20):                      # Live names the recorded file a moment after stopping
         if any(f and os.path.exists(f) and os.path.getsize(f) > 0 for f in r.get("files", [])): break
         time.sleep(0.5); r = ask({"ask": "record", "on": False, "into": "Render"})
 finally:
     for name in all_seats: ask({"ask": "monitor", "track": name, "state": "In"})
+    for (seat, knob), value in before.items(): ask({"ask": "macro", "track": seat, "name": knob, "value": value})
 files = [f for f in r.get("files", []) if f and os.path.exists(f) and os.path.getsize(f) > 0]
 if not files: fail("Live recorded no file")
 shutil.copyfile(files[-1], args[1])
-print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats)}, ensure_ascii=False))
+print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats),
+                  "unplaced_channels": job.get("unplaced_channels", [])}, ensure_ascii=False))

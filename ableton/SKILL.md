@@ -153,6 +153,20 @@ and is copied out. Learned on the way:
 - Checked: six seats, 8 beats at 90, file 8.45 s, 48 kHz 24 bit stereo, sound from second 0 to 6
   (peaks −14 to −23 dBFS), then the tail falls to −80. Not checked by ear.
 
+`ableton/render SONG.mid OUT.wav` takes a standard MIDI file instead: each MIDI channel goes to the
+seat that `seats.json` gives that channel (channels with no seat are named in the answer as
+`unplaced_channels`). Live's script interface has no tempo changes over time, so the render keeps
+the file's own timing another way: every note is placed by its real time in seconds and Live runs
+at a fixed 120. Checked: a file with 4 beats at 120 then 4 beats at 60 and a 3 s tail gave a file
+of 9.09 s (6 + 3 expected).
+
+`"moves": [[beat, "Violins I", "Technique", 127], ...]` in NOTES.json turns a knob of a seat's
+first device while the recording runs (the render sleeps until each beat and sends the `macro`
+ask; about a tenth of a second exact), and puts every moved knob back afterwards. Checked with
+three long notes and Technique 64, 127, 0: the listening tool heard sustained with vibrato, then
+bowed tremolo, then a soft, airy note. The same ask works while playing live: whoever sends the
+notes can send `{"ask": "macro", ...}` to the script just before a phrase.
+
 ## (older note, kept for the record) Waiting in the script for the next start of Live
 
 `dialog` (read what Live asks and press its button from inside: `Application.current_dialog_message`,
