@@ -2,7 +2,7 @@
 """Make the open Live set match ableton/seats.json (or another file):   ableton/live-seats [FILE] [--port NAME] [--look]
 
 For every seat: a MIDI track of that name on the port and channel, monitoring In, the named sound
-as its first device, its fader; then every seat plays into the Mix track. All by the script inside
+as its first device, its fader and knobs; then every seat plays into the Mix track. All by the script inside
 Live: nothing is pressed, no Accessibility. --look changes nothing. One JSON line
 {"ready", "did", "wrong"}; exit 0 as wanted, 1 not (yet), 2 Live or the script does not answer."""
 import json, os, subprocess, sys, time
@@ -44,6 +44,7 @@ if not look and wrong:
 if not look:
     for s in plan["seats"]:
         if "volume" in s: ask({"ask": "volume", "track": s["name"], "value": s["volume"]})
+        for knob, value in s.get("knobs", {}).items(): ask({"ask": "macro", "track": s["name"], "name": knob, "value": value})
     if plan.get("mix"):
         for _ in range(3):
             r = ask({"ask": "bus", "name": plan["mix"]["name"], "seats": [s["name"] for s in plan["seats"]], "reverb": plan["mix"].get("reverb")}); did += r.get("did", [])

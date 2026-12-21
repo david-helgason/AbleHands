@@ -209,6 +209,12 @@ Not built yet: switching from the sending app while it plays. Two ways are open:
 script (about a tenth of a second late at worst, since Live calls the script ten times a second),
 or the script listens to the app's MIDI port and turns controller moves into knob turns.
 
+The Brass Quartet rack's Technique, same test on one held note (listening tool, loose): 0 soft and
+hollow (the quietest), 32 warm, 64 bright and plain, 96 bold with some vibrato, 127 flutter-tongue
+with a swell. A brass seat left at 0 is easily lost in a full texture: `seats.json` sets Technique
+64 and Dynamics 127 on every quartet seat (`"knobs"`), and lists these positions under `"styles"`.
+A trumpet seat at B flat 4 was heard as a horn: the rack chooses the instrument by pitch, not by seat.
+
 ## The seat plan as a file
 
 `ableton/seats.json` lists each seat's channel, sound and fader, and the Mix track;
