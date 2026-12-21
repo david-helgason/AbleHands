@@ -54,7 +54,8 @@ Notes are `[start s, pitch, velocity, length s, channel 1-16]`, with an optional
 articulation name. Optional `"controls": [[s, controller, value, channel]]`. Steps inside:
 `tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or
 "Channel N Pizzicato"), `seat-import` (import, move each region to its seat at bar 1, set
-articulations, delete the imported tracks), `bounce`. 4/4 only.
+articulations, delete the imported tracks), `bounce`. Another metre: `"signature": "3/4"` in the notes
+file; Logic takes it from the imported file.
 
 A second render into the same, untouched project re-imports only the parts whose notes changed
 (state in `out/render-state.json`, checked against the regions actually on the seats). Seen: 38 s
@@ -72,7 +73,10 @@ vertical part of a region's position when it is set, a track cannot be selected 
   plain presses on a strip.
 - Labels and their fields: use `right_of` (same row) or `below` (label above the field).
 - Two Groups are called "Piano Roll"; the one holding CheckBox "Collapse Mode" has the editor's menus.
-- An unnamed control is found with `"name": ""`.
+- An unnamed control is found with `"name": ""`. Several alike (send knobs, locator fields): `"nth"`
+  picks by place on screen, top to bottom, then left to right.
+- The cycle range is only readable with the transport display in Custom mode (`cycle` recipe sets it).
+  Custom mode pushes Metronome and Count In off the control bar.
 - Panes rebuild for a moment when another pane opens or closes: put a `wait` before the next find.
 
 **Menus**
@@ -88,6 +92,9 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Never set a slider to the value it already has: the tempo field then falls to 5 bpm. The tool skips
   such sets.
 - Sliders move one step per set; the tool repeats. Fader 173 = 0 dB.
+- Knobs and faders whose numbers mean nothing (send knobs, faders) are set by what they say:
+  `set` with `"by_description": true` searches for the place that reads the wanted dB
+  (`strip-volume-db` lands exactly, `strip-send` within 1 dB; a send knob has 127 places).
 - The playhead's bar and beat fields leave division and tick alone. Go to the beginning first
   (Button "Go to Beginning", which reads "Stop" when already there), then set the bar.
 - Bounce dialog Start/End are four sliders each (bar, beat, division, tick); set all four.
@@ -105,6 +112,8 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - Closing a changed project raises the Save question (`close-project` takes `changes`).
 
 **Sound**
+- Reverb: on the seats, send 1 goes to a short room (hardly heard on a short note), send 2 to the
+  long hall (a short note rings about 3 s with the send at 0 dB). `strip-send` sets either.
 - Loudness: controller 7 works on every seat. Controller 11 only on the eight sampler seats.
   Controller 1 shapes nothing. Trumpet and Trombone answer velocity with tone, barely with loudness.
   Live controller 7 does not move the Mixer faders.
