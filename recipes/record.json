@@ -1,0 +1,67 @@
+{
+ "name": "Start recording at a bar",
+ "what": "Moves the playhead to bar {{bar}} and starts recording into the selected track (Logic records what arrives on that track's MIDI input, after its count-in). End it with the stop recipe, then check with has-region.",
+ "needs": [
+  "bar"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the control bar's Record checkbox takes a press with Logic behind. With Count In on, Logic plays one bar before the playhead position first (2 s at 120 bpm): notes sent during the count-in are not recorded. The recorded region gets the track's name.",
+ "steps": [
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "{{bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Record",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Record",
+    "value": "1",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  }
+ ]
+}

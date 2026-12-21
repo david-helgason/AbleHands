@@ -1,0 +1,29 @@
+{
+ "name": "Save the project",
+ "what": "Makes the project's window Logic's main one and presses File > Save. A project with nothing to save has the row greyed: that counts as saved.",
+ "needs": [],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: File > Save acts on the main window and needs Logic in front. The final check only proves the window survived; that the save happened shows in the file's date, or in close-project passing without Logic's save question.",
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Save"
+  },
+  {
+   "do": "expect",
+   "note": "a weak check: the window is still there (the tool cannot yet read whether Logic counts the project as saved)",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  }
+ ]
+}

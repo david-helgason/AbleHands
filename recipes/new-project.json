@@ -1,0 +1,125 @@
+{
+ "name": "Make a new project with software instrument tracks and save it",
+ "what": "Only while Logic has no project open: File > New, creates {{tracks}} software instrument tracks in the New Track sheet, then saves the project as {{name}} in Logic's default folder (~/Music/Logic). Run with --project Untitled.",
+ "needs": [
+  "tracks",
+  "name"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: File > New closes an open project (with a Save question), so this recipe refuses unless no window is open. The new window is called Untitled N and shows the New Track sheet at once. Tracks made together are all left selected.",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "File > New",
+   "no_project": true
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Button",
+    "name": "Create"
+   },
+   "in_dialog": true,
+   "timeout": 10
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "RadioButton",
+    "name": "Software Instrument",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "MIDI,"
+     }
+    ]
+   },
+   "is": "1",
+   "in_dialog": true
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Open Browser"
+   },
+   "is": "0",
+   "in_dialog": true
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "TextField",
+    "name": "Number of tracks to create"
+   },
+   "to": "{{tracks}}",
+   "confirm": false,
+   "in_dialog": true
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "Create"
+   },
+   "in_dialog": true
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{tracks}} ",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   },
+   "timeout": 15
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Save As…"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Button",
+    "name": "Save"
+   },
+   "in_dialog": true,
+   "timeout": 10
+  },
+  {
+   "do": "fill",
+   "to": "{{name}}",
+   "in_dialog": true
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "Save"
+   },
+   "in_dialog": true
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{name}}"
+   },
+   "any_window": true,
+   "timeout": 15
+  }
+ ]
+}

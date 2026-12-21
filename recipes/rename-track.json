@@ -10,18 +10,19 @@
  "unsettled": "Seen on Logic 13.0.1: Track > Rename Track opens the selected track's name for typing and is greyed unless Logic is in front with the project window main. Strips in the Mixer stand in track order; the recipe does not trust that and waits for header N to be selected before renaming.",
  "steps": [
   {
-   "do": "menu",
-   "row": "View > Show Mixer",
-   "unless": {
-    "kind": "LayoutArea",
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
     "name": "Mixer",
     "in": [
      {
-      "kind": "Group",
-      "name": "Mixer"
+      "kind": "Toolbar",
+      "name": "Control Bar"
      }
     ]
-   }
+   },
+   "is": "1"
   },
   {
    "do": "wait",

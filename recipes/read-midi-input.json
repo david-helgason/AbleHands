@@ -8,19 +8,19 @@
  "unsettled": "Seen on Logic 13.0.1. An audio track has no MIDI Input pop-ups, so the read fails there (reported as NOT READ by walk-inputs).",
  "steps": [
   {
-   "do": "menu",
-   "note": "open the Mixer panel: on Logic 13 a track can only be selected through its Mixer strip",
-   "row": "View > Show Mixer",
-   "unless": {
-    "kind": "LayoutArea",
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
     "name": "Mixer",
     "in": [
      {
-      "kind": "Group",
-      "name": "Mixer"
+      "kind": "Toolbar",
+      "name": "Control Bar"
      }
     ]
-   }
+   },
+   "is": "1"
   },
   {
    "do": "wait",

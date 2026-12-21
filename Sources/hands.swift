@@ -19,6 +19,8 @@
 // while one shows); with it, nothing outside a sheet or dialog can be found.
 // With --project a find looks only in windows whose title contains that text; add --any-window
 // to look in all of Logic's windows (the Sound Library, a plug-in window).
+// --no-project (a step's "no_project") is for opening or creating a project: allowed only while
+// Logic has no window open at all.
 // One alert is known by its exact words and answered by the tool itself (logged, and said on
 // stderr): Logic's "The last selected audio interface is not available." gets its OK.
 // FIND is: [--in Kind:Name]... [--kind KIND] [--name NAME | --name-has TEXT] [--value VALUE]
@@ -314,10 +316,13 @@ struct Find {
     /// What the control must directly contain (a Mixer strip is known by its name field: its own
     /// description can be stale or a row of numbers).
     var holds: [Find] = []
+    /// A label the control stands to the right of, on the same row and under the same parent (a
+    /// dialog's unnamed field is known by the text before it: "Start:"). At most one.
+    var rightOf: [Find] = []
 
     init() {}
     init(_ raw: [String: Any]) throws {
-        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds"]
+        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds", "right_of"]
         if let odd = raw.keys.first(where: { !known.contains($0) }) { throw Trouble(message: "a find has no \"\(odd)\"") }
         kind = raw["kind"] as? String
         name = raw["name"] as? String
@@ -326,6 +331,7 @@ struct Find {
         selected = raw["selected"] as? Bool
         scopes = try ((raw["in"] as? [[String: Any]]) ?? []).map(Find.init)
         holds = try ((raw["holds"] as? [[String: Any]]) ?? []).map(Find.init)
+        if let label = raw["right_of"] as? [String: Any] { rightOf = [try Find(label)] }
         if kind == nil && name == nil && nameHas == nil && value == nil { throw Trouble(message: "a find needs a kind, a name or a value") }
     }
 
@@ -336,6 +342,7 @@ struct Find {
         if let value { out += " =\(value)" }
         if let selected { out += selected ? " (selected)" : " (not selected)" }
         if !holds.isEmpty { out += " holding " + holds.map(\.words).joined(separator: " and ") }
+        if let label = rightOf.first { out += " right of " + label.words }
         if !scopes.isEmpty { out += " in " + scopes.map(\.words).joined(separator: " in ") }
         return out
     }
@@ -390,6 +397,8 @@ func forgetReading() { reading = nil }
 /// project given: all of them. With --in-dialog: only open dialogs and sheets.
 var projectText: String?
 var anyWindow = false
+/// Set by --no-project (a step's "no_project": true): see refusal.
+var noProject = false
 
 func windowsRead() -> [Node] {
     if let reading, Date().timeIntervalSince(reading.at) < 1 { return reading.windows }
@@ -453,6 +462,23 @@ func oneLine(_ found: Found) -> String {
 /// dialog. Acting is then allowed while one shows, and only controls inside one can be found.
 var dialogOnly = false
 
+/// Keeps the hits that hold what the find says they hold and stand right of its label.
+func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
+    var out = hits.filter { node in find.holds.allSatisfy { h in node.kids.contains { h.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) } } }
+    if var label = find.rightOf.first {
+        label.scopes = []
+        let labels = search(roots, label)
+        guard labels.count == 1, let place = frame(labels[0].element) else { throw Trouble(message: "the label \(label.words) matched \(labels.count) controls") }
+        func parent(_ path: String) -> String { path.split(separator: "/").dropLast().joined(separator: "/") }
+        out = out.filter { hit in
+            parent(hit.path) == parent(labels[0].path) && (frame(hit.element).map { abs($0.midY - place.midY) <= 12 && $0.minX >= place.maxX - 4 } ?? false)
+        }
+        // The field after a label is the nearest one to its right.
+        if let nearest = out.compactMap({ frame($0.element)?.minX }).min() { out = out.filter { frame($0.element)?.minX == nearest } }
+    }
+    return out
+}
+
 /// Exactly one control, or a failure that says what was there instead.
 func resolve(_ find: Find) throws -> Found {
     var roots = windowsRead()
@@ -461,7 +487,7 @@ func resolve(_ find: Find) throws -> Found {
     for scope in find.scopes.reversed() {   // outermost is written last: "X in A in B"
         var plain = scope
         plain.scopes = []
-        let hits = searchNearest(roots, plain).filter { node in plain.holds.allSatisfy { h in node.kids.contains { h.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) } } }
+        let hits = try narrowed(searchNearest(roots, plain), plain, in: roots)
         guard hits.count == 1 else {
             throw Trouble(message: "the place \(plain.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) }))
         }
@@ -473,7 +499,7 @@ func resolve(_ find: Find) throws -> Found {
     // A window is found among the windows themselves, without reading what is in them.
     let hits = plain.kind?.lowercased() == "window" && find.scopes.isEmpty
         ? roots.filter { plain.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) }
-        : search(roots, plain).filter { node in plain.holds.allSatisfy { h in node.kids.contains { h.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) } } }
+        : try narrowed(search(roots, plain), plain, in: roots)
     note("find \(find.words): \(controlsRead - before) controls newly read in \(Int(Date().timeIntervalSince(searchStarted) * 1000)) ms")
     guard hits.count == 1 else { throw Trouble(message: "\(find.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) })) }
     return (hits[0].path, hits[0].element)
@@ -549,8 +575,16 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
     if FileManager.default.fileExists(atPath: lookOnlyMarker) || ProcessInfo.processInfo.environment["LOGIC_MCP_LOOK_ONLY"] == "1" {
         return "look-only is on"
     }
-    guard let project, !project.isEmpty else { return "no --project was given (text that must be in the project window's title)" }
     let windows = windowsOfLogic()
+    // "no_project" (--no-project): for the steps that open or create a project. Allowed only
+    // while Logic has no project window at all; the project text is then not asked for.
+    if noProject {
+        let open = windows.filter { (attribute($0.element, kAXSubroleAttribute) as? String) == (kAXStandardWindowSubrole as String) }.compactMap { describe($0.element).name }
+        guard open.isEmpty else { return "--no-project was given but Logic has a window open (\(open.joined(separator: ", ")))" }
+        guard windows.isEmpty else { return "--no-project was given but Logic shows a dialog or panel" }
+        return nil
+    }
+    guard let project, !project.isEmpty else { return "no --project was given (text that must be in the project window's title)" }
     for window in windows where !inDialog {
         let role = attribute(window.element, kAXRoleAttribute) as? String
         let subrole = attribute(window.element, kAXSubroleAttribute) as? String
@@ -1071,6 +1105,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
     anyWindow = (step["any_window"] as? Bool) ?? false
+    noProject = (step["no_project"] as? Bool) ?? false
     projectText = run.project
     if dialogOnly != wasDialogOnly || anyWindow != wasAnyWindow { forgetReading() }
     if dialogOnly && verb == "menu" { throw Trouble(message: "a menu row is not inside a dialog") }
@@ -1156,7 +1191,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         if run.dry && verb == "wait" { return "would wait up to \(timeout) s for \(find.words)" + (gone ? " to go" : "") }
         var last = ""
         let ok = waitFor(run.dry ? 0 : timeout) {
-            do { _ = try resolve(find); return !gone } catch let trouble as Trouble { last = trouble.message; return gone && last.contains("matched 0") } catch { return false }
+            do { _ = try resolve(find); return !gone } catch let trouble as Trouble { last = trouble.message; return gone && (last.contains("matched 0") || last.hasPrefix("no window of Logic's")) } catch { return false }
         }
         guard ok else { throw Trouble(message: (verb == "expect" ? "the check failed: " : "waited \(timeout) s: ") + (last.isEmpty ? "\(find.words) is still there" : last)) }
         return (verb == "expect" ? "check passed: " : "there: ") + find.words + (gone ? " is gone" : "")
@@ -1569,6 +1604,7 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
         case "--gone": step["gone"] = true
         case "--in-dialog": step["in_dialog"] = true
         case "--any-window": step["any_window"] = true
+        case "--no-project": step["no_project"] = true
         case "--timeout": step["timeout"] = NSNumber(value: Double(next()) ?? 4)
         case "--depth": step["depth"] = NSNumber(value: Int(next()) ?? 8)
         case "--arg":
@@ -1602,12 +1638,20 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
             exit(worst)
         }
         if recipeArguments["project"] == nil, let project = run.project { recipeArguments["project"] = project }
+        // {{X_position}} for every argument X that ends in "bar" and is a whole number: Logic's own
+        // number for the start of that bar (seen in the Bounce dialog: 3840 ticks a bar in 4/4, bar 1 is
+        // the tenth bar of Logic's time line, and the sliders count in 1/2^32 of a tick).
+        for (key, value) in recipeArguments where key.hasSuffix("bar") {
+            if let bar = Int(value) { recipeArguments[key + "_position"] = String((bar + 9) * 3840 * 4_294_967_296) }
+        }
         if recipeArguments["next_track"] == nil, !eachTrack {
             // {{next_track}}: the number a newly added track will get (tracks in the header now, plus one).
             projectText = run.project
             let header = searchNearest(windowsRead(), try! Find(["kind": "Group", "name": "Tracks header"]))
             let tracks = header.flatMap { search([$0], try! Find(["kind": "LayoutItem", "name_has": "Track "])) }.filter { ($0.name ?? "").hasPrefix("Track ") }
             recipeArguments["next_track"] = String(tracks.count + 1)
+            // {{last_track}}: the number of the last track now (a new track is added below the selected one).
+            if recipeArguments["last_track"] == nil { recipeArguments["last_track"] = String(tracks.count) }
             forgetReading()
         }
         exit(runRecipe(file, recipeArguments, run, firstRun: firstRun))

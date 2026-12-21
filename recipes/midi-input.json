@@ -10,19 +10,19 @@
  "unsettled": "Seen on Logic 13.0.1: the two pop-ups take an Accessibility press with Logic in front or behind; the open menu hangs nowhere in the tree, but Logic reports its rows when asked what is at the pop-up's place, and a row takes a press. A port is only in the menu while its source exists (an app's virtual port only while that app runs). If this route stops working, the tool falls back to holding the menu open with the mouse and reading it from the screen, which needs Logic in front and the Screen Recording permission.",
  "steps": [
   {
-   "do": "menu",
-   "note": "open the Mixer panel: on Logic 13 a track can only be selected through its Mixer strip",
-   "row": "View > Show Mixer",
-   "unless": {
-    "kind": "LayoutArea",
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
     "name": "Mixer",
     "in": [
      {
-      "kind": "Group",
-      "name": "Mixer"
+      "kind": "Toolbar",
+      "name": "Control Bar"
      }
     ]
-   }
+   },
+   "is": "1"
   },
   {
    "do": "wait",

@@ -1,0 +1,131 @@
+{
+ "name": "Bounce bars of the project to a WAVE file",
+ "what": "Opens File > Bounce > Project or Section, sets Start to the beginning of bar {{from_bar}} and End to the beginning of bar {{to_bar}}, chooses an uncompressed WAVE file, and saves it as {{name}}.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are.",
+ "needs": [
+  "from_bar",
+  "to_bar",
+  "name"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: Start and End are unnamed groups of sliders, found by the label before them; their first slider takes Logic's own position number ({{X_position}}, worked out by the tool for a 4/4 project). An offline bounce of 16 s takes a few seconds. If a file of that name exists Logic asks about replacing it: the recipe stops there and leaves the question. The audio-device question often shows right after a bounce; the tool answers it at the next step.",
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Bounce > Project or Section…"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "OK"
+   }
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{from_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 0",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Start:"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "to": "{{to_bar_position}}",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 0",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "End:"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "is": "1",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Uncompressed"
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "WAVE",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "File Type:"
+    }
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "Bounce"
+   }
+  },
+  {
+   "do": "fill",
+   "in_dialog": true,
+   "to": "{{name}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Bounce"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 180,
+   "find": {
+    "kind": "Window",
+    "name_has": "Bounce “"
+   }
+  }
+ ]
+}

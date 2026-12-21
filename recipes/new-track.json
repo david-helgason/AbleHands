@@ -6,7 +6,7 @@
  ],
  "needs_front": true,
  "verified_on": "13.0.1",
- "unsettled": "Seen on Logic 13.0.1: the Track menu is greyed unless Logic is the app in front AND the project window is its main window (another Logic window, like the Sound Library, takes that place when Logic comes forward). 'Rename Track' opens a text field whose text can be set and confirmed without keys. A new track is first called after Logic's default patch (it was 'Deluxe Classic'). {{next_track}} is worked out by the tool: the number of tracks in the header plus one.",
+ "unsettled": "Seen on Logic 13.0.1: the Track menu is greyed unless Logic is the app in front AND the project window is its main window (another Logic window, like the Sound Library, takes that place when Logic comes forward). 'Rename Track' opens a text field whose text can be set and confirmed without keys. A new track is first called after Logic's default patch (it was 'Deluxe Classic'). {{next_track}} is worked out by the tool: the number of tracks in the header plus one. Logic inserts a new track below the selected track, not at the end, so the last track is selected first.",
  "steps": [
   {
    "do": "expect",
@@ -30,6 +30,77 @@
    "find": {
     "kind": "Window",
     "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{last_track}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "note": "Logic adds a new track below the selected one: select the last track, so the new one comes last"
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last_track}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
    }
   },
   {

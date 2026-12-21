@@ -1,0 +1,28 @@
+{
+ "name": "Check that a track has exactly one region",
+ "what": "Passes if track number {{number}}, named {{track}}, holds exactly one region in the Tracks area.",
+ "needs": [
+  "number",
+  "track"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: each track's lane is a LayoutArea named like its header, inside Group \"Tracks contents\"; each region in it is a LayoutItem named after the region.",
+ "steps": [
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}
