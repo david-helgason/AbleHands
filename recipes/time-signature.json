@@ -1,0 +1,75 @@
+{
+ "name": "Set the time signature",
+ "what": "Moves the playhead to bar 1, chooses {{signature}} (3/4, 4/4, 5/4, 6/8, 7/8 or 12/8) in the control bar and reads it back: the whole project's time signature.",
+ "needs": [
+  "signature"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the control bar's Time Signature pop-up offers 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 and Custom…. The bounce recipe's bar positions assume 4/4. With the playhead past bar 1 Logic asks whether to change the project's signature or insert a change at that position; from bar 1 it does not ask, so the recipe goes there first.",
+ "steps": [
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "choose",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Time Signature",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{signature}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Time Signature",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{signature}}"
+   }
+  }
+ ]
+}

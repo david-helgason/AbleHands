@@ -1,0 +1,47 @@
+{
+ "name": "Set the project tempo",
+ "what": "Sets the control bar's tempo to {{bpm}} beats per minute (a whole number) and reads it back.",
+ "needs": [
+  "bpm"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the control bar's Tempo slider takes a set with Logic behind; like the faders it moves a step per set, so the tool repeats. Whole numbers only so far.",
+ "steps": [
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "Tempo",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{bpm}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "Tempo",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{bpm}}"
+   }
+  }
+ ]
+}

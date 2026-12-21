@@ -1,0 +1,39 @@
+{
+ "name": "Delete every region in the project",
+ "what": "Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds and mixer settings stay.",
+ "needs": [],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: with the project window main, Edit > Select > All selects the regions in the Tracks area and Edit > Delete removes them. Both rows are greyed with Logic behind.",
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Edit > Select > All"
+  },
+  {
+   "do": "menu",
+   "row": "Edit > Delete"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "Handle",
+    "name": "move left border",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}
