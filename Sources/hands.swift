@@ -1112,6 +1112,11 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     if let rawUnless = step["unless"] as? [String: Any], waitFor(run.dry ? 0 : ((step["unless_wait"] as? NSNumber)?.doubleValue ?? 0), { (try? resolve(try Find(rawUnless))) != nil }) {
         return "skipped (\(try Find(rawUnless).words) is there): \(verb)"
     }
+    // "only_if": the step is done only when this thing shows within "only_if_wait" seconds (a question
+    // that comes up only sometimes, like Save on closing a changed project).
+    if let rawIf = step["only_if"] as? [String: Any], !waitFor(run.dry ? 0 : ((step["only_if_wait"] as? NSNumber)?.doubleValue ?? 0), { forgetReading(); return (try? resolve(try Find(rawIf))) != nil }) {
+        return "skipped (\(try Find(rawIf).words) did not show): \(verb)"
+    }
     if dialogOnly && verb == "menu" { throw Trouble(message: "a menu row is not inside a dialog") }
     if acting && !run.dry, let why = refusal(project: run.project, inDialog: dialogOnly) {
         log("REFUSED  \(verb)  \(why)")

@@ -1,13 +1,29 @@
 {
  "name": "Close the open project",
- "what": "File > Close Project, then checks that the project's window is gone. If the project has unsaved changes Logic asks about saving: the recipe then stops at its check and leaves the question for a person (or run save-project first).",
- "needs": [],
+ "what": "Closes the open project. changes = Don’t Save or Save answers the Save question, which comes up only when the project has unsaved changes.",
+ "needs": [
+  "changes"
+ ],
  "verified_on": "13.0.1",
  "unsettled": "Seen on Logic 13.0.1: a saved project closes at once and Logic is left with no window.",
  "steps": [
   {
    "do": "menu",
    "row": "File > Close Project"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "the Save question shows only for a changed project",
+   "only_if": {
+    "kind": "Button",
+    "name": "Don’t Save"
+   },
+   "only_if_wait": 2.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{changes}}"
+   }
   },
   {
    "do": "expect",
