@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Save the Live set that is open:   ableton/live-save "title text"
+
+Presses the menu row File > Save Live Set through bin/hands (Live has no call for saving). Works
+with Live behind and asks nothing for a set that was saved before under Live 12 inside a project
+folder. One JSON line {"saved", "why"}; exit 0 saved, 1 not saved, 2 could not tell."""
+import json, os, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
+def finish(code, why=""): print(json.dumps({"saved": code == 0, "why": why}, ensure_ascii=False)); sys.exit(code)
+def hands(*a):
+    try: r = subprocess.run([H, *a, "--app", "com.ableton.live"], capture_output=True, text=True, timeout=12)
+    except subprocess.TimeoutExpired: finish(2, "Live is not answering")
+    if "may not use Accessibility" in r.stderr: finish(2, "FooHands may not use Accessibility, which saving in Live needs")
+    return r.stdout + r.stderr
+if len(sys.argv) < 2: sys.exit(__doc__)
+title = sys.argv[1]
+state = subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True)
+if state.returncode != 0: finish(2, "the FooHands script in Live does not answer")
+path = json.loads(state.stdout).get("file") or ""
+if not path: finish(1, "the open set has never been saved: it needs one Save As by hand or by ableton/SKILL.md's steps")
+before = os.path.getmtime(path) if os.path.exists(path) else 0
+out = hands("menu", "File > Save Live Set", "--project", title)
+if "pressed" not in out: finish(1, out.strip().splitlines()[-1] if out.strip() else "the menu row could not be pressed")
+for _ in range(20):
+    time.sleep(0.5)
+    if os.path.exists(path) and os.path.getmtime(path) > before: finish(0)
+    if "AXDialog" in hands("where") : finish(1, "Live is asking something instead of saving; answer it in Live")
+finish(1, "the menu row was pressed but the set's file did not change")

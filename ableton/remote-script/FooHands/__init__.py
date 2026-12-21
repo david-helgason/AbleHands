@@ -18,6 +18,7 @@ Questions ("ask"):
   browse  in=packs [path=[...]]                               list names in Live's browser
   dialog  [press=N]            what Live is asking; press its button N (counted from 0)
   delete  track=NAME
+  explore code=PYTHON          learning only, and only while a marker file exists (see below)
   play / stop / tempo bpm=N
 """
 import json, socket
@@ -240,6 +241,15 @@ class FooHands(ControlSurface):
             for i, t in enumerate(self.song().tracks):
                 if t.name == q["track"]: self.song().delete_track(i); return {"ok": True}
             return {"ok": False, "why": "no track called %s" % q["track"]}
+        if ask == "explore":   # for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result).
+            # Off unless the file below exists (make it by hand while exploring, remove it afterwards).
+            import os
+            if not os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/ableton-explore")):
+                return {"ok": False, "why": "exploring is off (no ableton-explore marker file)"}
+            import Live
+            space = {"self": self, "song": self.song(), "app": self.application(), "Live": Live, "result": None}
+            exec(q["code"], space)
+            return {"ok": True, "result": repr(space["result"])[:60000]}
         if ask == "play": self.song().start_playing(); return {"ok": True}
         if ask == "stop": self.song().stop_playing(); return {"ok": True}
         if ask == "tempo": self.song().tempo = float(q["bpm"]); return {"ok": True, "tempo": self.song().tempo}
