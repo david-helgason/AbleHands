@@ -1,10 +1,10 @@
 {
  "name": "Save the project",
- "what": "Makes the project's window Logic's main one and presses File > Save. A project with nothing to save has the row greyed: that counts as saved.",
+ "what": "Makes the project's window Logic's main one, presses File > Save, and checks that the project's data file was written just now.",
  "needs": [],
  "needs_front": true,
  "verified_on": "13.0.1",
- "unsettled": "Seen on Logic 13.0.1: File > Save acts on the main window and needs Logic in front. The final check only proves the window survived; that the save happened shows in the file's date, or in close-project passing without Logic's save question.",
+ "unsettled": "Seen on Logic 13.0.1: File > Save acts on the main window and needs Logic in front. Logic gives no readable sign of unsaved changes: the Save row stays enabled after a save (and reads greyed whenever Logic is in the background), and the window has no edited flag. The proof used is the date of Alternatives/NNN/ProjectData inside the .logicx package.",
  "steps": [
   {
    "do": "raise",
@@ -19,11 +19,9 @@
   },
   {
    "do": "expect",
-   "note": "a weak check: the window is still there (the tool cannot yet read whether Logic counts the project as saved)",
-   "find": {
-    "kind": "Window",
-    "name_has": "{{project}}"
-   }
+   "note": "the project's data file must have just been written",
+   "saved_within": 20,
+   "timeout": 15
   }
  ]
 }

@@ -1113,6 +1113,36 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         log("REFUSED  \(verb)  \(why)")
         throw Trouble(message: "refused: \(why)")
     }
+    if verb == "expect" || verb == "wait", let within = (step["saved_within"] as? NSNumber)?.doubleValue {
+        // Proof of a save: the project's own data file (the window's document, a .logicx package)
+        // was written in the last so-many seconds. Logic shows no "unsaved" flag to read.
+        let windows = windowsRead()
+        guard windows.count == 1, let raw = attribute(windows[0].element, kAXDocumentAttribute) as? String, let url = URL(string: raw) else {
+            throw Trouble(message: "the project's file could not be read from its window")
+        }
+        func newest() -> Date? {
+            let alternatives = url.appendingPathComponent("Alternatives")
+            let folders = (try? FileManager.default.contentsOfDirectory(at: alternatives, includingPropertiesForKeys: nil)) ?? []
+            return folders.compactMap { (try? FileManager.default.attributesOfItem(atPath: $0.appendingPathComponent("ProjectData").path))?[.modificationDate] as? Date }.max()
+        }
+        let ok = waitFor(run.dry ? 0 : ((step["timeout"] as? NSNumber)?.doubleValue ?? 10)) { newest().map { Date().timeIntervalSince($0) <= within } ?? false }
+        guard ok else { throw Trouble(message: "the check failed: \(url.lastPathComponent) was last written \(newest().map { "\(Int(Date().timeIntervalSince($0))) s ago" } ?? "never"), not within \(Int(within)) s") }
+        return "check passed: \(url.lastPathComponent) was written within the last \(Int(within)) s"
+    }
+    if verb == "expect" || verb == "wait", let trail = step["row"] as? String {
+        // The state of a menu row: "is": "enabled" or "greyed" (File > Save is greyed when there is
+        // nothing to save). Logic greys rows wholesale while it is in the background, so this is
+        // only true with Logic in front, and is refused otherwise.
+        guard let want = step["is"] as? String, ["enabled", "greyed"].contains(want) else { throw Trouble(message: "a menu row check needs \"is\": \"enabled\" or \"greyed\"") }
+        guard logic().app.isActive else { throw Trouble(message: "menu row \"\(trail)\" can only be judged with Logic in front") }
+        var state = "not found"
+        let ok = waitFor(run.dry ? 0 : ((step["timeout"] as? NSNumber)?.doubleValue ?? 3)) {
+            do { _ = try menuRow(trail); state = "enabled" } catch let trouble as Trouble { state = trouble.message.hasSuffix("is greyed") ? "greyed" : trouble.message } catch {}
+            return state == want
+        }
+        guard ok else { throw Trouble(message: "the check failed: menu row \(trail) is \(state), not \(want)") }
+        return "check passed: menu row \(trail) is \(want)"
+    }
     if verb == "menu" {
         guard let trail = step["row"] as? String else { throw Trouble(message: "menu needs \"row\"") }
         // A row can be greyed for a moment after a window is raised or Logic comes forward: wait for it.
