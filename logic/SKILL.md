@@ -286,3 +286,15 @@ Only key 7 was tried; 9, 11, 12, 13, 14 are marked the same way in the set and w
   a region without recording.
 - Edit > Delete is greyed while Logic is behind, so `delete-region` needs the front, like import,
   bounce and save. Recording, capture, playhead, tempo, seat ports, meters and faders do not.
+
+## Expression and mod wheel (controllers 11 and 1), measured by meter (2026-12-21)
+
+Same method as for CC7 (`CC_NUMBER=11 studies/06-cc7-by-fader`), CC7 at 127, repeats agreed exactly.
+- CC11 (expression): the Flute (Sampler seat) follows it on the same curve as CC7 (90 −5.9,
+  50 −16.2, 10 −44.1 dB). Violins I and Trumpet (Studio Strings, Studio Horns) ignore it: every
+  value from 127 to 10 read the same level. So CC11 is not a loudness control for the whole
+  orchestra; only CC7 and velocity reach every seat.
+- CC1 (mod wheel): no change in level on Violins I for any value. Whether it changes the tone
+  (vibrato, for one) cannot be told from a meter. Trumpet and Flute were not measured: the
+  screen locked part way.
+- Like CC7, assume a controller sticks at its last value.
