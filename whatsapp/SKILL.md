@@ -78,3 +78,15 @@ would start a recording.
 
 - A press on a search result straight after `set` is swallowed; `open-own-notes` waits for the
   heading "Contacts on WhatsApp" first.
+
+## What a text export holds, and media (2026-12-21)
+
+- The text export keeps links as plain text in the message. Each picture, video, voice note, video note,
+  sticker, document and contact card is one line saying it was left out ("image omitted", "audio omitted",
+  "document omitted" ...), with its date and sender, so you can count them but not open them.
+- "With all media" did not produce a file here: WhatsApp says the chat was saved to Downloads, and nothing
+  is written (tried three times on a chat with about 5,000 media items, WhatsApp behind). The text export
+  run straight after worked. Untried: WhatsApp in front, "With selected media...", a small chat.
+- After every export a sheet with an "OK" button stays up until pressed.
+- macOS does not let other programs read WhatsApp's own storage folder, so the media files cannot simply
+  be copied from disk. Do not try to get around that.
