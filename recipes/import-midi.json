@@ -1,0 +1,113 @@
+{
+ "name": "Import a MIDI file into the open project",
+ "what": "File > Import > MIDI File, opens the folder {{folder}} in the panel's list, selects {{file}} in it and presses Import. The folder must be visible in the panel's current place (Logic's panel opens where it was last: ~/Music/Logic by default, so keep MIDI files in ~/Music/Logic/{{folder}}). Then answers Logic's tempo question with {{tempo}}: No keeps the project's tempo, Import Tempo takes the file's.",
+ "needs": [
+  "folder",
+  "file",
+  "tempo"
+ ],
+ "needs_front": true,
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: rows of the Import submenu read greyed until the File menu has been opened once; the tool opens it to refresh. In the panel's list view a folder row has a disclosure triangle, and a file row is selected through its row. No path is typed and no keys are sent. Each track of the file becomes a NEW track with a sound Logic picks (a piano), its region named after the file's track name; the notes do not go to existing tracks. Logic then asks about the file's tempo.",
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Import > MIDI File…",
+   "timeout": 2
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "Import"
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "is": "1",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{folder}}"
+       }
+      ]
+     }
+    ]
+   },
+   "unless": {
+    "kind": "TextField",
+    "value": "{{file}}"
+   },
+   "note": "open the folder, unless the panel is already inside it (it opens where it was last) and shows the file"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "value": "{{file}}"
+   }
+  },
+  {
+   "do": "select",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "value": "{{file}}"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Import"
+   }
+  },
+  {
+   "do": "wait",
+   "note": "Logic asks: Also import tempo information?",
+   "in_dialog": true,
+   "timeout": 15,
+   "find": {
+    "kind": "Button",
+    "name": "Import Tempo"
+   }
+  },
+  {
+   "do": "press",
+   "note": "tempo is No (keep the project's tempo) or Import Tempo",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "{{tempo}}"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 20,
+   "find": {
+    "kind": "Window",
+    "name": "alert"
+   }
+  }
+ ]
+}

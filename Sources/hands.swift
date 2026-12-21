@@ -487,7 +487,9 @@ func resolve(_ find: Find) throws -> Found {
     for scope in find.scopes.reversed() {   // outermost is written last: "X in A in B"
         var plain = scope
         plain.scopes = []
-        let hits = try narrowed(searchNearest(roots, plain), plain, in: roots)
+        // A place known by what it holds or by its label is looked for everywhere, not only at the
+        // nearest level that has controls of its kind (those may be other cells, in a sidebar).
+        let hits = try narrowed(plain.holds.isEmpty && plain.rightOf.isEmpty ? searchNearest(roots, plain) : search(roots, plain), plain, in: roots)
         guard hits.count == 1 else {
             throw Trouble(message: "the place \(plain.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) }))
         }
@@ -1068,7 +1070,7 @@ func pressReaching(_ element: AXUIElement, _ what: String, force: Bool = false) 
     try perform(element, kAXPressAction as String, what)
 }
 
-func menuRow(_ trail: String) throws -> AXUIElement {
+func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
     let (_, root) = logic()
     guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { throw Trouble(message: "Logic's menu bar did not read") }
     // swiftlint:disable:next force_cast
@@ -1080,7 +1082,7 @@ func menuRow(_ trail: String) throws -> AXUIElement {
         guard hits.count == 1 else { throw Trouble(message: "menu row \"\(part)\" of \"\(trail)\" matched \(hits.count) rows") }
         current = hits[0]
     }
-    guard (attribute(current, kAXEnabledAttribute) as? Bool) ?? true else { throw Trouble(message: "menu row \"\(trail)\" is greyed") }
+    guard evenGreyed || ((attribute(current, kAXEnabledAttribute) as? Bool) ?? true) else { throw Trouble(message: "menu row \"\(trail)\" is greyed") }
     return current
 }
 
@@ -1098,9 +1100,6 @@ func runStep(_ step: [String: Any], _ run: Run) throws -> String {
 func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
     projectText = run.project
-    if let rawUnless = step["unless"] as? [String: Any], (try? resolve(try Find(rawUnless))) != nil {
-        return "skipped (\(try Find(rawUnless).words) is there): \(verb)"
-    }
     let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
@@ -1108,6 +1107,10 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     noProject = (step["no_project"] as? Bool) ?? false
     projectText = run.project
     if dialogOnly != wasDialogOnly || anyWindow != wasAnyWindow { forgetReading() }
+    // "unless" is looked for where the step itself looks (in the dialog, for an in_dialog step).
+    if let rawUnless = step["unless"] as? [String: Any], (try? resolve(try Find(rawUnless))) != nil {
+        return "skipped (\(try Find(rawUnless).words) is there): \(verb)"
+    }
     if dialogOnly && verb == "menu" { throw Trouble(message: "a menu row is not inside a dialog") }
     if acting && !run.dry, let why = refusal(project: run.project, inDialog: dialogOnly) {
         log("REFUSED  \(verb)  \(why)")
@@ -1148,7 +1151,35 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // A row can be greyed for a moment after a window is raised or Logic comes forward: wait for it.
         var row: AXUIElement?, last = Trouble(message: "menu row \"\(trail)\" was not found")
         _ = waitFor(run.dry ? 0 : ((step["timeout"] as? NSNumber)?.doubleValue ?? 3)) {
-            do { row = try menuRow(trail); return true } catch let trouble as Trouble { last = trouble; return false } catch { return false }
+            // "even_greyed": a row in a submenu can read greyed only because the submenu was never
+            // opened (its state is refreshed on opening). The press is then tried anyway, and the
+            // next step must check what was meant to follow.
+            do { row = try menuRow(trail, evenGreyed: (step["even_greyed"] as? Bool) ?? false); return true } catch let trouble as Trouble { last = trouble; return false } catch { return false }
+        }
+        if row == nil, last.message.hasSuffix("is greyed"), !run.dry, logic().app.isActive {
+            // Logic refreshes a menu's rows only when the menu is opened, so a row can read greyed
+            // though it is not. Open its top menu (a press that only answers once the menu closes,
+            // so it is sent from the side), let the submenus above the row open too, and look again.
+            let (_, root) = logic()
+            let parts = trail.components(separatedBy: " > ")
+            if let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID(),
+               // swiftlint:disable:next force_cast
+               let top = children(rawBar as! AXUIElement).first(where: { (text(attribute($0, kAXTitleAttribute)) ?? "") == parts[0] }) {
+                DispatchQueue.global().async { _ = AXUIElementPerformAction(top, kAXPressAction as CFString) }
+                usleep(600_000)
+                for depth in 1..<max(parts.count - 1, 1) where parts.count > 2 {
+                    if let between = try? menuRow(parts[0...depth].joined(separator: " > "), evenGreyed: true) {
+                        DispatchQueue.global().async { _ = AXUIElementPerformAction(between, kAXPressAction as CFString) }
+                        usleep(500_000)
+                    }
+                }
+                log("did  open menu \(parts[0]) to refresh its rows")
+                if let fresh = try? menuRow(trail) {
+                    row = fresh
+                } else {
+                    for menu in children(top) { _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString) }
+                }
+            }
         }
         guard let row else { throw last }
         if run.dry { return "would press menu row \(trail)" }
@@ -1337,6 +1368,26 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // The find may name something inside the strip (its name field: a strip's own
         // description can lag behind a rename); the strip is then the layout item around it.
         var found = try resolve(find)
+        // A row of a list or outline (a file in an open panel): found by something in it, such as
+        // its name field, and selected through the row's own "selected".
+        if step["number"] == nil, step["values"] == nil {
+            var climb = found.element, rowAbove: AXUIElement?
+            for _ in 0..<4 {
+                if (attribute(climb, kAXRoleAttribute) as? String) == (kAXRowRole as String) { rowAbove = climb; break }
+                guard let up = attribute(climb, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+                // swiftlint:disable:next force_cast
+                climb = up as! AXUIElement
+            }
+            if let row = rowAbove {
+                func rowSelected() -> Bool { (attribute(row, kAXSelectedAttribute) as? Bool) ?? false }
+                if rowSelected() { return "already selected: the row of \(oneLine(found))" }
+                if run.dry { return "would select the row of \(oneLine(found))" }
+                let result = AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue)
+                guard result == .success, waitFor(2, rowSelected) else { throw Trouble(message: "the row of \(find.words) could not be selected (Accessibility error \(result.rawValue))") }
+                log("did  select row  \(oneLine(found))")
+                return "selected the row of \(oneLine(found))"
+            }
+        }
         // "number": the find is then the Mixer's list of strips, and the strip is its Nth one
         // (for tracks that share a name). Strips stand in track order, but nothing here proves
         // it: the next step must check that header "Track N" became the selected one.
@@ -1635,6 +1686,7 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
         case "--in-dialog": step["in_dialog"] = true
         case "--any-window": step["any_window"] = true
         case "--no-project": step["no_project"] = true
+        case "--even-greyed": step["even_greyed"] = true
         case "--timeout": step["timeout"] = NSNumber(value: Double(next()) ?? 4)
         case "--depth": step["depth"] = NSNumber(value: Int(next()) ?? 8)
         case "--arg":
