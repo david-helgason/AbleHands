@@ -56,6 +56,13 @@ articulation name. Optional `"controls": [[s, controller, value, channel]]`. Ste
 "Channel N Pizzicato"), `seat-import` (import, move each region to its seat at bar 1, set
 articulations, delete the imported tracks), `bounce`. 4/4 only.
 
+A second render into the same, untouched project re-imports only the parts whose notes changed
+(state in `out/render-state.json`, checked against the regions actually on the seats). Seen: 38 s
+for all 15 parts, 12 s with one part changed, 5 s with none. Reopening the project makes the next
+render a full one. Moving a part costs about 1.5 s and cannot be made cheaper: Logic ignores the
+vertical part of a region's position when it is set, a track cannot be selected from its header
+(only from its Mixer strip), and the Tracks area's own Edit menu has no Cut or Paste.
+
 ## What Logic does that will trip you
 
 **Finding things**

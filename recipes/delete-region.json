@@ -1,0 +1,121 @@
+{
+ "name": "Delete one region",
+ "what": "Deletes the region of that name on track 'number' (named 'track'). Nothing else is touched.",
+ "needs": [
+  "region",
+  "number",
+  "track"
+ ],
+ "verified_on": "13.0.1",
+ "unsettled": "Seen on Logic 13.0.1: the main Edit > Delete acts on the pane with the keyboard focus, so the Mixer and the editors are closed first; regions are deselected through the Tracks area's own Edit menu.",
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Select > Deselect All"
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one region may be selected (a find that matches several fails)",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Edit > Delete"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}

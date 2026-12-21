@@ -160,11 +160,15 @@ func parse(_ arguments: [String]) -> Options {
 
 func logic() -> (app: NSRunningApplication, root: AXUIElement) {
     guard AXIsProcessTrusted() else { fail("this program may not use Accessibility (the app that runs it needs that permission)") }
-    for id in logicBundleIDs {
-        if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
-            let root = AXUIElementCreateApplication(app.processIdentifier)
-            AXUIElementSetMessagingTimeout(root, 3)
-            return (app, root)
+    // Asked three times: the system's list of running apps once came back without Logic while it was busy.
+    for attempt in 0..<3 {
+        if attempt > 0 { usleep(400_000) }
+        for id in logicBundleIDs {
+            if let app = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+                let root = AXUIElementCreateApplication(app.processIdentifier)
+                AXUIElementSetMessagingTimeout(root, 3)
+                return (app, root)
+            }
         }
     }
     fail("Logic Pro is not running")

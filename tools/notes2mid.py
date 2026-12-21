@@ -3,11 +3,15 @@
 (and optional "controls": [[start s, controller number, value, channel], ...])
 as a type-1 MIDI file, one track per channel, at BPM (default 120). No libraries needed.
 A note may carry a sixth item, an articulation name ("Pizzicato", "Staccato"...): such notes go to
-their own track "Channel N <articulation>", which seat-import turns into a region with that articulation."""
+their own track "Channel N <articulation>", which seat-import turns into a region with that articulation.
+A fourth argument "only=11,12" writes just those channels (for re-importing the parts that changed)."""
 import json, struct, sys
 data = json.load(open(sys.argv[1])); notes = data["notes"]
 controls = data.get("controls", [])   # optional: [[start s, controller, value, channel], ...]
 bpm = float(sys.argv[3]) if len(sys.argv) > 3 else 120.0
+if len(sys.argv) > 4 and sys.argv[4].startswith("only="):
+    only = {int(c) for c in sys.argv[4][5:].split(",") if c}
+    notes = [n for n in notes if int(n[4]) in only]; controls = [c for c in controls if int(c[3]) in only]
 PPQ = 480; tick = lambda s: int(round(s * bpm / 60 * PPQ))
 def vlq(n):
     out = [n & 0x7F]; n >>= 7

@@ -4,6 +4,8 @@ From a notes file to an audio file played by the seats, with no real-time playba
 writes ~/Music/Logic/MIDI in/NAME.mid, clears the regions already in the project, imports the file
 onto the seats (seat-import), and bounces from bar 1 to the end as ~/Music/Logic/Bounces/NAME.wav.
 The project is left holding the passage and is NOT saved. 4/4 only.
+A second render into the same, untouched project re-imports only the parts (channels) whose notes
+changed: it remembers what it put there in out/render-state.json and checks the seats still hold it.
 Runs only recipes. Look-only must be off and Logic in front: that is your call."""
 import json, math, os, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "bin/hands")
@@ -17,12 +19,41 @@ def recipe(recipe_name, **args):
     cmd = [hands, "run", f"{here}/recipes/{recipe_name}.json", "--project", project]
     for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
     return run(cmd, recipe_name)
+import hashlib, re
+OFFSET = 1                                              # channel N sits on track N + 1 (track 1 is the stack)
+data = json.load(open(notes_file)); notes = data["notes"]; controls = data.get("controls", [])
+def look():
+    text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
+    tracks = {int(n): t for n, t in re.findall(r'LayoutItem "Track (\d+) “(.*?)”"', text)}
+    regions = {}
+    for lane, region in re.findall(r'/8/1/0/1/1/0/(\d+)/\d+ +LayoutItem "(.*?)"', text): regions.setdefault(str(int(lane) + 1), []).append(region)
+    return tracks, {k: sorted(v) for k, v in regions.items()}
+def signature(ch):
+    part = [sorted(map(list, (n for n in notes if int(n[4]) == ch)), key=str), sorted(map(list, (c for c in controls if int(c[3]) == ch)), key=str)]
+    return hashlib.sha1(json.dumps(part).encode()).hexdigest()
+parts = {str(ch): signature(ch) for ch in sorted({int(n[4]) for n in notes})}
+state_file = f"{here}/out/render-state.json"; os.makedirs(f"{here}/out", exist_ok=True)
+state = json.load(open(state_file)) if os.path.exists(state_file) else {}
+tracks, regions = look()
+same_place = state.get("project") == project and state.get("bpm") == bpm and state.get("regions") == regions and state.get("tracks") == len(tracks)
 midi_folder = os.path.expanduser("~/Music/Logic/MIDI in"); os.makedirs(midi_folder, exist_ok=True)
-run([sys.executable, f"{here}/tools/notes2mid.py", notes_file, f"{midi_folder}/{name}.mid", str(bpm)], "notes2mid")
-if "Handle" in subprocess.run([hands, "see", "--kind", "Handle", "--max", "20000"], capture_output=True, text=True).stdout.split("—")[0]:
-    recipe("clear-regions")
-run([f"{here}/seat-import", project, "MIDI in", f"{name}.mid"], "seat-import")
-end = max(n[0] + n[3] for n in json.load(open(notes_file))["notes"])
+if os.path.exists(state_file): os.remove(state_file)   # written again only after a run that got through
+if same_place:
+    changed = sorted(int(ch) for ch in set(parts) | set(state["parts"]) if parts.get(ch) != state["parts"].get(ch))
+    for ch in changed:                                   # take the old regions of the changed parts off their seats
+        for region in regions.get(str(ch + OFFSET), []): recipe("delete-region", region=region, number=ch + OFFSET, track=tracks[ch + OFFSET])
+    again = [ch for ch in changed if str(ch) in parts]
+    if again:
+        run([sys.executable, f"{here}/tools/notes2mid.py", notes_file, f"{midi_folder}/{name}.mid", str(bpm), "only=" + ",".join(map(str, again))], "notes2mid")
+        run([f"{here}/seat-import", project, "MIDI in", f"{name}.mid"], "seat-import")
+    print(f"same project as last render: {len(changed)} of {len(set(parts) | set(state['parts']))} parts changed", flush=True)
+else:
+    run([sys.executable, f"{here}/tools/notes2mid.py", notes_file, f"{midi_folder}/{name}.mid", str(bpm)], "notes2mid")
+    if regions: recipe("clear-regions")
+    run([f"{here}/seat-import", project, "MIDI in", f"{name}.mid"], "seat-import")
+tracks, regions = look()
+json.dump({"project": project, "bpm": bpm, "parts": parts, "regions": regions, "tracks": len(tracks)}, open(state_file, "w"))
+end = max(n[0] + n[3] for n in notes)
 last_bar = math.ceil(end * bpm / 60 / 4) + 2          # the bar after the last one that sounds, plus one for the tail
 wav = os.path.expanduser(f"~/Music/Logic/Bounces/{name}.wav")
 if os.path.exists(wav): os.remove(wav)                # our own earlier render; else Logic asks about replacing it
