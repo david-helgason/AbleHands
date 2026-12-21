@@ -298,3 +298,17 @@ Same method as for CC7 (`CC_NUMBER=11 studies/06-cc7-by-fader`), CC7 at 127, rep
   (vibrato, for one) cannot be told from a meter. Trumpet and Flute were not measured: the
   screen locked part way.
 - Like CC7, assume a controller sticks at its last value.
+
+## Logic frozen at start: files that are only in iCloud (2026-12-21)
+
+Seen once: Logic froze at its project chooser, whichever button of the audio alert was pressed,
+with no crash report. A `sample` of the process showed the main thread inside one `open()` call,
+reading the preview picture of a project package for the chooser. That project sat in an iCloud
+Drive folder and was not on the Mac ("dataless": `ls -lO` shows the flag); opening such a file
+waits for the download, and Logic does it on its main thread. That evening macOS had taken many
+iCloud files off the Mac at once.
+- Check with `sample PID 2` and look at the main thread before blaming Logic or the audio alert.
+- Do not walk such folders with `find` or `ls` inside packages to investigate: that hangs the
+  same way. `brctl status` (with a time limit) lists pending downloads without touching files.
+- Keep the working project outside iCloud-synced folders (the Music folder is), and open it
+  directly so the chooser is not shown.
