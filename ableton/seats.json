@@ -209,7 +209,8 @@
       "sound": "Double Bass Section",
       "knobs": {
         "Volume": 108
-      }
+      },
+      "volume": 0.65
     },
     {
       "name": "Synth",
