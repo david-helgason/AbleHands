@@ -440,3 +440,6 @@ The brass seats play "French Horn Section", "Trumpet Section", "Trombone Section
 They sound like sections where the Spitfire quartet racks sound like four players, but have no
 tremolo, sul tasto, flautando, sul ponticello or spiccato. The seat plan still uses the quartets
 for strings (2026-12-22): which is wanted is the user's choice.
+
+The real "Timpani" follows velocity steeply: velocity 20/50/80/110/127 gave about -46/-41/-27/-20/-17
+dBFS (half-second peaks, fader 0.7); the plan's fader is 0.85 since.
