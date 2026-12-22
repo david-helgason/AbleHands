@@ -462,3 +462,14 @@ Vibraphone, Tubular Bells, Crotales, Timpani (one style): the ones with several 
 "Articulation" knob. Orchestral Strings: "Strings Ensemble" has Legato, Tremolo, Staccato,
 Pizzicato. `ableton/seats-sections.json` is the seat plan with the five string seats on the
 section racks, for `ableton/live-seats FILE` or `ableton/render --seats FILE`.
+
+## Stopping a render; what a render leaves (2026-12-22)
+
+Send `ableton/render` SIGTERM or SIGINT: it stops Live's recording and playing, puts monitoring,
+mutes and knobs back, writes no file and exits 3 (checked: stopped after 9 s, the next render ran).
+SIGKILL leaves Live recording with seats on monitoring Auto: do not use it.
+A render leaves in the set: its notes as Arrangement clips on the seat tracks (replaced by the next
+render), a new audio clip on the "Render" track and a file under the project's Samples/Recorded,
+and any "SEAT short" track it had to make. None of it is heard when the seats are played live
+(monitoring In). The set then counts as changed; `ableton/live-save` keeps it, nothing breaks if
+it is not saved. One render at a time: two at once would share the tracks.

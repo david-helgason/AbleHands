@@ -173,6 +173,10 @@ for beat, seat, knob, value in moves:           # remember where each knob stood
         before[(seat, knob)] = r["value"]
 moves = [m for m in moves if (m[1], m[2]) not in absent]
 r = {}
+import signal
+def stopped(*_): raise SystemExit(3)            # a stop from outside (SIGTERM or SIGINT): end the recording and put everything back
+signal.signal(signal.SIGTERM, stopped); signal.signal(signal.SIGINT, stopped)
+whole = False
 try:
     for beat, seat, knob, value in moves:       # the knobs that move at the very start, before the first note
         if beat <= 0: ask({"ask": "macro", "track": seat, "name": knob, "value": value})
@@ -204,7 +208,10 @@ try:
     for _ in range(20):                      # Live names the recorded file a moment after stopping
         if any(f and os.path.exists(f) and os.path.getsize(f) > 0 for f in r.get("files", [])): break
         time.sleep(0.5); r = ask({"ask": "record", "on": False, "into": "Render"})
+    whole = True
 finally:
+    signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)   # the putting back is not to be cut short
+    if not whole: ask({"ask": "record", "on": False, "into": "Render"}); ask({"ask": "stop"})
     for name in all_seats: ask({"ask": "monitor", "track": name, "state": "In"})
     for name in set(muted): ask({"ask": "mute", "track": name, "on": True})
     for (seat, knob), value in before.items(): ask({"ask": "macro", "track": seat, "name": knob, "value": value})
