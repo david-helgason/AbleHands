@@ -45,6 +45,43 @@ and `explore` (runs Python inside Live; only while the marker file
   Later the same tracks showed an empty input; when a source of that name came back they read it
   again at once, channel kept. So: an absent port reads as no input, and comes back by itself.
 
+## Transport, locators, views, clips (script version 24, 2026-12-23)
+
+All tried in the running Live, with Live behind other apps. One line each; `track` is a track's name.
+
+| Ask | Does |
+|---|---|
+| `{"ask": "where"}` | reads playhead (beats), playing, loop, loop start and length, song length, last event, time signature, metronome, tempo. Sets what is given: `beat`, `loop`, `loop_start`, `loop_length`, `signature: [3, 4]`, `metronome` |
+| `{"ask": "play", "beat": 32}` | plays from a beat; `"arrangement": true` first gives the Arrangement back the tracks that Session clips took over |
+| `{"ask": "marks"}` | lists the Arrangement's locators; `"add": {"beat": 32, "name": "passage B"}`, `"remove": NAME`, `"go": NAME` |
+| `{"ask": "solo", "track": T, "on": true}` | solo; `"only": true` takes every other solo off. `arm` is the same for record arm |
+| `{"ask": "show", "track": T}` | selects a track; `"view": "Arranger"` shows a part of the window, `"hide": "Browser"` hides one. The answer lists the views and which are showing |
+| `{"ask": "launch", "track": T, "slot": 0}` | starts a Session clip; `"stop": true` stops the track's clip, with `"all": true` every clip. The answer gives `playing_slot` (-2: stopped by a stop, -1: none) |
+| `{"ask": "clip", …, "delete": true}` | empties a Session slot |
+| `{"ask": "capture", "do": true}` | Live's Capture MIDI: what was just played into a monitored track becomes a clip. Without `do` it only says whether Live has anything |
+| `{"ask": "undo", "do": true}` | one step of Live's undo history (`redo` likewise); without `do` only says whether there is one |
+| `{"ask": "load"}` | the audio engine's average and peak load, in percent |
+
+Learned while trying them:
+
+- **Live moves the playhead between calls, not inside one.** A script that sets `current_song_time`
+  and reads it back in the same call sees the old place, and `set_or_delete_cue` right after it
+  sets the locator at the old place. So `marks` queues its steps (move, set, name, move back), one
+  per tick of a tenth of a second, and answers `"queued": true`: ask `marks` again half a second
+  later. For the same reason `where` answers with the playhead and loop as they were before its
+  own change.
+- **Undo steps are Live's, not the script's.** Two locators and a clip, asked for within a few
+  seconds, came back as one step; four undo asks went back past things asked minutes before. Do
+  not use undo to take back one thing: remove it by its own ask.
+- **Capture** with Live stopped: three notes played 0.6 s apart into a seat on monitoring In
+  became a looping 4-beat clip in the track's first Session slot, with the notes on beats 0, 1
+  and 2; Live started playing it at once. (Live worked the beat out from the notes: 0.6 s is one
+  beat at the set's tempo of 100.) `can_capture_midi` stays true after music has been played, so
+  "could" does not say that anything new is waiting.
+- A track on monitoring In does not sound its Session clip, though `playing_slot` says it plays
+  (the same rule as for Arrangement clips).
+- `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.
+
 ## Messages longer than about 8000 bytes
 
 One UDP message on this Mac carries at most 9216 bytes: a long answer made Live log "could not

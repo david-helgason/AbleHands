@@ -1,5 +1,19 @@
 # Changes
 
+## 0.3.2 (2026-12-23)
+
+More of Live by script, with no clicks.
+
+- The script in Live (version 24) has asks for the transport and the window: `where` (playhead, loop,
+  time signature, metronome), `play` from a beat, `marks` (named locators: add, remove, go), `solo`,
+  `arm`, `show` (select a track, show or hide a view), `launch` (Session clips), `capture` (Capture
+  MIDI), `undo`, `redo`, `load` (audio engine load), and `clip` with `delete`. Each was tried in the
+  running Live; `ableton/reference/script.md` has the table and what was learned.
+- A whole fast export with seat files passed in all seven of Live's languages.
+- Measured: Live hears a new source on a named port after 1.6 to 1.7 s; senders wait 2 s.
+- Logic: 28 of the 30 recipes that find the control bar by identifier were run live and passed;
+  `flashback-capture` now ends in a check and is still unproven (three runs, no region).
+
 ## 0.3.1 (2026-12-22)
 
 - `ableton/export` knows the switch words of all seven languages Live offers (read from the dialog in each);

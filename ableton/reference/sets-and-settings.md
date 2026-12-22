@@ -139,6 +139,11 @@ sound on the tracks.
 - A track whose input is a named port did not hear a new source of that name made a few seconds
   earlier (four notes over 6 s, all missed); on "All Ins" the same notes were played. Test senders
   that come and go should be listened to on "All Ins".
+- **How soon a named port is heard (measured 2026-12-23, five runs).** A seat whose input is a
+  port by name hears a brand-new source of that name 1.6 to 1.7 s after the source appears; notes
+  sent before that are lost, with no error. A sender that waited 2 s before its first note was
+  heard from that first note. So a sender that makes its own port waits 2 s before it plays.
+  (The four notes missed over 6 s above were probably the zero-stamp trouble, not this.)
 - **The app's asks while it plays (2026-12-22, real Musicologist app into "Orchestra seats").**
   Style asks arrive only where the song changes style and the knob follows within 0.2 s; knobs
   asks arrive about every 0.3 s while a line with a swell plays (Volume on the long tracks,

@@ -44,7 +44,8 @@ This was made on one Mac. Before the first act anywhere else:
    by the script inside Live works in any language. The two commands that press things on screen,
    `export` (so `render --fast`) and `live-setup`, find their controls by Live's identifiers and
    open their dialogs by the shortcut of the menu row (`key:⇧⌘R`, `key:⌘,`), so they work whatever
-   Live shows: proven by switching Live to German and back (2026-12-22). What a switch *shows* is
+   Live shows: proven by a whole fast export with seat files in each of Live's seven languages
+   (German 2026-12-22; French, Spanish, Italian, Japanese, Chinese 2026-12-23). What a switch *shows* is
    still a word in Live's language ("Aus" for "Off"); `export` knows the words of all seven
    languages Live 12.4.17 offers, each read from the dialog (French and Spanish show "Off"/"On";
    German Aus/An, Italian No/Sì, Japanese オフ/オン, Chinese 关/开), and stops at a word it does not know. For your own finds:
@@ -89,6 +90,9 @@ user unless asked: say what is missing.
 - `ableton/live-sound --find WORDS...` lists instruments and presets in Live's browser by name;
   `ableton/live-sound SEAT NAME|PATH` loads one on a seat's track (input, channel, fader kept);
   `ableton/live-sound SEAT` says what the seat holds. Never installs or downloads.
+- Transport and window by script (`reference/script.md` has the table): `where` (playhead, loop,
+  time signature, metronome), `play` from a beat, `marks` (named locators), `solo`, `arm`, `show`
+  (select a track, show a view), `launch` (Session clips), `capture`, `undo`, `load`.
 - `ableton/ask '{"ask": ...}'` one question to the script; `ableton/reload` loads the script's
   code again into the running Live.
 All but `live-setup` work with Live behind other apps and with the screen locked.
@@ -124,6 +128,7 @@ including what did not work. Read the one that fits before you try something it 
 - **`reference/script.md`**: the control script inside Live: what it can and cannot do, its asks, long messages.
   - What a script can and cannot do (read from the documentation, 2026-12-22)
   - The script grew (2026-12-22, night)
+  - Transport, locators, views, clips (script version 24, 2026-12-23)
   - Messages longer than about 8000 bytes
   - (older note, kept for the record) Waiting in the script for the next start of Live
   - Measured
