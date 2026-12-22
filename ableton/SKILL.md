@@ -497,4 +497,4 @@ refuses while Live plays. Do not run live-seats or live-save while someone's ren
 
 Woodwind faders (Musicologist's levels, 2026-12-22): Flute -5.5 dB, Oboe -1.5, Clarinet -13,
 Bassoon -5.5. Ranges it found on the solo racks: Flute up to key 100 (103 silent), Oboe up to 91
-(93 silent), Clarinet 48 to 91 (47 and 94 silent), Bassoon up to 75 (77 silent).
+(93 silent), Clarinet 48 to 91 (47 and 92 silent), Bassoon up to 76 (77 silent).
