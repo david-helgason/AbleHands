@@ -1,5 +1,6 @@
 {
  "name": "Save the project",
+ "risk": "changes",
  "what": "Makes the project's window Logic's main one, presses File > Save, and checks that the project's data file was written just now.",
  "needs": [],
  "needs_front": true,

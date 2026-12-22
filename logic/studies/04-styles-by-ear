@@ -11,7 +11,7 @@ P=$(./setting project)
 while IFS=: read track number file; do
   echo "=== $track"
   studies/record-seat "$track" "$number" "studies/data/styles-$file.json" "study styles $file" | tail -1
-  ../bin/hands run recipes/delete-region.json --arg region="$track" --arg number="$number" --arg track="$track" --project "$P" | tail -1
+  ../bin/hands run recipes/delete-region.json --allow-final --arg region="$track" --arg number="$number" --arg track="$track" --project "$P" | tail -1
   python3 studies/listen.py "$HOME/Music/Logic/Bounces/study styles $file.wav"
 done <<EOF
 Violins I:12:violins-i

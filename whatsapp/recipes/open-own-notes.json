@@ -1,5 +1,6 @@
 {
  "name": "Open the chat with yourself",
+ "risk": "changes",
  "app": "net.whatsapp.WhatsApp",
  "what": "Opens WhatsApp's own-notes chat (the chat with yourself, 'My notes'), found through File > New Chat and its search field. Nothing is sent. A safe place to try things: nobody else sees it.",
  "needs": [],

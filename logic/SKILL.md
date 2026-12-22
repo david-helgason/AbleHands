@@ -34,6 +34,8 @@ control by kind and name, acts on it, and checks the result. Three layers:
 - Every act is logged to `~/Library/Logs/AbleHands/hands.log`. Read its tail first when something is odd.
 - A new or changed recipe runs only with `--first-run` until it has passed live; `--dry` finds
   everything and does nothing.
+- Every recipe carries `"risk"`: `reads`, `changes` or `final`. A `final` one (it deletes, sends,
+  or closes without saving) runs only with `--allow-final`. Mark a new recipe honestly.
 - Work on scratch projects or the orchestra template. If the open project is anything else, ask.
 
 ## Before any live step
@@ -224,6 +226,8 @@ loudness per quarter second, the usual proof by sound.
 1. Read the failure line: it names the step and what matched (0 or several controls).
 2. `bin/hands where`, then `bin/hands see --max 30000 | grep …` around the control. Is a dialog open?
    Did a pane close? Did the name change?
+   If the name changes with state or language, `see --ids` shows whether the control has an
+   identifier (`#text`): a find with `"id"` keeps working when the label changes.
 3. Fix the find or add a `wait`, `unless`, or `only_if` step. Keep the final `expect` meaningful: it
    must prove the thing happened, by a value read back, a file date, or a measured bounce.
 4. Run with `--first-run`, then note what was learned in the recipe's `unsettled` field.

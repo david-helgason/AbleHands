@@ -1,5 +1,6 @@
 {
  "name": "Give a track an articulation set",
+ "risk": "changes",
  "what": "Selects track number {{number}} (named {{track}}) and picks {{set}} in the Inspector's Articulation Set pop-up, so the track's notes can be given the playing styles of that set.",
  "needs": [
   "track",

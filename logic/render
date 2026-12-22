@@ -16,8 +16,8 @@ def run(cmd, what):
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0: sys.exit(f"{what} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-16:]))
     return out.stdout
-def recipe(recipe_name, **args):
-    cmd = [hands, "run", f"{here}/recipes/{recipe_name}.json", "--project", project]
+def recipe(recipe_name, final=False, **args):
+    cmd = [hands, "run", f"{here}/recipes/{recipe_name}.json", "--project", project] + (["--allow-final"] if final else [])
     for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
     return run(cmd, recipe_name)
 import hashlib, re
@@ -43,7 +43,7 @@ if os.path.exists(state_file): os.remove(state_file)   # written again only afte
 if same_place:
     changed = sorted(int(ch) for ch in set(parts) | set(state["parts"]) if parts.get(ch) != state["parts"].get(ch))
     for ch in changed:                                   # take the old regions of the changed parts off their seats
-        for region in regions.get(str(ch + OFFSET), []): recipe("delete-region", region=region, number=ch + OFFSET, track=tracks[ch + OFFSET])
+        for region in regions.get(str(ch + OFFSET), []): recipe("delete-region", final=True, region=region, number=ch + OFFSET, track=tracks[ch + OFFSET])
     again = [ch for ch in changed if str(ch) in parts]
     if again:
         run([sys.executable, f"{here}/tools/notes2mid.py", notes_file, f"{midi_folder}/{name}.mid", str(bpm), "only=" + ",".join(map(str, again))], "notes2mid")
@@ -51,7 +51,7 @@ if same_place:
     print(f"same project as last render: {len(changed)} of {len(set(parts) | set(state['parts']))} parts changed", flush=True)
 else:
     run([sys.executable, f"{here}/tools/notes2mid.py", notes_file, f"{midi_folder}/{name}.mid", str(bpm)], "notes2mid")
-    if regions: recipe("clear-regions")
+    if regions: recipe("clear-regions", final=True)
     run([f"{here}/seat-import", project, "MIDI in", f"{name}.mid"], "seat-import")
 tracks, regions = look()
 json.dump({"project": project, "bpm": bpm, "signature": signature_now, "parts": parts, "regions": regions, "tracks": len(tracks)}, open(state_file, "w"))

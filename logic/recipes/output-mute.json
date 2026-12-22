@@ -1,5 +1,6 @@
 {
  "name": "Mute or unmute the main output",
+ "risk": "changes",
  "what": "Presses mute on the Stereo Out strip the Inspector shows beside the selected track's strip. That second strip is the selected track's output: it is Stereo Out only when the selected track plays straight to Stereo Out (a stack's main track does; a seat inside a stack shows the stack instead, and the recipe then fails at its find, changing nothing).",
  "needs": [
   "state"

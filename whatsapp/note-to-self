@@ -11,6 +11,6 @@ H="bin/hands"; A=net.whatsapp.WhatsApp
 open -b $A; sleep 1.2
 $H run whatsapp/recipes/open-own-notes.json --project WhatsApp | tail -1 | grep -q '^done' || { echo "could not open the chat with yourself"; exit 2; }
 old=$(pbpaste); printf '%s' "$1" | pbcopy
-$H run whatsapp/recipes/paste-and-send-to-self.json --first-run --arg text="$1" --project WhatsApp; code=$?
+$H run whatsapp/recipes/paste-and-send-to-self.json --first-run --allow-final --arg text="$1" --project WhatsApp; code=$?
 printf '%s' "$old" | pbcopy
 exit $code

@@ -1,5 +1,6 @@
 {
  "name": "Close the Library",
+ "risk": "changes",
  "what": "Closes the Library (Browser) pane if it is open. With it open, its list of about 2,000 patches makes every find take half a minute.",
  "needs": [],
  "verified_on": "13.0.1",

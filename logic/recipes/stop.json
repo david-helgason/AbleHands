@@ -1,5 +1,6 @@
 {
  "name": "Stop playback",
+ "risk": "changes",
  "what": "Presses Stop unless Logic is already stopped.",
  "needs": [],
  "verified_on": "13.0.1",

@@ -1,5 +1,6 @@
 {
  "name": "Delete a track",
+ "risk": "final",
  "what": "Selects track {{number}} (it must be named {{track}}) and deletes it with Track > Delete Track. Meant for empty tracks: if the track holds regions Logic may ask first, and the recipe then stops at its check.",
  "needs": [
   "number",

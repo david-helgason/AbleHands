@@ -1,5 +1,6 @@
 {
  "name": "Read the audio settings",
+ "risk": "reads",
  "what": "Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing.",
  "needs": [],
  "verified_on": "13.0.1",

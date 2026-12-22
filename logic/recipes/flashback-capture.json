@@ -1,5 +1,6 @@
 {
  "name": "Capture what was just played (Flashback Capture)",
+ "risk": "changes",
  "what": "Presses the control bar's Flashback Capture button: the notes just played into the selected track while Logic was stopped become a region on it. Select the track first; check with has-region afterwards.",
  "needs": [],
  "unsettled": "Seen on Logic 13.0.1 on 2026-12-21, Logic behind: three notes sent to the Trumpet seat with the transport stopped, button pressed, and the track then held one region. The recipe as a whole not yet run, hence no verified_on. Not known: how far back the capture reaches, where on the timeline the region lands, what happens on a track that already has a region there, or with nothing played.",

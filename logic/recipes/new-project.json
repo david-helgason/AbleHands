@@ -1,5 +1,6 @@
 {
  "name": "Make a new project with software instrument tracks and save it",
+ "risk": "changes",
  "what": "Only while Logic has no project open: File > New, creates {{tracks}} software instrument tracks in the New Track sheet, then saves the project as {{name}} in Logic's default folder (~/Music/Logic). Run with --project Untitled.",
  "needs": [
   "tracks",

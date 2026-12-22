@@ -1,5 +1,6 @@
 {
  "name": "Export the open chat (text only)",
+ "risk": "changes",
  "app": "net.whatsapp.WhatsApp",
  "what": "Exports the chat that is open, without media, through WhatsApp's own Chat > Export chat. WhatsApp writes '~/Downloads/WhatsApp Chat - <chat name>.zip' holding one file, _chat.txt, with a line per message: [dd/mm/yyyy, hh.mm.ss] sender: text. It holds what this Mac has of the chat, which may be less than the phone has.",
  "needs": [],

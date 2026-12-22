@@ -1,5 +1,6 @@
 {
  "name": "Set the time signature",
+ "risk": "changes",
  "what": "Moves the playhead to bar 1, chooses {{signature}} (3/4, 4/4, 5/4, 6/8, 7/8 or 12/8) in the control bar and reads it back: the whole project's time signature.",
  "needs": [
   "signature"

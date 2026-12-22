@@ -1,5 +1,6 @@
 {
  "name": "Start recording at a bar",
+ "risk": "changes",
  "what": "Moves the playhead to bar {{bar}} and starts recording into the selected track (Logic records what arrives on that track's MIDI input, after its count-in). End it with the stop recipe, then check with has-region.",
  "needs": [
   "bar"

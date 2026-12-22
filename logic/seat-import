@@ -10,8 +10,8 @@ here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, ".
 project, folder, file = sys.argv[1:4]
 offset = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 tempo = sys.argv[5] if len(sys.argv) > 5 else "Import Tempo"
-def recipe(name, **args):
-    cmd = [hands, "run", f"{here}/recipes/{name}.json", "--project", project]
+def recipe(name, final=False, **args):
+    cmd = [hands, "run", f"{here}/recipes/{name}.json", "--project", project] + (["--allow-final"] if final else [])
     for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0: sys.exit(f"{name} {args} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-12:]))
@@ -41,13 +41,13 @@ for n in new:
         moved += 1; print(f"{region} -> track {seat} {before[seat]}", flush=True)
 shared = len({tracks[n] for n in new}) < len(new)   # same name: tracks that share one Mixer strip (parts of one channel)
 if not shared and new == list(range(new[0], new[0] + len(new))) and new[-1] == len(tracks) and len(new) > 1:
-    recipe("delete-tracks", first=new[0], last=new[-1], before=new[0] - 1)      # all at once
+    recipe("delete-tracks", final=True, first=new[0], last=new[-1], before=new[0] - 1)      # all at once
 elif shared and new[0] == len(before) + 1:
     # Tracks sharing a strip cannot be picked by strip number, except the first: delete that one until none is left.
     for _ in new:
         now, _r = look()
         if len(now) <= len(before): break
-        recipe("delete-track", number=new[0], track=now[new[0]])
+        recipe("delete-track", final=True, number=new[0], track=now[new[0]])
 else:
-    for n in sorted(new, reverse=True): recipe("delete-track", number=n, track=tracks[n])
+    for n in sorted(new, reverse=True): recipe("delete-track", final=True, number=n, track=tracks[n])
 print(f"{moved} parts on their seats, {len(new)} imported tracks deleted")

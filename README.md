@@ -120,6 +120,8 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
   reports that very control there.
 - A recipe that was never verified, or was verified on another app version, runs only with
   `--first-run`. `--dry` finds every control and does nothing.
+- A recipe whose risk is `final` (it deletes, sends, or closes without saving) runs only with
+  `--allow-final`.
 - Every act is logged to `~/Library/Logs/AbleHands/hands.log`.
 
 ## Build and try
@@ -165,6 +167,7 @@ Logic start at [`logic/SKILL.md`](logic/SKILL.md), for Live at
 {
   "name": "Mute a Mixer strip",
   "app": "com.apple.logic10",
+  "risk": "changes",
   "needs": ["track"],
   "verified_on": "13.0.1",
   "unsettled": "what was seen on that version, for whoever repairs this later",
@@ -184,6 +187,22 @@ bin/hands run RECIPE.json --project "text in the window title" --arg track=Flute
 A find names a control by `kind` and `name` (or `name_has`, `value`), can be narrowed by where
 it sits (`in`, `holds`, `right_of`, `below`), and by `nth` when several are alike. `"app"` is
 optional and defaults to Logic Pro.
+
+**Identifiers.** Many controls carry an identifier the app's makers gave them, which stays the
+same when the label changes with state or language. `hands see --ids` shows them as `#text`.
+A find with `"id"` must match that identifier. Its `name` is then asked only when several
+controls share the id; a single control with the id is taken whatever it is labelled now, and
+the tool says and logs the difference. It is still one control or a failure.
+
+**Risk.** Every recipe says what running it risks:
+
+| `"risk"` | Meaning | To run it |
+|---|---|---|
+| `reads` | leaves everything as it was | nothing extra |
+| `changes` | alters the document in a way that can be put back (the default when nothing is said) | nothing extra |
+| `final` | cannot be taken back: it deletes, sends, or closes without saving | `--allow-final` |
+
+The risk is printed with the recipe's name on every run, dry runs included.
 
 ## What is general and what is not
 
@@ -227,8 +246,8 @@ request or an issue:
 
 - **A new app**: a folder beside `logic/`, with its recipes and a `SKILL.md` that records what
   the app does that will trip the next person.
-- **Recipes**: each ends in a check, and carries `verified_on` (the app version you ran it on)
-  and `unsettled` (what you saw there).
+- **Recipes**: each ends in a check, and carries `risk`, `verified_on` (the app version you ran
+  it on) and `unsettled` (what you saw there).
 - **Learnings**: quirks, dead ends and things that only look like they work are as useful as
   recipes. Add them to the app's `SKILL.md`.
 - **The tool itself**: keep the guards. A change that makes it guess, or act where it used to

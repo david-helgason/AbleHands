@@ -1,5 +1,6 @@
 {
  "name": "Move a region to another track",
+ "risk": "changes",
  "what": "Cuts the region {{region}} from track {{from_number}} ({{from_track}}) and pastes it on track {{to_number}} ({{to_track}}) at bar {{bar}}. The region must be the only one of that name on its track, and the target track must not already have one of that name.",
  "needs": [
   "region",

@@ -1,5 +1,6 @@
 {
  "name": "Turn a track's mute on or off",
+ "risk": "changes",
  "what": "Presses the mute button on the track's Mixer strip unless it already says the wanted state (on or off).",
  "needs": [
   "track",

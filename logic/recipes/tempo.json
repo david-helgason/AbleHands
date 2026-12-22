@@ -1,5 +1,6 @@
 {
  "name": "Set the project tempo",
+ "risk": "changes",
  "what": "Sets the control bar's tempo to {{bpm}} beats per minute (a whole number) and reads it back.",
  "needs": [
   "bpm"

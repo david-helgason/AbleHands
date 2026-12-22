@@ -1,5 +1,6 @@
 {
  "name": "Set a track's pan",
+ "risk": "changes",
  "what": "Moves the pan on the track's Mixer strip to a value.",
  "needs": [
   "track",

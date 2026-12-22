@@ -1,5 +1,6 @@
 {
  "name": "Set the cycle range and turn cycling on or off",
+ "risk": "changes",
  "what": "Sets the left locator to the start of from_bar and the right locator to the start of to_bar, and turns Cycle on (state 1) or off (0). With Cycle on, Play loops that range.",
  "needs": [
   "from_bar",

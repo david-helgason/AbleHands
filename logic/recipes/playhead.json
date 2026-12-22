@@ -1,5 +1,6 @@
 {
  "name": "Move the playhead to a bar and beat",
+ "risk": "changes",
  "what": "Sets the control bar's playhead position to bar {{bar}}, beat {{beat}} and reads both back.",
  "needs": [
   "bar",

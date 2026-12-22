@@ -14,7 +14,7 @@ P=$(./setting project)
 while IFS=: read track number file; do
   echo "=== $track"
   studies/record-seat "$track" "$number" "studies/data/switch-timing-$file.json" "study switch timing $file" | tail -1
-  ../bin/hands run recipes/delete-region.json --arg region="$track" --arg number="$number" --arg track="$track" --project "$P" | tail -1
+  ../bin/hands run recipes/delete-region.json --allow-final --arg region="$track" --arg number="$number" --arg track="$track" --project "$P" | tail -1
 done <<EOF
 Violins I:12:violins-i
 Trumpet:7:trumpet

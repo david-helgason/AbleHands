@@ -1,5 +1,6 @@
 {
  "name": "Load a sound from the channel strip's setting menu",
+ "risk": "changes",
  "what": "Selects track number N (named {{track}}), opens the setting menu of its strip in the Inspector, chooses the row at the end of a path such as Orchestral > Woodwinds > Flute Solo, and renames the track back, since Logic renames it after the sound.",
  "needs": [
   "number",

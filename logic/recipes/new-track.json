@@ -1,5 +1,6 @@
 {
  "name": "Add a software instrument track and name it",
+ "risk": "changes",
  "what": "Creates a new software instrument track from the Track menu and gives it a name. The new track ends up selected.",
  "needs": [
   "name"

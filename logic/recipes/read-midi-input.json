@@ -1,5 +1,6 @@
 {
  "name": "Read a track's MIDI input port and channel",
+ "risk": "reads",
  "what": "Selects the track, opens the Track part of the Inspector and prints MIDI Input and MIDI In Channel. Changes nothing but which track is selected and which panels are open.",
  "needs": [
   "track"

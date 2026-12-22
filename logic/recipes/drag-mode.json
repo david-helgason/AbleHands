@@ -1,5 +1,6 @@
 {
  "name": "Set how the Tracks area treats regions put on top of each other",
+ "risk": "changes",
  "what": "mode = Overlap keeps a region when another is pasted or moved over it (both stay and play); No Overlap is Logic's usual way, where the covered region is cut or deleted. Needed before putting several articulation regions of one part on the same seat.",
  "needs": [
   "mode"

@@ -1,5 +1,6 @@
 {
  "name": "Close the open project",
+ "risk": "final",
  "what": "Closes the open project. changes = Don’t Save or Save answers the Save question, which comes up only when the project has unsaved changes.",
  "needs": [
   "changes"

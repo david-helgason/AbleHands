@@ -1,5 +1,6 @@
 {
  "name": "Import a MIDI file into the open project",
+ "risk": "changes",
  "what": "File > Import > MIDI File, opens the folder {{folder}} in the panel's list, selects {{file}} in it and presses Import. The folder must be visible in the panel's current place (Logic's panel opens where it was last: ~/Music/Logic by default, so keep MIDI files in ~/Music/Logic/{{folder}}). Then answers Logic's tempo question with {{tempo}}: No keeps the project's tempo, Import Tempo takes the file's.",
  "needs": [
   "folder",

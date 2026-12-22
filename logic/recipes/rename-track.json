@@ -1,5 +1,6 @@
 {
  "name": "Rename a track, found by its number",
+ "risk": "changes",
  "what": "Selects track number N through its Mixer strip, checks that header N is the selected one, then renames it.",
  "needs": [
   "number",

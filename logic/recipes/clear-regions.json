@@ -1,5 +1,6 @@
 {
  "name": "Delete every region in the project",
+ "risk": "final",
  "what": "Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds and mixer settings stay.",
  "needs": [],
  "needs_front": true,

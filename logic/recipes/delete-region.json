@@ -1,5 +1,6 @@
 {
  "name": "Delete one region",
+ "risk": "final",
  "what": "Deletes the region of that name on track 'number' (named 'track'). Nothing else is touched.",
  "needs": [
   "region",

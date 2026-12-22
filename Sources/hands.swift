@@ -9,7 +9,7 @@
 //
 // Looking:
 //   hands where
-//   hands see   [--under PATH] [--depth N] [--name TEXT] [--kind ROLE] [--pressable] [--max N]
+//   hands see   [--under PATH] [--depth N] [--name TEXT] [--kind ROLE] [--pressable] [--ids] [--max N]
 //   hands menus [--under "View"] [--name TEXT]
 // Acting (each needs --project TEXT, which must be part of the project window's title):
 //   hands press  FIND                     press the control
@@ -18,7 +18,7 @@
 //   hands pick   FIND                     select the table row the control sits in
 //   hands menu   "View > Show Browser"    press a menu row
 //   hands read|wait|look FIND             no change: print the value / wait for it / print its part
-//   hands run RECIPE.json [--arg key=value]... [--first-run] [--each-track]
+//   hands run RECIPE.json [--arg key=value]... [--first-run] [--allow-final] [--each-track]
 //     (--each-track runs it once per track in the Tracks header, with track = that track's name)
 // Add --dry to any of them to find every control and say what would be done, doing nothing.
 // Add --in-dialog to act on a control inside an open sheet or dialog (otherwise acting is refused
@@ -29,7 +29,7 @@
 // Logic has no window open at all.
 // One alert is known by its exact words and answered by the tool itself (logged, and said on
 // stderr): Logic's "The last selected audio interface is not available." gets its OK.
-// FIND is: [--in Kind:Name]... [--kind KIND] [--name NAME | --name-has TEXT] [--value VALUE]
+// FIND is: [--in Kind:Name]... [--kind KIND] [--name NAME | --name-has TEXT] [--id IDENTIFIER] [--value VALUE]
 // It must match exactly one control; none or several is a failure, never a guess.
 //
 //   hands choose FIND --to ROW            open a pop-up and press the row with that title
@@ -147,6 +147,7 @@ struct Options {
     var name: String?
     var kind: String?
     var pressable = false
+    var ids = false
     var max = 400
 }
 
@@ -165,6 +166,7 @@ func parse(_ arguments: [String]) -> Options {
         case "--name": options.name = next().lowercased()
         case "--kind": options.kind = next().lowercased()
         case "--pressable": options.pressable = true
+        case "--ids": options.ids = true
         case "--max": options.max = Int(next()) ?? 400
         default: fail("unknown option \(arguments[index])")
         }
@@ -236,6 +238,7 @@ func line(_ path: String, _ element: AXUIElement, _ options: Options) {
     var out = "\(path)  \(kind)"
     if let name { out += " \"\(name)\"" }
     if let value, value != name { out += " =\(value.prefix(60))" }
+    if options.ids, let id = attribute(element, kAXIdentifierAttribute) as? String, !id.isEmpty { out += " #\(id)" }
     if !able.isEmpty { out += " [\(able.joined(separator: ","))]" }
     if let box = frame(element) { out += " (\(Int(box.minX)),\(Int(box.minY)) \(Int(box.width))×\(Int(box.height)))" }
     print(out)
@@ -360,6 +363,10 @@ struct Find {
     var kind: String?
     var name: String?
     var nameHas: String?
+    /// The identifier the app's makers gave the control (AXIdentifier, shown by `see --ids`). It
+    /// stays the same when the label changes with state or language. With an id, the control must
+    /// carry it, and the name is asked only when several controls share the id.
+    var id: String?
     var value: String?
     var selected: Bool?
     var scopes: [Find] = []
@@ -374,11 +381,12 @@ struct Find {
 
     init() {}
     init(_ raw: [String: Any]) throws {
-        let known: Set<String> = ["kind", "name", "name_has", "value", "selected", "in", "holds", "right_of", "below", "nth"]
+        let known: Set<String> = ["kind", "name", "name_has", "id", "value", "selected", "in", "holds", "right_of", "below", "nth"]
         if let odd = raw.keys.first(where: { !known.contains($0) }) { throw Trouble(message: "a find has no \"\(odd)\"") }
         kind = raw["kind"] as? String
         name = raw["name"] as? String
         nameHas = raw["name_has"] as? String
+        id = raw["id"] as? String
         value = raw["value"] as? String
         selected = raw["selected"] as? Bool
         scopes = try ((raw["in"] as? [[String: Any]]) ?? []).map(Find.init)
@@ -386,13 +394,14 @@ struct Find {
         if let label = raw["right_of"] as? [String: Any] { rightOf = [try Find(label)] }
         if let label = raw["below"] as? [String: Any] { below = [try Find(label)] }
         if let n = raw["nth"] as? NSNumber { nth = n.intValue } else if let t = raw["nth"] as? String, let n = Int(t) { nth = n }
-        if kind == nil && name == nil && nameHas == nil && value == nil { throw Trouble(message: "a find needs a kind, a name or a value") }
+        if kind == nil && name == nil && nameHas == nil && value == nil && id == nil { throw Trouble(message: "a find needs a kind, a name, an id or a value") }
     }
 
     var words: String {
         var out = kind ?? "control"
         if let name { out += " \"\(name)\"" }
         if let nameHas { out += " with \"\(nameHas)\" in its name" }
+        if let id { out += " #\(id)" }
         if let value { out += " =\(value)" }
         if let selected { out += selected ? " (selected)" : " (not selected)" }
         if !holds.isEmpty { out += " holding " + holds.map(\.words).joined(separator: " and ") }
@@ -403,17 +412,22 @@ struct Find {
         return out
     }
 
-    func fits(kind itsKind: String, name itsName: String?, value itsValue: String?, selected itsSelected: Bool) -> Bool {
-        if let kind, itsKind.caseInsensitiveCompare(kind) != .orderedSame { return false }
+    func nameFits(_ itsName: String?) -> Bool {
         if let name, (itsName ?? "").caseInsensitiveCompare(name) != .orderedSame { return false }
         if let nameHas, !(itsName ?? "").lowercased().contains(nameHas.lowercased()) { return false }
-        if let value, (itsValue ?? "").caseInsensitiveCompare(value) != .orderedSame { return false }
-        if let selected, itsSelected != selected { return false }
+        return true
+    }
+
+    func fits(_ node: Node) -> Bool {
+        if let kind, node.kind.caseInsensitiveCompare(kind) != .orderedSame { return false }
+        if let id { if node.id != id { return false } } else if !nameFits(node.name) { return false }
+        if let value, (node.value ?? "").caseInsensitiveCompare(value) != .orderedSame { return false }
+        if let selected, node.selected != selected { return false }
         return true
     }
 }
 
-let searchAttributes = [kAXRoleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXSelectedAttribute, kAXChildrenAttribute] as [String]
+let searchAttributes = [kAXRoleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXSelectedAttribute, kAXChildrenAttribute, kAXIdentifierAttribute] as [String]
 
 typealias Found = (path: String, element: AXUIElement)
 
@@ -421,7 +435,7 @@ typealias Found = (path: String, element: AXUIElement)
 /// it is read once and the answers are reused until something is done to Logic (every act
 /// forgets the reading), a wait asks again, or the reading is more than a second old.
 final class Node {
-    let path: String, element: AXUIElement, kind: String, name: String?, value: String?, selected: Bool
+    let path: String, element: AXUIElement, kind: String, name: String?, value: String?, selected: Bool, id: String?
     private let childElements: [AXUIElement]
     private let depth: Int
     /// The controls inside this one, read only when somebody looks: a find that names its place
@@ -438,6 +452,7 @@ final class Node {
         value = text(read[3])
         selected = (read[4] as? Bool) ?? false
         childElements = (read[5] as? [AXUIElement]) ?? []
+        id = (read[6] as? String).flatMap { $0.isEmpty ? nil : $0 }
         controlsRead += 1
     }
 }
@@ -486,7 +501,7 @@ func searchNearest(_ roots: [Node], _ find: Find) -> [Node] {
     var level = roots
     var depth = 0
     while !level.isEmpty && depth < 40 {
-        let hits = level.filter { find.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) }
+        let hits = level.filter { find.fits($0) }
         if !hits.isEmpty { return hits }
         level = level.flatMap(\.kids)
         depth += 1
@@ -497,7 +512,7 @@ func searchNearest(_ roots: [Node], _ find: Find) -> [Node] {
 func search(_ roots: [Node], _ find: Find) -> [Node] {
     var out: [Node] = []
     func go(_ node: Node) {
-        if find.fits(kind: node.kind, name: node.name, value: node.value, selected: node.selected) { out.append(node) }
+        if find.fits(node) { out.append(node) }
         node.kids.forEach(go)
     }
     roots.forEach(go)
@@ -518,9 +533,22 @@ func oneLine(_ found: Found) -> String {
 /// dialog. Acting is then allowed while one shows, and only controls inside one can be found.
 var dialogOnly = false
 
+var labelNotes: Set<String> = []
+
 /// Keeps the hits that hold what the find says they hold and stand right of its label.
 func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
-    var out = hits.filter { node in find.holds.allSatisfy { h in node.kids.contains { h.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) } } }
+    var hits = hits
+    if find.id != nil {
+        // Several controls share the identifier: the name decides among them. A single one is taken
+        // whatever it is labelled now, and the difference is said and logged, never passed over.
+        if hits.count > 1 { hits = hits.filter { find.nameFits($0.name) } }
+        else if let only = hits.first, !find.nameFits(only.name) {
+            let said = "\(find.words) is now labelled \"\(only.name ?? "")\"; found by its identifier"
+            FileHandle.standardError.write(("note: " + said + "\n").data(using: .utf8)!)
+            if !labelNotes.contains(said) { labelNotes.insert(said); log("note  " + said) }
+        }
+    }
+    var out = hits.filter { node in find.holds.allSatisfy { h in node.kids.contains { h.fits($0) } } }
     if var label = find.rightOf.first {
         label.scopes = []
         let labels = search(roots, label)
@@ -571,7 +599,7 @@ func resolve(_ find: Find) throws -> Found {
     let before = controlsRead, searchStarted = Date()
     // A window is found among the windows themselves, without reading what is in them.
     let hits = plain.kind?.lowercased() == "window" && find.scopes.isEmpty
-        ? roots.filter { plain.fits(kind: $0.kind, name: $0.name, value: $0.value, selected: $0.selected) }
+        ? roots.filter { plain.fits($0) }
         : try narrowed(search(roots, plain), plain, in: roots)
     note("find \(find.words): \(controlsRead - before) controls newly read in \(Int(Date().timeIntervalSince(searchStarted) * 1000)) ms")
     guard hits.count == 1 else { throw Trouble(message: "\(find.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) })) }
@@ -1883,7 +1911,7 @@ func logicVersion() -> String {
     return Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
 }
 
-func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstRun: Bool) -> Int32 {
+func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstRun: Bool, allowFinal: Bool = false) -> Int32 {
     guard let data = FileManager.default.contents(atPath: file),
           let recipe = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           let rawSteps = recipe["steps"] as? [[String: Any]], !rawSteps.isEmpty else { fail("\(file) is not a recipe (JSON with \"steps\")") }
@@ -1892,7 +1920,13 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if let id = recipe["app"] as? String { target(id) }   // a recipe may name the app it is for
     let version = logicVersion()
     if let last = rawSteps.last?["do"] as? String, last != "expect" && verified != nil { fail("\(name): a verified recipe must end in a check (\"expect\")") }
+    // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is
+    // said) alters the document in a way that can be put back, "final" cannot be taken back (it
+    // deletes, sends, or closes without saving) and runs only with --allow-final.
+    let risk = (recipe["risk"] as? String) ?? "changes"
+    if !["reads", "changes", "final"].contains(risk) { fail("\(name): \"risk\" is reads, changes or final, not \"\(risk)\"") }
     if !run.dry {
+        if risk == "final" && !allowFinal { fail("\(name) cannot be taken back (its risk is final). Run it with --allow-final.") }
         if verified == nil && !firstRun { fail("\(name) has never been seen to work. Run it with --first-run, watching \(appName).") }
         if let verified, verified != version && !firstRun { fail("\(name) was verified on \(appName) \(verified); this is \(version). Run it with --first-run, watching \(appName).") }
     }
@@ -1901,7 +1935,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if (recipe["needs_front"] as? Bool) == true && !run.dry && !logic().app.isActive {
         fail("\(name) needs \(appName) in front (its menus are greyed otherwise). Bring \(appName) forward and run it again.")
     }
-    print("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  \(appName) \(version), verified on \(verified ?? "nothing yet")")
+    print("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  \(appName) \(version), verified on \(verified ?? "nothing yet"), \(risk)")
     let started = Date()
     for (index, raw) in rawSteps.enumerated() {
         let label = "\(index + 1)/\(rawSteps.count)"
@@ -1938,6 +1972,7 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
     var step: [String: Any] = ["do": verb]
     var recipeArguments: [String: String] = [:]
     var firstRun = false
+    var allowFinal = false
     var eachTrack = false
     var bare: [String] = []
     var index = 0
@@ -1951,10 +1986,12 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
         case "--project": run.project = next()
         case "--dry": run.dry = true
         case "--first-run": firstRun = true
+        case "--allow-final": allowFinal = true
         case "--each-track": eachTrack = true
         case "--kind": find["kind"] = next()
         case "--name": find["name"] = next()
         case "--name-has": find["name_has"] = next()
+        case "--id": find["id"] = next()
         case "--value": find["value"] = next()
         case "--nth": find["nth"] = next()
         case "--in":
@@ -2002,7 +2039,7 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
             for name in names {
                 print("track: \(name)")
                 recipeArguments["track"] = name
-                worst = max(worst, runRecipe(file, recipeArguments, run, firstRun: firstRun))
+                worst = max(worst, runRecipe(file, recipeArguments, run, firstRun: firstRun, allowFinal: allowFinal))
             }
             exit(worst)
         }
@@ -2023,7 +2060,7 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
             if recipeArguments["last_track"] == nil { recipeArguments["last_track"] = String(tracks.count) }
             forgetReading()
         }
-        exit(runRecipe(file, recipeArguments, run, firstRun: firstRun))
+        exit(runRecipe(file, recipeArguments, run, firstRun: firstRun, allowFinal: allowFinal))
     }
     if verb == "menu" {
         guard let row = bare.first else { fail("menu needs a row, like \"View > Show Browser\"") }
@@ -2103,7 +2140,7 @@ default:
     hands where | see | menus                         look (see the top of hands.swift)
     hands press|ensure|set|pick|read|wait|look FIND   one control, found by kind and name
     hands menu "View > Show Browser"
-    hands run RECIPE.json [--arg key=value]... [--first-run]
+    hands run RECIPE.json [--arg key=value]... [--first-run] [--allow-final]
     acting needs --project TEXT; --dry does nothing and says what it would do
     """)
 }

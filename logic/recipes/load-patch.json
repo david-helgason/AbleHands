@@ -1,5 +1,6 @@
 {
  "name": "Load a patch on a track",
+ "risk": "changes",
  "what": "Selects the track, finds the patch in the Browser by name and picks it, so the patch replaces the track's sound.",
  "needs": [
   "track",

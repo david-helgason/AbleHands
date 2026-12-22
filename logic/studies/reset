@@ -4,7 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 P=$(./setting project)
 ../bin/hands run recipes/close-library.json --project "$P" | tail -1
-../bin/hands run recipes/close-project.json --arg changes="Don’t Save" --arg project="$P" --project "$P" | tail -1
+../bin/hands run recipes/close-project.json --allow-final --arg changes="Don’t Save" --arg project="$P" --project "$P" | tail -1
 sleep 2
 ../bin/hands run recipes/open-recent.json --arg name="$P" --no-project | tail -1
 sleep 6

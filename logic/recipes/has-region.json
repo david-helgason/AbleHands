@@ -1,5 +1,6 @@
 {
  "name": "Check that a track has exactly one region",
+ "risk": "reads",
  "what": "Passes if track number {{number}}, named {{track}}, holds exactly one region in the Tracks area.",
  "needs": [
   "number",

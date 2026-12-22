@@ -1,5 +1,6 @@
 {
  "name": "Start playback",
+ "risk": "changes",
  "what": "Presses Play unless Logic is already playing.",
  "needs": [],
  "verified_on": "13.0.1",

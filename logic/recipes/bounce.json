@@ -1,5 +1,6 @@
 {
  "name": "Bounce bars of the project to a WAVE file",
+ "risk": "changes",
  "what": "Opens File > Bounce > Project or Section, sets Start to the beginning of bar {{from_bar}} and End to the beginning of bar {{to_bar}}, chooses an uncompressed WAVE file, and saves it as {{name}}.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are.",
  "needs": [
   "from_bar",

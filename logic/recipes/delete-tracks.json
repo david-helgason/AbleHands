@@ -1,5 +1,6 @@
 {
  "name": "Delete a run of tracks at the end of the project",
+ "risk": "final",
  "what": "Selects tracks {{first}} to {{last}} together and deletes them with one Track > Delete Track. {{last}} must be the project's last track ({{last_track}}). Meant for empty tracks, such as those a MIDI import leaves behind.",
  "needs": [
   "first",

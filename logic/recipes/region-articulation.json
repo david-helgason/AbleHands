@@ -1,5 +1,6 @@
 {
  "name": "Set the articulation of every note in a region",
+ "risk": "changes",
  "what": "Gives all notes of one region a playing style (Sustain, Staccato, Spiccato, Pizzicato, Tremolo...; the names the track's instrument offers). Selects the region, opens the Piano Roll, selects all its notes and picks the articulation in the Piano Roll's inspector. Works for Studio Strings and Studio Horns tracks. This is what bounces and playback follow; the pop-up in the instrument's own window is not kept.",
  "needs": [
   "region",

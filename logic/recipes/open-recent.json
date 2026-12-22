@@ -1,5 +1,6 @@
 {
  "name": "Open a recent project",
+ "risk": "changes",
  "what": "Only while Logic has no project open: File > Open Recent > {{name}}, then waits for its window. Run with --project {{name}}.",
  "needs": [
   "name"

@@ -1,5 +1,6 @@
 {
  "name": "Set a track's volume",
+ "risk": "changes",
  "what": "Moves the volume fader on the track's Mixer strip to a value.",
  "needs": [
   "track",

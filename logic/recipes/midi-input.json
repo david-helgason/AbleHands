@@ -1,5 +1,6 @@
 {
  "name": "Set a track's MIDI input port and channel",
+ "risk": "changes",
  "what": "Selects the track, opens the Track part of the Inspector and sets MIDI In Port and MIDI In Channel.",
  "needs": [
   "track",
