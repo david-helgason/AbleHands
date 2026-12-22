@@ -24,7 +24,7 @@ for (at, bytes) in events {
     let wait = at - Date().timeIntervalSince(start)
     if wait > 0 { Thread.sleep(forTimeInterval: wait) }
     var list = MIDIPacketList(); let p = MIDIPacketListInit(&list)
-    _ = MIDIPacketListAdd(&list, 1024, p, 0, bytes.count, bytes)
+    _ = MIDIPacketListAdd(&list, 1024, p, mach_absolute_time(), bytes.count, bytes)
     MIDIReceived(src, &list)
 }
 print("played \(notes.count) notes in \(Int(Date().timeIntervalSince(start))) s")

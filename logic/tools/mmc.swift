@@ -13,6 +13,6 @@ var src = MIDIEndpointRef(); MIDISourceCreate(client, (ProcessInfo.processInfo.e
 Thread.sleep(forTimeInterval: 1.0)   // a new port is not heard at once
 let bytes: [UInt8] = [0xF0, 0x7F, 0x7F, 0x06, code, 0xF7]
 var list = MIDIPacketList(); let packet = MIDIPacketListInit(&list)
-_ = MIDIPacketListAdd(&list, 1024, packet, 0, bytes.count, bytes)
+_ = MIDIPacketListAdd(&list, 1024, packet, mach_absolute_time(), bytes.count, bytes)
 MIDIReceived(src, &list)
 Thread.sleep(forTimeInterval: 0.5)

@@ -52,7 +52,7 @@ MIDIDestinationCreateWithBlock(client, name, &dest) { list, _ in
 }
 func send(_ bytes: [UInt8]) {
     var list = MIDIPacketList(); let p = MIDIPacketListInit(&list)
-    _ = MIDIPacketListAdd(&list, 1024, p, 0, bytes.count, bytes)
+    _ = MIDIPacketListAdd(&list, 1024, p, mach_absolute_time(), bytes.count, bytes)
     MIDIReceived(out, &list)
 }
 func listen(_ seconds: Double) { RunLoop.current.run(until: Date().addingTimeInterval(seconds)) }

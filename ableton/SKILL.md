@@ -584,7 +584,7 @@ short" (Short All-in-one: spiccato). Only one is unmuted at a time.
 - The quartet's long notes take their loudness from its Dynamics knob (set to 127 on these
   tracks), not from velocity: whoever plays it live sends Dynamics to "SEAT quartet".
 
-## Live's Settings window, and an open question about test notes (2026-12-22)
+## Live's Settings window, and why Live ignored test notes (2026-12-22)
 
 - `Live > Settings...` (three dots, not "…") opens a window "Settings": RadioGroup "Settings Page
   Chooser" (Audio, Link, Tempo & MIDI, ...). On "Tempo & MIDI": PopUpButtons "Remote Script N
@@ -596,7 +596,11 @@ short" (Short All-in-one: spiccato). Only one is unmuted at a time.
 - Never make a stand-in source named like the app's port while the app runs: check the track's
   offered inputs first. To send test notes then, use a port of another name and put the tracks'
   input back afterwards (the port must exist at that moment).
-- **Open:** today test notes from `chsend` and `playnotes` stand-in sources reached Live (the
-  indicator counted them, the port's Track box was on, the track read the port and channel,
-  monitoring In) but no seat sounded and no meter moved; clips on the same seats sound. The same
-  test worked the night before. Not yet explained; asked the app's side to check with its own port.
+- **Solved: Live drops live notes stamped with time zero.** A sender that hands Core MIDI a
+  packet with time stamp 0 (allowed, it means "now") moves Live's "MIDI Track In Indicator" but no
+  track hears or records the note. Measured with one sender in three modes on an armed track:
+  stamp 0 through the packet call: meter 0; stamp 0 through the event-list call: meter 0; stamp
+  `mach_absolute_time()` through either call: the track sounds. It held after restarting Live, in a
+  new empty set, with the control script off and with another audio device. Why stamp 0 worked the
+  night before is not known. `chsend`, `playnotes`, `mcu` and `mmc` now stamp the real time. Any
+  app that sends to Live must do the same.

@@ -7,7 +7,7 @@ let args = CommandLine.arguments
 Thread.sleep(forTimeInterval: Double(args[1])!)
 func send(_ b: [UInt8]) {
     var list = MIDIPacketList(); let p = MIDIPacketListInit(&list)
-    _ = MIDIPacketListAdd(&list, 1024, p, 0, b.count, b)
+    _ = MIDIPacketListAdd(&list, 1024, p, mach_absolute_time(), b.count, b)
     MIDIReceived(src, &list)
 }
 for a in args.dropFirst(2) {
