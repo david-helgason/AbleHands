@@ -32,6 +32,9 @@ Two ways in, used together:
   `ableton/live-open --new NAME` makes a set of its own for a song (a copy of the open set's file
   beside it) and opens it. Unsaved changes of the set being left are saved (or dropped with
   --discard). About 11 s.
+- `ableton/live-sound --find WORDS...` lists instruments and presets in Live's browser by name;
+  `ableton/live-sound SEAT NAME|PATH` loads one on a seat's track (input, channel, fader kept);
+  `ableton/live-sound SEAT` says what the seat holds. Never installs or downloads.
 - `ableton/ask '{"ask": ...}'` one question to the script; `ableton/reload` loads the script's
   code again into the running Live.
 All but `live-setup` work with Live behind other apps and with the screen locked.
@@ -370,3 +373,29 @@ and open the copy (`ableton/live-open --new NAME`). Live takes it as a normal sa
 name, samples and sounds resolve as before, and later saves are dialog-free. Checked: copy made
 and opened, a fader changed, the first set opened again (the copy was saved on the way out and
 the first set came back unchanged).
+
+## Stage layout and hall
+
+`seats.json` gives each seat a place (`"pan"`, −1 left to 1 right: violins I −0.5, violins II
+−0.25, violas 0.2, cellos 0.4, basses 0.55, harp −0.45, horn −0.3, other brass right of centre,
+woodwinds near the centre) and the Mix track's Reverb its knobs. Asks: `pan`, and `device`
+(`{"ask": "device", "track": "Mix", "device": "Reverb", "set": {"Dry/Wet": 0.4}}` sets and lists
+any device's knobs; values are Live's own numbers between each knob's min and max, and the answer
+gives what Live displays, so a wanted "3.00 s" is found by trying: Decay Time 0.44 → 2.46 s,
+0.475 → 3.00 s; Predelay 0.6 → 20.8 ms; Density 3 → High).
+Live's Reverb as it comes: 1.2 s decay, 55 % wet, and an input filter around 830 Hz that keeps
+most of the orchestra out of it. The listening tool called that "bone-dry", and still "too
+little" at 3 s and 45 % wet with the filter off; the plan stands at 3 s, 40 %, filter off, until
+a person has listened. A second track for short notes takes its seat's place.
+
+## Packs: what the sizes mean, and the mallets
+
+The size Live's browser shows for a pack is its size unpacked; the downloaded `.alp` is about
+half (Orchestral Mallets: shown 2.9 GB, file 1285 MB, 2.8 GB installed). "No longer growing" at
+half the shown size is therefore finished, not stalled. Orchestral Mallets holds Timpani,
+Glockenspiel, Marimba, Xylophone, Vibraphone, Tubular Bells, Crotales, Suspended Cymbal (hits and
+rolls); the Timpani seat now uses "Timpani". A pack installed while a render was recording did
+the render no harm (levels unbroken).
+
+The script remembers the last 400 `style`, `knobs`, `macro`, `sound` and `mute` asks with their
+arrival time (`heard` ask; `clear` empties it): for checking what another program really sent.

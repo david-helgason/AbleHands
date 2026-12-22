@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 18
+VERSION = 20
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -116,7 +116,13 @@ class FooHands(ControlSurface):
                 question = json.loads(data.decode("utf-8"))
                 if "question_in_file" in question:        # a question too long for one message
                     with open(question["question_in_file"]) as f: question = json.load(f)
+                if question.get("ask") in ("style", "knobs", "macro", "sound", "mute"):   # remembered for the `heard` ask
+                    import time
+                    log = getattr(self, "_heard", None)
+                    if log is None: log = self._heard = []
+                    log.append([round(time.time(), 2), question]); del log[:-400]
                 answer = self._answer(question)
+                if question.get("ask") in ("style", "knobs") and getattr(self, "_heard", None): self._heard[-1].append(answer.get("ok") and answer.get("ready", True))
             except Exception as e:
                 answer = {"ok": False, "why": repr(e)}
             try:
@@ -370,15 +376,39 @@ class FooHands(ControlSurface):
             clip = t.create_midi_clip(float(q.get("start", 0)), float(q["length"]))
             clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
             return {"ok": True}
-        if ask == "sound":     # put a sound from Live's browser (a preset, a pack instrument) on a track: track=NAME name=TEXT [in=sounds|instruments|packs]
+        if ask == "sound":     # put a sound from Live's browser on a track in place of its devices: track=NAME and name=TEXT [in=sounds|instruments|...] or path=[PLACE, FOLDER, ..., NAME]
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
-            found = self._search(getattr(self.application().browser, q.get("in", "sounds")), q["name"], 0, [0])
-            if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["name"]}
+            browser = self.application().browser
+            if "path" in q:
+                found = getattr(browser, q["path"][0], None)
+                for step in q["path"][1:]:
+                    found = next((c for c in found.children if c.name == step), None) if found is not None else None
+                if found is None or not found.is_loadable: return {"ok": False, "why": "Live's browser has nothing loadable at %s" % "/".join(q["path"])}
+            else:
+                found = None
+                for place in ([q["in"]] if "in" in q else ["sounds", "instruments"]):
+                    found = self._search(getattr(browser, place), q["name"], 0, [0])
+                    if found is not None: break
+                if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["name"]}
+            plain = found.name.rsplit(".", 1)[0] if found.name.endswith((".adg", ".adv", ".amxd")) else found.name
+            if len(t.devices) and t.devices[0].name == plain: return {"ok": True, "loaded": found.name, "was_there": True}
             for i in reversed(range(len(t.devices))): t.delete_device(i)
             self.song().view.selected_track = t
-            self.application().browser.load_item(found)
+            browser.load_item(found)
             return {"ok": True, "loaded": found.name}
+        if ask == "find":      # instruments and instrument presets whose name holds every word: words=[...] [max=40]
+            words = [w.lower() for w in q.get("words", [])]; out = []; seen = [0]; top = int(q.get("max", 40))
+            def walk(item, path, depth):
+                for c in item.children:
+                    seen[0] += 1
+                    if seen[0] > 60000 or len(out) >= top: return
+                    if c.is_loadable and not c.name.lower().endswith((".wav", ".aif", ".aiff", ".flac", ".mp3", ".alc", ".mid", ".als")) and all(w in c.name.lower() for w in words):
+                        out.append({"name": c.name.rsplit(".", 1)[0] if c.name.endswith((".adg", ".adv", ".amxd")) else c.name, "path": path + [c.name]})
+                    if c.is_folder and depth < 5: walk(c, path + [c.name], depth + 1)
+            browser = self.application().browser
+            for place in ("sounds", "instruments"): walk(getattr(browser, place), [place], 0)
+            return {"ok": True, "sounds": out, "looked_at": seen[0], "more": len(out) >= top}
         if ask == "companion":  # a second track for a seat's short notes: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]
             return self._companion(q)
         if ask == "automated":  # which knobs carry automation (written by recording with Automation Arm on); the script cannot delete it
@@ -420,6 +450,10 @@ class FooHands(ControlSurface):
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             if "value" in q: t.mixer_device.panning.value = max(-1.0, min(1.0, float(q["value"])))
             return {"ok": True, "value": t.mixer_device.panning.value, "shown": str(t.mixer_device.panning)}
+        if ask == "heard":     # the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list
+            log = list(getattr(self, "_heard", []))
+            if q.get("clear"): self._heard = []
+            return {"ok": True, "heard": log[-int(q.get("last", 400)):]}
         if ask == "mute":      # track=NAME [on=true|false]
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}

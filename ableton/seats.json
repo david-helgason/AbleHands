@@ -17,7 +17,7 @@
     {"name": "Trumpet", "channel": 6, "pan": 0.2, "sound": "Long All-in-one - Brass Quartet", "knobs": {"Technique": 64, "Dynamics": 127}, "volume": 1.0},
     {"name": "Trombone", "channel": 7, "pan": 0.3, "sound": "Long All-in-one - Brass Quartet", "knobs": {"Technique": 64, "Dynamics": 127}, "volume": 1.0},
     {"name": "Tuba", "channel": 8, "pan": 0.35, "sound": "Long All-in-one - Brass Quartet", "knobs": {"Technique": 64, "Dynamics": 127}, "volume": 1.0},
-    {"name": "Timpani", "channel": 9, "pan": 0.0, "sound": "Drift", "volume": 0.7, "stand_in": true},
+    {"name": "Timpani", "channel": 9, "pan": 0.0, "sound": "Timpani", "volume": 0.7},
     {"name": "Harp", "channel": 10, "pan": -0.45, "sound": "Harp Concert", "volume": 0.7},
     {"name": "Violins I", "channel": 11, "pan": -0.5, "sound": "Long All-in-one - String Quartet", "knobs": {"Technique": 64, "Dynamics": 127}},
     {"name": "Violins II", "channel": 12, "pan": -0.25, "sound": "Long All-in-one - String Quartet", "knobs": {"Technique": 64, "Dynamics": 127}},
