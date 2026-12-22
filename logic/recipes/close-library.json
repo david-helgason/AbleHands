@@ -10,6 +10,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
     "name": "Library",
     "in": [
      {
@@ -24,6 +25,7 @@
    "do": "expect",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
     "name": "Library",
     "value": "0",
     "in": [

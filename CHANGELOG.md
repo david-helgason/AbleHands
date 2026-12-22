@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.1 (2026-12-22)
+
+- `ableton/export` knows the switch words of all seven languages Live offers (read from the dialog in each);
+  `live-setup --reload` picks the pop-up's first row by position, not by the word "None".
+- Logic: 57 control bar finds in 30 recipes carry the button's identifier (the Stop button stays by
+  name: its label says whether Logic plays). Each of the nine buttons was read by its new find.
+- TextEdit: `save-new-document` and `close-saving`; `new-document` also starts from TextEdit's Open window.
+- Written down: text set through Accessibility is not a change for TextEdit; the app's style and knob asks
+  reach Live while it plays; zero MIDI time stamps are not a fixed rule in Live.
+
 ## 0.3.0 (2026-12-22)
 
 Less tied to one language, one set and one app.

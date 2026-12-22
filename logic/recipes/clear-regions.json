@@ -12,6 +12,7 @@
    "note": "with the Mixer open the keyboard focus is there and the Edit menu is the Mixer's (no Select > All for regions)",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
     "name": "Mixer",
     "in": [
      {

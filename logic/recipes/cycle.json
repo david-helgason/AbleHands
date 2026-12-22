@@ -286,6 +286,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/cycleButton",
     "name": "Cycle",
     "in": [
      {
@@ -320,6 +321,7 @@
    "do": "wait",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/metronomeButton",
     "name": "Metronome",
     "in": [
      {
@@ -333,6 +335,7 @@
    "do": "expect",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/cycleButton",
     "name": "Cycle",
     "value": "{{state}}",
     "in": [

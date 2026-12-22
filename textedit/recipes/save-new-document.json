@@ -1,0 +1,95 @@
+{
+ "name": "Save a new document under a name and close it",
+ "risk": "changes",
+ "app": "com.apple.TextEdit",
+ "what": "For a new document that has text and no file yet (title contains {{title}}): asks the window to close, and in the sheet TextEdit then shows, puts {{name}} into the name field and presses Save. The file lands in the folder the sheet's 'Where' pop-up shows (the recipe prints it; it is the folder of the last save, TextEdit's iCloud folder on a fresh Mac). The recipe does not change that folder. A rich text document only (it presses the bold box twice so that TextEdit takes the document as changed). The sheet's controls are found by the system's identifiers, the same in every language.",
+ "needs": [
+  "title",
+  "name"
+ ],
+ "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "steps": [
+  {
+   "do": "press",
+   "note": "text put in through Accessibility does not count as a change for TextEdit: it would close the window without a question and drop the text. Pressing the bold box on and off again does count, and leaves the text as it was",
+   "find": {
+    "kind": "CheckBox",
+    "name": "bold",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Formatting"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "CheckBox",
+    "name": "bold",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Formatting"
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{title}}"
+   },
+   "may_ask": true
+  },
+  {
+   "do": "wait",
+   "note": "the question with its name field (an empty new document closes without one: then there is nothing to save and the recipe stops here)",
+   "in_dialog": true,
+   "timeout": 4,
+   "find": {
+    "kind": "TextField",
+    "id": "saveAsNameTextField"
+   }
+  },
+  {
+   "do": "read",
+   "note": "where the file will land",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "id": "where popup"
+   }
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "id": "saveAsNameTextField"
+   },
+   "to": "{{name}}"
+  },
+  {
+   "do": "press",
+   "note": "Save",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "id": "OKButton"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Window",
+    "name_has": "{{title}}"
+   }
+  }
+ ]
+}

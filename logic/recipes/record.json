@@ -13,6 +13,7 @@
    "note": "the control bar is rebuilt for a moment when a pane opens or closes",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/playButton",
     "name": "Play",
     "in": [
      {
@@ -78,6 +79,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/recordButton",
     "name": "Record",
     "in": [
      {
@@ -92,6 +94,7 @@
    "do": "expect",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/recordButton",
     "name": "Record",
     "value": "1",
     "in": [

@@ -2,20 +2,48 @@
  "name": "New document",
  "risk": "changes",
  "app": "com.apple.TextEdit",
- "what": "Opens a new, empty, untitled document window in TextEdit. Nothing is saved. For a TextEdit with no document open: the step is marked no_project, which the tool allows only while the app has no window (with a document open, the tool wants to be told which window it acts on).",
+ "what": "Opens a new, empty, untitled document window in TextEdit. Nothing is saved. Two starting points: TextEdit with no window at all (run it with no --project), or TextEdit showing its own Open window, as it does when started with iCloud on (run it with --project Open, or that window's title in your language): its New Document button is pressed, found by identifier.",
  "needs": [],
- "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "verified": [
+  {
+   "app": "1.21",
+   "macos": "27.2",
+   "date": "2026-12-22"
+  }
+ ],
  "steps": [
   {
+   "do": "press",
+   "note": "TextEdit's Open window is up: its New Document button",
+   "only_if": {
+    "kind": "Button",
+    "id": "NewDocumentButton"
+   },
+   "find": {
+    "kind": "Button",
+    "id": "NewDocumentButton"
+   }
+  },
+  {
    "do": "menu",
-   "note": "File > New, found by its shortcut so it is the same row in every language",
+   "note": "no window at all: File > New, found by its shortcut so it is the same row in every language",
    "row": "key:⌘N",
-   "no_project": true
+   "no_project": true,
+   "unless": {
+    "kind": "TextArea",
+    "id": "First Text View"
+   },
+   "any_window": true
   },
   {
    "do": "expect",
    "note": "a document window with a text area is there (the first one found is the new window, which is in front of the others)",
-   "find": {"kind": "TextArea", "id": "First Text View", "nth": 1}
+   "find": {
+    "kind": "TextArea",
+    "id": "First Text View",
+    "nth": 1
+   },
+   "any_window": true
   }
  ]
 }

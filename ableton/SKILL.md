@@ -45,8 +45,9 @@ This was made on one Mac. Before the first act anywhere else:
    `export` (so `render --fast`) and `live-setup`, find their controls by Live's identifiers and
    open their dialogs by the shortcut of the menu row (`key:⇧⌘R`, `key:⌘,`), so they work whatever
    Live shows: proven by switching Live to German and back (2026-12-22). What a switch *shows* is
-   still a word in Live's language ("Aus" for "Off"); `export` knows English and German and, in
-   another language, stops and names the word to add to `WORDS` at its top. For your own finds:
+   still a word in Live's language ("Aus" for "Off"); `export` knows the words of all seven
+   languages Live 12.4.17 offers, each read from the dialog (French and Spanish show "Off"/"On";
+   German Aus/An, Italian No/Sì, Japanese オフ/オン, Chinese 关/开), and stops at a word it does not know. For your own finds:
    `bin/hands see --ids` shows the identifiers, `hands menus` the shortcuts.
 5. A `final` recipe (it deletes, sends, or closes without saving) needs `--allow-final`. Never
    add that flag to make an error go away: say what would be lost and ask.

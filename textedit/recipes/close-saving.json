@@ -1,0 +1,21 @@
+{
+ "name": "Close a document that has a file, saving it",
+ "risk": "changes",
+ "app": "com.apple.TextEdit",
+ "what": "Closes the document window whose title contains {{title}}. A document that already has a file is saved by TextEdit on the way out, without a question: what the window held is then in the file. (File > Save is greyed while TextEdit is not the front app, so this is how a change gets to the file with TextEdit behind.) For a new document with no file use save-new-document or close-without-saving: this recipe stops at TextEdit's question and leaves it open.",
+ "needs": ["title"],
+ "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "steps": [
+  {
+   "do": "close",
+   "find": {"kind": "Window", "name_has": "{{title}}"}
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 5,
+   "find": {"kind": "Window", "name_has": "{{title}}"}
+  }
+ ]
+}

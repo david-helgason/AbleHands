@@ -58,15 +58,16 @@ IDS = {"Rendered Track Chooser": "RenderedTrack", "Render as Loop": "RenderAsLoo
 PARTS = {"Bar": "Bars", "Beat": "Beats", "Sixteenths": "Subdivisions"}
 def box(which, part, value): hands("set", "--kind", "Slider", "--id", B + "Render%sBox.Render%s.%s" % (which, which, PARTS[part]), "--name", "%s of Rendered Audio File (%s)" % (which, part), "--to", str(value))
 def menu(name, row): hands("choose", "--kind", "PopUpButton", "--id", B + IDS[name], "--name", name, "--to", row)
-# What a switch shows is a word in Live's language. Known so far: English and German. In another language the
-# command stops and names the word it saw: add it here.
-WORDS = {"Off": ("Off", "Aus"), "On": ("On", "An")}
+# What a switch shows is a word in Live's language. These are the words of all seven languages Live 12.4.17
+# offers, each read from the dialog itself (French and Spanish show the English words; then German, Italian,
+# Japanese, Chinese). A word that is not here stops the command, which names it.
+WORDS = {"Off": ("Off", "Aus", "No", "オフ", "关"), "On": ("On", "An", "Sì", "オン", "开")}
 def switch(name, value):
     find = ["--kind", "Button", "--id", B + IDS[name], "--name", name]
     shows = hands("read", *find).rsplit("=", 1)[-1].strip()
     if shows in WORDS[value]: return
     other = WORDS["On" if value == "Off" else "Off"]
-    if shows not in other: cancel(); finish(1, why="the switch %s shows “%s”, a word this command does not know (Live in another language?): add it to WORDS in ableton/export" % (name, shows))
+    if shows not in other: cancel(); finish(1, why="the switch %s shows “%s”, a word this command does not know: add it to WORDS in ableton/export" % (name, shows))
     hands("press", *find)
     if hands("read", *find).rsplit("=", 1)[-1].strip() not in WORDS[value]: cancel(); finish(1, why="the switch %s did not turn %s" % (name, value))
 if stems:      # "All Individual Tracks" is the second row in every language; its name is not

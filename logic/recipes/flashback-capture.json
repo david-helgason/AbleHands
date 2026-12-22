@@ -9,6 +9,7 @@
    "do": "press",
    "find": {
     "kind": "Button",
+    "id": "controlBar/captureRecordingButton",
     "name": "Flashback Capture",
     "in": [
      {

@@ -10,6 +10,7 @@
    "do": "press",
    "unless": {
     "kind": "CheckBox",
+    "id": "controlBar/playButton",
     "name": "Play",
     "in": [
      {
@@ -34,6 +35,7 @@
    "do": "expect",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/playButton",
     "name": "Play",
     "in": [
      {

@@ -6,7 +6,7 @@ runs on GitHub can only look at a recipe's form.
 
 Start with `./doctor`. It only looks, and says what this Mac has.
 
-New to the tool? [`textedit/`](textedit/) is the starter: five small recipes on an app every Mac
+New to the tool? [`textedit/`](textedit/) is the starter: seven small recipes on an app every Mac
 has, with how each was made, step by step.
 
 ## 1. A verification: "this recipe works on my version"

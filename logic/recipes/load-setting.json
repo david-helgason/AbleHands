@@ -18,6 +18,7 @@
    "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
     "name": "Mixer",
     "in": [
      {
@@ -88,6 +89,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/inspectorButton",
     "name": "Inspector",
     "in": [
      {

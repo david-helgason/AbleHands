@@ -51,6 +51,9 @@ def pick(popup, items, project):
         subprocess.run(["open", "-b", APP]); time.sleep(1)
         hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)
         for item in ([items] if isinstance(items, str) else items):
+            if item == "#1":                        # the first row, whatever it is called ("None" in English)
+                if "pressed" in hands("press", "--kind", "MenuItem", "--nth", "1", "--project", project, "--any-window"): time.sleep(1.5); return True
+                continue
             for row in (item, "✔ " + item):        # the row that is chosen now carries a tick in its name
                 if "pressed" in hands("press", "--kind", "MenuItem", "--name", row, "--project", project, "--any-window"): time.sleep(1.5); return True
         hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)     # no such row: close the list again
@@ -85,7 +88,7 @@ if code == 2 or reload_script:
     if not project: finish(2, {"ready": False, "why": "Live shows no set window"})
     if not settings_window(): hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
     hands("press", "--kind", "RadioButton", "--id", TAB["midi"], "--project", project, "--any-window"); time.sleep(1)
-    if reload_script and code != 2: pick(["--id", SCRIPT_TYPE], ["None", "Keine"], project)
+    if reload_script and code != 2: pick(["--id", SCRIPT_TYPE], "#1", project)
     if not pick(["--id", SCRIPT_TYPE], "AbleHands", project): finish(2, {"ready": False, "why": "could not pick AbleHands as control surface in Live's settings"})
     did.append("switched the script on")
     hands("press", "--kind", "RadioButton", "--id", TAB["audio"], "--project", project, "--any-window"); time.sleep(1)

@@ -16,6 +16,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/editorsButton",
     "name": "Editors",
     "in": [
      {
@@ -30,6 +31,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/inspectorButton",
     "name": "Inspector",
     "in": [
      {
@@ -44,6 +46,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
     "name": "Mixer",
     "in": [
      {

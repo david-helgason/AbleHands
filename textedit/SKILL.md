@@ -1,6 +1,6 @@
 ---
 name: textedit
-description: A small worked example for AbleHands - five proven recipes for TextEdit (new document, put text in, read it, bold, close without saving). Use to try the tool on an app every Mac has, or as the pattern for teaching it a new app.
+description: A small worked example for AbleHands - seven proven recipes for TextEdit (new document, put text in, read it, bold, save under a name, close saving, close without saving). Use to try the tool on an app every Mac has, or as the pattern for teaching it a new app.
 ---
 
 # TextEdit, seen on 1.21 (macOS 27.2)
@@ -16,10 +16,12 @@ the way a new one should be made. Read the root `README.md` ("Recipes") and `CON
 
 | Recipe | Risk | Run it with |
 |---|---|---|
-| `new-document` | changes | nothing more, while TextEdit has no document open |
+| `new-document` | changes | nothing more while TextEdit has no window; `--project Open` while it shows its Open window |
 | `set-text` | changes | `--project Untitled --arg "text=Hello"` |
 | `read-text` | reads | `--project Untitled` |
 | `bold` | changes | `--project Untitled --arg state=1` (or 0) |
+| `save-new-document` | changes | `--project Untitled --arg title=Untitled --arg "name=My note"` |
+| `close-saving` | changes | `--project "My note" --arg "title=My note"` (a document that has a file) |
 | `close-without-saving` | final | `--project Untitled --arg title=Untitled --allow-final` |
 
 ```bash
@@ -55,8 +57,17 @@ TextEdit may stay behind the other windows the whole time. No key is sent and th
   The row is pressed like any other menu row: no key is sent.
 - An untitled document with text is kept by TextEdit in its iCloud folder until it is closed with
   Delete. `close-without-saving` leaves nothing behind (checked).
-- `new-document` is marked `no_project`: the tool allows that only while the app has no window.
-  With a document already open, open another through the Dock or write a second recipe that names
-  the open window.
-- Not tried: saving to a file, opening a file, plain text documents (they have no formatting bar,
+- **Text put in through Accessibility is not a change for TextEdit.** A new document whose text was
+  only `set` closes without a question and the text is gone. `save-new-document` therefore presses
+  the bold box on and off first: that counts as a change, and the save sheet then comes up.
+- **A document that has a file is saved when its window closes**, with no question, also with
+  TextEdit behind (File > Save is greyed there). `close-saving` relies on it; the file was read back.
+- **Opening a file** needs no recipe: `open -g -a TextEdit FILE` opens it behind the other windows,
+  and the recipes then take `--project` with the file's name.
+- The save sheet lands in the folder its "Where" pop-up shows (the folder of the last save;
+  "Documents" here). `save-new-document` prints it and does not change it.
+- Started with iCloud on, TextEdit shows its own Open window instead of no window. `new-document`
+  presses that window's New Document button (`#NewDocumentButton`) when it is there, and File > New
+  (`key:⌘N`, marked `no_project`: allowed only while the app has no window) otherwise.
+- Not tried: choosing the folder in the save sheet, plain text documents (they have no formatting bar,
   so `bold` finds nothing there), TextEdit in another language (the `bold` find goes by its English name).

@@ -13,6 +13,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
     "name": "Mixer",
     "in": [
      {

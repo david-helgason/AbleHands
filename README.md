@@ -140,7 +140,8 @@ start at [`ableton/SKILL.md`](ableton/SKILL.md), for Logic at [`logic/SKILL.md`]
 
 **TextEdit** ([`textedit/`](textedit/))
 
-- The starter: five small recipes (new document, put text in, read it, bold, close without saving)
+- The starter: seven small recipes (new document, put text in, read it, bold, save under a name,
+  close saving, close without saving)
   on an app every Mac has, with how each was made. Try the tool here first, and copy the pattern
   for a new app.
 
@@ -279,7 +280,8 @@ like any other: no key is sent. One row must carry the shortcut, or the step fai
 **What this buys in another language.** Proven by switching Live to German and back: with
 identifiers and shortcuts, `ableton/export` and `ableton/live-setup` found every control. What
 stays in the app's language is what a control *shows*: a switch reads "Aus" where it read "Off".
-A check on such a value needs the word in that language.
+A check on such a value needs the word in that language; `ableton/export` carries the words of all
+seven languages Live offers.
 
 **Let the tool write the find.** Pick a control from `hands see` and ask:
 
@@ -398,7 +400,7 @@ by the report.
 | `logic/examples/`, `ableton/examples/showpiece.json` | note files to render |
 | `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
 | `whatsapp/` | three recipes and what was learned |
-| `textedit/` | the starter: five recipes on an app every Mac has, and how each was made |
+| `textedit/` | the starter: seven recipes on an app every Mac has, and how each was made |
 
 ## Thanks
 

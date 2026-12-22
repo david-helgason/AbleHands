@@ -27,6 +27,11 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
   Nothing in the Mixer, the Inspector, the track headers or the Library has one, and menu rows
   have none that mean anything. So Logic recipes stay tied to English names; the shortcut form
   of a menu row (`"row": "key:⌘S"`) is the one language-proof handle besides the control bar.
+  The recipes' control bar finds carry the identifier since 0.3.1 (57 finds in 30 recipes; each
+  of the nine buttons read by its new find, `close-library` run; the other recipes not run again).
+  The Stop button (`controlBar/stopButton`) is left by name on purpose: it is called "Stop" while
+  Logic plays and "Go to Beginning" when it does not, and recipes use that to tell the two apart.
+  The finds still name their place as Toolbar "Control Bar", an English name.
 - `load-patch` picks a row of the Library by its exact name as listed ("Flute Solo", not "Flute"),
   and the row must be in the list the Library shows for the selected track.
 - After the articulation settings folder was renamed (to `…/Articulation Settings/AbleHands/`)

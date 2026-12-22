@@ -16,6 +16,7 @@
    "note": "with the Mixer open the region is not reliably the editor's subject",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
     "name": "Mixer",
     "in": [
      {
@@ -68,6 +69,7 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/editorsButton",
     "name": "Editors",
     "in": [
      {
@@ -156,6 +158,7 @@
    "note": "close the editor again: left open it keeps the keyboard focus, and the main Edit menu would act on notes",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/editorsButton",
     "name": "Editors",
     "in": [
      {
@@ -170,6 +173,7 @@
    "do": "expect",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/editorsButton",
     "name": "Editors",
     "value": "0",
     "in": [

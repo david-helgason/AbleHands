@@ -128,3 +128,20 @@ sound on the tracks.
   (the sender started again) is heard at once. Only 0 does this: notes stamped 0.05 s, 0.5 s and
   2 s in the past and 0.3 s in the future were all played, and so were the notes after them. So
   a sender must never let a single 0 through, and after one, the port has to be made anew.
+- **It is not a fixed rule (later the same day).** Across five more starts of Live the same
+  sender gave different results: mostly as above, but in one run every zero-stamped note was
+  played and silenced nothing, and in another the first two were played and a later one silenced
+  the source. Notes stamped 60 s to 19 hours in the past were played in one run; in a later one a
+  19-hour-old stamp was not, and silenced the source like a zero. What decides it was not found:
+  not whether a sender was running when Live started (tried with none, with a zero-stamping one,
+  with a correctly stamping one), and not the audio device. This is the likely reason zero stamps
+  "worked the night before". The rule for senders stands: stamp the real time, always.
+- A track whose input is a named port did not hear a new source of that name made a few seconds
+  earlier (four notes over 6 s, all missed); on "All Ins" the same notes were played. Test senders
+  that come and go should be listened to on "All Ins".
+- **The app's asks while it plays (2026-12-22, real Musicologist app into "Orchestra seats").**
+  Style asks arrive only where the song changes style and the knob follows within 0.2 s; knobs
+  asks arrive about every 0.3 s while a line with a swell plays (Volume on the long tracks,
+  Dynamics and Volume on the quartet tracks), every one answered true, and the knobs in Live move
+  in the steps asked. `{"ask": "heard"}` lists the last 400 asks with their times; reading knobs
+  with the macro ask fills the same list.

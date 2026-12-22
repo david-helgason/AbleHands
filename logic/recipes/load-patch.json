@@ -14,6 +14,7 @@
    "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
     "name": "Mixer",
     "in": [
      {
@@ -90,6 +91,7 @@
    "note": "open the Browser panel (the toolbar's button for it is called Library)",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
     "name": "Library",
     "in": [
      {
@@ -197,6 +199,7 @@
    "note": "close the Library again: while it is open every find in Logic takes half a minute",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
     "name": "Library",
     "in": [
      {
@@ -211,6 +214,7 @@
    "do": "expect",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
     "name": "Library",
     "value": "0",
     "in": [

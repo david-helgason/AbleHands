@@ -17,6 +17,7 @@
    "note": "with the metronome on, Logic renders its click into the bounce",
    "find": {
     "kind": "CheckBox",
+    "id": "controlBar/metronomeButton",
     "name": "Metronome",
     "in": [
      {
