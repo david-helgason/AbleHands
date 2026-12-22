@@ -175,7 +175,9 @@ automation and all. The seats' own Arrangement is emptied first (see above).
   each copy's file goes to the folder "OUT seats" (OUT without .wav) as "SEAT.wav", the other
   tracks' files are removed, and "silent_seats" names every seat with notes whose file stays
   under -80 dBFS. Checked: a note under the quartet's range was named, the mix is the same as
-  without, and the all-tracks export of the example took about as long as the Mix alone.
+  without, The example (41 s, now 19 tracks with notes) took 44 s in all this way: 21 s copying
+  tracks, 9 s the all-tracks export (4.5 s for the Mix alone). The copying is a fixed cost per
+  track, so the fast render pays off on long songs, not on short tests.
 - A knob set by hand while the Arrangement plays holds against automation (the knob reads
   "overridden") until someone presses Re-Enable Automation.
 - `Song.loop` read in the same ask that set it gives the old value; ask again to see it.
