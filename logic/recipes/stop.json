@@ -3,7 +3,7 @@
  "risk": "changes",
  "what": "Presses Stop unless Logic is already stopped.",
  "needs": [],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the Play checkbox and the Stop button in the control bar take an Accessibility press with Logic behind. The Stop button's name changes (Stop while playing; Go to Beginning once stopped), so it is found by the word Stop and only looked for while Play is on. The playhead's bar and beat are sliders in the Transport Display that take a set.",
  "steps": [
   {

@@ -9,6 +9,7 @@
 //
 // Looking:
 //   hands where
+//   hands find-for PATH                  a find that names exactly the control at PATH (from `see`): for writing recipes
 //   hands doctor                         checks this Mac: permission, apps and their versions, language (looks only)
 //   hands see   [--under PATH] [--depth N] [--name TEXT] [--kind ROLE] [--pressable] [--ids] [--max N]
 //   hands menus [--under "View"] [--name TEXT]
@@ -19,7 +20,10 @@
 //   hands pick   FIND                     select the table row the control sits in
 //   hands menu   "View > Show Browser"    press a menu row
 //   hands read|wait|look FIND             no change: print the value / wait for it / print its part
-//   hands run RECIPE.json [--arg key=value]... [--first-run] [--allow-final] [--each-track]
+//   hands run RECIPE.json [--arg key=value]... [--first-run] [--allow-final] [--record] [--report FILE] [--each-track]
+//       --record: after a run that got through, write this app version into the recipe as verified
+//       --report FILE: also write what each step found to FILE (evidence for a pull request)
+//       your own copy of a shipped recipe, in ~/Library/Application Support/AbleHands/recipes/APP/, is used in its place
 //     (--each-track runs it once per track in the Tracks header, with track = that track's name)
 // Add --dry to any of them to find every control and say what would be done, doing nothing.
 // Add --in-dialog to act on a control inside an open sheet or dialog (otherwise acting is refused
@@ -1912,15 +1916,92 @@ func logicVersion() -> String {
     return Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
 }
 
+let toolVersion = "0.2.0"
+let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
+/// Set by --record: after a run that got through, the recipe is given this app version as verified.
+var recordRun = false
+/// Set by --report FILE: what each step found is also written there, as evidence for whoever reviews the recipe.
+var reportFile: String?
+var reportLines: [String] = []
+func say(_ line: String) { print(line); reportLines.append(line) }
+func writeReport() {
+    guard let reportFile else { return }
+    try? (reportLines.joined(separator: "\n") + "\n").write(toFile: reportFile, atomically: true, encoding: .utf8)
+}
+
+/// The versions of the app a recipe was seen to work on. "verified" is a list with one entry per
+/// version ({"app": "13.0.1", "macos": "27.2", "date": "2026-12-22"}); the older "verified_on":
+/// "13.0.1" is still read. A recipe runs on any version in the list.
+func verifiedVersions(_ recipe: [String: Any]) -> [String] {
+    var out: [String] = []
+    if let one = recipe["verified_on"] as? String { out.append(one) }
+    for entry in (recipe["verified"] as? [Any]) ?? [] {
+        if let version = entry as? String { out.append(version) }
+        else if let version = (entry as? [String: Any])?["app"] as? String { out.append(version) }
+    }
+    return out
+}
+
+/// Where the user's own copy of a shipped recipe lives: .../APP/recipes/NAME.json has its place at
+/// ~/Library/Application Support/AbleHands/recipes/APP/NAME.json, outside the tool's folder, so a
+/// repaired recipe survives an update of the tool. nil for a file that is not in a recipes folder.
+func usersCopy(of file: String) -> String? {
+    let parts = URL(fileURLWithPath: file).standardizedFileURL.pathComponents
+    guard parts.count >= 3, parts[parts.count - 2] == "recipes" else { return nil }
+    return userRecipes + "/" + parts[parts.count - 3] + "/" + parts[parts.count - 1]
+}
+
+/// Writes this app version into the recipe as verified, leaving the rest of the file as it is.
+func record(_ file: String, _ version: String) -> String {
+    var file = file
+    // A recipe inside an installed plugin is replaced on the next update: the user's copy is recorded instead.
+    if file.contains("/.claude/plugins/"), let mine = usersCopy(of: file) {
+        do {
+            try FileManager.default.createDirectory(atPath: (mine as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+            if !FileManager.default.fileExists(atPath: mine) { try FileManager.default.copyItem(atPath: file, toPath: mine) }
+            file = mine
+        } catch { return "not recorded: could not make your copy at \(mine)" }
+    }
+    guard var text = try? String(contentsOfFile: file, encoding: .utf8) else { return "not recorded: \(file) did not read" }
+    let os = ProcessInfo.processInfo.operatingSystemVersion
+    let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"
+    let entry = "{\"app\": \"\(version)\", \"macos\": \"\(os.majorVersion).\(os.minorVersion)\", \"date\": \"\(day.string(from: Date()))\"}"
+    func first(_ pattern: String) -> NSTextCheckingResult? {
+        (try? NSRegularExpression(pattern: pattern))?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
+    }
+    if let list = first("\"verified\"\\s*:\\s*\\[([^\\]]*)\\]"), let whole = Range(list.range, in: text), let inside = Range(list.range(at: 1), in: text) {
+        let had = text[inside].trimmingCharacters(in: .whitespacesAndNewlines)
+        text.replaceSubrange(whole, with: "\"verified\": [" + (had.isEmpty ? "" : had + ", ") + entry + "]")
+    } else if let old = first("\"verified_on\"\\s*:\\s*\"([^\"]*)\""), let whole = Range(old.range, in: text), let was = Range(old.range(at: 1), in: text) {
+        text.replaceSubrange(whole, with: "\"verified\": [{\"app\": \"\(text[was])\"}, " + entry + "]")
+    } else if let steps = text.range(of: "\"steps\"") {
+        let indent = String(text[..<steps.lowerBound].reversed().prefix { $0 == " " || $0 == "\t" })
+        text.insert(contentsOf: "\"verified\": [" + entry + "],\n" + indent, at: steps.lowerBound)
+    } else { return "not recorded: the file has no \"steps\"" }
+    guard let after = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any], verifiedVersions(after).contains(version) else {
+        return "not recorded: the file would no longer read (nothing was written)"
+    }
+    do { try text.write(toFile: file, atomically: true, encoding: .utf8) } catch { return "not recorded: \(file) could not be written" }
+    return "recorded as verified on \(appName) \(version) in \(file)"
+}
+
 func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstRun: Bool, allowFinal: Bool = false) -> Int32 {
+    var file = file
+    var own = ""
+    if let mine = usersCopy(of: file), mine != URL(fileURLWithPath: file).standardizedFileURL.path,
+       FileManager.default.fileExists(atPath: mine), ProcessInfo.processInfo.environment["HANDS_SHIPPED_RECIPES"] != "1" {
+        file = mine; own = "  (your own copy: \(mine))"
+    }
     guard let data = FileManager.default.contents(atPath: file),
           let recipe = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
           let rawSteps = recipe["steps"] as? [[String: Any]], !rawSteps.isEmpty else { fail("\(file) is not a recipe (JSON with \"steps\")") }
     let name = (recipe["name"] as? String) ?? file
-    let verified = recipe["verified_on"] as? String
+    let verified = verifiedVersions(recipe)
     if let id = recipe["app"] as? String { target(id) }   // a recipe may name the app it is for
     let version = logicVersion()
-    if let last = rawSteps.last?["do"] as? String, last != "expect" && verified != nil { fail("\(name): a verified recipe must end in a check (\"expect\")") }
+    let endsInCheck = (rawSteps.last?["do"] as? String) == "expect"
+    if !endsInCheck && !verified.isEmpty { fail("\(name): a verified recipe must end in a check (\"expect\")") }
+    if recordRun && !endsInCheck { fail("\(name): --record needs a recipe that ends in a check (\"expect\"): only a check proves it worked") }
     // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is
     // said) alters the document in a way that can be put back, "final" cannot be taken back (it
     // deletes, sends, or closes without saving) and runs only with --allow-final.
@@ -1928,15 +2009,17 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if !["reads", "changes", "final"].contains(risk) { fail("\(name): \"risk\" is reads, changes or final, not \"\(risk)\"") }
     if !run.dry {
         if risk == "final" && !allowFinal { fail("\(name) cannot be taken back (its risk is final). Run it with --allow-final.") }
-        if verified == nil && !firstRun { fail("\(name) has never been seen to work. Run it with --first-run, watching \(appName).") }
-        if let verified, verified != version && !firstRun { fail("\(name) was verified on \(appName) \(verified); this is \(version). Run it with --first-run, watching \(appName).") }
+        if verified.isEmpty && !firstRun { fail("\(name) has never been seen to work. Run it with --first-run, watching \(appName).") }
+        if !verified.isEmpty && !verified.contains(version) && !firstRun { fail("\(name) was verified on \(appName) \(verified.joined(separator: ", ")); this is \(version). Run it with --first-run, watching \(appName).") }
     }
     // Some things Logic only does as the app in front (its Track menu is greyed otherwise). The
     // tool never brings Logic forward itself: a recipe that needs it says so and stops if it is not.
     if (recipe["needs_front"] as? Bool) == true && !run.dry && !logic().app.isActive {
         fail("\(name) needs \(appName) in front (its menus are greyed otherwise). Bring \(appName) forward and run it again.")
     }
-    print("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  \(appName) \(version), verified on \(verified ?? "nothing yet"), \(risk)")
+    let os = ProcessInfo.processInfo.operatingSystemVersion
+    say("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  \(appName) \(version), verified on \(verified.isEmpty ? "nothing yet" : verified.joined(separator: ", ")), \(risk)\(own)")
+    if reportFile != nil { reportLines.append("    recipe file \((file as NSString).lastPathComponent), AbleHands \(toolVersion), macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion), \(ISO8601DateFormatter().string(from: Date()))" + (arguments.isEmpty ? "" : ", arguments: " + arguments.keys.sorted().joined(separator: ", "))) }
     let started = Date()
     for (index, raw) in rawSteps.enumerated() {
         let label = "\(index + 1)/\(rawSteps.count)"
@@ -1945,23 +2028,94 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
             let step = try fill(raw, arguments) as! [String: Any]
             let stepStarted = Date()
             let said = try runStep(step, run)
-            print("  \(label)  " + said + (debugging ? "   [\(Int(Date().timeIntervalSince(stepStarted) * 1000)) ms]" : ""))
+            say("  \(label)  " + said + (debugging ? "   [\(Int(Date().timeIntervalSince(stepStarted) * 1000)) ms]" : ""))
         } catch let trouble as Trouble {
             if run.dry {
-                print("  \(label)  not findable now (it may only appear after earlier steps): \(trouble.message)")
+                say("  \(label)  not findable now (it may only appear after earlier steps): \(trouble.message)")
                 continue
             }
-            print("  \(label)  FAILED: \(trouble.message)")
-            if let note = raw["note"] as? String { print("        the step was meant to: \(note)") }
+            say("  \(label)  FAILED: \(trouble.message)")
+            if let note = raw["note"] as? String { say("        the step was meant to: \(note)") }
             log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
-            print("stopped at step \(index + 1). Nothing after it was done. This is where to look again.")
+            say("stopped at step \(index + 1). Nothing after it was done. This is where to look again.")
+            writeReport()
             return 2
-        } catch { return 2 }
+        } catch { writeReport(); return 2 }
     }
     let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
-    print(run.dry ? "dry run over in \(seconds) s" : "done in \(seconds) s")
-    if !run.dry { log("recipe \(name) done in \(seconds) s") }
+    say(run.dry ? "dry run over in \(seconds) s" : "done in \(seconds) s")
+    if !run.dry {
+        log("recipe \(name) done in \(seconds) s")
+        if recordRun {
+            let said = verified.contains(version) ? "already recorded as verified on \(appName) \(version)" : record(file, version)
+            say(said); log("recipe \(name): " + said)
+        }
+    }
+    writeReport()
     return 0
+}
+
+/// A find that names exactly this control, for whoever writes a recipe: the identifier if the app
+/// gave it one, else the name, then the nearest place around it that makes it the only one.
+func findFor(_ arguments: [String]) -> Never {
+    guard let path = arguments.first(where: { !$0.hasPrefix("--") }) else { fail("find-for needs a path from `hands see`, like w0/3/1") }
+    let (_, root) = logic()
+    let wanted = element(at: path, root: root)
+    anyWindow = true
+    func identifier(_ element: AXUIElement) -> String? { (attribute(element, kAXIdentifierAttribute) as? String).flatMap { $0.isEmpty ? nil : $0 } }
+    func spec(_ element: AXUIElement, name: Bool, id: Bool) -> [(String, String)]? {
+        let (kind, itsName, _) = describe(element)
+        var out = [("kind", kind)]
+        if name { guard let itsName, !itsName.isEmpty else { return nil }; out.append(("name", itsName)) }
+        if id { guard let itsID = identifier(element) else { return nil }; out.append(("id", itsID)) }
+        return out
+    }
+    func json(_ pairs: [(String, String)]) -> String {
+        "{" + pairs.map { "\"\($0.0)\": " + (String(data: (try? JSONSerialization.data(withJSONObject: [$0.1], options: [.withoutEscapingSlashes])) ?? Data(), encoding: .utf8) ?? "[\"\"]").dropFirst().dropLast() }.joined(separator: ", ") + "}"
+    }
+    func only(_ own: [(String, String)], in scope: [(String, String)]?) -> Bool {
+        var raw: [String: Any] = Dictionary(uniqueKeysWithValues: own.map { ($0.0, $0.1 as Any) })
+        if let scope { raw["in"] = [Dictionary(uniqueKeysWithValues: scope.map { ($0.0, $0.1 as Any) })] }
+        guard let find = try? Find(raw), let hit = try? resolve(find) else { return false }
+        return CFEqual(hit.element, wanted)
+    }
+    func show(_ own: [(String, String)], _ scope: [(String, String)]?, nth: Int? = nil) -> Never {
+        var text = json(own)
+        if let nth { text = String(text.dropLast()) + ", \"nth\": \(nth)}" }
+        if let scope { text = String(text.dropLast()) + ", \"in\": [" + json(scope) + "]}" }
+        print(oneLine((path, wanted)) + (identifier(wanted).map { " #\($0)" } ?? ""))
+        print("find:   " + text)
+        func quoted(_ word: String) -> String { word.contains(" ") || word.isEmpty ? "\"\(word)\"" : word }
+        var flags = own.map { "--\($0.0) \(quoted($0.1))" }.joined(separator: " ")
+        if let nth { flags += " --nth \(nth)" }
+        if let scope {
+            if let itsName = scope.first(where: { $0.0 == "name" })?.1, scope.count == 2 { flags = "--in \(quoted(scope[0].1 + ":" + itsName)) " + flags }
+            else { flags += "   (the place has no flag form: use the find in a recipe)" }
+        }
+        print("flags:  " + flags)
+        exit(0)
+    }
+    let own = [spec(wanted, name: false, id: true), spec(wanted, name: true, id: true), spec(wanted, name: true, id: false)].compactMap { $0 }
+    for candidate in own where only(candidate, in: nil) { show(candidate, nil) }
+    // Not the only one of its kind and name: the nearest place around it that makes it so.
+    var parts = path.split(separator: "/").map(String.init)
+    var places: [[(String, String)]] = []
+    while parts.count > 2 && places.count < 6 {
+        parts.removeLast()
+        let around = element(at: parts.joined(separator: "/"), root: root)
+        if let place = spec(around, name: false, id: true) ?? spec(around, name: true, id: false) { places.append(place) }
+    }
+    let plain = own + [spec(wanted, name: false, id: false)].compactMap { $0 }
+    for place in places { for candidate in plain where only(candidate, in: place) { show(candidate, place) } }
+    // Still several alike: its number among them, top to bottom, then left to right.
+    if let candidate = own.last ?? plain.last, let find = try? Find(Dictionary(uniqueKeysWithValues: candidate.map { ($0.0, $0.1 as Any) })) {
+        let alike = search(windowsRead(), find).compactMap { node in frame(node.element).map { (node, $0) } }.sorted { ($0.1.minY, $0.1.minX) < ($1.1.minY, $1.1.minX) }
+        if let at = alike.firstIndex(where: { CFEqual($0.0.element, wanted) }) {
+            print("\(alike.count) controls are alike and no place around this one tells them apart: it is number \(at + 1) from the top.")
+            show(candidate, nil, nth: at + 1)
+        }
+    }
+    fail("no find names \(oneLine((path, wanted))) alone. Look at what is around it with `hands see --under \(parts.joined(separator: "/"))`.")
 }
 
 // MARK: - Command line
@@ -1988,6 +2142,8 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
         case "--dry": run.dry = true
         case "--first-run": firstRun = true
         case "--allow-final": allowFinal = true
+        case "--record": recordRun = true
+        case "--report": reportFile = next()
         case "--each-track": eachTrack = true
         case "--kind": find["kind"] = next()
         case "--name": find["name"] = next()
@@ -2091,6 +2247,7 @@ switch arguments.first {
 case "see": see(parse(Array(arguments.dropFirst())))
 case "menus": menus(Array(arguments.dropFirst()))
 case "where": whereIsLogic()
+case "find-for": findFor(Array(arguments.dropFirst()))
 case "doctor":
     // What stands between this Mac and a working tool: the script beside bin/ says it (it also runs unbuilt).
     let script = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0]).resolvingSymlinksInPath()
@@ -2147,9 +2304,10 @@ default:
     print("""
     hands where | see | menus                         look (see the top of hands.swift)
     hands doctor                                      what stands between this Mac and a working tool
+    hands find-for PATH                               a find that names exactly that control
     hands press|ensure|set|pick|read|wait|look FIND   one control, found by kind and name
     hands menu "View > Show Browser"
-    hands run RECIPE.json [--arg key=value]... [--first-run] [--allow-final]
+    hands run RECIPE.json [--arg key=value]... [--first-run] [--allow-final] [--record] [--report FILE]
     acting needs --project TEXT; --dry does nothing and says what it would do
     """)
 }

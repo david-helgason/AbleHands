@@ -203,7 +203,7 @@ Releases are tagged, and the plugin's version changes with them: see [`CHANGELOG
   "app": "com.apple.logic10",
   "risk": "changes",
   "needs": ["track"],
-  "verified_on": "13.0.1",
+  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-22"}],
   "unsettled": "what was seen on that version, for whoever repairs this later",
   "steps": [
     {"do": "ensure", "find": {"kind": "Button", "name": "mute",
@@ -217,6 +217,20 @@ Releases are tagged, and the plugin's version changes with them: see [`CHANGELOG
 ```bash
 bin/hands run RECIPE.json --project "text in the window title" --arg track=Flute
 ```
+
+**Verified versions.** `verified` lists every app version the recipe was seen to work on, and it
+runs on any of them. On another version it refuses until someone runs it with `--first-run`,
+watching the app. Adding `--record` to a run that gets through writes this version into the list,
+so proving a recipe on your version adds to it and takes nothing away. `--report FILE` writes what
+each step found, as evidence.
+
+**Writing one.** `hands see` shows the controls; `hands find-for PATH` prints a find that names
+exactly the control at that path, by its identifier where it has one, else by its name and the
+nearest place around it.
+
+**Your own copies.** A recipe at `~/Library/Application Support/AbleHands/recipes/APP/NAME.json`
+is used in place of the shipped `APP/recipes/NAME.json`, and the run says so. That is where a
+repair lives until it is sent back, and it survives updates of the tool.
 
 A find names a control by `kind` and `name` (or `name_has`, `value`), can be narrowed by where
 it sits (`in`, `holds`, `right_of`, `below`), and by `nth` when several are alike. `"app"` is
@@ -277,14 +291,15 @@ The risk is printed with the recipe's name on every run, dry runs included.
 
 ## More apps, recipes and learnings are welcome
 
-Pull requests are welcome. If you teach AbleHands another app, learn something new about one it
+Pull requests are welcome, and [`CONTRIBUTING.md`](CONTRIBUTING.md) has the steps. If you teach AbleHands another app, learn something new about one it
 knows, or find it failing on your Mac or your version of an app, please send it back as a pull
 request or an issue:
 
 - **A new app**: a folder beside `logic/`, with its recipes and a `SKILL.md` that records what
   the app does that will trip the next person.
-- **Recipes**: each ends in a check, and carries `risk`, `verified_on` (the app version you ran
-  it on) and `unsettled` (what you saw there).
+- **Recipes**: each ends in a check, and carries `risk`, `verified` (the app versions it was run
+  on, written by `--record`) and `unsettled` (what you saw there).
+- **A verification on your version** of an app is a contribution by itself: one line in a recipe.
 - **Learnings**: quirks, dead ends and things that only look like they work are as useful as
   recipes. Add them to the app's `SKILL.md`.
 - **The tool itself**: keep the guards. A change that makes it guess, or act where it used to

@@ -8,7 +8,7 @@
   "before"
  ],
  "needs_front": true,
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: several Mixer strips can be selected together, and Track > Delete Track then removes all the selected tracks.",
  "steps": [
   {

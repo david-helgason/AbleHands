@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks every recipe's form, with no app:   checks/recipes.py
 A recipe is JSON with a name, a risk (reads, changes or final) and steps; each step has a "do"
-the tool knows; a recipe that says verified_on ends in a check ("expect"). Seat plans and the
+the tool knows; a recipe that says it was verified ends in a check ("expect"). The tool, the
+plugin and the changelog must name the same version. Seat plans and the
 plugin's manifests must parse. Exit 1 with the list of what is wrong."""
 import glob, json, os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); wrong = []
@@ -20,7 +21,10 @@ for f in files:
     if not steps: wrong.append(name + ": no steps"); continue
     for i, s in enumerate(steps, 1):
         if s.get("do") not in known: wrong.append('%s: step %d does "%s", which the tool does not know' % (name, i, s.get("do")))
-    if r.get("verified_on") and steps[-1].get("do") != "expect": wrong.append(name + ": verified, but does not end in a check (expect)")
+    seen = r.get("verified", [])
+    if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):
+        wrong.append('%s: "verified" is a list of {"app": VERSION, "macos": ..., "date": ...}' % name); seen = []
+    if (seen or r.get("verified_on")) and steps[-1].get("do") != "expect": wrong.append(name + ": verified, but does not end in a check (expect)")
 others = glob.glob(os.path.join(root, "ableton", "examples", "*seats*.json")) + glob.glob(os.path.join(root, ".claude-plugin", "*.json")) + glob.glob(os.path.join(root, "hooks", "*.json")) + [os.path.join(root, "logic", "settings.json")]
 for f in others:
     try: d = json.load(open(f))
@@ -30,6 +34,9 @@ for f in others:
         if not d.get("port") or not chans: wrong.append(os.path.relpath(f, root) + ": a seat plan needs a port and seats")
         if any(not isinstance(c, int) or not 1 <= c <= 16 for c in chans): wrong.append(os.path.relpath(f, root) + ": every seat needs a channel from 1 to 16")
         if any(not s.get("name") or not s.get("sound") for s in d.get("seats", [])): wrong.append(os.path.relpath(f, root) + ": every seat needs a name and a sound")
+tool = re.search(r'let toolVersion = "([^"]+)"', source); plugin = json.load(open(os.path.join(root, ".claude-plugin", "plugin.json"))).get("version")
+if not tool or tool.group(1) != plugin: wrong.append("the tool says version %s and the plugin %s: they must agree" % (tool and tool.group(1), plugin))
+if ("## %s " % plugin) not in open(os.path.join(root, "CHANGELOG.md")).read(): wrong.append("CHANGELOG.md has no entry for %s" % plugin)
 for w in wrong: print("WRONG  " + w)
 print("%d recipes and %d other files checked, %d wrong" % (len(files), len(others), len(wrong)))
 sys.exit(1 if wrong else 0)

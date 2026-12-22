@@ -1,0 +1,75 @@
+# Sending something back
+
+Three things are worth a pull request, from small to large: a verification, a repaired or new
+recipe, and what you learned about an app. All of them need a Mac with the app; the check that
+runs on GitHub can only look at a recipe's form.
+
+Start with `./doctor`. It only looks, and says what this Mac has.
+
+## 1. A verification: "this recipe works on my version"
+
+The smallest useful contribution. A recipe refuses to run on an app version nobody has proven it
+on. If it works on yours, say so:
+
+```bash
+bin/hands run logic/recipes/strip-mute.json --project "text in the window title" --arg track=Flute --arg state=on --dry
+```
+
+`--dry` finds every control and does nothing. If every step is found, run it for real on a
+scratch document, watching the app:
+
+```bash
+bin/hands run logic/recipes/strip-mute.json --project "text in the window title" --arg track=Flute --arg state=on --first-run --record --report report.txt
+```
+
+`--record` adds your app version to the recipe's `verified` list, and only after the run got
+through to its closing check. `--report` writes what each step found to `report.txt`. Paste that
+file into the pull request: it is the evidence. Read it first: it holds the names of controls and
+tracks on your screen.
+
+A recipe marked `"risk": "final"` deletes, sends or closes without saving, and needs
+`--allow-final`. Only ever on a scratch document.
+
+## 2. A repaired or new recipe
+
+1. Find the control. `bin/hands see` lists what the app shows (`--ids` adds identifiers, `--name`
+   and `--kind` narrow it). Then let the tool write the find:
+
+   ```bash
+   bin/hands find-for w0/3/1
+   ```
+
+   It prints a find that names exactly that control, by its identifier where it has one.
+2. Write the steps. A recipe from `logic/recipes/` is the best model. Every recipe needs:
+   - `name`, and `what` in a sentence;
+   - `risk`: `reads`, `changes` or `final`, honestly;
+   - `steps` that **end in an `expect`**: a check that proves the thing happened, by a value read
+     back, not by the absence of an error;
+   - `unsettled`: what you saw on your version that the next person repairing it should know.
+3. Run it with `--dry`, then with `--first-run --record --report report.txt` as above.
+4. `checks/recipes.py` checks the form of every recipe; it must say `0 wrong`.
+
+**If you use the Claude Code plugin**, the plugin's folder is replaced on every update, so the
+tool keeps your work outside it: a recorded or repaired recipe lives in
+`~/Library/Application Support/AbleHands/recipes/APP/NAME.json` and is used in place of the
+shipped one. To send it back, fork the repository, copy that file over `APP/recipes/NAME.json` in
+your fork, and open the pull request from there.
+
+## 3. What you learned
+
+Quirks, dead ends and things that only look like they work are as useful as recipes. Add them to
+the app's `SKILL.md`, or to the fitting file in its `reference/` folder, with the app version and
+the date. Say what you measured and how, and say plainly what you did not test.
+
+A new app gets a folder beside `logic/`: its recipes, and a `SKILL.md` with a `name` and
+`description` at the top.
+
+## The tool itself
+
+Keep the guards. A change that makes the tool guess, or act where it used to refuse, needs a very
+good reason, stated in the pull request. `./build` builds it; there are no packages.
+
+## Before you push
+
+- No names of people, chats, projects or paths from your Mac in recipes, notes or reports.
+- `checks/recipes.py` says `0 wrong`, and `./build` builds.

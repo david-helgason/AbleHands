@@ -6,7 +6,7 @@
   "name"
  ],
  "needs_front": true,
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the Track menu is greyed unless Logic is the app in front AND the project window is its main window (another Logic window, like the Sound Library, takes that place when Logic comes forward). 'Rename Track' opens a text field whose text can be set and confirmed without keys. A new track is first called after Logic's default patch (it was 'Deluxe Classic'). {{next_track}} is worked out by the tool: the number of tracks in the header plus one. Logic inserts a new track below the selected track, not at the end, so the last track is selected first.",
  "steps": [
   {

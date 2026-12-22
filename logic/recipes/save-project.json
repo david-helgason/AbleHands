@@ -4,7 +4,7 @@
  "what": "Makes the project's window Logic's main one, presses File > Save, and checks that the project's data file was written just now.",
  "needs": [],
  "needs_front": true,
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: File > Save acts on the main window and needs Logic in front. Logic gives no readable sign of unsaved changes: the Save row stays enabled after a save (and reads greyed whenever Logic is in the background), and the window has no edited flag. The proof used is the date of Alternatives/NNN/ProjectData inside the .logicx package.",
  "steps": [
   {

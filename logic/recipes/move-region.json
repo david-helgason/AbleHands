@@ -11,7 +11,7 @@
   "bar"
  ],
  "needs_front": true,
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: a region in a track's lane takes a set of its own 'selected'; Edit > Cut then removes it, and Edit > Paste puts it on the selected track at the playhead. No dragging and no keys. Paste puts the region's start at the playhead, so use the bar the region started at to keep its timing. Cut and Paste act on the Tracks area only while it has the keyboard focus: with the Mixer open they are greyed, so the Mixer is hidden for them and shown only to select the target track. The Mixer is left hidden. After an import all new regions are selected, and setting one region's 'selected' adds to the selection: so everything is deselected first and the recipe insists on exactly one selected region.",
  "steps": [
   {

@@ -6,7 +6,7 @@
   "track",
   "patch"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: Logic renames the track to the patch when the track still has a default name, so later steps must use the new name. The closing check was added on 2026-12-22 without a live run: the recipe ended in closing the Library, which the tool refuses in a verified recipe.",
  "steps": [
   {

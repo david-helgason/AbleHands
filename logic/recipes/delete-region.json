@@ -7,7 +7,7 @@
   "number",
   "track"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the main Edit > Delete acts on the pane with the keyboard focus, so the Mixer and the editors are closed first; regions are deselected through the Tracks area's own Edit menu.",
  "steps": [
   {

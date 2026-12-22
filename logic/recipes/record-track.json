@@ -7,7 +7,7 @@
   "track",
   "bar"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: recording onto 'the selected track' sometimes recorded nothing though the transport ran. A track header's Record Enable and Has Focus buttons ignore presses but read true: Has Focus =1 on the selected track, and Record Enable is named 'Record Enable, recording' while it records. Notes sent during the count-in bar are not recorded.",
  "steps": [
   {

@@ -7,7 +7,7 @@
   "track"
  ],
  "needs_front": true,
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: Track > Delete Track removes the selected track; tracks below move up a number. The final check (no header 'Track N name' any more) cannot tell if the next track has the same name: delete same-named tracks from the highest number down.",
  "steps": [
   {

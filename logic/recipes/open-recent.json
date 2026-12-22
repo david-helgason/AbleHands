@@ -5,7 +5,7 @@
  "needs": [
   "name"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: File > Open Recent lists projects by name without the .logicx ending. Opening one while another is open would close that one, so this refuses unless no window is open. The audio interface alert often follows; the tool answers it at the next step.",
  "steps": [
   {

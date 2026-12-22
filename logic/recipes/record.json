@@ -5,7 +5,7 @@
  "needs": [
   "bar"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the control bar's Record checkbox takes a press with Logic behind. With Count In on, Logic plays one bar before the playhead position first (2 s at 120 bpm): notes sent during the count-in are not recorded. The recorded region gets the track's name.",
  "steps": [
   {

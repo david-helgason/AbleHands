@@ -35,8 +35,11 @@ This was made on one Mac. Before the first act anywhere else:
    `bin/hands` is used, run a recipe or command with `--dry` before running it for real: it finds every control and
    does nothing. A control it cannot find is where the app differs here.
 3. **The version wall.** A recipe proven on another version of the app refuses to run. That is on
-   purpose. To prove it again: run it with `--dry`, repair any find that fails, run it once with `--first-run` on a scratch document while watching the app, and only
-   then set its `verified_on` to this version and note what you saw in `unsettled`.
+   purpose. To prove it again: run it with `--dry`, repair any find that fails, run it once with `--first-run --record` on a scratch document while watching the app. `--record`
+   adds this app version to the recipe's `verified` list after a run that got through; it never
+   takes another version out. Note what you saw in `unsettled`. In an installed plugin the record
+   goes to your own copy in `~/Library/Application Support/AbleHands/recipes/`, which is then used
+   in place of the shipped one and survives updates. `CONTRIBUTING.md` says how to send it back.
 4. **Language.** Finds go by the English names of controls. In an app shown in another language
    they find nothing. Give the app English (System Settings > General > Language & Region >
    Applications), or use identifiers: `bin/hands see --ids` shows which controls have one, and a

@@ -5,7 +5,7 @@
  "needs": [
   "signature"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the control bar's Time Signature pop-up offers 3/4, 4/4, 5/4, 6/8, 7/8, 12/8 and Custom…. The bounce recipe's bar positions assume 4/4. With the playhead past bar 1 Logic asks whether to change the project's signature or insert a change at that position; from bar 1 it does not ask, so the recipe goes there first.",
  "steps": [
   {

@@ -6,7 +6,7 @@
   "number",
   "track"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: each track's lane is a LayoutArea named like its header, inside Group \"Tracks contents\"; each region in it is a LayoutItem named after the region.",
  "steps": [
   {

@@ -20,8 +20,8 @@ control by kind and name, acts on it, and checks the result. Three layers:
 2. **Recipes** in `logic/recipes/*.json`: steps of primitives ending in a check (`expect`). They run with no
    model in the loop: `bin/hands run logic/recipes/NAME.json --project "text in window title" --arg key=value`.
 3. **Repair**: only when a recipe step fails does a model look at Logic (`bin/hands see`, `where`,
-   `attrs`, `rows`) and rewrite the recipe. Every recipe carries `verified_on` and an `unsettled` field
-   that says what was seen on that Logic version. Read it before changing a recipe; update it after.
+   `attrs`, `rows`) and rewrite the recipe. Every recipe carries `verified` (the app versions it was proven on) and an
+   `unsettled` field that says what was seen there. Read it before changing a recipe; update it after.
 
 ## On another Mac, another app version or another language
 
@@ -34,8 +34,11 @@ This was made on one Mac. Before the first act anywhere else:
    does nothing. A control it cannot find is where the app differs here.
 3. **The version wall.** A recipe proven on another version of the app refuses to run. That is on
    purpose. To prove it again: run it with `--dry`, repair any find that fails (see "When a recipe
-   fails"), run it once with `--first-run` on a scratch document while watching the app, and only
-   then set its `verified_on` to this version and note what you saw in `unsettled`.
+   fails"), run it once with `--first-run --record` on a scratch document while watching the app. `--record`
+   adds this app version to the recipe's `verified` list after a run that got through; it never
+   takes another version out. Note what you saw in `unsettled`. In an installed plugin the record
+   goes to your own copy in `~/Library/Application Support/AbleHands/recipes/`, which is then used
+   in place of the shipped one and survives updates. `CONTRIBUTING.md` says how to send it back.
 4. **Language.** Finds go by the English names of controls. In an app shown in another language
    they find nothing. Give the app English (System Settings > General > Language & Region >
    Applications), or use identifiers: `bin/hands see --ids` shows which controls have one, and a
@@ -101,7 +104,9 @@ vertical part of a region's position when it is set, a track cannot be selected 
    identifier (`#text`): a find with `"id"` keeps working when the label changes.
 3. Fix the find or add a `wait`, `unless`, or `only_if` step. Keep the final `expect` meaningful: it
    must prove the thing happened, by a value read back, a file date, or a measured bounce.
-4. Run with `--first-run`, then note what was learned in the recipe's `unsettled` field.
+4. Run with `--first-run --record` (the tool then writes this version into the recipe), and note
+   what was learned in the recipe's `unsettled` field. `bin/hands find-for PATH` prints a ready
+   find for a control picked from `see`, by its identifier where it has one.
 5. Prove sound by measuring a bounce (level per quarter second), not by assuming.
 
 ## Reference: read the file when the subject comes up

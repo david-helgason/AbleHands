@@ -5,7 +5,7 @@
  "needs": [
   "track"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1. An audio track has no MIDI Input pop-ups, so the read fails there (reported as NOT READ by walk-inputs).",
  "steps": [
   {

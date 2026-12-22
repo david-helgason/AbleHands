@@ -7,7 +7,7 @@
   "name"
  ],
  "needs_front": true,
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: File > New closes an open project (with a Save question), so this recipe refuses unless no window is open. The new window is called Untitled N and shows the New Track sheet at once. Tracks made together are all left selected.",
  "steps": [
   {

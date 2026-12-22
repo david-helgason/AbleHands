@@ -5,7 +5,7 @@
  "needs": [
   "bpm"
  ],
- "verified_on": "13.0.1",
+ "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the control bar's Tempo slider takes a set with Logic behind; like the faders it moves a step per set, so the tool repeats. Whole numbers only so far.",
  "steps": [
   {

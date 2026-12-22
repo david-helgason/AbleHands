@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.0 (2026-12-22)
+
+Made for people sending recipes and verifications back.
+
+- A recipe lists every app version it was proven on (`"verified": [{"app", "macos", "date"}]`)
+  and runs on any of them. The older `"verified_on"` is still read.
+- `hands run … --record` writes this app version into the recipe after a run that got through.
+- `hands run … --report FILE` writes what each step found, to attach to a pull request.
+- `hands find-for PATH` prints a find that names exactly one control.
+- Your own copy of a recipe, in `~/Library/Application Support/AbleHands/recipes/APP/`, is used
+  in place of the shipped one and survives updates. `./doctor` lists such copies.
+- `CONTRIBUTING.md` and a pull request template.
+
 ## 0.1.1 (2026-12-22)
 
 - An unsigned build now carries the tool's own name (`ablehands.hands`), not the name of a

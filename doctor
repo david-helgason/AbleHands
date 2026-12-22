@@ -53,13 +53,21 @@ def recipes(folder, name, bundle):
     if not path: note("%s is not installed (only matters if you want to drive it)" % name); return None
     proven = {}
     for f in glob.glob(os.path.join(root, folder, "recipes", "*.json")):
-        v = json.load(open(f)).get("verified_on") or "never"; proven[v] = proven.get(v, 0) + 1
+        r = json.load(open(f))
+        seen = [e if isinstance(e, str) else e.get("app") for e in r.get("verified", [])] + ([r["verified_on"]] if r.get("verified_on") else [])
+        v = "never" if not seen else version if (version in seen or version.split(" ")[0] in seen) else ", ".join(seen)
+        proven[v] = proven.get(v, 0) + 1
     short = version.split(" ")[0]
     never = proven.pop("never", 0); total = never + sum(proven.values())
-    other = sum(n for v, n in proven.items() if v != short and v != version)
+    other = sum(n for v, n in proven.items() if v != version)
+    mine = os.path.join(support, "recipes", folder)
+    for f in sorted(glob.glob(os.path.join(mine, "*.json"))):
+        shipped = os.path.join(root, folder, "recipes", os.path.basename(f))
+        if not os.path.exists(shipped): note("your own recipe: %s" % f)
+        elif not filecmp.cmp(f, shipped, shallow=False): note("your copy of %s is used in place of the shipped one (%s). If it is a repair, send it back: see CONTRIBUTING.md" % (os.path.basename(f), f))
     if not total: ok("%s %s is installed" % (name, version))
     elif other == 0: ok("%s %s: %d of %d recipes were proven on this version" % (name, short, total - never, total))
-    else: note("%s is %s; %d of %d recipes were proven on another version (%s) and refuse to run without --first-run. Prove each again, watching the app: see the app's SKILL.md, \"When a recipe fails\"." % (name, short, other, total, ", ".join(sorted(v for v in proven if v != short))))
+    else: note("%s is %s; %d of %d recipes were proven on another version (%s) and refuse to run without --first-run. Prove each again, watching the app, and record it: bin/hands run RECIPE --first-run --record." % (name, short, other, total, ", ".join(sorted(v for v in proven if v != version))))
     if never: note("%s: %d recipe%s never proven anywhere; --first-run, watching the app" % (name, never, " was" if never == 1 else "s were"))
     return version
 recipes("logic", "Logic Pro", "com.apple.logic10")
