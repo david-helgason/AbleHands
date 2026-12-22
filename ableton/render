@@ -117,7 +117,7 @@ def timed_notes(data, plan):
     last = {}
     for c in sorted(data.get("controls", [])):
         seat = by_channel.get(int(c[3]))
-        if seat is None or int(c[1]) not in (1, 11) or seat["sound"] not in styles or styles[seat["sound"]].get("velocity"): continue
+        if seat is None or int(c[1]) not in (1, 11) or seat["sound"] not in styles or seat["sound"] in plan.get("velocity_sounds", []): continue
         if c[0] - last.get(seat["name"], -9) < 0.3: continue          # at most three knob moves a second for a seat
         last[seat["name"]] = c[0]; moves.append([c[0] * 2.0, seat["name"], "Dynamics", int(c[2])])
     for m in data.get("moves", []): moves.append([m[0] * 2.0, m[1], m[2], m[3]])     # the file's own knob moves: [second, seat, knob, value]
@@ -157,10 +157,10 @@ for name in all_seats:
 if end <= 0: fail("no notes")
 moves = [list(m) for m in job.get("moves", [])]
 if "--plain-velocity" not in sys.argv:              # the quartets' long notes ignore velocity: loudness is their Dynamics knob
-    styles = json.load(open(plan_file)).get("styles", {}); lead = 0.12 * tempo / 60.0
+    styles = json.load(open(plan_file)).get("styles", {}); by_velocity = json.load(open(plan_file)).get("velocity_sounds", []); lead = 0.12 * tempo / 60.0
     sound = {t["name"]: (t.get("devices") or [""])[0] for t in state["tracks"]}
     for name, notes in seats.items():
-        if sound.get(name) not in styles or styles[sound[name]].get("velocity"): continue   # "velocity": the sound follows velocity itself
+        if sound.get(name) not in styles or sound[name] in by_velocity: continue   # "velocity_sounds": these follow velocity themselves
         now = None
         for start in sorted({round(n[1], 2) for n in notes}):
             loud = max(n[3] for n in notes if round(n[1], 2) == start)

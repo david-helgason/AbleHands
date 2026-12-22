@@ -1,5 +1,5 @@
 {
-  "about": "The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB), knobs of the sound to set, and place between left (-1) and right (1). \"mix\" \"reverb\" holds knobs of Live's Reverb on the Mix track in Live's own numbers (these read 3 s decay, 20 ms predelay, 40 % wet, input filter off). ableton/live-seats applies it. \"styles\" names positions of the quartet racks' Technique knob (read from the racks: the knob crossfades between neighbours, these are the purest points); \"short\" is the rack for short notes, which a render puts on a second track named after the seat with \" short\" added. Sounds marked stand_in wait for the Orchestral packs.",
+  "about": "The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB), knobs of the sound to set, and place between left (-1) and right (1). \"mix\" \"reverb\" holds knobs of Live's Reverb on the Mix track in Live's own numbers (these read 3 s decay, 20 ms predelay, 40 % wet, input filter off). ableton/live-seats applies it. \"styles\" names positions of the quartet racks' Technique knob (read from the racks: the knob crossfades between neighbours, these are the purest points); \"short\" is the rack for short notes, which a render puts on a second track named after the seat with \" short\" added. Sounds marked stand_in wait for the Orchestral packs. \"velocity_sounds\" lists sounds whose loudness follows note velocity (no Dynamics knob); their seats' \"knobs\" name no Dynamics. A style table's \"knob\" names its style knob when that is not \"Technique\".",
   "port": "Musicologist orchestra Live",
   "styles": {
     "Long All-in-one - String Quartet": {
@@ -31,7 +31,6 @@
     },
     "French Horn Section": {
       "knob": "Articulation",
-      "velocity": true,
       "normal": 16,
       "muted": 48,
       "sforzando": 80,
@@ -39,7 +38,6 @@
     },
     "Trumpet Section": {
       "knob": "Articulation",
-      "velocity": true,
       "normal": 16,
       "muted": 48,
       "sforzando": 80,
@@ -47,7 +45,6 @@
     },
     "Trombone Section": {
       "knob": "Articulation",
-      "velocity": true,
       "normal": 16,
       "muted": 48,
       "sforzando": 80,
@@ -55,7 +52,6 @@
     },
     "C Tuba Solo": {
       "knob": "Articulation",
-      "velocity": true,
       "normal": 16,
       "sforzando": 64,
       "staccato": 112
@@ -111,28 +107,40 @@
       "channel": 5,
       "pan": -0.3,
       "sound": "French Horn Section",
-      "volume": 0.85
+      "volume": 0.85,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Trumpet",
       "channel": 6,
       "pan": 0.2,
       "sound": "Trumpet Section",
-      "volume": 0.65
+      "volume": 0.65,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Trombone",
       "channel": 7,
       "pan": 0.3,
       "sound": "Trombone Section",
-      "volume": 0.72
+      "volume": 0.72,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Tuba",
       "channel": 8,
       "pan": 0.35,
       "sound": "C Tuba Solo",
-      "volume": 0.65
+      "volume": 0.65,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Timpani",
@@ -205,5 +213,11 @@
       "sound": "Warm Analog Pad",
       "volume": 0.7
     }
+  ],
+  "velocity_sounds": [
+    "C Tuba Solo",
+    "French Horn Section",
+    "Trombone Section",
+    "Trumpet Section"
   ]
 }

@@ -419,7 +419,7 @@ The brass seats play "French Horn Section", "Trumpet Section", "Trombone Section
   42-84 sforzando (a short falling note), 85-127 staccato. The seat plan's style table carries
   `"knob": "Articulation"`; the `style` ask takes `knob` (default "Technique").
 - Loudness follows note velocity (horn legato: velocity 20/50/80/110/127 gives about -31/-27/-20/-13/-3
-  dBFS at fader +6 dB), so the table carries `"velocity": true` and render leaves velocity alone.
+  dBFS at fader +6 dB), so the seat plan lists the sound under `"velocity_sounds"`, the seat's `"knobs"` name no Dynamics, and render leaves velocity alone.
   There is no "Dynamics" knob: moves to it are left out and named under "knobs_not_there". "Volume"
   is there (108 = 0 dB) for swells within a held note.
 - They are loud: at velocity 127 a trumpet section reached 0 dBFS with the fader at +6 dB. The plan's
