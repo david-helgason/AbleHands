@@ -65,7 +65,7 @@
     "Concert Flute Solo": {
       "knob": "Articulation",
       "legato vibrato": 16,
-      "legato": 48,
+      "plain legato": 48,
       "trill": 80,
       "staccato": 112,
       "normal": 16
@@ -73,7 +73,7 @@
     "Oboe Solo": {
       "knob": "Articulation",
       "legato vibrato": 16,
-      "legato": 48,
+      "plain legato": 48,
       "trill": 80,
       "staccato": 112,
       "normal": 16
@@ -81,7 +81,7 @@
     "Bb Clarinet Solo": {
       "knob": "Articulation",
       "legato vibrato": 16,
-      "legato": 48,
+      "plain legato": 48,
       "trill": 80,
       "staccato": 112,
       "normal": 48
@@ -89,7 +89,7 @@
     "Bassoon Solo": {
       "knob": "Articulation",
       "legato vibrato": 16,
-      "legato": 48,
+      "plain legato": 48,
       "trill": 80,
       "staccato": 112,
       "normal": 16

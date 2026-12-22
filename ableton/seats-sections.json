@@ -62,6 +62,38 @@
       "staccato": 64,
       "pizzicato": 112
     },
+    "Concert Flute Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "plain legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 16
+    },
+    "Oboe Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "plain legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 16
+    },
+    "Bb Clarinet Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "plain legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 48
+    },
+    "Bassoon Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "plain legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 16
+    },
     "Cello Section": {
       "knob": "Articulation",
       "normal": 16,
@@ -98,33 +130,45 @@
       "name": "Flute",
       "channel": 1,
       "pan": -0.15,
-      "sound": "Flute Mellow",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Concert Flute Solo",
+      "volume": 0.712,
+      "knobs": {
+        "Volume": 108,
+        "Articulation": 16
+      }
     },
     {
       "name": "Oboe",
       "channel": 2,
       "pan": 0.1,
-      "sound": "Flute Hard",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Oboe Solo",
+      "volume": 0.812,
+      "knobs": {
+        "Volume": 108,
+        "Articulation": 16
+      }
     },
     {
       "name": "Clarinet",
       "channel": 3,
       "pan": -0.08,
-      "sound": "Flute Basic",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Bb Clarinet Solo",
+      "volume": 0.525,
+      "knobs": {
+        "Volume": 108,
+        "Articulation": 48
+      }
     },
     {
       "name": "Bassoon",
       "channel": 4,
       "pan": 0.15,
-      "sound": "Flute Double",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Bassoon Solo",
+      "volume": 0.712,
+      "knobs": {
+        "Volume": 108,
+        "Articulation": 16
+      }
     },
     {
       "name": "Horn",
@@ -133,7 +177,8 @@
       "sound": "French Horn Section",
       "volume": 1.0,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -143,7 +188,8 @@
       "sound": "Trumpet Section",
       "volume": 0.65,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -153,7 +199,8 @@
       "sound": "Trombone Section",
       "volume": 0.72,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -163,7 +210,8 @@
       "sound": "C Tuba Solo",
       "volume": 0.85,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -186,7 +234,8 @@
       "pan": -0.5,
       "sound": "Violin Section",
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       },
       "volume": 0.65
     },
@@ -196,7 +245,8 @@
       "pan": -0.25,
       "sound": "Violin Section",
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       },
       "volume": 0.65
     },
@@ -206,7 +256,8 @@
       "pan": 0.2,
       "sound": "Viola Section",
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       },
       "volume": 0.65
     },
@@ -216,7 +267,8 @@
       "pan": 0.4,
       "sound": "Cello Section",
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       },
       "volume": 0.65
     },
@@ -226,7 +278,8 @@
       "pan": 0.55,
       "sound": "Double Bass Section",
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       },
       "volume": 0.65
     },
@@ -239,10 +292,14 @@
     }
   ],
   "velocity_sounds": [
+    "Bassoon Solo",
+    "Bb Clarinet Solo",
     "C Tuba Solo",
     "Cello Section",
+    "Concert Flute Solo",
     "Double Bass Section",
     "French Horn Section",
+    "Oboe Solo",
     "Trombone Section",
     "Trumpet Section",
     "Viola Section",
