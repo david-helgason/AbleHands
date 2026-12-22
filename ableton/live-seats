@@ -44,12 +44,14 @@ if not look and wrong:
 if not look:
     for s in plan["seats"]:
         if "volume" in s: ask({"ask": "volume", "track": s["name"], "value": s["volume"]})
+        if "pan" in s: ask({"ask": "pan", "track": s["name"], "value": s["pan"]})
         for knob, value in s.get("knobs", {}).items(): ask({"ask": "macro", "track": s["name"], "name": knob, "value": value})
     if plan.get("mix"):
         for _ in range(3):
-            r = ask({"ask": "bus", "name": plan["mix"]["name"], "seats": [s["name"] for s in plan["seats"]], "reverb": plan["mix"].get("reverb")}); did += r.get("did", [])
+            r = ask({"ask": "bus", "name": plan["mix"]["name"], "seats": [s["name"] for s in plan["seats"]], "reverb": bool(plan["mix"].get("reverb"))}); did += r.get("did", [])
             if r.get("ready"): break
             time.sleep(0.5)
+        if isinstance(plan["mix"].get("reverb"), dict): ask({"ask": "device", "track": plan["mix"]["name"], "device": "Reverb", "set": plan["mix"]["reverb"]})
     check()
 did = list(dict.fromkeys(did))
 print(json.dumps({"ready": not wrong, "did": did, "wrong": wrong}, ensure_ascii=False)); sys.exit(0 if not wrong else 1)

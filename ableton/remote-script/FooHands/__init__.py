@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 16
+VERSION = 18
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -235,6 +235,7 @@ class FooHands(ControlSurface):
                 self._route(t, "input_routing_channel", "Ch. %d" % q["channel"]); did.append("channel %d" % q["channel"])
             if t.current_monitoring_state != 0: t.current_monitoring_state = 0
         t.mixer_device.volume.value = seat.mixer_device.volume.value
+        t.mixer_device.panning.value = seat.mixer_device.panning.value
         if t.output_routing_type.display_name != seat.output_routing_type.display_name:
             self._route(t, "output_routing_type", seat.output_routing_type.display_name)
         if not len(t.devices) or t.devices[0].name != q["sound"]:
@@ -401,6 +402,24 @@ class FooHands(ControlSurface):
         if ask == "remap":     # build the controller map again (after tracks or sounds changed) and say what the last map held
             self.request_rebuild_midi_map()
             return {"ok": True, "was_mapped": getattr(self, "_mapped", None)}
+        if ask == "device":    # any device's knobs: track=NAME [device=N|NAME] -> all knobs; with set={KNOB: VALUE, ...} sets them first
+            t = self._named(q["track"])       # (values are Live's own numbers between each knob's min and max; "shown" is what Live displays)
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            which = q.get("device", 0)
+            d = next((x for i, x in enumerate(t.devices) if i == which or x.name == which), None)
+            if d is None: return {"ok": False, "why": "no such device on %s: %s" % (t.name, [x.name for x in t.devices])}
+            missing = []
+            for name, value in q.get("set", {}).items():
+                p = next((p for p in d.parameters if p.name == name), None)
+                if p is None: missing.append(name)
+                else: p.value = max(p.min, min(p.max, float(value)))
+            return {"ok": not missing, "why": "no knob called " + ", ".join(missing) if missing else "", "device": d.name,
+                    "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in d.parameters]}
+        if ask == "pan":       # a track's place between left (-1) and right (1): track=NAME [value=N]
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if "value" in q: t.mixer_device.panning.value = max(-1.0, min(1.0, float(q["value"])))
+            return {"ok": True, "value": t.mixer_device.panning.value, "shown": str(t.mixer_device.panning)}
         if ask == "mute":      # track=NAME [on=true|false]
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
