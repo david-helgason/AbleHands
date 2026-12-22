@@ -17,17 +17,6 @@ and Live are trademarks of Ableton AG.
 
 ## What it can do today
 
-**Logic Pro** ([`logic/`](logic/))
-
-- Build a project: tracks, sounds, MIDI input port and channel per track, articulation sets.
-- Render: a notes file in, a bounced audio file out, with tempo, time signature and playing
-  styles per note.
-- Get ready for live playing from another program over MIDI: one track per channel, loudness by
-  controller, playing styles by key-switch notes, play and stop by MIDI Machine Control, shared
-  tempo by Ableton Link (Logic's own setting; no Link code is in this repository).
-- Mix: volume, pan, sends, mute, solo; read each strip's peak meter.
-- Open, save and close projects, and answer the alerts Logic shows on the way.
-
 **Ableton Live** ([`ableton/`](ableton/))
 
 - Set Live up from nothing: install and switch on the control script, pick the audio device.
@@ -38,6 +27,17 @@ and Live are trademarks of Ableton AG.
   with one file per seat if wanted.
 - While playing live: change a seat's sound or playing style, read meters, start and stop.
 - Open and save sets with no screen at all.
+
+**Logic Pro** ([`logic/`](logic/))
+
+- Build a project: tracks, sounds, MIDI input port and channel per track, articulation sets.
+- Render: a notes file in, a bounced audio file out, with tempo, time signature and playing
+  styles per note.
+- Get ready for live playing from another program over MIDI: one track per channel, loudness by
+  controller, playing styles by key-switch notes, play and stop by MIDI Machine Control, shared
+  tempo by Ableton Link (Logic's own setting; no Link code is in this repository).
+- Mix: volume, pan, sends, mute, solo; read each strip's peak meter.
+- Open, save and close projects, and answer the alerts Logic shows on the way.
 
 **WhatsApp** ([`whatsapp/`](whatsapp/))
 
