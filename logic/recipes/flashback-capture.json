@@ -1,9 +1,12 @@
 {
  "name": "Capture what was just played (Flashback Capture)",
  "risk": "changes",
- "what": "Presses the control bar's Flashback Capture button: the notes just played into the selected track while Logic was stopped become a region on it. Select the track first; check with has-region afterwards.",
- "needs": [],
- "unsettled": "Seen on Logic 13.0.1 on 2026-12-21, Logic behind: three notes sent to the Trumpet seat with the transport stopped, button pressed, and the track then held one region. The recipe as a whole not yet run, hence no verified_on. Not known: how far back the capture reaches, where on the timeline the region lands, what happens on a track that already has a region there, or with nothing played.",
+ "what": "Presses the control bar's Flashback Capture button: the notes just played into the selected track while Logic was stopped become a region on it. Select track {{number}} (named {{track}}) first; the recipe ends by checking that this track holds exactly one region.",
+ "needs": [
+  "number",
+  "track"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 on 2026-12-21, Logic behind: three notes sent to the Trumpet seat with the transport stopped, button pressed, and the track then held one region. Run as a whole on 2026-12-22, three times, Logic behind, notes sent from a port made seconds before: the button took the press and no region came, so it is still unproven. Not known why: the track may need to have heard the port for longer, or to be record-enabled. Not known: how far back the capture reaches, where on the timeline the region lands, what happens on a track that already has a region there, or with nothing played.",
  "steps": [
   {
    "do": "press",
@@ -15,6 +18,22 @@
      {
       "kind": "Toolbar",
       "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
      }
     ]
    }
