@@ -1,0 +1,19 @@
+{
+ "name": "Bold on or off",
+ "risk": "changes",
+ "app": "com.apple.TextEdit",
+ "what": "Sets the bold box of the formatting bar to {{state}} (1 on, 0 off) for what is typed next or selected. A rich text document only: a plain text one has no formatting bar.",
+ "needs": ["state"],
+ "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {"kind": "CheckBox", "name": "bold", "in": [{"kind": "Group", "name": "Formatting"}]},
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {"kind": "CheckBox", "name": "bold", "value": "{{state}}", "in": [{"kind": "Group", "name": "Formatting"}]}
+  }
+ ]
+}

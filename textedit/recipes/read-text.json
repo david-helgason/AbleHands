@@ -1,0 +1,18 @@
+{
+ "name": "Read the document's text",
+ "risk": "reads",
+ "app": "com.apple.TextEdit",
+ "what": "Prints what the front document's text area holds. Changes nothing.",
+ "needs": [],
+ "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "steps": [
+  {
+   "do": "read",
+   "find": {"kind": "TextArea", "id": "First Text View"}
+  },
+  {
+   "do": "expect",
+   "find": {"kind": "TextArea", "id": "First Text View"}
+  }
+ ]
+}

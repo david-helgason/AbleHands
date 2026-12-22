@@ -18,6 +18,12 @@ Aim: as little screen pressing as possible. What it takes:
 - **Opening** a set while another is open and unchanged: no question, 1 s to the window. With
   unsaved changes Live asks "Save changes to "NAME" before closing?" (Don’t Save / Cancel / Save).
 - The script stays alive across set changes and reports the set's name and file path.
+- **Settings by identifier.** The pages of Live's Settings are `midiTabButton`, `audioTabButton`,
+  `DisplayLanguageInputTabButton` …; the first control surface's type is
+  `midi.MidiRemoteScriptTable.MidiRemoteScriptRackEntry[0].ScriptNameEnum`. The audio device
+  pop-ups and the language pop-up have none. In a pop-up list the row that is chosen now is named
+  with a tick ("✔ AbleHands"). `live-setup` uses all of this. Changing the language shows a
+  notice (OK) and takes effect after Live is started again.
 - Measured: `open -g` of a saved set with fifteen seats (Drift on each) to "all fifteen ready" by
   the script: 4.4 s. Making the fifteen seats in an empty set by script: 3 s, in two passes (the
   first pass makes the tracks, the second sets the inputs of all but the first: a new track
@@ -116,3 +122,9 @@ sound on the tracks.
   new empty set, with the control script off and with another audio device. Why stamp 0 worked the
   night before is not known. `chsend`, `playnotes`, `mcu` and `mmc` now stamp the real time. Any
   app that sends to Live must do the same.
+- **One zero stamp silences the sender for good (2026-12-22).** Measured with one long-lived
+  source sending a note every 1.5 s: after a single note stamped 0, Live played none of that
+  source's later notes although they carried the real time, for the 60 s watched. A new source
+  (the sender started again) is heard at once. Only 0 does this: notes stamped 0.05 s, 0.5 s and
+  2 s in the past and 0.3 s in the future were all played, and so were the notes after them. So
+  a sender must never let a single 0 through, and after one, the port has to be made anew.

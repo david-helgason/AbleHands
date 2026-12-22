@@ -1,0 +1,21 @@
+{
+ "name": "Put text into the document",
+ "risk": "changes",
+ "app": "com.apple.TextEdit",
+ "what": "Replaces everything in the front document's text area with {{text}}. No key is sent and the clipboard is not used: the text area takes the value directly. The document is not saved.",
+ "needs": ["text"],
+ "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "steps": [
+  {
+   "do": "set",
+   "note": "the text area, found by its identifier (hands find-for gave this find)",
+   "find": {"kind": "TextArea", "id": "First Text View"},
+   "to": "{{text}}"
+  },
+  {
+   "do": "expect",
+   "note": "the text area now holds the text",
+   "find": {"kind": "TextArea", "id": "First Text View", "value": "{{text}}"}
+  }
+ ]
+}

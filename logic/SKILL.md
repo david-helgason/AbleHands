@@ -41,8 +41,9 @@ This was made on one Mac. Before the first act anywhere else:
    in place of the shipped one and survives updates. `CONTRIBUTING.md` says how to send it back.
 4. **Language.** Finds go by the English names of controls. In an app shown in another language
    they find nothing. Give the app English (System Settings > General > Language & Region >
-   Applications), or use identifiers: `bin/hands see --ids` shows which controls have one, and a
-   find with `"id"` does not depend on the label.
+   Applications). In Logic only the control bar's buttons have identifiers (`see --ids`); a menu
+   row can be named by its shortcut instead of its path (`"row": "key:⌘S"`), which is the same in
+   every language.
 5. A `final` recipe (it deletes, sends, or closes without saving) needs `--allow-final`. Never
    add that flag to make an error go away: say what would be lost and ask.
 

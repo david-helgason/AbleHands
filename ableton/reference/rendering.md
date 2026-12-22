@@ -152,3 +152,23 @@ needs and takes about 45 s. What balancing it taught: short notes follow velocit
 louder than long ones at the same velocity (pizzicato at velocity 100 peaked 15 dB over a full
 tremolo section; about 60 to 75 sits right), harp about 40, a flute tune about 45, brass
 staccato about 60 to 75, and a horn line needs to lie above the string pad to be heard.
+
+## Where the export lands, and other sets (2026-12-22)
+
+- Live's save panel does not point at the open set's project folder but at the folder of the
+  **last export**, which may be another project's. `export` looks for its file in the set's
+  folder, then in every folder an earlier export landed in (remembered in
+  `~/Library/Application Support/AbleHands/export-folders`), then in `~/Music/Ableton` two folders
+  deep, and moves it from there. Seen when a scratch set exported right after the orchestra set.
+- A render used to fail in a set that has a MIDI track without an instrument ("the Mix track could
+  not be set up: not routed: 1-MIDI"): such a track makes no sound and cannot play into Mix.
+  `render` now leaves those tracks alone. Live's own empty set starts with two of them.
+- Proven on a new empty set (a copy of Live's `DefaultLiveSet.als` in a folder that holds an
+  "Ableton Project Info" folder): `live-seats ableton/examples/simple-seats.json` made Keys, Bass
+  and Pad with Drift on channels 1 to 3 in 4 s, and `render` wrote audio both in real time and
+  with `--fast --seat-files`. With no sender running the answer says "Live offers no MIDI input
+  called AbleHands": the tracks then stay on "All Ins" and are put right on the next run while the port exists.
+- The export dialog's controls all carry identifiers (`Base.RenderedTrack`,
+  `Base.FinalButtonsBox.ExportButton`, …) and so does the system's save panel
+  (`saveAsNameTextField`, `OKButton`). The rows of the track chooser are, in every language:
+  Main, all individual tracks, selected tracks only, then the tracks.

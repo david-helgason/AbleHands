@@ -38,7 +38,8 @@ Needs macOS and the Swift compiler (`xcode-select --install`). There are no pack
 claude plugin install ablehands --marketplace david-helgason/AbleHands
 ```
 
-That gives Claude three skills (`ablehands:ableton`, `ablehands:logic`, `ablehands:whatsapp`) and
+That gives Claude four skills (`ablehands:ableton`, `ablehands:logic`, `ablehands:whatsapp`,
+`ablehands:textedit`) and
 puts `hands` on its path.
 
 - **It builds itself.** The tool is shipped as source. At the start of a session the plugin
@@ -136,6 +137,12 @@ start at [`ableton/SKILL.md`](ableton/SKILL.md), for Logic at [`logic/SKILL.md`]
 
 - Three recipes: open your own notes chat, export the open chat, and send a note to yourself
   (that one goes through the clipboard).
+
+**TextEdit** ([`textedit/`](textedit/))
+
+- The starter: five small recipes (new document, put text in, read it, bold, close without saving)
+  on an app every Mac has, with how each was made. Try the tool here first, and copy the pattern
+  for a new app.
 
 ## How it works
 
@@ -264,6 +271,16 @@ gives nearly every control one. A find with `"id"` must match that identifier. I
 asked only when several controls share the id; a single control with the id is taken whatever it
 is labelled now, and the tool says and logs the difference. It is still one control or a failure.
 
+**Menu rows by shortcut.** A menu row is named by its path (`"row": "File > New"`) or by its
+shortcut (`"row": "key:⌘N"`, on the command line `hands menu "key:⇧⌘R"`). The shortcut is the same
+in every language; `hands menus` shows it for each row. The row is pressed through Accessibility
+like any other: no key is sent. One row must carry the shortcut, or the step fails.
+
+**What this buys in another language.** Proven by switching Live to German and back: with
+identifiers and shortcuts, `ableton/export` and `ableton/live-setup` found every control. What
+stays in the app's language is what a control *shows*: a switch reads "Aus" where it read "Off".
+A check on such a value needs the word in that language.
+
 **Let the tool write the find.** Pick a control from `hands see` and ask:
 
 ```bash
@@ -282,6 +299,9 @@ On another version it refuses until someone runs it with `--first-run`, watching
 version out, so proving a recipe on your version costs nobody else theirs. `--record` refuses a
 recipe that does not end in a check: only a check proves it worked. The older single
 `"verified_on": "13.0.1"` is still read.
+
+Versions are compared by release number alone: Live calls itself "12.4.17 (2026-11-19_19ef3b958b)", and
+a recipe verified on 12.4.17 runs on every build with that number.
 
 ### Risk
 
@@ -378,6 +398,7 @@ by the report.
 | `logic/examples/`, `ableton/examples/showpiece.json` | note files to render |
 | `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
 | `whatsapp/` | three recipes and what was learned |
+| `textedit/` | the starter: five recipes on an app every Mac has, and how each was made |
 
 ## Thanks
 

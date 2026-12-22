@@ -19,6 +19,19 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
   a minute. Close it (`close-library`; `load-patch` now does so itself). For a sound, prefer the
   strip's own setting menu (`load-setting`, about a second).
 - Panes rebuild for a moment when another pane opens or closes: put a `wait` before the next find.
+- **Identifiers: only the control bar has them** (surveyed 2026-12-22 on the orchestra project
+  with Mixer and Inspector open: 23 of 1,283 controls). The 21 control bar buttons are
+  `controlBar/libraryButton`, `…/inspectorButton`, `…/mixerButton`, `…/playButton`,
+  `…/recordButton`, `…/stopButton`, `…/cycleButton`, `…/captureRecordingButton`,
+  `…/metronomeButton`, `…/countInButton`, `…/soloButton`, `…/replaceButton`, `…/tunerButton`, …
+  Nothing in the Mixer, the Inspector, the track headers or the Library has one, and menu rows
+  have none that mean anything. So Logic recipes stay tied to English names; the shortcut form
+  of a menu row (`"row": "key:⌘S"`) is the one language-proof handle besides the control bar.
+- `load-patch` picks a row of the Library by its exact name as listed ("Flute Solo", not "Flute"),
+  and the row must be in the list the Library shows for the selected track.
+- After the articulation settings folder was renamed (to `…/Articulation Settings/AbleHands/`)
+  and Logic started again, the template's seats kept their sets and `articulation-set` picked
+  other sets from the folder: Logic lists them by file name, wherever the folder is.
 
 **Menus**
 - The main Edit menu acts on whichever pane has the keyboard focus. With the Mixer open, Cut and Paste

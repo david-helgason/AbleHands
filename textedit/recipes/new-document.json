@@ -1,0 +1,21 @@
+{
+ "name": "New document",
+ "risk": "changes",
+ "app": "com.apple.TextEdit",
+ "what": "Opens a new, empty, untitled document window in TextEdit. Nothing is saved. For a TextEdit with no document open: the step is marked no_project, which the tool allows only while the app has no window (with a document open, the tool wants to be told which window it acts on).",
+ "needs": [],
+ "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "steps": [
+  {
+   "do": "menu",
+   "note": "File > New, found by its shortcut so it is the same row in every language",
+   "row": "key:⌘N",
+   "no_project": true
+  },
+  {
+   "do": "expect",
+   "note": "a document window with a text area is there (the first one found is the new window, which is in front of the others)",
+   "find": {"kind": "TextArea", "id": "First Text View", "nth": 1}
+  }
+ ]
+}

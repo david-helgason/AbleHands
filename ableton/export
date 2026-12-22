@@ -8,8 +8,9 @@ than real time, and Live need not be in front. The screen must be unlocked and l
 Writes what the Arrangement plays from bar --start-bar (1) for N beats (the set's own tempo and
 4/4 bars) as WAV, 48 kHz, 24 bit. --track is a row of the dialog's track chooser ("Main" by
 default; "Mix" is the seats after their shared reverb, before the main volume). Live writes the
-file into the folder its save panel points at (the project folder unless someone changed it)
-and this command moves it to OUT.wav. One JSON line; exit 0 done, 1 failed.
+file into the folder its save panel points at: the set's project folder, or the folder of the
+last export when that was another project. This command finds it in either (and in ~/Music/Ableton,
+two folders deep) and moves it to OUT.wav. One JSON line; exit 0 done, 1 failed.
 --stems DIR exports "All Individual Tracks" in one go instead: the file of the track --mix ("Mix")
 becomes OUT.wav, the file of every track called "NAME ~export" (a render's copies of the seats)
 goes to DIR/NAME.wav, the files of all other tracks are removed.
@@ -29,7 +30,7 @@ if state.get("playing"): finish(1, why="Live is playing or recording: export whe
 title, folder = state["set"], os.path.dirname(state["file"])
 def hands(*a, dialog=True, ok_codes=()):
     r = subprocess.run([H, *a, "--project", title, *(["--in-dialog"] if dialog else []), *APP], capture_output=True, text=True, timeout=30)
-    said = (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
+    said = [l for l in (r.stderr + r.stdout).strip().splitlines() if not l.startswith("note:")][-1:] or [""]    # a note says a control was found by its identifier under another label
     if r.returncode != 0 and not any(c in said[0] for c in ok_codes): cancel(); finish(1, why=said[0], step=" ".join(a))
     return said[0]
 def windows(): return subprocess.run([H, "where", *APP], capture_output=True, text=True).stdout
@@ -39,33 +40,80 @@ def wait(test, seconds):
         if test(): return True
         time.sleep(0.1)
     return False
-def cancel():      # leave no dialog behind: the save panel first, then the export dialog
-    for _ in range(2):
-        if "AXDialog" in windows(): subprocess.run([H, "press", "--kind", "Button", "--name", "Cancel", "--project", title, "--in-dialog", *APP], capture_output=True)
+def cancel():      # leave no dialog behind: the save panel first (the system's, button "Cancel"), then the export dialog (by identifier)
+    for find in (["--name", "Cancel"], ["--id", "Base.FinalButtonsBox.CancelButton"], ["--name", "Cancel"]):
+        if "AXDialog" in windows(): subprocess.run([H, "press", "--kind", "Button", *find, "--project", title, "--in-dialog", *APP], capture_output=True)
         time.sleep(0.4)
 began = time.time()
-hands("menu", "File > Export Audio/Video...", dialog=False)
-if not wait(lambda: 'Window "Export Audio/Video"' in windows(), 5): finish(1, why="the export dialog did not open")
-def box(name, value): hands("set", "--kind", "Slider", "--name", name, "--to", str(value))
-def menu(name, row): hands("choose", "--kind", "PopUpButton", "--name", name, "--to", row)
-def switch(name, value): hands("ensure", "--kind", "Button", "--name", name, "--is", value)
+hands("menu", "key:⇧⌘R", dialog=False)        # File > Export Audio/Video..., named by its shortcut: the same row in every language
+if not wait(lambda: "AXDialog" in windows(), 5): finish(1, why="the export dialog did not open")
+# Every control of the dialog is found by Live's own identifier (hands see --ids shows them), which
+# stays the same when Live's language or a label changes; the name is given too, for the log.
+B = "Base."
+IDS = {"Rendered Track Chooser": "RenderedTrack", "Render as Loop": "RenderAsLoopBox.RenderAsLoop", "Convert to Mono": "ConvertToMonoBox.ConvertToMono",
+       "Normalize": "NormalizeBox.Normalize", "Create Analysis File": "AnalysisFileBox.CreateAnalysisFile", "Encode PCM": "EncodePcmBox.EncodePcm",
+       "Encode MP3": "EncodeMp3Box.EncodeMp3", "Create Video with Rendered Audio": "VideoOptionsCardView.CreateVideoBox.CreateVideo",
+       "Sample Rate": "SampleRateBox.SampleRate", "File Type": "FileTypeBox.FileType",
+       "Recording Bit Depth": "FileTypeOptionsBox.FileTypeOptionsCardView.BitDepthBox.BitDepth", "Export": "FinalButtonsBox.ExportButton"}
+PARTS = {"Bar": "Bars", "Beat": "Beats", "Sixteenths": "Subdivisions"}
+def box(which, part, value): hands("set", "--kind", "Slider", "--id", B + "Render%sBox.Render%s.%s" % (which, which, PARTS[part]), "--name", "%s of Rendered Audio File (%s)" % (which, part), "--to", str(value))
+def menu(name, row): hands("choose", "--kind", "PopUpButton", "--id", B + IDS[name], "--name", name, "--to", row)
+# What a switch shows is a word in Live's language. Known so far: English and German. In another language the
+# command stops and names the word it saw: add it here.
+WORDS = {"Off": ("Off", "Aus"), "On": ("On", "An")}
+def switch(name, value):
+    find = ["--kind", "Button", "--id", B + IDS[name], "--name", name]
+    shows = hands("read", *find).rsplit("=", 1)[-1].strip()
+    if shows in WORDS[value]: return
+    other = WORDS["On" if value == "Off" else "Off"]
+    if shows not in other: cancel(); finish(1, why="the switch %s shows “%s”, a word this command does not know (Live in another language?): add it to WORDS in ableton/export" % (name, shows))
+    hands("press", *find)
+    if hands("read", *find).rsplit("=", 1)[-1].strip() not in WORDS[value]: cancel(); finish(1, why="the switch %s did not turn %s" % (name, value))
+if stems:      # "All Individual Tracks" is the second row in every language; its name is not
+    r = subprocess.run([H, "choose", "--kind", "PopUpButton", "--id", B + IDS["Rendered Track Chooser"], "--to", "(no such row)", "--project", title, "--in-dialog", *APP], capture_output=True, text=True, timeout=30)
+    rows = (r.stdout + r.stderr).split("(rows: ", 1)[-1].rsplit(")", 1)[0].split(", ")
+    if len(rows) < 2: cancel(); finish(1, why="the track chooser's rows did not read")
+    track = rows[1]
 menu("Rendered Track Chooser", track)
 sixteenths = round(beats * 4)
-for part, value in (("Bar", start), ("Beat", 1), ("Sixteenths", 1)): box("Start of Rendered Audio File (%s)" % part, value)
-for part, value in (("Bar", sixteenths // 16), ("Beat", sixteenths % 16 // 4), ("Sixteenths", sixteenths % 4)): box("Length of Rendered Audio File (%s)" % part, value)
+for part, value in (("Bar", start), ("Beat", 1), ("Sixteenths", 1)): box("Start", part, value)
+for part, value in (("Bar", sixteenths // 16), ("Beat", sixteenths % 16 // 4), ("Sixteenths", sixteenths % 4)): box("Length", part, value)
 for name, value in (("Render as Loop", "Off"), ("Convert to Mono", "Off"), ("Normalize", "Off"), ("Create Analysis File", "Off"),
                     ("Encode PCM", "On"), ("Encode MP3", "Off"), ("Create Video with Rendered Audio", "Off")): switch(name, value)
 menu("Sample Rate", "48000"); menu("File Type", "WAV"); menu("Recording Bit Depth", "24")
-hands("press", "--kind", "Button", "--name", "Export", ok_codes=("-25204",))     # the save panel opens before Live answers the press
+hands("press", "--kind", "Button", "--id", B + IDS["Export"], "--name", "Export", ok_codes=("-25204",))     # the save panel opens before Live answers the press
 if not wait(lambda: 'Window "Save"' in windows(), 5): cancel(); finish(1, why="no save panel after Export")
 name = "ablehands-export-%d" % time.time()
-hands("set", "--in", "Window:Save", "--kind", "TextField", "--nth", "1", "--to", name)
+hands("set", "--in", "Window:Save", "--kind", "TextField", "--id", "saveAsNameTextField", "--to", name)      # the system's save panel has identifiers too
 pressed = time.time()
-hands("press", "--in", "Window:Save", "--kind", "Button", "--name", "Save")
+hands("press", "--in", "Window:Save", "--kind", "Button", "--id", "OKButton", "--name", "Save")
+remembered = os.path.expanduser("~/Library/Application Support/AbleHands/export-folders")
+def elsewhere():    # the save panel points at the folder of the last export, which may be another project's: look there too
+    places = [l.strip() for l in open(remembered)] if os.path.exists(remembered) else []
+    base = os.path.expanduser("~/Music/Ableton")
+    for root, dirs, files in os.walk(base):
+        if root[len(base):].count(os.sep) >= 2: dirs[:] = []
+        places.append(root)
+    for place in places:
+        try:
+            if any(f.startswith(name) for f in os.listdir(place)): return place
+        except OSError: pass
+gone_since = [None]
 def written():
-    return [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name) and f.endswith(".wav")]
-if not wait(lambda: "AXDialog" not in windows() and written(), max(60, beats) * (20 if stems else 1)): cancel(); finish(1, why="no file after Save (is the save panel pointed at another folder?)", looked_in=folder)
+    global folder
+    found = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name) and f.endswith(".wav")]
+    if not found and "AXDialog" not in windows():
+        gone_since[0] = gone_since[0] or time.time()
+        if time.time() - gone_since[0] > 2:
+            other = elsewhere()
+            if other: folder = other; return written()
+    return found
+if not wait(lambda: "AXDialog" not in windows() and written(), max(60, beats) * (20 if stems else 1)): cancel(); finish(1, why="no file after Save: not in the set's folder, nor in a folder of an earlier export, nor in ~/Music/Ableton (the save panel points somewhere else)", looked_in=folder)
 took = time.time() - pressed
+try:
+    known = [l.strip() for l in open(remembered)] if os.path.exists(remembered) else []
+    if folder not in known: os.makedirs(os.path.dirname(remembered), exist_ok=True); open(remembered, "a").write(folder + "\n")
+except OSError: pass
 seat_files = {}
 if stems:
     os.makedirs(stems, exist_ok=True); found_mix = False

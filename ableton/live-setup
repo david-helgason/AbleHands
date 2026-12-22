@@ -26,16 +26,34 @@ def ready(*extra):
     r = subprocess.run([os.path.join(here, "live-ready"), *seats_args, *extra], capture_output=True, text=True)
     return r.returncode, json.loads(r.stdout)
 def running(): return subprocess.run(["pgrep", "-f", "Ableton Live.*/Contents/MacOS/Live"], capture_output=True).returncode == 0
-def title():
-    for line in hands("where").splitlines():
-        if 'Window "' in line and '"Settings"' not in line and 'Window ""' not in line: return line.split('"')[1]
+# Live's Settings are found by Live's own identifiers and opened by the shortcut of their menu row, so this
+# works whatever language Live shows (proven in English and German). Words that are values, not labels
+# ("None", "Use System Device"), are tried in both.
+TAB = {"midi": "midiTabButton", "audio": "audioTabButton"}
+SCRIPT_TYPE = "midi.MidiRemoteScriptTable.MidiRemoteScriptRackEntry[0].ScriptNameEnum"
+def settings_window():
+    """The title of Live's Settings window if it is open (it is the window that holds the page chooser), else None."""
+    for line in hands("see", "--ids", "--max", "80").splitlines():
+        if "#" + TAB["midi"] in line:
+            w = line.split("/")[0]
+            for row in hands("where").splitlines():
+                if row.startswith(w + " ") and 'Window "' in row: return row.split('"')[1]
     return None
-def pick(popup, item, project):
-    """Live's pop-up lists are windows of their own that close when Live loses the front: open and pick in one breath."""
+def title():
+    settings = settings_window()
+    for line in hands("where").splitlines():
+        if 'Window "' in line and "AXStandardWindow" in line and 'Window ""' not in line and line.split('"')[1] != settings: return line.split('"')[1]
+    return None
+def pick(popup, items, project):
+    """Live's pop-up lists are windows of their own that close when Live loses the front: open and pick in one breath.
+    popup: ["--id", ID] or ["--name", NAME]; items: the row's name, or several names it may have."""
     for _ in range(3):
         subprocess.run(["open", "-b", APP]); time.sleep(1)
-        hands("press", "--kind", "PopUpButton", "--name", popup, "--project", project, "--any-window"); time.sleep(0.5)
-        if "pressed" in hands("press", "--kind", "MenuItem", "--name", item, "--project", project, "--any-window"): time.sleep(1.5); return True
+        hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)
+        for item in ([items] if isinstance(items, str) else items):
+            for row in (item, "✔ " + item):        # the row that is chosen now carries a tick in its name
+                if "pressed" in hands("press", "--kind", "MenuItem", "--name", row, "--project", project, "--any-window"): time.sleep(1.5); return True
+        hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)     # no such row: close the list again
     return False
 
 seats_args = [a for a in sys.argv[1:] if not a.startswith("--")]; reload_script = "--reload" in sys.argv
@@ -65,15 +83,16 @@ code, answer = ready()
 if code == 2 or reload_script:
     project = title()
     if not project: finish(2, {"ready": False, "why": "Live shows no set window"})
-    if '"Settings"' not in hands("where"): hands("menu", "Live > Settings...", "--project", project); time.sleep(1.5)
-    hands("press", "--kind", "RadioButton", "--name", "Tempo & MIDI", "--project", project, "--any-window"); time.sleep(1)
-    if reload_script and code != 2: pick("Remote Script 1 Type", "None", project)
-    if not pick("Remote Script 1 Type", "AbleHands", project): finish(2, {"ready": False, "why": "could not pick AbleHands as control surface in Live's settings"})
+    if not settings_window(): hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
+    hands("press", "--kind", "RadioButton", "--id", TAB["midi"], "--project", project, "--any-window"); time.sleep(1)
+    if reload_script and code != 2: pick(["--id", SCRIPT_TYPE], ["None", "Keine"], project)
+    if not pick(["--id", SCRIPT_TYPE], "AbleHands", project): finish(2, {"ready": False, "why": "could not pick AbleHands as control surface in Live's settings"})
     did.append("switched the script on")
-    hands("press", "--kind", "RadioButton", "--name", "Audio", "--project", project, "--any-window"); time.sleep(1)
-    if "No Device" in "".join(l for l in hands("see", "--max", "3000").splitlines() if "Audio Output Device" in l):
-        if pick("Audio Output Device", "Use System Device", project): did.append("audio output: the system's device")
-    hands("close", "--kind", "Window", "--name", "Settings", "--project", project, "--any-window")
+    hands("press", "--kind", "RadioButton", "--id", TAB["audio"], "--project", project, "--any-window"); time.sleep(1)
+    for output in ("Audio Output Device", "Audio-Ausgangsgerät"):       # this pop-up has no identifier
+        if "No Device" in "".join(l for l in hands("see", "--max", "3000").splitlines() if output in l):
+            if pick(["--name", output], ["Use System Device", "Vom System"], project): did.append("audio output: the system's device")
+    hands("close", "--kind", "Window", "--name", settings_window() or "Settings", "--project", project, "--any-window")
     time.sleep(1)
 
 # 4. the tracks

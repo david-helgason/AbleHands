@@ -1,5 +1,21 @@
 # Changes
 
+## 0.3.0 (2026-12-22)
+
+Less tied to one language, one set and one app.
+
+- A menu row can be named by its shortcut: `hands menu "key:⇧⌘R"`, `"row": "key:⌘N"`. The row is
+  pressed through Accessibility; no key is sent. `hands menus` shows each row's full shortcut.
+- App versions are compared by release number alone: a build stamp in brackets (Live's
+  "12.4.17 (2026-11-19_…)") is left out.
+- `"do": "close"` takes `"may_ask": true` for a window whose app may first ask about changes.
+- `ableton/export` and `ableton/live-setup` find Live's controls by identifier and open their
+  dialogs by shortcut. Proven with Live in German. `export` finds its file when the save panel
+  points at another project's folder. `render` works in a set that has MIDI tracks without an instrument.
+- New folder `textedit/`: five proven recipes on an app every Mac has, as a starter and a pattern.
+- Learned and written down: one MIDI note with time stamp 0 makes Live ignore that sender from
+  then on; in Logic only the control bar has identifiers.
+
 ## 0.2.0 (2026-12-22)
 
 Made for people sending recipes and verifications back.

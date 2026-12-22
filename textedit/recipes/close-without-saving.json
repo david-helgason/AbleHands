@@ -1,0 +1,30 @@
+{
+ "name": "Close a document without saving",
+ "risk": "final",
+ "app": "com.apple.TextEdit",
+ "what": "Closes the document window whose title contains {{title}} and, if TextEdit asks whether to keep it, answers Delete: what was typed into a new document is gone, and changes to a saved one are dropped. The window's own close button is pressed, because File > Close is greyed while TextEdit is not the front app.",
+ "needs": ["title"],
+ "verified": [{"app": "1.21", "macos": "27.2", "date": "2026-12-22"}],
+ "steps": [
+  {
+   "do": "close",
+   "find": {"kind": "Window", "name_has": "{{title}}"},
+   "may_ask": true
+  },
+  {
+   "do": "press",
+   "note": "the question shows only for a document with changes; Delete is found by its identifier, the same in every language",
+   "in_dialog": true,
+   "only_if": {"kind": "Button", "id": "DontSaveButton"},
+   "only_if_wait": 2.5,
+   "find": {"kind": "Button", "id": "DontSaveButton"}
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 10,
+   "find": {"kind": "Window", "name_has": "{{title}}"}
+  }
+ ]
+}

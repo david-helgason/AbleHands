@@ -40,10 +40,14 @@ This was made on one Mac. Before the first act anywhere else:
    takes another version out. Note what you saw in `unsettled`. In an installed plugin the record
    goes to your own copy in `~/Library/Application Support/AbleHands/recipes/`, which is then used
    in place of the shipped one and survives updates. `CONTRIBUTING.md` says how to send it back.
-4. **Language.** Finds go by the English names of controls. In an app shown in another language
-   they find nothing. Give the app English (System Settings > General > Language & Region >
-   Applications), or use identifiers: `bin/hands see --ids` shows which controls have one, and a
-   find with `"id"` does not depend on the label.
+4. **Language.** Live has its own language setting (Settings > Display & Input). Everything done
+   by the script inside Live works in any language. The two commands that press things on screen,
+   `export` (so `render --fast`) and `live-setup`, find their controls by Live's identifiers and
+   open their dialogs by the shortcut of the menu row (`key:⇧⌘R`, `key:⌘,`), so they work whatever
+   Live shows: proven by switching Live to German and back (2026-12-22). What a switch *shows* is
+   still a word in Live's language ("Aus" for "Off"); `export` knows English and German and, in
+   another language, stops and names the word to add to `WORDS` at its top. For your own finds:
+   `bin/hands see --ids` shows the identifiers, `hands menus` the shortcuts.
 5. A `final` recipe (it deletes, sends, or closes without saving) needs `--allow-final`. Never
    add that flag to make an error go away: say what would be lost and ask.
 

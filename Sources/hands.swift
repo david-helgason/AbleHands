@@ -290,13 +290,21 @@ func see(_ options: Options) {
     print("— \(printed) lines of \(visited) controls read in \(seconds) s" + (printed >= options.max ? " (stopped at --max \(options.max))" : ""))
 }
 
+/// A menu row's shortcut as the menu draws it: "⇧⌘R". The modifier number is Carbon's: bit 0 shift, 1 option, 2 control, 3 "no command".
+func menuKey(_ item: AXUIElement, _ key: String) -> String {
+    let mods = (attribute(item, "AXMenuItemCmdModifiers") as? Int) ?? 0
+    return (mods & 4 != 0 ? "⌃" : "") + (mods & 2 != 0 ? "⌥" : "") + (mods & 1 != 0 ? "⇧" : "") + (mods & 8 == 0 ? "⌘" : "") + key
+}
+
 func menus(_ arguments: [String]) {
     var under: String?
     var name: String?
+    var withIds = false
     var index = 0
     while index < arguments.count {
         if arguments[index] == "--under", index + 1 < arguments.count { under = arguments[index + 1].lowercased(); index += 1 }
         else if arguments[index] == "--name", index + 1 < arguments.count { name = arguments[index + 1].lowercased(); index += 1 }
+        else if arguments[index] == "--ids" { withIds = true }
         else { fail("unknown option \(arguments[index])") }
         index += 1
     }
@@ -318,7 +326,8 @@ func menus(_ arguments: [String]) {
                 if name == nil || joined.lowercased().contains(name!) {
                     count += 1
                     var out = joined
-                    if let key { out += "   (key \(key))" }
+                    if let key { out += "   (key \(menuKey(item, key)))" }
+                    if withIds, let id = text(attribute(item, kAXIdentifierAttribute)), !id.isEmpty { out += "   #\(id)" }
                     if let mark { out += "   [\(mark)]" }
                     if !enabled { out += "   (greyed)" }
                     if hasSubmenu { out += "   ▸" }
@@ -1214,6 +1223,21 @@ func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
     guard let rawBar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(rawBar) == AXUIElementGetTypeID() else { throw Trouble(message: "\(appName)'s menu bar did not read") }
     // swiftlint:disable:next force_cast
     var current = rawBar as! AXUIElement
+    if trail.hasPrefix("key:") {
+        // By its shortcut ("key:⇧⌘R"), which stays the same when the app's language changes. The row is pressed like any other: no key is sent.
+        let wanted = String(trail.dropFirst(4)).uppercased()
+        var hits: [AXUIElement] = []
+        func walk(_ holder: AXUIElement, _ depth: Int) {
+            for menu in children(holder) { for item in children(menu) {
+                if let key = text(attribute(item, "AXMenuItemCmdChar")), menuKey(item, key).uppercased() == wanted { hits.append(item) }
+                if depth < 3 && !children(item).isEmpty { walk(item, depth + 1) }
+            } }
+        }
+        for top in children(current) { walk(top, 0) }
+        guard hits.count == 1 else { throw Trouble(message: "the shortcut \(wanted) is on \(hits.count) menu rows") }
+        guard evenGreyed || ((attribute(hits[0], kAXEnabledAttribute) as? Bool) ?? true) else { throw Trouble(message: "menu row \"\(trail)\" is greyed") }
+        return hits[0]
+    }
     let parts = trail.components(separatedBy: " > ")
     for (depth, part) in parts.enumerated() {
         let rows = depth == 0 ? children(current) : children(current).flatMap(children)
@@ -1490,7 +1514,11 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // swiftlint:disable:next force_cast
         try perform(raw as! AXUIElement, kAXPressAction as String, "the close button of \(find.words)")
         log("did  close  \(oneLine(found))")
-        guard waitFor(timeout, { !windowsOfLogic().contains { CFEqual($0.element, found.element) } }) else {
+        // "may_ask": true is for a window whose app may first ask about unsaved changes: the step is then done
+        // when the window is gone or still there, and the recipe's next step answers the question.
+        let mayAsk = (step["may_ask"] as? Bool) ?? false
+        guard waitFor(mayAsk ? min(timeout, 1.5) : timeout, { !windowsOfLogic().contains { CFEqual($0.element, found.element) } }) else {
+            if mayAsk { return "asked \(find.words) to close; it is still there (a question may be up)" }
             throw Trouble(message: "\(find.words) was asked to close and is still there")
         }
         return "closed \(find.words)"
@@ -1911,12 +1939,21 @@ func fill(_ thing: Any, _ arguments: [String: String]) throws -> Any {
     return thing
 }
 
+/// The app's version as recipes record and compare it: the release number alone. Some apps add a build
+/// stamp in brackets ("12.4.17 (2026-11-19_19ef3b958b)" for Ableton Live); it is left out, so a recipe
+/// verified on 12.4.17 runs on every build that carries that number. `where` still shows the whole text.
 func logicVersion() -> String {
     let (app, _) = logic()
-    return Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    let whole = Bundle(url: app.bundleURL ?? URL(fileURLWithPath: "/"))?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+    return releaseNumber(whole)
 }
 
-let toolVersion = "0.2.0"
+func releaseNumber(_ version: String) -> String {
+    guard let bracket = version.range(of: " (") else { return version }
+    return String(version[..<bracket.lowerBound])
+}
+
+let toolVersion = "0.3.0"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -1939,7 +1976,7 @@ func verifiedVersions(_ recipe: [String: Any]) -> [String] {
         if let version = entry as? String { out.append(version) }
         else if let version = (entry as? [String: Any])?["app"] as? String { out.append(version) }
     }
-    return out
+    return out.map(releaseNumber)
 }
 
 /// Where the user's own copy of a shipped recipe lives: .../APP/recipes/NAME.json has its place at
