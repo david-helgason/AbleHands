@@ -424,7 +424,9 @@ The brass seats play "French Horn Section", "Trumpet Section", "Trombone Section
   is a plain gain like the quartets' (measured on the horn: 108 = 0 dB, 127 = +5, 96 = -5, 64 = -15,
   32 = -29 dB), good for swells within a held note.
 - They are loud: at velocity 127 a trumpet section reached 0 dBFS with the fader at +6 dB. The plan's
-  faders are 0.85 (horn), 0.65 (trumpet, tuba), 0.72 (trombone).
+  faders are 1.0 (horn, +6 dB, the fader's top), 0.65 (trumpet), 0.72 (trombone), 0.85 (tuba): with them a key at
+  velocity 50 gives about -25 to -30 dBFS on each, near the quartet brass at Dynamics 50; loud keys
+  (velocity 110 and up) come out 6 to 12 dB hotter than the quartet did.
 - Other knobs: Color (a filter, 127 = open), Motion and Motion Speed, Legato Attack and Release, Width.
 - The pack has solo versions too (French Horn Solo, Trumpet Solo, Bass Trombone Solo: legato and
   staccato only).
