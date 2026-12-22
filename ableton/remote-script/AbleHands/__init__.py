@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 24
+VERSION = 25
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -647,6 +647,36 @@ class AbleHands(ControlSurface):
                 slot.fire()
             return {"ok": True, "playing_slot": t.playing_slot_index, "fired_slot": t.fired_slot_index,
                     "clips": [i for i, s in enumerate(t.clip_slots) if s.has_clip]}
+        if ask == "sends":     # a track's sends to the return tracks: track=NAME -> {return name: [value 0..1, what Live shows]}; set={RETURN NAME: VALUE} sets first
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            names = [r.name for r in self.song().return_tracks]; sends = list(t.mixer_device.sends)
+            for name, value in (q.get("set") or {}).items():
+                if names.count(name) != 1: return {"ok": False, "why": "%d return tracks are called %s" % (names.count(name), name), "returns": names}
+                p = sends[names.index(name)]; p.value = max(p.min, min(p.max, float(value)))
+            return {"ok": True, "sends": dict((names[i], [sends[i].value, str(sends[i])]) for i in range(min(len(names), len(sends))))}
+        if ask == "bypass":    # switch a device on or off: track=NAME [device=N|NAME, default 0] [on=true|false] (on=false is bypassed)
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            which = q.get("device", 0); devices = list(t.devices)
+            found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+            if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+            switch = found[0].parameters[0]           # every device's first knob is "Device On"
+            if "on" in q: switch.value = 1.0 if q["on"] else 0.0
+            return {"ok": True, "device": found[0].name, "on": bool(switch.value), "devices": [[d.name, bool(d.parameters[0].value)] for d in devices]}
+        if ask == "rename":    # track=NAME to=NEW NAME
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if self._named(q["to"]) is not None: return {"ok": False, "why": "a track called %s is already there" % q["to"]}
+            t.name = q["to"]; return {"ok": True, "name": t.name}
+        if ask == "duplicate": # track=NAME [name=NEW NAME]: a copy right after it, with its devices, clips and settings
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            tracks = list(self.song().tracks); i = tracks.index(t)
+            self.song().duplicate_track(i)
+            copy = self.song().tracks[i + 1]
+            if q.get("name"): copy.name = q["name"]
+            return {"ok": True, "name": copy.name, "tracks": len(self.song().tracks)}
         if ask == "load":      # how hard Live's audio engine works: average and peak, in percent of the time it has
             app = self.application()
             return {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}

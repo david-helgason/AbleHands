@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.3 (2026-12-23)
+
+- The script in Live (version 25): `sends` (a track's sends by return name), `bypass` (a device on
+  or off), `rename` and `duplicate` for tracks. Each tried in the running Live and put back.
+
 ## 0.3.2 (2026-12-23)
 
 More of Live by script, with no clicks.

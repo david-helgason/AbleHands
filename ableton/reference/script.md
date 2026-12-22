@@ -61,6 +61,10 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "capture", "do": true}` | Live's Capture MIDI: what was just played into a monitored track becomes a clip. Without `do` it only says whether Live has anything |
 | `{"ask": "undo", "do": true}` | one step of Live's undo history (`redo` likewise); without `do` only says whether there is one |
 | `{"ask": "load"}` | the audio engine's average and peak load, in percent |
+| `{"ask": "sends", "track": T}` | the track's sends by return track name, as value (0 to 1) and what Live shows; `"set": {"A-Reverb": 0.5}` sets first (0.5 shows -20.0 dB) |
+| `{"ask": "bypass", "track": T, "on": false}` | switches a device off or on (`"device"`: number or name, default the first); the answer lists the track's devices and which are on |
+| `{"ask": "rename", "track": T, "to": NEW}` | renames a track; refused when a track of the new name exists |
+| `{"ask": "duplicate", "track": T, "name": NEW}` | a copy right after the track, with devices, clips and settings (script version 25) |
 
 Learned while trying them:
 
