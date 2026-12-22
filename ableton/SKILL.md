@@ -119,14 +119,61 @@ Aim: as little screen pressing as possible. What it takes:
   offers its input list only on the next look).
 - This Mac's set: `~/Music/Ableton/FooHands/FooHands orchestra Project/Orchestra seats.als`.
 
-## Export (read, not yet run)
+## Export: Live's own, many times faster than real time (run 2026-12-22)
 
-`File > Export Audio/Video...` opens a dialog titled "Export Audio/Video": PopUpButton "Rendered
-Track Chooser" (Main), Sliders "Start of Rendered Audio File (Bar|Beat|Sixteenths)" and "Length
-of Rendered Audio File (...)" (they take up/down steps, not a set value), Buttons with On/Off
-values ("Normalize", "Render as Loop", "Encode PCM", "Encode MP3" ...), PopUpButtons "File Type"
-(AIFF), "Sample Rate", "Recording Bit Depth", then Buttons "Export" and "Cancel". A save panel
-should follow Export (not yet seen).
+`ableton/export OUT.wav --beats N [--track NAME] [--start-bar N]` drives `File > Export
+Audio/Video...` through `bin/hands`. Live need not be in front; the screen must be unlocked and
+look-only off. 16 s of one seat is written in 0.4 s (3.4 s with the dialog work); a 41 s piece on
+sixteen tracks in 4.5 s.
+
+- The dialog "Export Audio/Video": PopUpButton "Rendered Track Chooser" (Main, All Individual
+  Tracks, Selected Tracks Only, then every track by name), number boxes "Start of Rendered Audio
+  File (Bar|Beat|Sixteenths)" and "Length of ... (Bar|Beat|Sixteenths)", On/Off Buttons ("Render
+  as Loop", "Normalize", "Create Analysis File", "Encode PCM", "Encode MP3" ...), PopUpButtons
+  "File Type" (WAV, AIFF, FLAC), "Sample Rate", "Recording Bit Depth" (16, 24, 32), "Export", "Cancel".
+- **The number boxes take no value, only steps up and down.** `hands set` now steps such a box
+  to the number and reads it back (400 steps in under a tenth of a second). A length is a count:
+  8 bars, 0 beats, 0 sixteenths (the sixteenths box stood at 1 and added an eighth of a second).
+- The start and length do not follow the loop or anything a script can set, and the length goes
+  back to its own default each time the dialog opens: set all six boxes every time. File type,
+  sample rate and bit depth are remembered.
+- **Live's pop-up menus** open on a plain press, Live behind, as a window of their own with no
+  title that holds MenuItems; the chosen row's title starts with "✔ ". They take no cancel: a
+  second press on the pop-up closes them. `hands choose` and `hands rows` know this now.
+- "Export" answers the press with an Accessibility error (-25204) because the save panel is
+  already up: the tool takes that as done. The save panel is the system's: an unnamed TextField
+  (the first) for the name, Button "Save". It points at the project folder. A single track's
+  file is named "NAME TRACK.wav".
+- **An export plays the Arrangement clips of a track on monitoring In; playing in real time does
+  not.** Seats that still hold the notes of an earlier render sound in an export.
+- A track chosen by name gives that track after its own devices: "Mix" is all seats after the
+  shared reverb, before the main volume.
+
+### Knob moves in an export: copies of the seats
+
+A script can write automation only into a Session clip (`clip.create_automation_envelope`,
+`envelope.insert_step(beat, length, value)`; on an Arrangement clip it raises "Not a session
+clip"). `track.duplicate_clip_to_arrangement(clip, 0.0)` carries the envelope into the
+Arrangement as automation. That automation then stays on the track: deleting the clip does not
+remove it, a later clip without an envelope plays under the old moves, and only a clip that
+brings an envelope for the same knob writes over it. So the seats themselves never get any:
+
+`ableton/render NOTES OUT.wav --fast` asks the script to `stage` every seat that has notes: a
+copy of the track called "NAME ~export" (0.3 to 1.1 s each, sound and knobs included) gets the
+notes and one envelope per moved knob; then "Mix" is exported and `unstage` deletes the copies,
+automation and all. The seats' own Arrangement is emptied first (see above).
+
+- Unmuting the copy in the same ask as the copying does not hold (a muted second track for
+  short notes gave a silent copy): the render unmutes it with a separate `mute` ask.
+- Checked on the example piece (41 s, sixteen tracks, 113 knob moves): the fast file and the
+  real-time file agree second by second within 1 dB; two fast runs are the same. 32 s in all,
+  of which 16 s copying tracks and 4.5 s the export.
+- With look-only on it fails with "export: refused: look-only is on" and removes its copies; a
+  stop (SIGTERM) midway leaves no copy, no file and no dialog.
+- "silent_seats" is not checked in a fast render (null in the answer): there are no meters to read.
+- A knob set by hand while the Arrangement plays holds against automation (the knob reads
+  "overridden") until someone presses Re-Enable Automation.
+- `Song.loop` read in the same ask that set it gives the old value; ask again to see it.
 
 ## The script grew (2026-12-22, night)
 

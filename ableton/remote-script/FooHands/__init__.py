@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 21
+VERSION = 22
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -376,6 +376,36 @@ class FooHands(ControlSurface):
             clip = t.create_midi_clip(float(q.get("start", 0)), float(q["length"]))
             clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
             return {"ok": True}
+        if ask == "stage":     # for an export: a copy of a seat's track ("NAME ~export") that carries notes and knob moves in the Arrangement.
+            # track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] moves=[[beat, KNOB, value], ...]
+            # The seat itself is left alone: Arrangement automation cannot be deleted by a script, but a track can.
+            import Live
+            song = self.song(); names = [x.name for x in song.tracks]
+            if q["track"] not in names: return {"ok": False, "why": "no track called %s" % q["track"]}
+            i = names.index(q["track"]); song.duplicate_track(i); t = song.tracks[i + 1]
+            t.name = q["track"] + " ~export"; t.mute = False; t.current_monitoring_state = 1      # Auto: plays its clips, not the live notes
+            for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)
+            for slot in t.clip_slots:
+                if slot.has_clip: slot.delete_clip()
+            length = max(float(q["length"]), 1.0); slot = t.clip_slots[0]; slot.create_clip(length); clip = slot.clip
+            clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q.get("notes", [])))
+            by_knob = {}; missing = []
+            for beat, knob, value in sorted(q.get("moves", [])): by_knob.setdefault(knob, []).append((max(0.0, float(beat)), float(value)))
+            for knob, steps in by_knob.items():
+                p = next((p for p in t.devices[0].parameters if p.name == knob), None) if len(t.devices) else None
+                if p is None: missing.append(knob); continue
+                env = clip.automation_envelope(p) or clip.create_automation_envelope(p)
+                if steps[0][0] > 0: steps.insert(0, (0.0, p.value))                               # until the first move: where the knob stands
+                for k, (beat, value) in enumerate(steps):
+                    until = steps[k + 1][0] if k + 1 < len(steps) else length
+                    if until > beat: env.insert_step(beat, until - beat, max(p.min, min(p.max, value)))
+            t.duplicate_clip_to_arrangement(clip, 0.0); slot.delete_clip()
+            return {"ok": True, "staged": t.name, "knobs_not_there": missing}
+        if ask == "unstage":   # remove every "~export" copy again
+            song = self.song(); gone = []
+            for i in reversed(range(len(song.tracks))):
+                if song.tracks[i].name.endswith(" ~export"): gone.append(song.tracks[i].name); song.delete_track(i)
+            return {"ok": True, "removed": gone}
         if ask == "sound":     # put a sound from Live's browser on a track in place of its devices: track=NAME and name=TEXT [in=sounds|instruments|...] or path=[PLACE, FOLDER, ..., NAME]
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}

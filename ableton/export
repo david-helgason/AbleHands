@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Live's own export (File > Export Audio/Video...), driven through bin/hands: many times faster
+than real time, and Live need not be in front. The screen must be unlocked and look-only off.
+
+    ableton/export OUT.wav --beats N [--track NAME] [--start-bar N]
+
+Writes what the Arrangement plays from bar --start-bar (1) for N beats (the set's own tempo and
+4/4 bars) as WAV, 48 kHz, 24 bit. --track is a row of the dialog's track chooser ("Main" by
+default; "Mix" is the seats after their shared reverb, before the main volume). Live writes the
+file into the folder its save panel points at (the project folder unless someone changed it)
+and this command moves it to OUT.wav. One JSON line; exit 0 done, 1 failed."""
+import json, os, shutil, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = ["--app", "com.ableton.live"]
+def opt(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+if len(sys.argv) < 2 or sys.argv[1].startswith("--") or opt("--beats") is None: sys.exit(__doc__)
+out = os.path.abspath(sys.argv[1]); beats = float(opt("--beats")); track = opt("--track", "Main"); start = int(opt("--start-bar", "1"))
+state = json.loads(subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True).stdout or "{}")
+if not state.get("ok"): finish(1, why="the FooHands script in Live does not answer")
+if state.get("playing"): finish(1, why="Live is playing or recording: export when it has stopped")
+title, folder = state["set"], os.path.dirname(state["file"])
+def hands(*a, dialog=True, ok_codes=()):
+    r = subprocess.run([H, *a, "--project", title, *(["--in-dialog"] if dialog else []), *APP], capture_output=True, text=True, timeout=30)
+    said = (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
+    if r.returncode != 0 and not any(c in said[0] for c in ok_codes): cancel(); finish(1, why=said[0], step=" ".join(a))
+    return said[0]
+def windows(): return subprocess.run([H, "where", *APP], capture_output=True, text=True).stdout
+def wait(test, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if test(): return True
+        time.sleep(0.1)
+    return False
+def cancel():      # leave no dialog behind: the save panel first, then the export dialog
+    for _ in range(2):
+        if "AXDialog" in windows(): subprocess.run([H, "press", "--kind", "Button", "--name", "Cancel", "--project", title, "--in-dialog", *APP], capture_output=True)
+        time.sleep(0.4)
+began = time.time()
+hands("menu", "File > Export Audio/Video...", dialog=False)
+if not wait(lambda: 'Window "Export Audio/Video"' in windows(), 5): finish(1, why="the export dialog did not open")
+def box(name, value): hands("set", "--kind", "Slider", "--name", name, "--to", str(value))
+def menu(name, row): hands("choose", "--kind", "PopUpButton", "--name", name, "--to", row)
+def switch(name, value): hands("ensure", "--kind", "Button", "--name", name, "--is", value)
+menu("Rendered Track Chooser", track)
+sixteenths = round(beats * 4)
+for part, value in (("Bar", start), ("Beat", 1), ("Sixteenths", 1)): box("Start of Rendered Audio File (%s)" % part, value)
+for part, value in (("Bar", sixteenths // 16), ("Beat", sixteenths % 16 // 4), ("Sixteenths", sixteenths % 4)): box("Length of Rendered Audio File (%s)" % part, value)
+for name, value in (("Render as Loop", "Off"), ("Convert to Mono", "Off"), ("Normalize", "Off"), ("Create Analysis File", "Off"),
+                    ("Encode PCM", "On"), ("Encode MP3", "Off"), ("Create Video with Rendered Audio", "Off")): switch(name, value)
+menu("Sample Rate", "48000"); menu("File Type", "WAV"); menu("Recording Bit Depth", "24")
+hands("press", "--kind", "Button", "--name", "Export", ok_codes=("-25204",))     # the save panel opens before Live answers the press
+if not wait(lambda: 'Window "Save"' in windows(), 5): cancel(); finish(1, why="no save panel after Export")
+name = "foohands-export-%d" % time.time()
+hands("set", "--in", "Window:Save", "--kind", "TextField", "--nth", "1", "--to", name)
+pressed = time.time()
+hands("press", "--in", "Window:Save", "--kind", "Button", "--name", "Save")
+def written():
+    return [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name) and f.endswith(".wav")]
+if not wait(lambda: "AXDialog" not in windows() and written(), max(60, beats)): cancel(); finish(1, why="no file after Save (is the save panel pointed at another folder?)", looked_in=folder)
+took = time.time() - pressed
+got = written()[0]; shutil.move(got, out)
+for f in os.listdir(folder):
+    if f.startswith(name): os.remove(os.path.join(folder, f))        # an analysis file, if Live wrote one
+finish(0, file=out, track=track, beats=beats, export_seconds=round(took, 1), all_seconds=round(time.time() - began, 1))

@@ -14,7 +14,7 @@
 // Acting (each needs --project TEXT, which must be part of the project window's title):
 //   hands press  FIND                     press the control
 //   hands ensure FIND --is VALUE          press it only if its value is not VALUE, then wait for VALUE
-//   hands set    FIND --to VALUE [--confirm]
+//   hands set    FIND --to VALUE [--confirm]   (a number box that only steps up and down is stepped to VALUE)
 //   hands pick   FIND                     select the table row the control sits in
 //   hands menu   "View > Show Browser"    press a menu row
 //   hands read|wait|look FIND             no change: print the value / wait for it / print its part
@@ -1077,6 +1077,20 @@ func openMenuRows(near popup: AXUIElement) -> [AXUIElement] {
         for child in children(root) where (attribute(child, kAXRoleAttribute) as? String) == (kAXMenuRole as String) { go(child, 0) }
     }
     if out.isEmpty, let box = frame(popup) {
+        // Ableton Live: an open pop-up's menu is a window of its own with no title, drawn over the
+        // pop-up. Of several left open, the one nearest the pop-up counts.
+        var best: (CGFloat, [AXUIElement])?
+        for window in children(root) where (attribute(window, kAXRoleAttribute) as? String) == (kAXWindowRole as String)
+            && (text(attribute(window, kAXTitleAttribute)) ?? "").isEmpty {
+            var rows: [AXUIElement] = []; swap(&rows, &out); go(window, 0); swap(&rows, &out)
+            guard !rows.isEmpty, let place = frame(window) else { continue }
+            let c = CGPoint(x: box.midX, y: box.midY)   // how far the pop-up's middle is from the menu's box
+            let far = max(place.minX - c.x, 0, c.x - place.maxX) + max(place.minY - c.y, 0, c.y - place.maxY)
+            if far < 40, best == nil || far < best!.0 { best = (far, rows) }
+        }
+        if let best { out = best.1 }
+    }
+    if out.isEmpty, let box = frame(popup) {
         // Logic 13's inspector pop-ups: the open menu hangs nowhere in the tree, but Logic
         // reports its rows when asked what is at the pop-up's place.
         var hit: AXUIElement?
@@ -1498,7 +1512,25 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         let found = try resolve(find)
         var settable: DarwinBoolean = false
         guard AXUIElementIsAttributeSettable(found.element, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else {
-            throw Trouble(message: "\(find.words) cannot be set")
+            // A number box that takes no value but steps up and down (Ableton Live's bar, beat and
+            // tempo boxes): step it to the number, reading it back each time.
+            var names: CFArray?
+            let steps = AXUIElementCopyActionNames(found.element, &names) == .success ? (names as? [String] ?? []) : []
+            guard let goal = Double("\(step["to"]!)"), steps.contains(kAXIncrementAction as String), steps.contains(kAXDecrementAction as String),
+                  var now = Double(value(of: found.element)) else { throw Trouble(message: "\(find.words) cannot be set") }
+            if run.dry { return "would step \(oneLine(found)) to \(to)" }
+            var count = 0, stuck = 0
+            while now != goal && count < 20000 && stuck < 3 {
+                _ = AXUIElementPerformAction(found.element, (now < goal ? kAXIncrementAction : kAXDecrementAction) as CFString)
+                var next = Double(value(of: found.element)) ?? now
+                if next == now { usleep(20_000); next = Double(value(of: found.element)) ?? now }
+                if next == now { stuck += 1 } else { stuck = 0 }
+                if (now < goal) != (next < goal) && next != goal { now = next; break }   // stepped over it: the box counts in bigger steps
+                now = next; count += 1
+            }
+            log("did  step to \(to) in \(count) steps, reads \(value(of: found.element))  \(oneLine(found))")
+            guard now == goal else { throw Trouble(message: "\(find.words) was stepped towards \(to) and stopped at \(value(of: found.element))") }
+            return "stepped \(find.words) to \(to) in \(count) steps"
         }
         let confirm = (step["confirm"] as? Bool) ?? false
         if run.dry { return "would set \(oneLine(found)) to \(to)" + (confirm ? " and confirm" : "") }
@@ -1700,8 +1732,10 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             log("did  choose \(wanted) by reading the menu  \(oneLine(found))")
             return "chose \(wanted) in \(find.words) (by reading its menu)"
         }
-        let titles = rows().map { text(attribute($0, kAXTitleAttribute)) ?? "" }
-        let hits = rows().filter { (text(attribute($0, kAXTitleAttribute)) ?? "").caseInsensitiveCompare(wanted) == .orderedSame }
+        // Live writes the chosen row with a check mark in its title ("✔ 44100").
+        func title(_ row: AXUIElement) -> String { let t = text(attribute(row, kAXTitleAttribute)) ?? ""; return t.hasPrefix("✔ ") ? String(t.dropFirst(2)) : t }
+        let titles = rows().map(title)
+        let hits = rows().filter { title($0).caseInsensitiveCompare(wanted) == .orderedSame }
         guard hits.count == 1 else {
             // Close the pop-up again before giving up: nothing is left open.
             for row in rows().prefix(1) {
@@ -1710,6 +1744,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                     _ = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
                 }
             }
+            if !waitFor(0.4, { rows().isEmpty }) { _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString) }   // Live: a second press closes
             throw Trouble(message: "\(find.words) has \(hits.count) rows called \"\(wanted)\" (rows: \(titles.filter { !$0.isEmpty }.joined(separator: ", ")))")
         }
         try perform(hits[0], kAXPressAction as String, "row \(wanted)")
@@ -1801,7 +1836,11 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 let titles = seen.map { text(attribute($0, kAXTitleAttribute)) ?? "—" }
                 if let menu = attribute(seen[0], kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
                     // swiftlint:disable:next force_cast
-                    let closed = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
+                    var closed = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
+                    if closed != .success || !waitFor(0.4, { openMenuRows(near: found.element).isEmpty }) {
+                        // Live's menus take no cancel: a second press on the pop-up closes them.
+                        closed = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
+                    }
                     if closed != .success || !waitFor(1, { openMenuRows(near: found.element).isEmpty }) {
                         throw Trouble(message: "the menu of \(find.words) was read (\(titles.joined(separator: " | "))) but did not close")
                     }

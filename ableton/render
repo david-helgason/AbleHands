@@ -3,6 +3,8 @@
 
     ableton/render NOTES.json OUT.wav [--tail SECONDS]
     ableton/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE] [--plain-velocity]
+    add --fast for Live's own export instead of a real-time recording (several times faster; needs
+    the screen unlocked and look-only off; see "Export" in SKILL.md)
 
 NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...},
              "moves": [[beat, "Violins I", "Technique", 127], ...]}          ("moves" is optional)
@@ -146,14 +148,16 @@ for _ in range(3):
     time.sleep(0.5)
 else: fail("the Mix track could not be set up: " + str(bus.get("why")))
 ask({"ask": "tempo", "bpm": tempo})
+fast = "--fast" in sys.argv
 end = 0.0
-for name in all_seats:
+for name in ([] if fast else all_seats):
     notes = seats.get(name, [])
     length = max((n[1] + n[2] for n in notes), default=0.0); end = max(end, length)
     r = ask({"ask": "arrange", "track": name, "start": 0, "length": max(length, 1.0), "notes": notes, "replace": True})
     if not r.get("ok"): fail("%s: %s" % (name, r.get("why")))
     ask({"ask": "monitor", "track": name, "state": "Auto"})
     if name in muted: ask({"ask": "mute", "track": name, "on": name not in seats})   # a track with notes plays, whatever the live style left muted
+if fast: end = max((n[1] + n[2] for notes in seats.values() for n in notes), default=0.0)
 if end <= 0: fail("no notes")
 moves = [list(m) for m in job.get("moves", [])]
 if "--plain-velocity" not in sys.argv:              # the quartets' long notes ignore velocity: loudness is their Dynamics knob
@@ -172,6 +176,33 @@ for beat, seat, knob, value in moves:           # remember where each knob stood
         if not r.get("ok"): absent.add((seat, knob)); continue      # a knob the seat's sound does not have: its moves are left out and named
         before[(seat, knob)] = r["value"]
 moves = [m for m in moves if (m[1], m[2]) not in absent]
+if fast:
+    # Live's own export instead of a recording: every seat with notes gets a copy ("NAME ~export")
+    # that carries its notes and knob moves in the Arrangement, the track "Mix" is exported through
+    # the export dialog (bin/hands: screen unlocked, look-only off), and the copies are removed.
+    import signal
+    def stopped(*_): raise SystemExit(3)
+    signal.signal(signal.SIGTERM, stopped); signal.signal(signal.SIGINT, stopped)
+    began = time.time(); out = {}
+    try:
+        for name in all_seats:      # an export also plays the clips of a track on monitoring In (playing in real time does not): the seats' own Arrangement must be empty
+            ask({"ask": "arrange", "track": name, "replace": True, "notes": []})
+        for name, notes in seats.items():
+            if not notes: continue
+            r = ask({"ask": "stage", "track": name, "length": end + tail * tempo / 60.0, "notes": notes, "moves": [[m[0], m[2], m[3]] for m in moves if m[1] == name]}, "60")
+            if not r.get("ok"): fail("%s: %s" % (name, r.get("why")))
+            ask({"ask": "mute", "track": r["staged"], "on": False})    # a second track for short notes is kept muted, and so is its copy: unmuting in the same ask as the copying does not hold
+        staged = time.time() - began
+        x = subprocess.run([os.path.join(here, "export"), args[1], "--beats", str(end + tail * tempo / 60.0), "--track", "Mix"], capture_output=True, text=True)
+        out = json.loads(x.stdout.strip().splitlines()[-1]) if x.stdout.strip() else {"done": False, "why": x.stderr.strip()}
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)
+        ask({"ask": "unstage"}, "60")
+    if not out.get("done"): fail("export: " + str(out.get("why")))
+    print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "took": round(time.time() - began, 1), "staging": round(staged, 1), "export": out.get("export_seconds"), "seats": sorted(seats),
+                      "unplaced_channels": job.get("unplaced_channels", []), "styles_played_as_normal": job.get("styles_played_as_normal", []),
+                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": None}, ensure_ascii=False))
+    sys.exit(0)
 r = {}
 import signal
 def stopped(*_): raise SystemExit(3)            # a stop from outside (SIGTERM or SIGINT): end the recording and put everything back
