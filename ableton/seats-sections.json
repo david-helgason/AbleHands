@@ -1,0 +1,246 @@
+{
+  "about": "The same orchestra as seats.json with the five string seats on the Orchestral Strings section racks instead of the Spitfire quartet (ableton/live-seats ableton/seats-sections.json applies it; ableton/render --seats takes it). The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB), knobs of the sound to set, and place between left (-1) and right (1). \"mix\" \"reverb\" holds knobs of Live's Reverb on the Mix track in Live's own numbers (these read 3 s decay, 20 ms predelay, 40 % wet, input filter off). ableton/live-seats applies it. \"styles\" names positions of the quartet racks' Technique knob (read from the racks: the knob crossfades between neighbours, these are the purest points); \"short\" is the rack for short notes, which a render puts on a second track named after the seat with \" short\" added. Sounds marked stand_in wait for the Orchestral packs. \"velocity_sounds\" lists sounds whose loudness follows note velocity (no Dynamics knob); their seats' \"knobs\" name no Dynamics. A style table's \"knob\" names its style knob when that is not \"Technique\".",
+  "port": "Musicologist orchestra Live",
+  "styles": {
+    "Long All-in-one - String Quartet": {
+      "sul tasto": 2,
+      "flautando": 32,
+      "normal": 64,
+      "sul ponticello": 96,
+      "tremolo": 127,
+      "short": {
+        "sound": "Short All-in-one - String Quartet",
+        "short sul tasto": 0,
+        "staccato": 51,
+        "spiccato": 77,
+        "pizzicato": 127
+      }
+    },
+    "Long All-in-one - Brass Quartet": {
+      "air": 2,
+      "hollow": 32,
+      "normal": 64,
+      "vibrato": 96,
+      "flutter-tongue": 127,
+      "short": {
+        "sound": "Short All-in-one - Brass Quartet",
+        "soft staccato": 6,
+        "staccato": 64,
+        "staccatissimo": 127
+      }
+    },
+    "French Horn Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "muted": 48,
+      "sforzando": 80,
+      "staccato": 112
+    },
+    "Trumpet Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "muted": 48,
+      "sforzando": 80,
+      "staccato": 112
+    },
+    "Trombone Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "muted": 48,
+      "sforzando": 80,
+      "staccato": 112
+    },
+    "C Tuba Solo": {
+      "knob": "Articulation",
+      "normal": 16,
+      "sforzando": 64,
+      "staccato": 112
+    },
+    "Cello Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112
+    },
+    "Double Bass Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112
+    },
+    "Viola Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112
+    },
+    "Violin Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112
+    }
+  },
+  "mix": {
+    "name": "Mix",
+    "reverb": {
+      "Decay Time": 0.475,
+      "Predelay": 0.6,
+      "Density": 3,
+      "Dry/Wet": 0.4,
+      "In Hi Cut On": 0,
+      "Chorus On": 0,
+      "Diffuse Level": 0.6
+    }
+  },
+  "seats": [
+    {
+      "name": "Flute",
+      "channel": 1,
+      "pan": -0.15,
+      "sound": "Flute Mellow",
+      "volume": 0.7,
+      "stand_in": true
+    },
+    {
+      "name": "Oboe",
+      "channel": 2,
+      "pan": 0.1,
+      "sound": "Flute Hard",
+      "volume": 0.7,
+      "stand_in": true
+    },
+    {
+      "name": "Clarinet",
+      "channel": 3,
+      "pan": -0.08,
+      "sound": "Flute Basic",
+      "volume": 0.7,
+      "stand_in": true
+    },
+    {
+      "name": "Bassoon",
+      "channel": 4,
+      "pan": 0.15,
+      "sound": "Flute Double",
+      "volume": 0.7,
+      "stand_in": true
+    },
+    {
+      "name": "Horn",
+      "channel": 5,
+      "pan": -0.3,
+      "sound": "French Horn Section",
+      "volume": 1.0,
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Trumpet",
+      "channel": 6,
+      "pan": 0.2,
+      "sound": "Trumpet Section",
+      "volume": 0.65,
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Trombone",
+      "channel": 7,
+      "pan": 0.3,
+      "sound": "Trombone Section",
+      "volume": 0.72,
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Tuba",
+      "channel": 8,
+      "pan": 0.35,
+      "sound": "C Tuba Solo",
+      "volume": 0.85,
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Timpani",
+      "channel": 9,
+      "pan": 0.0,
+      "sound": "Timpani",
+      "volume": 0.85
+    },
+    {
+      "name": "Harp",
+      "channel": 10,
+      "pan": -0.45,
+      "sound": "Harp Concert",
+      "volume": 0.7
+    },
+    {
+      "name": "Violins I",
+      "channel": 11,
+      "pan": -0.5,
+      "sound": "Violin Section",
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Violins II",
+      "channel": 12,
+      "pan": -0.25,
+      "sound": "Violin Section",
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Violas",
+      "channel": 13,
+      "pan": 0.2,
+      "sound": "Viola Section",
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Cellos",
+      "channel": 14,
+      "pan": 0.4,
+      "sound": "Cello Section",
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Double basses",
+      "channel": 15,
+      "pan": 0.55,
+      "sound": "Double Bass Section",
+      "knobs": {
+        "Volume": 108
+      }
+    },
+    {
+      "name": "Synth",
+      "channel": 16,
+      "pan": 0.0,
+      "sound": "Warm Analog Pad",
+      "volume": 0.7
+    }
+  ],
+  "velocity_sounds": [
+    "C Tuba Solo",
+    "Cello Section",
+    "Double Bass Section",
+    "French Horn Section",
+    "Trombone Section",
+    "Trumpet Section",
+    "Viola Section",
+    "Violin Section"
+  ]
+}

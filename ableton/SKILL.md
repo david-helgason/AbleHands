@@ -445,3 +445,20 @@ for strings (2026-12-22): which is wanted is the user's choice.
 
 The real "Timpani" follows velocity steeply: velocity 20/50/80/110/127 gave about -46/-41/-27/-20/-17
 dBFS (half-second peaks, fader 0.7); the plan's fader is 0.85 since.
+
+## Reaching a pack row (2026-12-22)
+
+`hands download-pack` finds the row only when the browser's packs list shows it: put the pack's
+name in Search (`hands set --kind TextField --name Search --to Woodwinds --confirm`). If the list
+then reads "Searching and filtering Packs List, 0 Items", a filter is on: press the button
+"Clear Filters" (it also empties Search, so set Search again). A paused pack's row reads "press
+Enter to continue downloading".
+
+## Other sounds from the packs, for whoever picks sounds
+
+Not used by the seat plan; found while looking. Orchestral Mallets: Glockenspiel (Plastic Hits,
+Brass Hits, Brass Rolls), Xylophone (Hits, Rolls), Marimba (Cloth Hits, Rubber Hits, Rubber Rolls),
+Vibraphone, Tubular Bells, Crotales, Timpani (one style): the ones with several styles have the
+"Articulation" knob. Orchestral Strings: "Strings Ensemble" has Legato, Tremolo, Staccato,
+Pizzicato. `ableton/seats-sections.json` is the seat plan with the five string seats on the
+section racks, for `ableton/live-seats FILE` or `ableton/render --seats FILE`.
