@@ -3,7 +3,8 @@
 
     ableton/render NOTES.json OUT.wav [--tail SECONDS]
     ableton/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE] [--plain-velocity]
-    add --fast for Live's own export instead of a real-time recording (several times faster; needs
+    add --fast for Live's own export instead of a real-time recording (several times faster; with
+    --seat-files also one file per seat in the folder "OUT seats" and "silent_seats" in the answer; needs
     the screen unlocked and look-only off; see "Export" in SKILL.md)
 
 NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...},
@@ -196,15 +197,26 @@ if fast:
             if not r.get("ok"): fail("%s: %s" % (name, r.get("why")))
             ask({"ask": "mute", "track": r["staged"], "on": False})    # a second track for short notes is kept muted, and so is its copy: unmuting in the same ask as the copying does not hold
         staged = time.time() - began
-        x = subprocess.run([os.path.join(here, "export"), args[1], "--beats", str(end + tail * tempo / 60.0), "--track", "Mix"], capture_output=True, text=True)
+        where = ["--stems", os.path.splitext(args[1])[0] + " seats"] if "--seat-files" in sys.argv else ["--track", "Mix"]
+        x = subprocess.run([os.path.join(here, "export"), args[1], "--beats", str(end + tail * tempo / 60.0)] + where, capture_output=True, text=True)
         out = json.loads(x.stdout.strip().splitlines()[-1]) if x.stdout.strip() else {"done": False, "why": x.stderr.strip()}
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)
         ask({"ask": "unstage"}, "60")
     if not out.get("done"): fail("export: " + str(out.get("why")))
+    silent = None
+    if out.get("seat_files") is not None:        # with --seat-files: one file per seat beside the mix, and from them which seats never sounded
+        import audioop, wave
+        def peak(path):
+            w = wave.open(path); top = 0
+            while True:
+                data = w.readframes(1 << 16)
+                if not data: return top / float(1 << (8 * w.getsampwidth() - 1))
+                top = max(top, audioop.max(data, w.getsampwidth()))
+        silent = sorted(n for n in seats if seats[n] and (n not in out["seat_files"] or peak(out["seat_files"][n]) < 1e-4))     # under -80 dBFS
     print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "took": round(time.time() - began, 1), "staging": round(staged, 1), "export": out.get("export_seconds"), "seats": sorted(seats),
                       "unplaced_channels": job.get("unplaced_channels", []), "styles_played_as_normal": job.get("styles_played_as_normal", []),
-                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": None}, ensure_ascii=False))
+                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files")}, ensure_ascii=False))
     sys.exit(0)
 r = {}
 import signal

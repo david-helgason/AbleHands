@@ -3,12 +3,16 @@
 than real time, and Live need not be in front. The screen must be unlocked and look-only off.
 
     ableton/export OUT.wav --beats N [--track NAME] [--start-bar N]
+    ableton/export OUT.wav --beats N --stems DIR [--mix NAME]
 
 Writes what the Arrangement plays from bar --start-bar (1) for N beats (the set's own tempo and
 4/4 bars) as WAV, 48 kHz, 24 bit. --track is a row of the dialog's track chooser ("Main" by
 default; "Mix" is the seats after their shared reverb, before the main volume). Live writes the
 file into the folder its save panel points at (the project folder unless someone changed it)
 and this command moves it to OUT.wav. One JSON line; exit 0 done, 1 failed.
+--stems DIR exports "All Individual Tracks" in one go instead: the file of the track --mix ("Mix")
+becomes OUT.wav, the file of every track called "NAME ~export" (a render's copies of the seats)
+goes to DIR/NAME.wav, the files of all other tracks are removed.
 
 With look-only on it does nothing and says so (--app is accepted and means nothing)."""
 import json, os, shutil, subprocess, sys, time
@@ -17,6 +21,8 @@ def opt(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name i
 def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
 if len(sys.argv) < 2 or sys.argv[1].startswith("--") or opt("--beats") is None: sys.exit(__doc__)
 out = os.path.abspath(sys.argv[1]); beats = float(opt("--beats")); track = opt("--track", "Main"); start = int(opt("--start-bar", "1"))
+stems = opt("--stems"); mix = opt("--mix", "Mix")
+if stems: track = "All Individual Tracks"
 state = json.loads(subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True).stdout or "{}")
 if not state.get("ok"): finish(1, why="the FooHands script in Live does not answer")
 if state.get("playing"): finish(1, why="Live is playing or recording: export when it has stopped")
@@ -58,9 +64,18 @@ pressed = time.time()
 hands("press", "--in", "Window:Save", "--kind", "Button", "--name", "Save")
 def written():
     return [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name) and f.endswith(".wav")]
-if not wait(lambda: "AXDialog" not in windows() and written(), max(60, beats)): cancel(); finish(1, why="no file after Save (is the save panel pointed at another folder?)", looked_in=folder)
+if not wait(lambda: "AXDialog" not in windows() and written(), max(60, beats) * (20 if stems else 1)): cancel(); finish(1, why="no file after Save (is the save panel pointed at another folder?)", looked_in=folder)
 took = time.time() - pressed
-got = written()[0]; shutil.move(got, out)
+seat_files = {}
+if stems:
+    os.makedirs(stems, exist_ok=True); found_mix = False
+    for path in written():
+        of = os.path.basename(path)[len(name) + 1:-4]                # Live names each file "NAME TRACK.wav"
+        if of == mix: shutil.move(path, out); found_mix = True
+        elif of.endswith(" ~export"): seat_files[of[:-8]] = os.path.join(os.path.abspath(stems), of[:-8] + ".wav"); shutil.move(path, seat_files[of[:-8]])
+    if not found_mix: finish(1, why="the export wrote no file for the track %s" % mix, looked_in=folder)
+else:
+    shutil.move(written()[0], out)
 for f in os.listdir(folder):
-    if f.startswith(name): os.remove(os.path.join(folder, f))        # an analysis file, if Live wrote one
-finish(0, file=out, track=track, beats=beats, export_seconds=round(took, 1), all_seconds=round(time.time() - began, 1))
+    if f.startswith(name): os.remove(os.path.join(folder, f))        # the other tracks' files, and an analysis file if Live wrote one
+finish(0, file=out, track=track, beats=beats, export_seconds=round(took, 1), all_seconds=round(time.time() - began, 1), **({"seat_files": seat_files} if stems else {}))

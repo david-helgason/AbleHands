@@ -170,7 +170,12 @@ automation and all. The seats' own Arrangement is emptied first (see above).
   of which 16 s copying tracks and 4.5 s the export.
 - With look-only on it fails with "export: refused: look-only is on" and removes its copies; a
   stop (SIGTERM) midway leaves no copy, no file and no dialog.
-- "silent_seats" is not checked in a fast render (null in the answer): there are no meters to read.
+- "silent_seats" is null in a plain fast render (there are no meters to read). With
+  `--seat-files` the export is of "All Individual Tracks" instead: the Mix file becomes OUT.wav,
+  each copy's file goes to the folder "OUT seats" (OUT without .wav) as "SEAT.wav", the other
+  tracks' files are removed, and "silent_seats" names every seat with notes whose file stays
+  under -80 dBFS. Checked: a note under the quartet's range was named, the mix is the same as
+  without, and the all-tracks export of the example took about as long as the Mix alone.
 - A knob set by hand while the Arrangement plays holds against automation (the knob reads
   "overridden") until someone presses Re-Enable Automation.
 - `Song.loop` read in the same ask that set it gives the old value; ask again to see it.
