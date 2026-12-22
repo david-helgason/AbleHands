@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 14
+VERSION = 15
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -73,9 +73,8 @@ class FooHands(ControlSurface):
         for t in self.song().tracks:
             try:
                 if not t.has_midi_input or not len(t.devices): continue
-                channel = t.input_routing_channel.display_name
-                if not channel.startswith("Ch. "): continue
-                n = int(channel[4:]) - 1
+                n = self._seat_channels().get(t.name)
+                if n is None: continue
                 for controller, knob in KNOB_CONTROLLERS.items():
                     p = next((p for p in t.devices[0].parameters if p.name == knob), None)
                     if p is not None and Live.MidiMap.map_midi_cc(midi_map_handle, p, n, controller, Live.MidiMap.MapMode.absolute, True):
@@ -83,8 +82,29 @@ class FooHands(ControlSurface):
             except Exception as e:
                 self.log_message("FooHands: midi map, %s: %r" % (t.name, e))
 
+    def _seat_channels(self):
+        """Track name -> MIDI channel (0-15). A track whose port is away shows no channel: the last one seen is kept."""
+        known = getattr(self, "_channels", None)
+        if known is None: known = self._channels = {}
+        for t in self.song().tracks:
+            try:
+                if not t.has_midi_input: continue
+                name = t.input_routing_channel.display_name
+                if name.startswith("Ch. "): known[t.name] = int(name[4:]) - 1
+            except Exception:
+                pass
+        return known
+
     def update_display(self):  # Live calls this about ten times a second
         super(FooHands, self).update_display()
+        self._ticks = getattr(self, "_ticks", 0) + 1
+        if self._ticks % 30 == 0:              # every three seconds: when seats or their sounds changed, map the controllers again
+            try:
+                now = sorted((name, n, len(self._named(name).devices) if self._named(name) is not None else 0) for name, n in self._seat_channels().items())
+                if now != getattr(self, "_map_basis", None):
+                    self._map_basis = now; self.request_rebuild_midi_map()
+            except Exception as e:
+                self.log_message("FooHands: map check: %r" % e)
         if not self._sock:
             return
         for _ in range(8):

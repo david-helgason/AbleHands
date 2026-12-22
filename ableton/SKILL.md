@@ -300,8 +300,16 @@ Sens.").
 
 So `ableton/render` turns each long note's velocity into the seat's Dynamics knob a little
 before the note (the loudest note of a chord counts; `--plain-velocity` turns this off).
-Knob moves that fall together travel in one `knobs` ask. Not solved yet for live playing:
-whoever plays must send `{"ask": "macro", ..., "name": "Dynamics"}` or `knobs`.
+Knob moves that fall together travel in one `knobs` ask.
+
+For live playing the script holds a controller map (`build_midi_map`, `Live.MidiMap.map_midi_cc`):
+on each seat's own MIDI channel, controller 1 turns the seat's "Dynamics" and controller 16 its
+"Technique". Live accepted the map for all nine quartet seats (`remap` ask lists it); the script
+remembers each seat's channel while its port is away and builds the map again by itself when
+seats or sounds change. **Not yet tried with real controllers:** Live sends controllers to a
+script only from the port chosen as that control surface's Input (Settings > Link, Tempo & MIDI,
+the "Input" pop-up in the FooHands row), and choosing it needs the screen. Until then whoever
+plays sends `{"ask": "knobs", "set": [["Violins I", "Dynamics", 90]]}`.
 
 ## Recording writes automation unless Automation Arm is off
 
