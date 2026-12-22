@@ -18,4 +18,8 @@ ID="${HANDS_SIGN_IDENTITY:-$(head -1 .sign-identity 2>/dev/null)}"
 if [ -n "$ID" ]; then
   codesign --force --sign "$ID" --identifier ablehands.hands bin/hands.new || { rm -f bin/hands.new; exit 1; }
   mv -f bin/hands.new bin/hands; echo "built and signed bin/hands"
-else mv -f bin/hands.new bin/hands; echo "built bin/hands (unsigned)"; fi
+else
+  # No identity: the compiler's own ad-hoc signature, given the tool's name instead of the file's.
+  codesign --force --sign - --identifier ablehands.hands bin/hands.new 2>/dev/null
+  mv -f bin/hands.new bin/hands; echo "built bin/hands (unsigned)"
+fi

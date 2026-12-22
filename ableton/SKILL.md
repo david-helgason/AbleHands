@@ -104,6 +104,9 @@ All but `live-setup` work with Live behind other apps and with the screen locked
 - "Use System Device" as audio output follows the Mac's output, so Live has no equal to Logic's
   "audio interface is not available" alert when headphones come and go (not yet seen over a
   device change).
+- Live gives nearly every control in its window an identifier that does not change with the label
+  (`bin/hands --app com.ableton.live see --ids` shows them: `#Transport.TapTempo`,
+  `#Transport.AbletonLink`, `#ContentBrowser…`). In finds for Live prefer `"id"` (`--id`) over the name.
 
 ## Reference: read the file when the subject comes up
 

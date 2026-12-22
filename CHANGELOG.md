@@ -1,5 +1,13 @@
 # Changes
 
+## 0.1.1 (2026-12-22)
+
+- An unsigned build now carries the tool's own name (`ablehands.hands`), not the name of a
+  temporary file.
+- Finds by identifier were run on a real window (Ableton Live): a control whose label differs
+  from the recipe's is found by its identifier, and the difference is said and logged.
+- The Ableton skill says that Live gives its controls identifiers and to prefer them.
+
 ## 0.1.0 (2026-12-22)
 
 The first numbered version: the state in which the tool was packaged as a Claude Code plugin.
