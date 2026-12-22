@@ -16,7 +16,7 @@ def ask(q, wait="6"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
     return json.loads(r.stdout) if r.returncode == 0 else None
 state = ask({"ask": "state"})
-if state is None: finish(2, "the FooHands script in Live does not answer")
+if state is None: finish(2, "the AbleHands script in Live does not answer")
 if state.get("playing"): finish(1, "Live is playing or recording (a render?): save when it has stopped")   # Live refuses to save while recording
 path = state.get("file") or ""
 if not path: finish(1, "the open set has never been saved: it needs one Save As by hand or by ableton/SKILL.md's steps")
@@ -29,7 +29,7 @@ if "--menu" in sys.argv:
     try: r = subprocess.run([H, "menu", "File > Save Live Set", "--project", title, "--app", "com.ableton.live"], capture_output=True, text=True, timeout=12)
     except subprocess.TimeoutExpired: finish(2, "Live is not answering")
     out = r.stdout + r.stderr
-    if "may not use Accessibility" in out: finish(2, "FooHands may not use Accessibility, which the menu needs")
+    if "may not use Accessibility" in out: finish(2, "AbleHands may not use Accessibility, which the menu needs")
     if "pressed" not in out: finish(1, out.strip().splitlines()[-1] if out.strip() else "the menu row could not be pressed")
 else:
     subprocess.run(["open", "-g", "-a", "Ableton Live 12 Suite", path])

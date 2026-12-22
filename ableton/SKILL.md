@@ -1,8 +1,8 @@
-# Ableton Live (12.4.17, Suite) — what FooHands knows
+# Ableton Live (12.4.17, Suite) — what AbleHands knows
 
 Two ways in, used together:
 
-1. **A script of our own inside Live** (`remote-script/FooHands/`, a control surface script in
+1. **A script of our own inside Live** (`remote-script/AbleHands/`, a control surface script in
    Live's own Python 3.11). It answers questions on 127.0.0.1 (UDP 19741): what tracks there are,
    whether the seats are listening; and it makes tracks, sets their MIDI input, channel and
    monitoring, loads built-in instruments, writes notes into clips, starts and stops. No screen
@@ -117,7 +117,7 @@ Aim: as little screen pressing as possible. What it takes:
   the script: 4.4 s. Making the fifteen seats in an empty set by script: 3 s, in two passes (the
   first pass makes the tracks, the second sets the inputs of all but the first: a new track
   offers its input list only on the next look).
-- This Mac's set: `~/Music/Ableton/FooHands/FooHands orchestra Project/Orchestra seats.als`.
+- This Mac's set: `~/Music/Ableton/AbleHands/AbleHands orchestra Project/Orchestra seats.als`.
 
 ## Export: Live's own, many times faster than real time (run 2026-12-22)
 
@@ -190,7 +190,7 @@ All of these are in use now: `dialog` (reads what Live asks and can press its bu
 seen: "Installing Brass Quartet by Spitfire Audio:" while a pack installed), `monitor`, `arrange`,
 `sound` and `browse` (Live's browser: sounds, packs), `delete`, `bus`, `record`, `main`, `version`,
 and `explore` (runs Python inside Live; only while the marker file
-`~/Library/Application Support/FooHands/ableton-explore` exists).
+`~/Library/Application Support/AbleHands/ableton-explore` exists).
 
 - **New code without restarting Live:** `ableton/reload` copies the script and reloads the module
   inside the running Live through `explore`, then swaps the running object's class. Restarting
@@ -341,7 +341,7 @@ One UDP message on this Mac carries at most 9216 bytes: a long answer made Live 
 answer: OSError(40, 'Message too long')" and the asker saw silence; a long question (the notes of
 a whole piece for one seat) would not have left at all. Since script version 9, `ableton/ask`
 and the script pass anything over 8000 bytes through a file under
-`~/Library/Application Support/FooHands/long` (`question_in_file` / `answer_in_file`), removed
+`~/Library/Application Support/AbleHands/long` (`question_in_file` / `answer_in_file`), removed
 after reading. Checked with a 900-note `arrange` question.
 
 ## Installing a downloaded pack with the screen locked
@@ -377,7 +377,7 @@ on each seat's own MIDI channel, controller 1 turns the seat's "Dynamics" and co
 remembers each seat's channel while its port is away and builds the map again by itself when
 seats or sounds change. **Not yet tried with real controllers:** Live sends controllers to a
 script only from the port chosen as that control surface's Input (Settings > Link, Tempo & MIDI,
-the "Input" pop-up in the FooHands row), and choosing it needs the screen. Until then whoever
+the "Input" pop-up in the AbleHands row), and choosing it needs the screen. Until then whoever
 plays sends `{"ask": "knobs", "set": [["Violins I", "Dynamics", 90]]}`.
 
 ## Recording writes automation unless Automation Arm is off

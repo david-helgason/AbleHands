@@ -54,7 +54,7 @@
 // very control there) and read the held-open menu from the screen. No keys are sent (one exception: download-pack, Ableton Live only). Acting is
 // refused while the look-only marker exists, while Logic shows a dialog or sheet, and when the
 // project window's title does not contain --project. Every act is written to
-// ~/Library/Logs/FooHands/hands.log.
+// ~/Library/Logs/AbleHands/hands.log.
 //
 // PATH (w0/3/1) is for looking around only: child numbers move when panels open and close.
 //
@@ -586,8 +586,8 @@ func list(_ hits: [Found]) -> String {
 
 /// Look-only: while this file exists (or HANDS_LOOK_ONLY=1) the tool reads and never acts.
 /// The folder's earlier name, from when the tool was only for Logic, is still honoured.
-let lookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/FooHands/look-only"
-let logPath = NSHomeDirectory() + "/Library/Logs/FooHands/hands.log"
+let lookOnlyMarker = NSHomeDirectory() + "/Library/Application Support/AbleHands/look-only"
+let logPath = NSHomeDirectory() + "/Library/Logs/AbleHands/hands.log"
 func lookOnly() -> Bool {
     let env = ProcessInfo.processInfo.environment
     return FileManager.default.fileExists(atPath: lookOnlyMarker) || env["HANDS_LOOK_ONLY"] == "1"

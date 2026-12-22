@@ -21,7 +21,7 @@ if len(argv) != 1 or argv[0].startswith("--"): sys.exit(__doc__)
 project = argv[0]; answer = {"saved": False, "did": [], "why": ""}
 def finish(code, why=""):
     answer["why"] = why; answer["saved"] = code == 0; print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)
-NO_AX = "FooHands may not use Accessibility: the app that runs this command (or FooHands itself) needs that permission in System Settings > Privacy & Security > Accessibility"
+NO_AX = "AbleHands may not use Accessibility: the app that runs this command (or AbleHands itself) needs that permission in System Settings > Privacy & Security > Accessibility"
 def hands(*a, limit=10):
     try: r = subprocess.run([H, *a], capture_output=True, text=True, timeout=limit)
     except subprocess.TimeoutExpired: return None
@@ -41,7 +41,7 @@ def is_open():
     return False
 if not is_open(): finish(1, f"the project “{project}” is not the one open in Logic")
 if "AXDialog" in w or "sheet" in w: finish(1, "Logic shows a dialog that needs an answer first")
-if (os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"):
+if (os.path.exists(os.path.expanduser("~/Library/Application Support/AbleHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"):
     finish(3, "look-only is on, so nothing was saved")
 def front_app():
     try:

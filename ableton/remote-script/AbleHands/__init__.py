@@ -1,6 +1,6 @@
-"""FooHands for Ableton Live: a small control surface script of our own.
+"""AbleHands for Ableton Live: a small control surface script of our own.
 
-Live loads it when the user picks "FooHands" under Settings > Link, Tempo & MIDI > Control Surface.
+Live loads it when the user picks "AbleHands" under Settings > Link, Tempo & MIDI > Control Surface.
 It listens on 127.0.0.1 (UDP, port below) and answers one JSON question per packet with one JSON
 answer. Nothing leaves this Mac; nothing is pressed on screen; no Accessibility permission is used.
 
@@ -39,12 +39,12 @@ KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
 
 def create_instance(c_instance):
-    return FooHands(c_instance)
+    return AbleHands(c_instance)
 
 
-class FooHands(ControlSurface):
+class AbleHands(ControlSurface):
     def __init__(self, c_instance):
-        super(FooHands, self).__init__(c_instance)
+        super(AbleHands, self).__init__(c_instance)
         self._sock = None
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -52,22 +52,22 @@ class FooHands(ControlSurface):
             s.bind(("127.0.0.1", PORT))
             s.setblocking(False)
             self._sock = s
-            self.log_message("FooHands: listening on 127.0.0.1:%d" % PORT)
+            self.log_message("AbleHands: listening on 127.0.0.1:%d" % PORT)
         except Exception as e:  # the port is taken: say so in Live's log and stay silent
-            self.log_message("FooHands: could not listen on port %d: %r" % (PORT, e))
+            self.log_message("AbleHands: could not listen on port %d: %r" % (PORT, e))
 
     def disconnect(self):
         if self._sock:
             self._sock.close()
             self._sock = None
-        super(FooHands, self).disconnect()
+        super(AbleHands, self).disconnect()
 
     def build_midi_map(self, midi_map_handle):
         """Controllers from the port chosen as this control surface's Input (Settings > Link, Tempo & MIDI) turn
         the seats' knobs, with no message to this script: on a seat's own MIDI channel, controller 1 turns
         "Dynamics" and controller 16 turns "Technique" of the seat's first device (KNOB_CONTROLLERS).
         Live asks for this map at start and after request_rebuild_midi_map (the `remap` ask)."""
-        super(FooHands, self).build_midi_map(midi_map_handle)
+        super(AbleHands, self).build_midi_map(midi_map_handle)
         import Live
         self._mapped = []
         for t in self.song().tracks:
@@ -80,7 +80,7 @@ class FooHands(ControlSurface):
                     if p is not None and Live.MidiMap.map_midi_cc(midi_map_handle, p, n, controller, Live.MidiMap.MapMode.absolute, True):
                         self._mapped.append([t.name, n + 1, controller, knob])
             except Exception as e:
-                self.log_message("FooHands: midi map, %s: %r" % (t.name, e))
+                self.log_message("AbleHands: midi map, %s: %r" % (t.name, e))
 
     def _seat_channels(self):
         """Track name -> MIDI channel (0-15). A track whose port is away shows no channel: the last one seen is kept."""
@@ -96,7 +96,7 @@ class FooHands(ControlSurface):
         return known
 
     def update_display(self):  # Live calls this about ten times a second
-        super(FooHands, self).update_display()
+        super(AbleHands, self).update_display()
         self._ticks = getattr(self, "_ticks", 0) + 1
         if self._ticks % 30 == 0:              # every three seconds: when seats or their sounds changed, map the controllers again
             try:
@@ -104,7 +104,7 @@ class FooHands(ControlSurface):
                 if now != getattr(self, "_map_basis", None):
                     self._map_basis = now; self.request_rebuild_midi_map()
             except Exception as e:
-                self.log_message("FooHands: map check: %r" % e)
+                self.log_message("AbleHands: map check: %r" % e)
         if not self._sock:
             return
         for _ in range(8):
@@ -129,13 +129,13 @@ class FooHands(ControlSurface):
                 text = json.dumps(answer).encode("utf-8")
                 if len(text) > 8000:                       # too long for one message: the answer goes into a file
                     import os, tempfile
-                    folder = os.path.expanduser("~/Library/Application Support/FooHands/long"); os.makedirs(folder, exist_ok=True)
+                    folder = os.path.expanduser("~/Library/Application Support/AbleHands/long"); os.makedirs(folder, exist_ok=True)
                     fd, path = tempfile.mkstemp(suffix=".json", dir=folder)
                     with os.fdopen(fd, "wb") as f: f.write(text)
                     text = json.dumps({"answer_in_file": path}).encode("utf-8")
                 self._sock.sendto(text, sender)
             except Exception as e:
-                self.log_message("FooHands: could not answer: %r" % e)
+                self.log_message("AbleHands: could not answer: %r" % e)
 
     # --- looking ---
 
@@ -545,7 +545,7 @@ class FooHands(ControlSurface):
         if ask == "explore":   # for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result).
             # Off unless the file below exists (make it by hand while exploring, remove it afterwards).
             import os
-            if not os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/ableton-explore")):
+            if not os.path.exists(os.path.expanduser("~/Library/Application Support/AbleHands/ableton-explore")):
                 return {"ok": False, "why": "exploring is off (no ableton-explore marker file)"}
             import Live
             space = {"self": self, "song": self.song(), "app": self.application(), "Live": Live, "result": None}

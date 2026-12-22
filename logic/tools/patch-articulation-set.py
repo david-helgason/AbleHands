@@ -2,12 +2,12 @@
 """patch-articulation-set.py "PATCH NAME" [...]
 Copies the articulation set stored inside a Logic patch (for example "Oboe" or "Flute Solo" from
 the legacy orchestral patches) into a file Logic offers in the Inspector's Articulation Set
-pop-up: ~/Music/Audio Music Apps/Articulation Settings/FooHands/PATCH NAME.plist.
+pop-up: ~/Music/Audio Music Apps/Articulation Settings/AbleHands/PATCH NAME.plist.
 Why: a sound loaded as a channel strip setting arrives without its articulation set, so its
 notes cannot be given a playing style; the full patch carries the set. Writes only that file."""
 import os, plistlib, sys
 base = "/Applications/Logic Pro.app/Contents/Resources/UniversalPatches/Instrument"
-out = os.path.expanduser("~/Music/Audio Music Apps/Articulation Settings/FooHands")
+out = os.path.expanduser("~/Music/Audio Music Apps/Articulation Settings/AbleHands")
 def find(node):
     if isinstance(node, dict):
         if "Articulations" in node: return node

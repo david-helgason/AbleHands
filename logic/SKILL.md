@@ -1,11 +1,11 @@
 ---
-name: foohands-logic
-description: Control Logic Pro with the FooHands tool (bin/hands) and the recipes in logic/ - set up tracks and sounds, import MIDI onto orchestral seats, set articulations, bounce audio. Use when asked to make Logic do something, to render a passage through the orchestra project, or when a recipe fails and must be repaired.
+name: ablehands-logic
+description: Control Logic Pro with the AbleHands tool (bin/hands) and the recipes in logic/ - set up tracks and sounds, import MIDI onto orchestral seats, set articulations, bounce audio. Use when asked to make Logic do something, to render a passage through the orchestra project, or when a recipe fails and must be repaired.
 ---
 
-# FooHands: controlling Logic Pro
+# AbleHands: controlling Logic Pro
 
-Paths below are from the repository root. FooHands is a general tool for touching Mac apps; this
+Paths below are from the repository root. AbleHands is a general tool for touching Mac apps; this
 folder is what it knows about Logic Pro. Here it does the Logic setup that MIDI cannot. It works through macOS Accessibility: it finds one
 control by kind and name, acts on it, and checks the result. Three layers:
 
@@ -21,7 +21,7 @@ control by kind and name, acts on it, and checks the result. Three layers:
 
 - A find must match exactly one control. None or several is a failure, never a guess.
 - Acting needs `--project TEXT` (contained in the window title) or `--no-project` (Logic has no window).
-- Acting is refused while `~/Library/Application Support/FooHands/look-only` exists (or
+- Acting is refused while `~/Library/Application Support/AbleHands/look-only` exists (or
   `HANDS_LOOK_ONLY=1`). Since 2026-12-22 it is off as a rule and has no exceptions (the user:
   "look only should only look... instead of us creating all sorts of exceptions"): make the file
   when nothing may be touched. The paragraphs further down about `HANDS_USER_PRESSED` and
@@ -31,7 +31,7 @@ control by kind and name, acts on it, and checks the result. Three layers:
   known audio alerts, which the tool answers itself.
 - No keystrokes are ever sent to Logic (the tool's one keystroke is `download-pack`, for Ableton Live only). Real mouse events exist only in `aimedClick` and `heldMenu`.
 - Never click Allow on a permission prompt. Downloads need the user's yes each time.
-- Every act is logged to `~/Library/Logs/FooHands/hands.log`. Read its tail first when something is odd.
+- Every act is logged to `~/Library/Logs/AbleHands/hands.log`. Read its tail first when something is odd.
 - A new or changed recipe runs only with `--first-run` until it has passed live; `--dry` finds
   everything and does nothing.
 - Work on scratch projects or the orchestra template. If the open project is anything else, ask.
@@ -150,7 +150,7 @@ vertical part of a region's position when it is set, a track cannot be selected 
 - A sound loaded as a channel strip setting (`load-setting`, `seat-add`) arrives with Articulation
   Set "None": its notes cannot be given a style, and `region-articulation` stops at a missing
   "Articulation" label. Fix: `logic/tools/patch-articulation-set.py "Flute Solo"` copies the set
-  out of the patch into `~/Music/Audio Music Apps/Articulation Settings/FooHands/`; **restart
+  out of the patch into `~/Music/Audio Music Apps/Articulation Settings/AbleHands/`; **restart
   Logic** (it lists new sets only at launch); then `articulation-set` picks it on the track.
 - Heard in a render: Flute, Clarinet, Horn and Tuba then play a clearly short Staccato (the
   template has their sets). Oboe and Bassoon ignore every marking: their seats load

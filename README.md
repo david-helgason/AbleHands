@@ -1,4 +1,4 @@
-# FooHands
+# AbleHands
 
 A small command-line tool for touching Mac apps through Accessibility, built so that an AI
 assistant (or a shell script) can operate an app that has no real scripting interface, without
@@ -34,7 +34,7 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
 - A find must match **exactly one** control. None or several is a failure, never a guess.
 - Acting needs `--project TEXT`, which must be part of the window's title, so a command cannot
   land on a different document than the one it was written for.
-- **Look-only**: while `~/Library/Application Support/FooHands/look-only` exists (or
+- **Look-only**: while `~/Library/Application Support/AbleHands/look-only` exists (or
   `HANDS_LOOK_ONLY=1`), the tool reads and never acts. No exceptions: it is a switch for when you
   want to be sure nothing is touched, off otherwise.
 - Acting is refused while the app shows a dialog or sheet (unless the step says it is meant for
@@ -46,7 +46,7 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
   that point, and the app itself reports that very control there.
 - A recipe that was never verified, or was verified on another app version, runs only with
   `--first-run`. `--dry` finds every control and does nothing.
-- Every act is logged to `~/Library/Logs/FooHands/hands.log`.
+- Every act is logged to `~/Library/Logs/AbleHands/hands.log`.
 
 ## Build and try
 
@@ -131,7 +131,7 @@ Details, limits and the many things Logic does that will trip you are in
 
 ## More apps, recipes and learnings are welcome
 
-Pull requests are welcome. Logic Pro is only the first app: if you teach FooHands another one,
+Pull requests are welcome. Logic Pro is only the first app: if you teach AbleHands another one,
 learn something new about Logic, or find it failing on your Mac or your version of an app,
 please send it back as a pull request or an issue:
 
@@ -146,7 +146,7 @@ please send it back as a pull request or an issue:
 
 ## Thanks
 
-FooHands was started after studying [logic-pro-mcp](https://github.com/koltyj/logic-pro-mcp)
+AbleHands was started after studying [logic-pro-mcp](https://github.com/koltyj/logic-pro-mcp)
 by Kolton Jacobs (MIT licence), by way of the
 [MongLong0214 fork](https://github.com/MongLong0214/logic-pro-mcp). No code was taken from
 either, but they showed what Logic lets Accessibility reach and where it does not, and that

@@ -5,7 +5,7 @@
 
 1. copies our control surface script into Live's User Library (if missing or older),
 2. starts Live if it is not running, and answers its "Audio is disabled" notice,
-3. if the script does not answer: opens Settings, picks FooHands as control surface 1, and, when
+3. if the script does not answer: opens Settings, picks AbleHands as control surface 1, and, when
    no audio output is set, picks "Use System Device"; then closes Settings,
 4. asks the script to make the tracks (ableton/live-ready --fix).
 
@@ -20,7 +20,7 @@ def finish(code, answer): answer["did"] = did + (answer.get("did") or []); print
 def hands(*a, limit=12):
     try: r = subprocess.run([H, *a, "--app", APP], capture_output=True, text=True, timeout=limit)
     except subprocess.TimeoutExpired: return ""
-    if "may not use Accessibility" in r.stderr: finish(2, {"ready": False, "why": "FooHands may not use Accessibility, which the first set-up of Live needs"})
+    if "may not use Accessibility" in r.stderr: finish(2, {"ready": False, "why": "AbleHands may not use Accessibility, which the first set-up of Live needs"})
     return r.stdout + r.stderr
 def ready(*extra):
     r = subprocess.run([os.path.join(here, "live-ready"), *seats_args, *extra], capture_output=True, text=True)
@@ -42,8 +42,8 @@ seats_args = [a for a in sys.argv[1:] if not a.startswith("--")]; reload_script 
 if len(seats_args) < 2: sys.exit(__doc__)
 
 # 1. the script
-source = os.path.join(here, "remote-script/FooHands/__init__.py")
-target = os.path.expanduser("~/Music/Ableton/User Library/Remote Scripts/FooHands/__init__.py")
+source = os.path.join(here, "remote-script/AbleHands/__init__.py")
+target = os.path.expanduser("~/Music/Ableton/User Library/Remote Scripts/AbleHands/__init__.py")
 if not os.path.exists(target) or not filecmp.cmp(source, target, shallow=False):
     os.makedirs(os.path.dirname(target), exist_ok=True); shutil.copyfile(source, target); did.append("installed the script"); reload_script = reload_script or running()
 
@@ -68,7 +68,7 @@ if code == 2 or reload_script:
     if '"Settings"' not in hands("where"): hands("menu", "Live > Settings...", "--project", project); time.sleep(1.5)
     hands("press", "--kind", "RadioButton", "--name", "Tempo & MIDI", "--project", project, "--any-window"); time.sleep(1)
     if reload_script and code != 2: pick("Remote Script 1 Type", "None", project)
-    if not pick("Remote Script 1 Type", "FooHands", project): finish(2, {"ready": False, "why": "could not pick FooHands as control surface in Live's settings"})
+    if not pick("Remote Script 1 Type", "AbleHands", project): finish(2, {"ready": False, "why": "could not pick AbleHands as control surface in Live's settings"})
     did.append("switched the script on")
     hands("press", "--kind", "RadioButton", "--name", "Audio", "--project", project, "--any-window"); time.sleep(1)
     if "No Device" in "".join(l for l in hands("see", "--max", "3000").splitlines() if "Audio Output Device" in l):

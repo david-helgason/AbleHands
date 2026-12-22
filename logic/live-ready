@@ -64,7 +64,7 @@ def on_this_mac(path):
         return "dataless" not in out
     except subprocess.TimeoutExpired: return False
 answer = {"ready": False, "logic": None, "project": None, "port": None, "seats": "not checked", "stack": None, "did": [], "why": ""}
-NO_AX = "FooHands may not use Accessibility: the app that runs this command (or FooHands itself) needs that permission in System Settings > Privacy & Security > Accessibility"
+NO_AX = "AbleHands may not use Accessibility: the app that runs this command (or AbleHands itself) needs that permission in System Settings > Privacy & Security > Accessibility"
 def finish(code, why=""):
     answer["why"] = why; answer["ready"] = code == 0
     print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)
@@ -83,7 +83,7 @@ def sources():
     try: return subprocess.run([exe], capture_output=True, text=True, timeout=5).stdout.splitlines()
     except (subprocess.TimeoutExpired, FileNotFoundError): return None
 def look_only(): return "look-only is on" in (hands("press", "--kind", "Button", "--name", "no such button", "--project", project, "--dry") or "") \
-    or os.path.exists(os.path.expanduser("~/Library/Application Support/FooHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"
+    or os.path.exists(os.path.expanduser("~/Library/Application Support/AbleHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"
 SAVE_Q = "Do you want to save the changes made to the document"
 def save_question(): return SAVE_Q in (hands("see", limit=10) or "")
 def answer_save(where_text):

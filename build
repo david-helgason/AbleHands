@@ -5,5 +5,5 @@
 # survives the next build. Without one the build is unsigned and such a permission is lost each time.
 cd "$(dirname "$0")" && swiftc -O -swift-version 5 Sources/hands.swift -o bin/hands || exit 1
 ID="${HANDS_SIGN_IDENTITY:-$(head -1 .sign-identity 2>/dev/null)}"
-if [ -n "$ID" ]; then codesign --force --sign "$ID" --identifier foohands.hands bin/hands || exit 1; echo "built and signed bin/hands"
+if [ -n "$ID" ]; then codesign --force --sign "$ID" --identifier ablehands.hands bin/hands || exit 1; echo "built and signed bin/hands"
 else echo "built bin/hands (unsigned)"; fi

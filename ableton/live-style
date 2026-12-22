@@ -32,7 +32,7 @@ if name not in table:
              track={"name": seat["name"] + " " + key, "sound": other["sound"], "port": plan["port"], "channel": seat["channel"], "volume": other.get("volume")})
 for _ in range(8):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
-    if r.returncode != 0: out({"done": False, "why": "the FooHands script in Live does not answer"}, 2)
+    if r.returncode != 0: out({"done": False, "why": "the AbleHands script in Live does not answer"}, 2)
     a = json.loads(r.stdout)
     if a.get("ready") or not a.get("ok"): break
     time.sleep(0.7)

@@ -24,7 +24,7 @@ out = os.path.abspath(sys.argv[1]); beats = float(opt("--beats")); track = opt("
 stems = opt("--stems"); mix = opt("--mix", "Mix")
 if stems: track = "All Individual Tracks"
 state = json.loads(subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True).stdout or "{}")
-if not state.get("ok"): finish(1, why="the FooHands script in Live does not answer")
+if not state.get("ok"): finish(1, why="the AbleHands script in Live does not answer")
 if state.get("playing"): finish(1, why="Live is playing or recording: export when it has stopped")
 title, folder = state["set"], os.path.dirname(state["file"])
 def hands(*a, dialog=True, ok_codes=()):
@@ -58,7 +58,7 @@ for name, value in (("Render as Loop", "Off"), ("Convert to Mono", "Off"), ("Nor
 menu("Sample Rate", "48000"); menu("File Type", "WAV"); menu("Recording Bit Depth", "24")
 hands("press", "--kind", "Button", "--name", "Export", ok_codes=("-25204",))     # the save panel opens before Live answers the press
 if not wait(lambda: 'Window "Save"' in windows(), 5): cancel(); finish(1, why="no save panel after Export")
-name = "foohands-export-%d" % time.time()
+name = "ablehands-export-%d" % time.time()
 hands("set", "--in", "Window:Save", "--kind", "TextField", "--nth", "1", "--to", name)
 pressed = time.time()
 hands("press", "--in", "Window:Save", "--kind", "Button", "--name", "Save")

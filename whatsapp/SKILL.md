@@ -1,6 +1,6 @@
 ---
-name: foohands-whatsapp
-description: What FooHands knows about driving WhatsApp for Mac. Early: navigation works; sending text is proven once, to the chat with yourself.
+name: ablehands-whatsapp
+description: What AbleHands knows about driving WhatsApp for Mac. Early: navigation works; sending text is proven once, to the chat with yourself.
 ---
 
 # WhatsApp (Mac), seen on 26.49.75

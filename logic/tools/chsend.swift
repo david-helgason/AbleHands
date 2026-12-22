@@ -1,8 +1,8 @@
 import CoreMIDI
 import Foundation
-// chsend WAIT ch:pitch ch:pitch ...   two notes per seat, one second per seat, on the source named by HANDS_MIDI_PORT (default "FooHands")
+// chsend WAIT ch:pitch ch:pitch ...   two notes per seat, one second per seat, on the source named by HANDS_MIDI_PORT (default "AbleHands")
 var client = MIDIClientRef(); MIDIClientCreate("chsend" as CFString, nil, nil, &client)
-var src = MIDIEndpointRef(); MIDISourceCreate(client, (ProcessInfo.processInfo.environment["HANDS_MIDI_PORT"] ?? "FooHands") as CFString, &src)
+var src = MIDIEndpointRef(); MIDISourceCreate(client, (ProcessInfo.processInfo.environment["HANDS_MIDI_PORT"] ?? "AbleHands") as CFString, &src)
 let args = CommandLine.arguments
 Thread.sleep(forTimeInterval: Double(args[1])!)
 func send(_ b: [UInt8]) {

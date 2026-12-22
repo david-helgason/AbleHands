@@ -2,7 +2,7 @@
 """Is Ableton Live listening on these seats?   ableton/live-ready PORT NAME:CHANNEL[:INSTRUMENT] ... [--fix]
                                                ableton/live-ready --state
 
-Asks the FooHands control surface script inside Live (127.0.0.1, UDP 19741). One JSON line.
+Asks the AbleHands control surface script inside Live (127.0.0.1, UDP 19741). One JSON line.
 Exit 0 ready, 1 not ready, 2 could not tell (Live not running, or the script is not switched on).
 --fix makes the missing tracks, inputs, monitoring and instruments. No screen control is used."""
 import json, socket, subprocess, sys
@@ -28,7 +28,7 @@ else:
 answer = ask(question)
 if answer is None:
     running = subprocess.run(["pgrep", "-f", "Ableton Live"], capture_output=True).returncode == 0
-    finish(2, {"ready": False, "why": "Live is running but the FooHands script does not answer (choose it under Settings > Link, Tempo & MIDI > Control Surface)" if running else "Ableton Live is not running"})
+    finish(2, {"ready": False, "why": "Live is running but the AbleHands script does not answer (choose it under Settings > Link, Tempo & MIDI > Control Surface)" if running else "Ableton Live is not running"})
 if question["ask"] == "setup" and not answer.get("ready"):   # a loaded instrument shows up a moment later
     import time; time.sleep(1.5); did = answer.get("did"); answer = ask({"ask": "ready", "seats": seats}) or answer; answer["did"] = did
 finish(0 if answer.get("ready", answer.get("ok")) else 1, answer)

@@ -67,7 +67,7 @@ Not yet tried: trill, tremolo, growl, vibrato (study 4 is ready for the first th
   transposed and timed from the notes file.
 - **Mackie Control.** `logic/tools/mcu.swift` poses as a Mackie Control on a virtual port. It needs a
   Mackie Control installed in Logic Pro > Control Surfaces > Setup… (New > Install…, both ports
-  "FooHands MCU"): a lasting Logic setting, so only with the owner's yes. Then: does `mcu press
+  "AbleHands MCU"): a lasting Logic setting, so only with the owner's yes. Then: does `mcu press
   select 3` select a track, does `mcu press rec 3` arm it, does `mcu listen` print lamps, faders
   and track names? If yes, track select and record arm no longer need the Mixer on screen.
 - **Which patches the strip's setting menu offers.** `seat-add` takes a menu path such as

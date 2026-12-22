@@ -1,4 +1,4 @@
 #!/bin/sh
 # Loads the installed script's new code into the running Live without restarting it (needs the
-# explore marker file; see remote-script/FooHands/__init__.py). Prints the version now running.
-cd "$(dirname "$0")" && cp remote-script/FooHands/__init__.py "$HOME/Music/Ableton/User Library/Remote Scripts/FooHands/" && ./ask '{"ask":"explore","code":"import importlib, sys\nm=sys.modules[self.__class__.__module__]\nimportlib.reload(m)\nself.__class__=m.FooHands\nresult=m.VERSION"}'
+# explore marker file; see remote-script/AbleHands/__init__.py). Prints the version now running.
+cd "$(dirname "$0")" && cp remote-script/AbleHands/__init__.py "$HOME/Music/Ableton/User Library/Remote Scripts/AbleHands/" && ./ask '{"ask":"explore","code":"import importlib, sys\nm=sys.modules[self.__class__.__module__]\nimportlib.reload(m)\nself.__class__=m.AbleHands\nresult=m.VERSION"}'

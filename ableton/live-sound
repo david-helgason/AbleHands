@@ -15,7 +15,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 def out(d, code): print(json.dumps(d, ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="30"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
-    if r.returncode != 0: out({"done": False, "why": "the FooHands script in Live does not answer"}, 2)
+    if r.returncode != 0: out({"done": False, "why": "the AbleHands script in Live does not answer"}, 2)
     return json.loads(r.stdout)
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 if "--find" in sys.argv:

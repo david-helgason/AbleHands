@@ -16,7 +16,7 @@ def ask(q, wait="6"):
     return json.loads(r.stdout) if r.returncode == 0 else None
 args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--new", "--from")]
 state = ask({"ask": "state"})
-if state is None: finish(2, "the FooHands script in Live does not answer")
+if state is None: finish(2, "the AbleHands script in Live does not answer")
 if "--new" in sys.argv:
     name = sys.argv[sys.argv.index("--new") + 1]
     source = sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else state.get("file") or ""

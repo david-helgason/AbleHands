@@ -7,7 +7,7 @@
   "set"
  ],
  "verified_on": "13.0.1",
- "unsettled": "Seen on Logic 13.0.1: a sound loaded as a channel strip setting has Articulation Set None; only a full patch brings its set. Sets copied out of patches by tools/patch-articulation-set.py appear in the pop-up under a FooHands submenu, but only after Logic is restarted. The pop-up is in Inspector > Track > More.",
+ "unsettled": "Seen on Logic 13.0.1: a sound loaded as a channel strip setting has Articulation Set None; only a full patch brings its set. Sets copied out of patches by tools/patch-articulation-set.py appear in the pop-up under a AbleHands submenu, but only after Logic is restarted. The pop-up is in Inspector > Track > More.",
  "steps": [
   {
    "do": "ensure",
