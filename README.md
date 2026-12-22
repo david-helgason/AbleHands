@@ -5,11 +5,12 @@ scripting interface. It presses the app's own buttons and menus through macOS Ac
 checks that each step did what it should, and refuses to act when it is not sure what it is
 touching.
 
-It was built to drive music software: another program sends the notes over MIDI, and AbleHands
-does the setting up that MIDI cannot do (tracks, sounds, inputs, saving, rendering to a file).
+It grew up with Ableton Live and Logic Pro: another program sends the notes over MIDI, and
+AbleHands does the setting up that MIDI cannot do (tracks, sounds, inputs, saving, rendering to a
+file). The tool itself is not tied to music software: `--app` points it at any Mac app.
 
-**Status: early.** It has been used on one Mac, in depth with Logic Pro 13.0.1 and Ableton Live
-12.4.17 Suite, and briefly with WhatsApp. Expect rough edges anywhere else, and please report them.
+**Status: early.** It has been used on one Mac, in depth with Ableton Live 12.4.17 Suite and Logic
+Pro 13.0.1, and briefly with WhatsApp. Expect rough edges anywhere else, and please report them.
 
 Not affiliated with Apple, Ableton or WhatsApp. Logic Pro is a trademark of Apple Inc.; Ableton
 and Live are trademarks of Ableton AG.
