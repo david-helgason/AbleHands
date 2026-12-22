@@ -322,10 +322,12 @@ carry automation. The only cure found for a track that has it: delete the track 
 `ableton/live-seats` make it again (the MIDI port must exist at that moment, or the new track's
 input cannot be chosen; a stand-in source of the same name does).
 
-## A freshly loaded sound can be silent for a while
+## An armed seat is silent in a render
 
-After the tracks were made again, Violins I (String Quartet rack) gave pure silence in two
-renders, the first note missing in a third, and was normal from the fourth, about two minutes
-after loading; Horn, loaded at the same moment, sounded at once. Nothing reported an error. So
-`ableton/render` watches the tracks' meters while it records (`meters` ask) and names every seat
-that had notes and never sounded under `silent_seats`: render again when a seat is listed.
+Live arms the track that was selected last (loading a sound selects its track). While the
+Arrangement records, an armed MIDI track records a new, empty clip over its own notes and plays
+nothing: a freshly made seat gave pure silence in render after render, with no error, until
+another track happened to be selected. First taken for slow sample loading; it was not (a test
+track stayed silent for five minutes and sounded at once when disarmed). Now the `record` ask
+disarms every other track first, and `ableton/render` names every seat that had notes and never
+sounded under `silent_seats` (it watches the meters with the `meters` ask).

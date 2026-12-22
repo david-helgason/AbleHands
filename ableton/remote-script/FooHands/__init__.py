@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 15
+VERSION = 16
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -284,6 +284,8 @@ class FooHands(ControlSurface):
             self._route(into, "input_routing_channel", "Post Mixer")
             into.current_monitoring_state = 2          # Off: the recording track itself stays silent
             for clip in list(into.arrangement_clips): into.delete_clip(clip)
+            for t in song.tracks:                    # an armed seat would record over its own notes instead of playing them
+                if t is not into and t.can_be_armed and t.arm: t.arm = False
             into.arm = True
             song.session_automation_record = False   # Automation Arm off: otherwise every knob turned while recording is written into the set and replayed by later renders
             song.back_to_arranger = False
