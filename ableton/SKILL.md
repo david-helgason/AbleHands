@@ -421,7 +421,8 @@ The brass seats play "French Horn Section", "Trumpet Section", "Trombone Section
 - Loudness follows note velocity (horn legato: velocity 20/50/80/110/127 gives about -31/-27/-20/-13/-3
   dBFS at fader +6 dB), so the seat plan lists the sound under `"velocity_sounds"`, the seat's `"knobs"` name no Dynamics, and render leaves velocity alone.
   There is no "Dynamics" knob: moves to it are left out and named under "knobs_not_there". "Volume"
-  is there (108 = 0 dB) for swells within a held note.
+  is a plain gain like the quartets' (measured on the horn: 108 = 0 dB, 127 = +5, 96 = -5, 64 = -15,
+  32 = -29 dB), good for swells within a held note.
 - They are loud: at velocity 127 a trumpet section reached 0 dBFS with the fader at +6 dB. The plan's
   faders are 0.85 (horn), 0.65 (trumpet, tuba), 0.72 (trombone).
 - Other knobs: Color (a filter, 127 = open), Motion and Motion Speed, Legato Attack and Release, Width.
@@ -429,3 +430,13 @@ The brass seats play "French Horn Section", "Trumpet Section", "Trombone Section
   staccato only).
 - render looks for silent seats also while knob moves come close together (before 2026-12-22 it only
   looked in pauses of 1.5 s and could name a sounding seat as silent).
+
+## Orchestral Strings (the pack's section racks)
+
+"Violin Section", "Viola Section", "Cello Section", "Double Bass Section" (and Solo versions, and
+"Strings Ensemble", the only one with Tremolo) are built like the brass racks: knob "Articulation"
+0-41 legato, 42-84 staccato, 85-127 pizzicato; loudness by velocity (violins: velocity
+20/50/80/110/127 gives about -28/-21/-16/-10/-7 dBFS); no Dynamics knob; the same other knobs.
+They sound like sections where the Spitfire quartet racks sound like four players, but have no
+tremolo, sul tasto, flautando, sul ponticello or spiccato. The seat plan still uses the quartets
+for strings (2026-12-22): which is wanted is the user's choice.
