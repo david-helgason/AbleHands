@@ -93,15 +93,18 @@ def timed_notes(data, plan):
     WORDS = (("pizz", "pizzicato"), ("spicc", "spiccato"), ("staccatiss", "staccatissimo"), ("stacc", "staccato"), ("short", "staccato"),
              ("trem", "tremolo"), ("flutter", "flutter-tongue"), ("growl", "flutter-tongue"), ("flaut", "flautando"), ("harmonic", "flautando"),
              ("pont", "sul ponticello"), ("sord", "muted"), ("mute", "muted"), ("stopped", "muted"), ("sfz", "sforzando"), ("sforz", "sforzando"), ("marcato", "sforzando"), ("accent", "sforzando"), ("tasto", "sul tasto"), ("vibrato", "vibrato"), ("hollow", "hollow"), ("air", "air"))
-    def position(table, style):
-        """(track ending, knob position) for a style name; None when the sound has nothing like it."""
-        low = (style or "").lower().strip()
-        if not low or any(w in low for w in ("sustain", "legato", "normal", "arco")): return "", table.get("normal", 64)
-        short = table.get("short", {})
+    def position(table, style, pitch):
+        """(track ending, knob position, knob, the other track's table) for a style name; None when the sound has nothing like it.
+        A table's own numbers are the seat's track; a key that holds a table ("short", "quartet") is a further
+        track "SEAT KEY" with its own sound, knob and, with "floor", lowest key that sounds."""
+        low = (style or "").lower().strip(); main = table.get("knob", "Technique")
+        if not low or any(w in low for w in ("sustain", "legato", "normal", "arco")): return "", table.get("normal", 64), main, None
         for word, name in ((low, low),) + WORDS:
             if word in low:
-                if name in table: return "", table[name]
-                if name in short: return " short", short[name]
+                if isinstance(table.get(name), (int, float)): return "", table[name], main, None
+                for key, other in table.items():
+                    if isinstance(other, dict) and isinstance(other.get(name), (int, float)) and name != "floor" and pitch >= other.get("floor", 0):
+                        return " " + key, other[name], other.get("knob", "Technique"), other
         return None
     seats = {}; moves = []; lost = set(); now = {}; unknown = set(); companions = {}
     for n in sorted(data["notes"]):
@@ -109,12 +112,12 @@ def timed_notes(data, plan):
         if seat is None: lost.add(int(n[4])); continue
         table = styles.get(seat["sound"]); track = seat["name"]
         if table is not None:
-            style = n[5] if len(n) > 5 else ""; got = position(table, style)
-            if got is None: unknown.add(style); got = ("", table.get("normal", 64))
+            style = n[5] if len(n) > 5 else ""; got = position(table, style, int(n[1]))
+            if got is None: unknown.add(style); got = ("", table.get("normal", 64), table.get("knob", "Technique"), None)
             track = seat["name"] + got[0]
-            if got[0]: companions[track] = {"seat": seat["name"], "name": track, "sound": table["short"]["sound"]}
+            if got[0]: companions[track] = {"seat": seat["name"], "name": track, "sound": got[3]["sound"], "volume": got[3].get("volume")}
             if now.get(track) != got[1]:
-                moves.append([max(0.0, n[0] * 2.0 - 0.3), track, table.get("knob", "Technique"), got[1]]); now[track] = got[1]
+                moves.append([max(0.0, n[0] * 2.0 - 0.3), track, got[2], got[1]]); now[track] = got[1]
         seats.setdefault(track, []).append([int(n[1]), round(n[0] * 2.0, 4), round(max(n[3], 0.01) * 2.0, 4), int(n[2])])
     last = {}
     for c in sorted(data.get("controls", [])):

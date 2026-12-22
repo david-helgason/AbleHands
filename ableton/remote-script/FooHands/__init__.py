@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 22
+VERSION = 23
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -240,7 +240,7 @@ class FooHands(ControlSurface):
             elif t.input_routing_channel.display_name != "Ch. %d" % q["channel"]:
                 self._route(t, "input_routing_channel", "Ch. %d" % q["channel"]); did.append("channel %d" % q["channel"])
             if t.current_monitoring_state != 0: t.current_monitoring_state = 0
-        t.mixer_device.volume.value = seat.mixer_device.volume.value
+        t.mixer_device.volume.value = float(q["volume"]) if q.get("volume") is not None else seat.mixer_device.volume.value
         t.mixer_device.panning.value = seat.mixer_device.panning.value
         if t.output_routing_type.display_name != seat.output_routing_type.display_name:
             self._route(t, "output_routing_type", seat.output_routing_type.display_name)
@@ -489,20 +489,23 @@ class FooHands(ControlSurface):
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             if "on" in q: t.mute = bool(q["on"])
             return {"ok": True, "mute": bool(t.mute)}
-        if ask == "style":     # which of a seat's two tracks plays, and its style knob: seat=NAME position=N [knob=NAME, default Technique] [short={name, sound, port, channel}]
+        if ask == "style":     # which of a seat's tracks plays, and its style knob: seat=NAME position=N [knob=NAME, default Technique]
+            # [track={name, sound, port, channel[, volume]}]: a second (third ...) track of the seat, named "SEAT something", made when first asked for.
+            # ("short" is the older name of "track".) Every other track of the seat is muted; they all keep receiving the notes, so a held note goes on.
             seat = self._named(q["seat"])
             if seat is None: return {"ok": False, "why": "no track called %s" % q["seat"]}
-            other = self._named(q["seat"] + " short"); play = seat
-            if "short" in q:
-                made = self._companion(dict(q["short"], seat=q["seat"]))
-                if not made.get("ready"): return dict(made, ready=False, why="the track for short notes was just made or changed; ask again")
-                play = other = self._named(q["short"]["name"])
+            play = seat; beside = q.get("track") or q.get("short")
+            if beside:
+                made = self._companion(dict(beside, seat=q["seat"]))
+                if not made.get("ready"): return dict(made, ready=False, why="the seat's other track was just made or changed; ask again")
+                play = self._named(beside["name"])
             if not len(play.devices): return {"ok": False, "why": "no sound on %s" % play.name}
             knob = q.get("knob", "Technique")   # the Spitfire quartets call it Technique, Orchestral Brass "Articulation"
             p = next((p for p in play.devices[0].parameters if p.name == knob), None)
             if p is None: return {"ok": False, "why": "%s has no %s knob" % (play.devices[0].name, knob)}
             p.value = max(p.min, min(p.max, float(q["position"])))
-            if other is not None: other.mute = other is not play
+            for t in self.song().tracks:
+                if t.name.startswith(q["seat"] + " ") and not t.name.endswith(" ~export") and t.has_midi_input: t.mute = t is not play
             seat.mute = seat is not play
             return {"ok": True, "ready": True, "plays": play.name, "technique": p.value, "knob": knob}
         if ask == "browse":    # names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]]

@@ -545,3 +545,32 @@ refuses while Live plays. Do not run live-seats or live-save while someone's ren
 Woodwind faders (Musicologist's levels, 2026-12-22): Flute -5.5 dB, Oboe -1.5, Clarinet -13,
 Bassoon -5.5. Ranges it found on the solo racks: Flute up to key 100 (103 silent), Oboe up to 91
 (93 silent), Clarinet 48 to 91 (47 and 92 silent), Bassoon up to 76 (77 silent).
+
+## Several tracks for one seat: sections with the quartet for special bowings (2026-12-22)
+
+The user's pick for the strings: section racks for normal, staccato and pizzicato, the Spitfire
+quartet for the bowings only it has. One rack cannot hold both, so each string seat has three
+tracks on the same port and channel: "SEAT" (the section rack, style knob Articulation), "SEAT
+quartet" (Long All-in-one: sul tasto, flautando, sul ponticello, tremolo on Technique) and "SEAT
+short" (Short All-in-one: spiccato). Only one is unmuted at a time.
+
+- In `seats.json` a style table's key that holds a table is such a further track, "SEAT KEY":
+  its "sound", fader "volume", style knob "knob" (Technique when absent), "floor" (lowest key
+  that sounds; the quartet racks are silent below 36) and its style positions.
+- The `style` ask takes `"track": {name, sound, port, channel, volume}` for the track to play
+  (the older `"short"` still works), makes it when it is not there, sets the knob, and mutes
+  every other track of the seat (the tracks whose names start with "SEAT "). All of them keep
+  receiving the notes while muted, so nothing has to be re-sent when the style changes.
+- `ableton/live-style SEAT STYLE` and `ableton/render` read the same tables; a render keeps a
+  note under a track's "floor" on the seat's own sound and names its style in
+  `styles_played_as_normal`.
+- The quartet tracks were made by duplicating the old quartet seats (a duplicate keeps the MIDI
+  input even while the port does not exist) and loading the section sound on the original.
+  A track made new gets its input only while the port exists: a stand-in source of the same
+  name (`HANDS_MIDI_PORT="NAME" chsend 600`, built from `logic/tools/chsend.swift`) is enough.
+- Checked by a real-time render (two notes per style on Violins I, basses at keys 31 and 43
+  with tremolo): every style sounded, the low bass tremolo stayed on the section; and by
+  `live-style` for tremolo, spiccato, pizzicato, normal with the mutes read back. Not checked: a
+  style change in the middle of a held note, by ear.
+- The quartet's long notes take their loudness from its Dynamics knob (set to 127 on these
+  tracks), not from velocity: whoever plays it live sends Dynamics to "SEAT quartet".

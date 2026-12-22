@@ -1,5 +1,5 @@
 {
-  "about": "The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB), knobs of the sound to set, and place between left (-1) and right (1). \"mix\" \"reverb\" holds knobs of Live's Reverb on the Mix track in Live's own numbers (these read 3 s decay, 20 ms predelay, 40 % wet, input filter off). ableton/live-seats applies it. \"styles\" names positions of the quartet racks' Technique knob (read from the racks: the knob crossfades between neighbours, these are the purest points); \"short\" is the rack for short notes, which a render puts on a second track named after the seat with \" short\" added. Sounds marked stand_in wait for the Orchestral packs. \"velocity_sounds\" lists sounds whose loudness follows note velocity (no Dynamics knob); their seats' \"knobs\" name no Dynamics. A style table's \"knob\" names its style knob when that is not \"Technique\".",
+  "about": "The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB), knobs of the sound to set, and place between left (-1) and right (1). \"mix\" \"reverb\" holds knobs of Live's Reverb on the Mix track in Live's own numbers (these read 3 s decay, 20 ms predelay, 40 % wet, input filter off). ableton/live-seats applies it. \"styles\" names positions of the quartet racks' Technique knob (read from the racks: the knob crossfades between neighbours, these are the purest points); \"short\" is the rack for short notes, which a render puts on a second track named after the seat with \" short\" added. Sounds marked stand_in wait for the Orchestral packs. \"velocity_sounds\" lists sounds whose loudness follows note velocity (no Dynamics knob); their seats' \"knobs\" name no Dynamics. A style table's \"knob\" names its style knob when that is not \"Technique\". In a style table a key that holds a table ('short', 'quartet') is a further track of the seat, 'SEAT KEY': its 'sound', its fader 'volume', its style knob 'knob' (Technique when not given), the lowest key that sounds on it 'floor', and the rest are its style positions. The string seats play the section racks for normal, staccato and pizzicato, and the quartet racks for the bowings only those have (the user's pick of 2026-12-22); below key 36 the quartet is silent, so such a note stays on the section sound.",
   "port": "Musicologist orchestra Live",
   "styles": {
     "Long All-in-one - String Quartet": {
@@ -60,7 +60,22 @@
       "knob": "Articulation",
       "normal": 16,
       "staccato": 64,
-      "pizzicato": 112
+      "pizzicato": 112,
+      "quartet": {
+        "sound": "Long All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "sul tasto": 2,
+        "flautando": 32,
+        "sul ponticello": 96,
+        "tremolo": 127
+      },
+      "short": {
+        "sound": "Short All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "spiccato": 77
+      }
     },
     "Concert Flute Solo": {
       "knob": "Articulation",
@@ -93,6 +108,69 @@
       "trill": 80,
       "staccato": 112,
       "normal": 16
+    },
+    "Violin Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112,
+      "quartet": {
+        "sound": "Long All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "sul tasto": 2,
+        "flautando": 32,
+        "sul ponticello": 96,
+        "tremolo": 127
+      },
+      "short": {
+        "sound": "Short All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "spiccato": 77
+      }
+    },
+    "Viola Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112,
+      "quartet": {
+        "sound": "Long All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "sul tasto": 2,
+        "flautando": 32,
+        "sul ponticello": 96,
+        "tremolo": 127
+      },
+      "short": {
+        "sound": "Short All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "spiccato": 77
+      }
+    },
+    "Cello Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112,
+      "quartet": {
+        "sound": "Long All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "sul tasto": 2,
+        "flautando": 32,
+        "sul ponticello": 96,
+        "tremolo": 127
+      },
+      "short": {
+        "sound": "Short All-in-one - String Quartet",
+        "volume": 0.85,
+        "floor": 36,
+        "spiccato": 77
+      }
     }
   },
   "mix": {
@@ -214,45 +292,45 @@
       "name": "Violins I",
       "channel": 11,
       "pan": -0.5,
-      "sound": "Long All-in-one - String Quartet",
+      "sound": "Violin Section",
       "knobs": {
-        "Technique": 64,
-        "Dynamics": 127
+        "Volume": 108,
+        "Articulation": 16
       },
-      "volume": 0.85
+      "volume": 0.65
     },
     {
       "name": "Violins II",
       "channel": 12,
       "pan": -0.25,
-      "sound": "Long All-in-one - String Quartet",
+      "sound": "Violin Section",
       "knobs": {
-        "Technique": 64,
-        "Dynamics": 127
+        "Volume": 108,
+        "Articulation": 16
       },
-      "volume": 0.85
+      "volume": 0.65
     },
     {
       "name": "Violas",
       "channel": 13,
       "pan": 0.2,
-      "sound": "Long All-in-one - String Quartet",
+      "sound": "Viola Section",
       "knobs": {
-        "Technique": 64,
-        "Dynamics": 127
+        "Volume": 108,
+        "Articulation": 16
       },
-      "volume": 0.85
+      "volume": 0.65
     },
     {
       "name": "Cellos",
       "channel": 14,
       "pan": 0.4,
-      "sound": "Long All-in-one - String Quartet",
+      "sound": "Cello Section",
       "knobs": {
-        "Technique": 64,
-        "Dynamics": 127
+        "Volume": 108,
+        "Articulation": 16
       },
-      "volume": 0.85
+      "volume": 0.65
     },
     {
       "name": "Double basses",
@@ -277,11 +355,14 @@
     "Bassoon Solo",
     "Bb Clarinet Solo",
     "C Tuba Solo",
+    "Cello Section",
     "Concert Flute Solo",
     "Double Bass Section",
     "French Horn Section",
     "Oboe Solo",
     "Trombone Section",
-    "Trumpet Section"
+    "Trumpet Section",
+    "Viola Section",
+    "Violin Section"
   ]
 }
