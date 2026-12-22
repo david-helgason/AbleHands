@@ -1,9 +1,11 @@
 {
-  "about": "The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB), and knobs of the sound to set. ableton/live-seats applies it. \"styles\" names positions of the quartet racks' Technique knob, as heard by the listening tool (loose). Sounds marked stand_in wait for the Orchestral packs.",
+  "about": "The orchestra seats of the Live set: channel, sound (a name in Live's browser) and fader (0.85 is 0 dB), and knobs of the sound to set. ableton/live-seats applies it. \"styles\" names positions of the quartet racks' Technique knob (read from the racks: the knob crossfades between neighbours, these are the purest points); \"short\" is the rack for short notes, which a render puts on a second track named after the seat with \" short\" added. Sounds marked stand_in wait for the Orchestral packs.",
   "port": "Musicologist orchestra Live",
   "styles": {
-    "Long All-in-one - String Quartet": {"airy tremolo": 0, "flautando": 32, "normal": 64, "normal, crisper": 96, "tremolo": 127},
-    "Long All-in-one - Brass Quartet": {"soft, hollow": 0, "warm": 32, "bright": 64, "bold, with vibrato": 96, "flutter-tongue": 127}
+    "Long All-in-one - String Quartet": {"sul tasto": 2, "flautando": 32, "normal": 64, "sul ponticello": 96, "tremolo": 127,
+      "short": {"sound": "Short All-in-one - String Quartet", "short sul tasto": 0, "staccato": 51, "spiccato": 77, "pizzicato": 127}},
+    "Long All-in-one - Brass Quartet": {"air": 2, "hollow": 32, "normal": 64, "vibrato": 96, "flutter-tongue": 127,
+      "short": {"sound": "Short All-in-one - Brass Quartet", "soft staccato": 6, "staccato": 64, "staccatissimo": 127}}
   },
   "mix": {"name": "Mix", "reverb": true},
   "seats": [

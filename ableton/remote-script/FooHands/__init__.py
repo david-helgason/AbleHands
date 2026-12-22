@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 8
+VERSION = 10
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 
 
@@ -72,11 +72,20 @@ class FooHands(ControlSurface):
                 return
             try:
                 question = json.loads(data.decode("utf-8"))
+                if "question_in_file" in question:        # a question too long for one message
+                    with open(question["question_in_file"]) as f: question = json.load(f)
                 answer = self._answer(question)
             except Exception as e:
                 answer = {"ok": False, "why": repr(e)}
             try:
-                self._sock.sendto(json.dumps(answer).encode("utf-8"), sender)
+                text = json.dumps(answer).encode("utf-8")
+                if len(text) > 8000:                       # too long for one message: the answer goes into a file
+                    import os, tempfile
+                    folder = os.path.expanduser("~/Library/Application Support/FooHands/long"); os.makedirs(folder, exist_ok=True)
+                    fd, path = tempfile.mkstemp(suffix=".json", dir=folder)
+                    with os.fdopen(fd, "wb") as f: f.write(text)
+                    text = json.dumps({"answer_in_file": path}).encode("utf-8")
+                self._sock.sendto(text, sender)
             except Exception as e:
                 self.log_message("FooHands: could not answer: %r" % e)
 
@@ -298,6 +307,23 @@ class FooHands(ControlSurface):
             self.song().view.selected_track = t
             self.application().browser.load_item(found)
             return {"ok": True, "loaded": found.name}
+        if ask == "companion":  # a second track for a seat's short notes, cut off from MIDI inputs (renders only): seat=NAME name=NAME sound=TEXT
+            seat = self._named(q["seat"])
+            if seat is None: return {"ok": False, "why": "no track called %s" % q["seat"]}
+            t = self._named(q["name"]); did = []
+            if t is None:
+                t = self.song().create_midi_track(-1); t.name = q["name"]; did.append("made track %s" % q["name"])
+            for kind in t.available_input_routing_types:
+                if kind.display_name == "No Input" and t.input_routing_type.display_name != "No Input":
+                    t.input_routing_type = kind; did.append("no input")
+            t.mixer_device.volume.value = seat.mixer_device.volume.value
+            if not len(t.devices) or t.devices[0].name != q["sound"]:
+                found = self._search(self.application().browser.sounds, q["sound"], 0, [0])
+                if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["sound"]}
+                for i in reversed(range(len(t.devices))): t.delete_device(i)
+                self.song().view.selected_track = t
+                self.application().browser.load_item(found); did.append("loaded %s" % found.name)
+            return {"ok": True, "did": did, "ready": not did}
         if ask == "browse":    # names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]]
             item = getattr(self.application().browser, q.get("in", "packs"))
             for step in q.get("path", []):

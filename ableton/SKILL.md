@@ -162,8 +162,9 @@ of 9.09 s (6 + 3 expected).
 
 A notes file in the format of `logic/render` (`{"notes": [[start s, pitch, velocity, length s,
 channel, style], ...]}`) is taken as it is: one file serves both apps. A style name becomes the
-Technique knob of a quartet seat ("Tremolo" 127, "Sustain" 64, ...); a style with no position
-(pizzicato, staccato) is played as normal and named in the answer under `styles_played_as_normal`.
+Technique knob of a quartet seat ("Tremolo" 127, "Sustain" 64, ...), short styles go to the
+seat's second track (see above); a style the sound has nothing for (col legno) is played as
+normal and named in the answer under `styles_played_as_normal`.
 A seat has one style at a time. Checked on three violin notes Sustain, Tremolo, Sustain over a
 horn: the listening tool, asked directly, heard the tremolo on the second only.
 
@@ -216,6 +217,27 @@ Not built yet: switching from the sending app while it plays. Two ways are open:
 script (about a tenth of a second late at worst, since Live calls the script ten times a second),
 or the script listens to the app's MIDI port and turns controller moves into knob turns.
 
+What the Technique knob really does (read from the racks themselves, 2026-12-22: inside each
+all-in-one rack sits a second rack with one chain per style, and the knob crossfades the chains'
+volumes, so positions between two styles play both at once). Purest positions:
+
+| rack | positions |
+|---|---|
+| Long All-in-one - String Quartet | 2 super sul tasto, 32 flautando, 64 normal, 96 sul ponticello (tremolo already mixed in), 127 tremolo (some sul ponticello left) |
+| Long All-in-one - Brass Quartet | 2 air, 32 hollow, 64 normal, 96 vibrato, 127 pitch bend and flutter-tongue together |
+| Short All-in-one - String Quartet | 0 short sul tasto, 51 staccato, 77 spiccato, 119 to 127 pizzicato |
+| Short All-in-one - Brass Quartet | 6 soft, 64 staccato, 127 staccatissimo |
+
+The packs also hold one rack per style ("Long Tremolo - String Quartet", "Short Pizzicato - ...")
+and MPE racks. How it was read: an `explore` ask listing `device.chains[0].devices` (the inner
+rack) and each inner chain's `mixer_device.volume` while the knob was stepped from 0 to 127.
+
+Short notes: a seat holds one rack, so a render puts notes with a short style on a second track
+named after the seat with " short" added ("Violins I short"), made when first needed by the
+`companion` ask: no MIDI input (it never doubles what is played live), the seat's fader, the
+Short rack. Checked: violin groups Pizzicato, Spiccato, Staccato were told apart by the listening
+tool; a passage mixing Sustain, Tremolo and short styles on violin, horn and cello rendered in order.
+
 The Brass Quartet rack's Technique, same test on one held note (listening tool, loose): 0 soft and
 hollow (the quietest), 32 warm, 64 bright and plain, 96 bold with some vibrato, 127 flutter-tongue
 with a swell. A brass seat left at 0 is easily lost in a full texture: `seats.json` sets Technique
@@ -228,3 +250,20 @@ A trumpet seat at B flat 4 was heard as a horn: the rack chooses the instrument 
 `ableton/live-seats` makes the open set match it by script alone (`--look` only compares,
 `--port NAME` overrides the port). With it the whole set can be rebuilt from an empty one, which
 matters because saving still needs the screen: Live has no call for it.
+
+## Messages longer than about 8000 bytes
+
+One UDP message on this Mac carries at most 9216 bytes: a long answer made Live log "could not
+answer: OSError(40, 'Message too long')" and the asker saw silence; a long question (the notes of
+a whole piece for one seat) would not have left at all. Since script version 9, `ableton/ask`
+and the script pass anything over 8000 bytes through a file under
+`~/Library/Application Support/FooHands/long` (`question_in_file` / `answer_in_file`), removed
+after reading. Checked with a 900-note `arrange` question.
+
+## Installing a downloaded pack with the screen locked
+
+A pack file that has finished downloading (`~/Library/Caches/Ableton/PackDownloads/NAME.alp`, no
+longer growing) installs without any press: `open -g -a "Ableton Live 12 Suite" FILE.alp`. Live
+stays behind, shows "Installing NAME:" (readable with the `dialog` ask) for a few seconds, and the
+pack is in `~/Music/Ableton/Factory Packs`. Checked with Grand Piano, screen locked. Starting or
+resuming a download still needs `hands download-pack` and the screen.
