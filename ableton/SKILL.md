@@ -337,3 +337,14 @@ another track happened to be selected. First taken for slow sample loading; it w
 track stayed silent for five minutes and sounded at once when disarmed). Now the `record` ask
 disarms every other track first, and `ableton/render` names every seat that had notes and never
 sounded under `silent_seats` (it watches the meters with the `meters` ask).
+
+## An example that uses everything
+
+`ableton/examples/showpiece.json` (Logic notes format, 296 notes, 38 s): pizzicato strings with
+harp and flute, a violin tune over tremolo with horn, staccato brass over spiccato strings, and a
+held chord faded out by controller 11 (which the render turns into Dynamics moves).
+`ableton/render ableton/examples/showpiece.json OUT.wav --tail 3` makes the second tracks it
+needs and takes about 45 s. What balancing it taught: short notes follow velocity and are far
+louder than long ones at the same velocity (pizzicato at velocity 100 peaked 15 dB over a full
+tremolo section; about 60 to 75 sits right), harp about 40, a flute tune about 45, brass
+staccato about 60 to 75, and a horn line needs to lie above the string pad to be heard.

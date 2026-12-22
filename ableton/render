@@ -15,7 +15,8 @@ quartet seat where seats.json has a position for it, anything else is played as 
 in the answer.
 The quartet racks' long notes ignore velocity; their loudness is the Dynamics knob. So a note's
 velocity is turned into that knob just before the note (the loudest note of a chord counts),
-unless --plain-velocity is given or the file moves that seat's Dynamics itself.
+unless --plain-velocity is given. Dynamics moves of the file itself (or controllers 1 and 11 in
+the Logic format) come on top, for swells inside a note.
 The answer names under "silent_seats" every seat that had notes and never sounded.
 "moves" turn a knob of a seat's first device at a beat while the recording runs (about a tenth of
 a second exact), and the knobs are put back afterwards.
@@ -158,7 +159,7 @@ if "--plain-velocity" not in sys.argv:              # the quartets' long notes i
     styles = json.load(open(plan_file)).get("styles", {}); lead = 0.12 * tempo / 60.0
     sound = {t["name"]: (t.get("devices") or [""])[0] for t in state["tracks"]}
     for name, notes in seats.items():
-        if sound.get(name) not in styles or any(m[1] == name and m[2] == "Dynamics" for m in moves): continue
+        if sound.get(name) not in styles: continue
         now = None
         for start in sorted({round(n[1], 2) for n in notes}):
             loud = max(n[3] for n in notes if round(n[1], 2) == start)
