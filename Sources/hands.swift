@@ -636,12 +636,7 @@ func knownAlert(_ window: AXUIElement) -> (name: String, button: AXUIElement)? {
 /// comes up at any moment and makes Logic slow or deaf to what is asked of it.
 @discardableResult
 func answerKnownAlerts() -> Bool {
-    // Under look-only only the user-pressed exception answers a known alert, and only on the way
-    // to one of its two steps: Logic's start-up alert otherwise keeps the project from opening.
-    if lookOnly() {
-        guard userPressedAllows() else { return false }
-        log("user-pressed: answering known alerts while look-only is on")
-    }
+    if lookOnly() { return false }
     var answered = false
     for window in windowsOfLogic() {
         let subrole = attribute(window.element, kAXSubroleAttribute) as? String
@@ -656,29 +651,9 @@ func answerKnownAlerts() -> Bool {
 }
 
 /// Why acting is not allowed right now, or nil when it is.
-/// The verb of the step being run; `refusal` needs it for the one exception to look-only.
+/// The verb and target of the step being run.
 var currentVerb = ""
 var currentTarget = ""
-/// The one exception to look-only: HANDS_USER_PRESSED=1 says a person pressed a button in their
-/// own app for this. It lets through `select` (choosing a Mixer strip) and `ensure` on the one
-/// control named "Mixer" (showing the Mixer so a strip can be chosen); on the way to those two it
-/// also answers the known alerts (Logic's audio-device alerts, one fixed button each), and it may
-/// press "Save" on Logic's save-the-changes question. HANDS_APP_SAVE=1 is the second exception:
-/// File > Save for an app saving its own project. Nothing
-/// else: no other ensure, no press, set, menu, typing or clicking. Every use is logged. `logic/live-ready --fix --user-pressed` sets it;
-/// nothing else should.
-func userPressedAllows() -> Bool {
-    let env = ProcessInfo.processInfo.environment
-    if env["HANDS_USER_PRESSED"] == "1" {
-        if currentVerb == "select" || (currentVerb == "ensure" && currentTarget == "Mixer") { return true }
-        // Logic's "save the changes?" question, answered with Save and with nothing else.
-        if currentVerb == "press" && currentTarget == "Save" && saveQuestionIsUp() { return true }
-    }
-    // HANDS_APP_SAVE=1: an app saving the project it works in (`logic/live-save --app`). It lets
-    // through bringing the window forward and the one menu row File > Save, nothing else.
-    if env["HANDS_APP_SAVE"] == "1" && (currentVerb == "raise" || (currentVerb == "menu" && currentTarget == "File > Save")) { return true }
-    return false
-}
 /// True while a dialog of the app asks whether to save the changes to a document.
 func saveQuestionIsUp() -> Bool {
     for window in windowsOfLogic() where (attribute(window.element, kAXSubroleAttribute) as? String) == (kAXDialogSubrole as String) {
@@ -688,10 +663,7 @@ func saveQuestionIsUp() -> Bool {
     return false
 }
 func refusal(project: String?, inDialog: Bool = false) -> String? {
-    if lookOnly() {
-        guard userPressedAllows() else { return "look-only is on" }
-        log("user-pressed: \(currentVerb) allowed while look-only is on")
-    }
+    if lookOnly() { return "look-only is on" }      // no exceptions: look-only only looks (the user's ruling, 2026-12-22)
     if screenLocked() { return "the Mac's screen is locked (\(appName) shows no windows until it is unlocked)" }
     let windows = windowsOfLogic()
     // "no_project" (--no-project): for the steps that open or create a project. Allowed only

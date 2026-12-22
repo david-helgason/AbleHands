@@ -35,10 +35,8 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
 - Acting needs `--project TEXT`, which must be part of the window's title, so a command cannot
   land on a different document than the one it was written for.
 - **Look-only**: while `~/Library/Application Support/FooHands/look-only` exists (or
-  `HANDS_LOOK_ONLY=1`), the tool reads and never acts. Two narrow, logged exceptions, both for
-  an app that owns the documents it works on: `HANDS_USER_PRESSED=1` (its "set up" button: choose
-  a strip, show the Mixer, answer known alerts and the save question) and `HANDS_APP_SAVE=1`
-  (File > Save). See `logic/live-ready` and `logic/live-save`.
+  `HANDS_LOOK_ONLY=1`), the tool reads and never acts. No exceptions: it is a switch for when you
+  want to be sure nothing is touched, off otherwise.
 - Acting is refused while the app shows a dialog or sheet (unless the step says it is meant for
   one), and while the Mac's screen is locked.
 - **No keystrokes are sent, with one exception:** `download-pack` sends the Enter key to Ableton Live's

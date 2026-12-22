@@ -8,7 +8,9 @@ Writes what the Arrangement plays from bar --start-bar (1) for N beats (the set'
 4/4 bars) as WAV, 48 kHz, 24 bit. --track is a row of the dialog's track chooser ("Main" by
 default; "Mix" is the seats after their shared reverb, before the main volume). Live writes the
 file into the folder its save panel points at (the project folder unless someone changed it)
-and this command moves it to OUT.wav. One JSON line; exit 0 done, 1 failed."""
+and this command moves it to OUT.wav. One JSON line; exit 0 done, 1 failed.
+
+With look-only on it does nothing and says so (--app is accepted and means nothing)."""
 import json, os, shutil, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = ["--app", "com.ableton.live"]
 def opt(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default

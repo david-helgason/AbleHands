@@ -122,8 +122,8 @@ Aim: as little screen pressing as possible. What it takes:
 ## Export: Live's own, many times faster than real time (run 2026-12-22)
 
 `ableton/export OUT.wav --beats N [--track NAME] [--start-bar N]` drives `File > Export
-Audio/Video...` through `bin/hands`. Live need not be in front; the screen must be unlocked and
-look-only off. 16 s of one seat is written in 0.4 s (3.4 s with the dialog work); a 41 s piece on
+Audio/Video...` through `bin/hands`. Live need not be in front; the screen must be unlocked (and
+look-only off, as it is as a rule). 16 s of one seat is written in 0.4 s (3.4 s with the dialog work); a 41 s piece on
 sixteen tracks in 4.5 s.
 
 - The dialog "Export Audio/Video": PopUpButton "Rendered Track Chooser" (Main, All Individual

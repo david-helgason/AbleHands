@@ -21,8 +21,12 @@ control by kind and name, acts on it, and checks the result. Three layers:
 
 - A find must match exactly one control. None or several is a failure, never a guess.
 - Acting needs `--project TEXT` (contained in the window title) or `--no-project` (Logic has no window).
-- Acting is refused while `~/Library/Application Support/FooHands/look-only` exists. Turn it off by
-  renaming it to `look-only.off`, and **always rename it back after the run**.
+- Acting is refused while `~/Library/Application Support/FooHands/look-only` exists (or
+  `HANDS_LOOK_ONLY=1`). Since 2026-12-22 it is off as a rule and has no exceptions (the user:
+  "look only should only look... instead of us creating all sorts of exceptions"): make the file
+  when nothing may be touched. The paragraphs further down about `HANDS_USER_PRESSED` and
+  `HANDS_APP_SAVE` letting acts through under look-only describe what was removed that day;
+  `--user-pressed` now only decides whether the save question may be answered with Save.
 - Acting is refused while Logic shows a dialog or sheet, except steps marked `in_dialog` and the two
   known audio alerts, which the tool answers itself.
 - No keystrokes are ever sent to Logic (the tool's one keystroke is `download-pack`, for Ableton Live only). Real mouse events exist only in `aimedClick` and `heldMenu`.
