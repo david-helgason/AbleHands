@@ -487,5 +487,5 @@ The Solo racks have four chains on the knob "Articulation": 0-31 Legato Vibrato,
 vibrato; 32, 48, 63 none; 64, 80, 95 trill; 96, 112 short). They have the same other knobs as the
 brass racks, "Volume" included (108 = 0 dB). The Section racks hold Legato and Legato Vibrato only.
 Also in the pack: Alto Flute, Piccolo, English Horn, Eb Clarinet, Bass Clarinet, Contra Bassoon.
-A style table's "normal" is where the seat rests: live-seats does not set the Articulation knob,
-a freshly loaded rack stands at 0.
+Each such seat's "knobs" also name "Articulation" at its "normal" position, so live-seats puts
+the rack at rest there (a freshly loaded rack stands at 0, which on the clarinet is vibrato).

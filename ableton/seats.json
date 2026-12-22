@@ -115,7 +115,8 @@
       "sound": "Concert Flute Solo",
       "volume": 0.85,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -125,7 +126,8 @@
       "sound": "Oboe Solo",
       "volume": 0.85,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -135,7 +137,8 @@
       "sound": "Bb Clarinet Solo",
       "volume": 0.85,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 48
       }
     },
     {
@@ -145,7 +148,8 @@
       "sound": "Bassoon Solo",
       "volume": 0.85,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -155,7 +159,8 @@
       "sound": "French Horn Section",
       "volume": 1.0,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -165,7 +170,8 @@
       "sound": "Trumpet Section",
       "volume": 0.65,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -175,7 +181,8 @@
       "sound": "Trombone Section",
       "volume": 0.72,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -185,7 +192,8 @@
       "sound": "C Tuba Solo",
       "volume": 0.85,
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       }
     },
     {
@@ -252,7 +260,8 @@
       "pan": 0.55,
       "sound": "Double Bass Section",
       "knobs": {
-        "Volume": 108
+        "Volume": 108,
+        "Articulation": 16
       },
       "volume": 0.65
     },
