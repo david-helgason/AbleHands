@@ -51,4 +51,5 @@ if not look:
             if r.get("ready"): break
             time.sleep(0.5)
     check()
+did = list(dict.fromkeys(did))
 print(json.dumps({"ready": not wrong, "did": did, "wrong": wrong}, ensure_ascii=False)); sys.exit(0 if not wrong else 1)

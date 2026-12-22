@@ -9,6 +9,10 @@ NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beat
 SONG.mid:   a standard MIDI file; each MIDI channel goes to the seat that ableton/seats.json (or
             --seats FILE) gives that channel. Its tempo changes are kept: the notes are placed by
             their real time, and Live runs at a fixed 120.
+A NOTES.json in the format of logic/render ({"notes": [[start s, pitch, velocity, length s, channel,
+style], ...]}) is taken too: placed by real time; a style name becomes the Technique knob of a
+quartet seat where seats.json has a position for it, anything else is played as normal and named
+in the answer.
 "moves" turn a knob of a seat's first device at a beat while the recording runs (about a tenth of
 a second exact), and the knobs are put back afterwards.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
@@ -73,10 +77,43 @@ def midi_file(path, plan):
         a, b = seconds(on) * 2.0, seconds(off) * 2.0
         seats.setdefault(by_channel[ch], []).append([pitch, round(a, 4), round(max(b - a, 0.02), 4), vel])
     return {"tempo": 120, "seats": seats, "unplaced_channels": sorted(lost)}
-if args[0].lower().endswith((".mid", ".midi")):
-    plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else os.path.join(here, "seats.json")
-    job = midi_file(args[0], json.load(open(plan_file)))
-else: job = json.load(open(args[0]))
+def timed_notes(data, plan):
+    """The format logic/render takes ({"notes": [[start s, pitch, velocity, length s, channel, style], ...],
+    "controls": [[s, controller, value, channel], ...]}) as a job: real time, in beats at 120. A style name
+    becomes a position of the seat's Technique knob where seats.json lists one for the seat's sound
+    (the nearest listed name; otherwise "normal"/"bright", 64); controllers 1 and 11 become its Dynamics knob."""
+    by_channel = {s["channel"]: s for s in plan["seats"]}; styles = plan.get("styles", {})
+    def position(table, style):
+        low = (style or "").lower()
+        if not low or "sustain" in low or "legato" in low or "normal" in low: return 64
+        for name, value in table.items():
+            if name.split(",")[0] == low: return value
+        for word, value in (("flutter", 127), ("trem", 127), ("flaut", 32), ("harmonic", 32), ("pont", 0)):
+            if word in low and value in table.values(): return value
+        return 64
+    seats = {}; moves = []; lost = set(); now = {}; unknown = set()
+    for n in sorted(data["notes"]):
+        seat = by_channel.get(int(n[4]))
+        if seat is None: lost.add(int(n[4])); continue
+        seats.setdefault(seat["name"], []).append([int(n[1]), round(n[0] * 2.0, 4), round(max(n[3], 0.01) * 2.0, 4), int(n[2])])
+        table = styles.get(seat["sound"])
+        if table is None: continue
+        style = n[5] if len(n) > 5 else ""; want = position(table, style)
+        if want == 64 and style and not any(w in style.lower() for w in ("sustain", "legato", "normal")): unknown.add(style)
+        if now.get(seat["name"], 64) != want or seat["name"] not in now:
+            moves.append([max(0.0, n[0] * 2.0 - 0.3), seat["name"], "Technique", want]); now[seat["name"]] = want
+    last = {}
+    for c in sorted(data.get("controls", [])):
+        seat = by_channel.get(int(c[3]))
+        if seat is None or int(c[1]) not in (1, 11) or seat["sound"] not in styles: continue
+        if c[0] - last.get(seat["name"], -9) < 0.3: continue          # at most three knob moves a second for a seat
+        last[seat["name"]] = c[0]; moves.append([c[0] * 2.0, seat["name"], "Dynamics", int(c[2])])
+    return {"tempo": 120, "seats": seats, "moves": moves, "unplaced_channels": sorted(lost), "styles_played_as_normal": sorted(unknown)}
+plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else os.path.join(here, "seats.json")
+if args[0].lower().endswith((".mid", ".midi")): job = midi_file(args[0], json.load(open(plan_file)))
+else:
+    job = json.load(open(args[0]))
+    if "notes" in job: job = timed_notes(job, json.load(open(plan_file)))
 tempo = float(job.get("tempo", 120)); seats = job["seats"]
 state = ask({"ask": "state"}); have = [t["name"] for t in state["tracks"]]
 unknown = [s for s in seats if s not in have]
@@ -128,4 +165,5 @@ files = [f for f in r.get("files", []) if f and os.path.exists(f) and os.path.ge
 if not files: fail("Live recorded no file")
 shutil.copyfile(files[-1], args[1])
 print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats),
-                  "unplaced_channels": job.get("unplaced_channels", [])}, ensure_ascii=False))
+                  "unplaced_channels": job.get("unplaced_channels", []),
+                  "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(job.get("moves", []))}, ensure_ascii=False))

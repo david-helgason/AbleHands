@@ -160,6 +160,13 @@ the file's own timing another way: every note is placed by its real time in seco
 at a fixed 120. Checked: a file with 4 beats at 120 then 4 beats at 60 and a 3 s tail gave a file
 of 9.09 s (6 + 3 expected).
 
+A notes file in the format of `logic/render` (`{"notes": [[start s, pitch, velocity, length s,
+channel, style], ...]}`) is taken as it is: one file serves both apps. A style name becomes the
+Technique knob of a quartet seat ("Tremolo" 127, "Sustain" 64, ...); a style with no position
+(pizzicato, staccato) is played as normal and named in the answer under `styles_played_as_normal`.
+A seat has one style at a time. Checked on three violin notes Sustain, Tremolo, Sustain over a
+horn: the listening tool, asked directly, heard the tremolo on the second only.
+
 `"moves": [[beat, "Violins I", "Technique", 127], ...]` in NOTES.json turns a knob of a seat's
 first device while the recording runs (the render sleeps until each beat and sends the `macro`
 ask; about a tenth of a second exact), and puts every moved knob back afterwards. Checked with
