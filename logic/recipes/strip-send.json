@@ -1,7 +1,7 @@
 {
  "name": "Set how much of a track goes to a reverb (a send level)",
  "risk": "changes",
- "what": "Sets send number 'send' (1 = the upper knob on the strip, 2 = the one below) of the track's Mixer strip to 'db' decibels (0 is the knob's unity; about -12 is a normal amount; lower is drier). The knob has fixed places about 1 dB apart; the nearest one within 1 dB is taken and the result line says which. Afterwards track 'then' is selected again.",
+ "what": "Sets send number 'send' (1 = the upper knob on the strip, 2 = the one below) of the track's Mixer strip to 'db' decibels (0 is the knob's unity; about -12 is a normal amount; lower is drier). The knob has fixed places about 1 dB apart; the nearest one within 1 dB is taken and the result line says which. Afterwards track number 'then' is selected again.",
  "needs": [
   "track",
   "number",

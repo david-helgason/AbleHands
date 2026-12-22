@@ -1,7 +1,7 @@
 {
  "name": "Let live key-switch notes choose a track's articulation",
  "risk": "changes",
- "what": "Turns 'MIDI Remote' on or off (state 1 or 0) in the articulation set of a Studio Strings or Studio Horns track, and sets the octave offset of its switch notes. With it on, a low note sent live on the track's channel switches the articulation for the notes that follow (and is not played). Factory switch notes start at 24 (C0); octave -2 moves them to 0-17, below every instrument's range. Afterwards track 'then' is selected again (the Orchestra stack).",
+ "what": "Turns 'MIDI Remote' on or off (state 1 or 0) in the articulation set of a Studio Strings or Studio Horns track, and sets the octave offset of its switch notes. With it on, a low note sent live on the track's channel switches the articulation for the notes that follow (and is not played). Factory switch notes start at 24 (C0); octave -2 moves them to 0-17, below every instrument's range. Afterwards track number 'then' is selected again (the Orchestra stack).",
  "needs": [
   "track",
   "number",
