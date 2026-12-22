@@ -238,6 +238,16 @@ named after the seat with " short" added ("Violins I short"), made when first ne
 Short rack. Checked: violin groups Pizzicato, Spiccato, Staccato were told apart by the listening
 tool; a passage mixing Sustain, Tremolo and short styles on violin, horn and cello rendered in order.
 
+Styles while playing live: `ableton/live-style SEAT STYLE` (without STYLE: lists them). A long
+style turns the seat's knob; a short one makes sure the second track listens on the seat's port
+and channel, sets its knob, unmutes it and mutes the seat; "normal" goes back. One `style` ask,
+about a tenth of a second. A second track is muted when made, so it never doubles its seat; a
+render unmutes the tracks it has notes for and mutes the second tracks again afterwards. `state`
+reports `mute`. Checked with notes arriving over a stand-in MIDI port and recorded silently
+(the `record` ask): violin normal, then pizzicato, then tremolo, horn long then staccato, each
+heard from the moment of its switch, no doubling. The switch lands between notes only if it is
+sent between notes: a note that sounds while its track is muted is cut.
+
 The Brass Quartet rack's Technique, same test on one held note (listening tool, loose): 0 soft and
 hollow (the quietest), 32 warm, 64 bright and plain, 96 bold with some vibrato, 127 flutter-tongue
 with a swell. A brass seat left at 0 is easily lost in a full texture: `seats.json` sets Technique

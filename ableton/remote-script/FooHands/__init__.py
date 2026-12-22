@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 10
+VERSION = 11
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 
 
@@ -97,6 +97,7 @@ class FooHands(ControlSurface):
             d["input"] = t.input_routing_type.display_name
             d["channel"] = t.input_routing_channel.display_name
             d["monitoring"] = MONITOR.get(t.current_monitoring_state, "?")
+            d["mute"] = bool(t.mute)
             d["arm"] = bool(t.arm) if t.can_be_armed else None
         if t.has_audio_output:
             d["meter"] = round(max(t.output_meter_left, t.output_meter_right), 3)   # 0 silent .. 1 full
@@ -176,6 +177,31 @@ class FooHands(ControlSurface):
 
     def _named(self, name):
         return next((t for t in self.song().tracks if t.name == name), None)
+
+    def _companion(self, q):
+        """The track NAME beside a seat, with the sound for short notes, the seat's fader and (when given) its MIDI
+        input; muted when made, so that it never doubles the seat. Renders and the `style` ask unmute it."""
+        seat = self._named(q["seat"])
+        if seat is None: return {"ok": False, "why": "no track called %s" % q["seat"]}
+        t = self._named(q["name"]); did = []
+        if t is None:
+            t = self.song().create_midi_track(-1); t.name = q["name"]; t.mute = True; did.append("made track %s" % q["name"])
+        if q.get("port"):
+            if t.input_routing_type.display_name != q["port"]:
+                did.append("input %s" % q["port"] if self._route(t, "input_routing_type", q["port"]) else "Live offers no MIDI input called %s" % q["port"])
+            elif t.input_routing_channel.display_name != "Ch. %d" % q["channel"]:
+                self._route(t, "input_routing_channel", "Ch. %d" % q["channel"]); did.append("channel %d" % q["channel"])
+            if t.current_monitoring_state != 0: t.current_monitoring_state = 0
+        t.mixer_device.volume.value = seat.mixer_device.volume.value
+        if t.output_routing_type.display_name != seat.output_routing_type.display_name:
+            self._route(t, "output_routing_type", seat.output_routing_type.display_name)
+        if not len(t.devices) or t.devices[0].name != q["sound"]:
+            found = self._search(self.application().browser.sounds, q["sound"], 0, [0])
+            if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["sound"]}
+            for i in reversed(range(len(t.devices))): t.delete_device(i)
+            self.song().view.selected_track = t
+            self.application().browser.load_item(found); did.append("loaded %s" % found.name)
+        return {"ok": True, "did": did, "ready": not [d for d in did if not d.startswith("Live offers")]}
 
     @staticmethod
     def _route(track, what, wanted):
@@ -307,23 +333,28 @@ class FooHands(ControlSurface):
             self.song().view.selected_track = t
             self.application().browser.load_item(found)
             return {"ok": True, "loaded": found.name}
-        if ask == "companion":  # a second track for a seat's short notes, cut off from MIDI inputs (renders only): seat=NAME name=NAME sound=TEXT
+        if ask == "companion":  # a second track for a seat's short notes: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]
+            return self._companion(q)
+        if ask == "mute":      # track=NAME [on=true|false]
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if "on" in q: t.mute = bool(q["on"])
+            return {"ok": True, "mute": bool(t.mute)}
+        if ask == "style":     # which of a seat's two tracks plays, and its Technique knob: seat=NAME position=N [short={name, sound, port, channel}]
             seat = self._named(q["seat"])
             if seat is None: return {"ok": False, "why": "no track called %s" % q["seat"]}
-            t = self._named(q["name"]); did = []
-            if t is None:
-                t = self.song().create_midi_track(-1); t.name = q["name"]; did.append("made track %s" % q["name"])
-            for kind in t.available_input_routing_types:
-                if kind.display_name == "No Input" and t.input_routing_type.display_name != "No Input":
-                    t.input_routing_type = kind; did.append("no input")
-            t.mixer_device.volume.value = seat.mixer_device.volume.value
-            if not len(t.devices) or t.devices[0].name != q["sound"]:
-                found = self._search(self.application().browser.sounds, q["sound"], 0, [0])
-                if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["sound"]}
-                for i in reversed(range(len(t.devices))): t.delete_device(i)
-                self.song().view.selected_track = t
-                self.application().browser.load_item(found); did.append("loaded %s" % found.name)
-            return {"ok": True, "did": did, "ready": not did}
+            other = self._named(q["seat"] + " short"); play = seat
+            if "short" in q:
+                made = self._companion(dict(q["short"], seat=q["seat"]))
+                if not made.get("ready"): return dict(made, ready=False, why="the track for short notes was just made or changed; ask again")
+                play = other = self._named(q["short"]["name"])
+            if not len(play.devices): return {"ok": False, "why": "no sound on %s" % play.name}
+            p = next((p for p in play.devices[0].parameters if p.name == "Technique"), None)
+            if p is None: return {"ok": False, "why": "%s has no Technique knob" % play.devices[0].name}
+            p.value = max(p.min, min(p.max, float(q["position"])))
+            if other is not None: other.mute = other is not play
+            seat.mute = seat is not play
+            return {"ok": True, "ready": True, "plays": play.name, "technique": p.value}
         if ask == "browse":    # names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]]
             item = getattr(self.application().browser, q.get("in", "packs"))
             for step in q.get("path", []):

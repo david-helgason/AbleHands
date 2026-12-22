@@ -133,6 +133,7 @@ state = ask({"ask": "state"}); have = [t["name"] for t in state["tracks"]]
 unknown = [s for s in seats if s not in have]
 if unknown: fail("the set has no track called " + ", ".join(unknown))
 all_seats = [t["name"] for t in state["tracks"] if t.get("midi")]
+muted = [t["name"] for t in state["tracks"] if t.get("midi") and t.get("mute")] + [c["name"] for c in job.get("companions", [])]
 for _ in range(3):
     bus = ask({"ask": "bus", "seats": all_seats, "reverb": True})
     if bus.get("ready"): break
@@ -146,6 +147,7 @@ for name in all_seats:
     r = ask({"ask": "arrange", "track": name, "start": 0, "length": max(length, 1.0), "notes": notes, "replace": True})
     if not r.get("ok"): fail("%s: %s" % (name, r.get("why")))
     ask({"ask": "monitor", "track": name, "state": "Auto"})
+    if name in muted: ask({"ask": "mute", "track": name, "on": name not in seats})   # a track with notes plays, whatever the live style left muted
 if end <= 0: fail("no notes")
 moves = sorted(job.get("moves", [])); before = {}
 for beat, seat, knob, value in moves:           # remember where each knob stood
@@ -174,6 +176,7 @@ try:
         time.sleep(0.5); r = ask({"ask": "record", "on": False, "into": "Render"})
 finally:
     for name in all_seats: ask({"ask": "monitor", "track": name, "state": "In"})
+    for name in set(muted): ask({"ask": "mute", "track": name, "on": True})
     for (seat, knob), value in before.items(): ask({"ask": "macro", "track": seat, "name": knob, "value": value})
 files = [f for f in r.get("files", []) if f and os.path.exists(f) and os.path.getsize(f) > 0]
 if not files: fail("Live recorded no file")
