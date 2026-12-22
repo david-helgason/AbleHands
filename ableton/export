@@ -4,9 +4,11 @@ than real time, and Live need not be in front. The screen must be unlocked and l
 
     ableton/export OUT.wav --beats N [--track NAME] [--start-bar N]
     ableton/export OUT.wav --beats N --stems DIR [--mix NAME]
+    options: --rate 44100|48000|96000...  --bits 16|24|32  --type WAV|AIFF|FLAC  --mono  --normalize
 
 Writes what the Arrangement plays from bar --start-bar (1) for N beats (the set's own tempo and
-4/4 bars) as WAV, 48 kHz, 24 bit. --track is a row of the dialog's track chooser ("Main" by
+4/4 bars) as WAV, 48 kHz, 24 bit, stereo, not normalized, unless the options say otherwise (give
+OUT the ending of the type: .wav, .aif, .flac). --track is a row of the dialog's track chooser ("Main" by
 default; "Mix" is the seats after their shared reverb, before the main volume). Live writes the
 file into the folder its save panel points at: the set's project folder, or the folder of the
 last export when that was another project. This command finds it in either (and in ~/Music/Ableton,
@@ -23,6 +25,10 @@ def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=
 if len(sys.argv) < 2 or sys.argv[1].startswith("--") or opt("--beats") is None: sys.exit(__doc__)
 out = os.path.abspath(sys.argv[1]); beats = float(opt("--beats")); track = opt("--track", "Main"); start = int(opt("--start-bar", "1"))
 stems = opt("--stems"); mix = opt("--mix", "Mix")
+rate = opt("--rate", "48000"); bits = opt("--bits", "24"); kind = opt("--type", "WAV").upper()
+ENDING = {"WAV": ".wav", "AIFF": ".aif", "FLAC": ".flac"}
+if kind not in ENDING: sys.exit("--type is WAV, AIFF or FLAC")
+ending = ENDING[kind]
 if stems: track = "All Individual Tracks"
 state = json.loads(subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True).stdout or "{}")
 if not state.get("ok"): finish(1, why="the AbleHands script in Live does not answer")
@@ -79,9 +85,9 @@ menu("Rendered Track Chooser", track)
 sixteenths = round(beats * 4)
 for part, value in (("Bar", start), ("Beat", 1), ("Sixteenths", 1)): box("Start", part, value)
 for part, value in (("Bar", sixteenths // 16), ("Beat", sixteenths % 16 // 4), ("Sixteenths", sixteenths % 4)): box("Length", part, value)
-for name, value in (("Render as Loop", "Off"), ("Convert to Mono", "Off"), ("Normalize", "Off"), ("Create Analysis File", "Off"),
+for name, value in (("Render as Loop", "Off"), ("Convert to Mono", "On" if "--mono" in sys.argv else "Off"), ("Normalize", "On" if "--normalize" in sys.argv else "Off"), ("Create Analysis File", "Off"),
                     ("Encode PCM", "On"), ("Encode MP3", "Off"), ("Create Video with Rendered Audio", "Off")): switch(name, value)
-menu("Sample Rate", "48000"); menu("File Type", "WAV"); menu("Recording Bit Depth", "24")
+menu("Sample Rate", rate); menu("File Type", kind); menu("Recording Bit Depth", bits)
 hands("press", "--kind", "Button", "--id", B + IDS["Export"], "--name", "Export", ok_codes=("-25204",))     # the save panel opens before Live answers the press
 if not wait(lambda: 'Window "Save"' in windows(), 5): cancel(); finish(1, why="no save panel after Export")
 name = "ablehands-export-%d" % time.time()
@@ -102,7 +108,7 @@ def elsewhere():    # the save panel points at the folder of the last export, wh
 gone_since = [None]
 def written():
     global folder
-    found = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name) and f.endswith(".wav")]
+    found = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name) and f.endswith(ending)]
     if not found and "AXDialog" not in windows():
         gone_since[0] = gone_since[0] or time.time()
         if time.time() - gone_since[0] > 2:
@@ -119,9 +125,9 @@ seat_files = {}
 if stems:
     os.makedirs(stems, exist_ok=True); found_mix = False
     for path in written():
-        of = os.path.basename(path)[len(name) + 1:-4]                # Live names each file "NAME TRACK.wav"
+        of = os.path.basename(path)[len(name) + 1:-len(ending)]                # Live names each file "NAME TRACK.wav"
         if of == mix: shutil.move(path, out); found_mix = True
-        elif of.endswith(" ~export"): seat_files[of[:-8]] = os.path.join(os.path.abspath(stems), of[:-8] + ".wav"); shutil.move(path, seat_files[of[:-8]])
+        elif of.endswith(" ~export"): seat_files[of[:-8]] = os.path.join(os.path.abspath(stems), of[:-8] + ending); shutil.move(path, seat_files[of[:-8]])
     if not found_mix: finish(1, why="the export wrote no file for the track %s" % mix, looked_in=folder)
 else:
     shutil.move(written()[0], out)

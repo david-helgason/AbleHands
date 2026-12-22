@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.4 (2026-12-23)
+
+- `ableton/live-recover`: says whether Live is asking to recover a set after a crash, and answers
+  it (learned from five forced quits: No is dependable, Yes is not).
+- `ableton/live-audio`: reads Live's sample rate, buffer size and latency; `--buffer N` sets the buffer.
+- `ableton/export` takes `--rate`, `--bits`, `--type WAV|AIFF|FLAC`, `--mono`, `--normalize`.
+- `hands read` prints a control's whole value (it stopped at 40 characters).
+
 ## 0.3.3 (2026-12-23)
 
 - The script in Live (version 25): `sends` (a track's sends by return name), `bypass` (a device on

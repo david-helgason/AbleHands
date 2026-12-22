@@ -67,6 +67,15 @@ automation and all. The seats' own Arrangement is emptied first (see above).
   "overridden") until someone presses Re-Enable Automation.
 - `Song.loop` read in the same ask that set it gives the old value; ask again to see it.
 
+### Other file types and sizes (2026-12-23)
+
+`ableton/export` takes `--rate`, `--bits`, `--type WAV|AIFF|FLAC`, `--mono` and `--normalize`;
+every one is a control with an identifier in the dialog (`Base.SampleRateBox.SampleRate`,
+`Base.FileTypeBox.FileType`, `…BitDepthBox.BitDepth`, `Base.ConvertToMonoBox.ConvertToMono`).
+Checked by reading the files back: WAV 48 kHz 24 bit stereo (the default), FLAC 44.1 kHz 16 bit
+mono normalized, AIFF 96 kHz 32 bit float. Each took 2.5 s for 4 s of music. Live remembers the
+dialog's last choices, so the command sets every one each time.
+
 ## Rendering to a file with no export dialog
 
 `ableton/render NOTES.json OUT.wav`: the script writes the notes into the Arrangement, every seat

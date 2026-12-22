@@ -150,3 +150,30 @@ sound on the tracks.
   Dynamics and Volume on the quartet tracks), every one answered true, and the knobs in Live move
   in the steps asked. `{"ask": "heard"}` lists the last 400 asks with their times; reading knobs
   with the macro ask fills the same list.
+
+## After a crash: Live's recovery question (2026-12-23, five forced quits on a scratch set)
+
+- When Live starts after it was killed or crashed with unsaved changes, it shows one question
+  before anything else: 'Live unexpectedly quit while you were working on the Live Set "NAME."
+  Would you like to recover your work?', buttons No and Yes. It waits there for as long as nobody
+  answers (watched for 20 s). Until then no set is open and the script inside Live does not
+  answer, so `live-ready` says "could not tell".
+- The question comes even when Live is started by opening a set's file; that file is not opened.
+- **No** gives an empty set "Untitled" and the script answers 2 s later. Open your set from its
+  file afterwards (`ableton/live-open`).
+- **Yes** was not dependable: after a change made through the script (a track renamed) it gave
+  "Untitled" without the change, and once it brought back the orchestra set that had been open
+  before the scratch set, titled like the saved file. A set that came back this way should not be
+  saved over the real one.
+- `ableton/live-recover` says whether the question is up and what it asks; `--no` or `--yes`
+  answers it. The buttons are found by their place (first No, second Yes), the same in every
+  language (the quit question's first button was "Don't Save" in all seven).
+- A crash with nothing changed since the last save asks nothing.
+
+## Audio settings: buffer size and latency (2026-12-23)
+
+`ableton/live-audio` reads Live's sample rate, buffer size and latency from Settings > Audio
+(`#audio.SampleRate`, `#audio.BufferSize`; the three latency lines by their place) and
+`--buffer N` picks another buffer size. On this Mac's own speakers at 48 kHz: 512 samples read
+12.9 ms, 256 samples 7.58 ms. A size Live does not offer is refused and nothing changes. The
+audio device pop-ups have no identifier (see above).

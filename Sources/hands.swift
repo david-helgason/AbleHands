@@ -1396,7 +1396,8 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     switch verb {
     case "read":
         let found = try resolve(find)
-        return "\(oneLine(found))"
+        let (kind, name, value) = describe(found.element)     // a read gives the whole value, on one line: a dialog's question is longer than 40 characters
+        return "\(found.path)  \(kind)" + (name.map { " \"\($0)\"" } ?? "") + (value.map { " =" + $0.replacingOccurrences(of: "\n", with: " ") } ?? "")
     case "attrs":
         let found = try resolve(find)
         var names: CFArray?
@@ -1953,7 +1954,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.3"
+let toolVersion = "0.3.4"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
