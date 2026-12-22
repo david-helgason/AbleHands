@@ -473,3 +473,7 @@ render), a new audio clip on the "Render" track and a file under the project's S
 and any "SEAT short" track it had to make. None of it is heard when the seats are played live
 (monitoring In). The set then counts as changed; `ableton/live-save` keeps it, nothing breaks if
 it is not saved. One render at a time: two at once would share the tracks.
+
+The Spitfire String Quartet racks are silent below key 36 (Musicologist's measurement,
+2026-12-22: keys 28 to 35 gave nothing on Double basses and Cellos). The Double basses seat plays
+"Double Bass Section" since.
