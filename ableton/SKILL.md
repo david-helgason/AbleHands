@@ -477,3 +477,15 @@ it is not saved. One render at a time: two at once would share the tracks.
 The Spitfire String Quartet racks are silent below key 36 (Musicologist's measurement,
 2026-12-22: keys 28 to 35 gave nothing on Double basses and Cellos). The Double basses seat plays
 "Double Bass Section" since.
+
+## Orchestral Woodwinds (2026-12-22)
+
+The pack installed itself after `hands download-pack` resumed it (4.7 GB file). The woodwind seats
+play "Concert Flute Solo", "Oboe Solo", "Bb Clarinet Solo", "Bassoon Solo" (Musicologist's choice).
+The Solo racks have four chains on the knob "Articulation": 0-31 Legato Vibrato, 32-63 Legato,
+64-95 Trills (half step), 96-127 Staccato (checked on the flute by a render: positions 16, 31
+vibrato; 32, 48, 63 none; 64, 80, 95 trill; 96, 112 short). They have the same other knobs as the
+brass racks, "Volume" included (108 = 0 dB). The Section racks hold Legato and Legato Vibrato only.
+Also in the pack: Alto Flute, Piccolo, English Horn, Eb Clarinet, Bass Clarinet, Contra Bassoon.
+A style table's "normal" is where the seat rests: live-seats does not set the Articulation knob,
+a freshly loaded rack stands at 0.

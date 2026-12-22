@@ -61,6 +61,38 @@
       "normal": 16,
       "staccato": 64,
       "pizzicato": 112
+    },
+    "Concert Flute Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 16
+    },
+    "Oboe Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 16
+    },
+    "Bb Clarinet Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 48
+    },
+    "Bassoon Solo": {
+      "knob": "Articulation",
+      "legato vibrato": 16,
+      "legato": 48,
+      "trill": 80,
+      "staccato": 112,
+      "normal": 16
     }
   },
   "mix": {
@@ -80,33 +112,41 @@
       "name": "Flute",
       "channel": 1,
       "pan": -0.15,
-      "sound": "Flute Mellow",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Concert Flute Solo",
+      "volume": 0.85,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Oboe",
       "channel": 2,
       "pan": 0.1,
-      "sound": "Flute Hard",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Oboe Solo",
+      "volume": 0.85,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Clarinet",
       "channel": 3,
       "pan": -0.08,
-      "sound": "Flute Basic",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Bb Clarinet Solo",
+      "volume": 0.85,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Bassoon",
       "channel": 4,
       "pan": 0.15,
-      "sound": "Flute Double",
-      "volume": 0.7,
-      "stand_in": true
+      "sound": "Bassoon Solo",
+      "volume": 0.85,
+      "knobs": {
+        "Volume": 108
+      }
     },
     {
       "name": "Horn",
@@ -225,9 +265,13 @@
     }
   ],
   "velocity_sounds": [
+    "Bassoon Solo",
+    "Bb Clarinet Solo",
     "C Tuba Solo",
+    "Concert Flute Solo",
     "Double Bass Section",
     "French Horn Section",
+    "Oboe Solo",
     "Trombone Section",
     "Trumpet Section"
   ]
