@@ -2,7 +2,7 @@
 """Change how a seat plays while it is played live:   ableton/live-style SEAT STYLE [--seats FILE]
                                                    ableton/live-style SEAT          (lists the seat's styles)
 
-STYLE is a name from "styles" in ableton/seats.json for the seat's sound: a style with a number
+STYLE is a name from "styles" in the seat plan for the seat's sound: a style with a number
 of its own turns the style knob of the seat's track; one listed under a further table ("short",
 "quartet") switches to the seat's track "SEAT short" / "SEAT quartet" (made on first use: same
 port and channel, that table's sound and fader) by unmuting it and muting the seat's others. "normal" brings the seat back. All by the script inside Live, about a
@@ -12,7 +12,8 @@ here = os.path.dirname(os.path.abspath(__file__))
 def out(d, code): print(json.dumps(d, ensure_ascii=False)); sys.exit(code)
 args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--seats"]
 if not args: sys.exit(__doc__)
-plan = json.load(open(sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else os.path.join(here, "seats.json")))
+sys.path.insert(0, here); from plan import default_plan
+plan = json.load(open(sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan()))
 seat = next((s for s in plan["seats"] if s["name"].lower() == args[0].lower()), None)
 if seat is None: out({"done": False, "why": "the seat plan has no seat called " + args[0]}, 1)
 table = plan.get("styles", {}).get(seat["sound"])

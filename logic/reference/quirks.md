@@ -1,0 +1,142 @@
+# Logic Pro: What Logic does that will trip you, and what is still open
+
+Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
+
+## What Logic does that will trip you
+
+**Finding things**
+- Mixer strips are found by the name field they hold (`holds`), not their own description.
+- A strip scrolled out of sight ignores presses and shows its plug-in slots as "audio plug-in".
+  Select a strip (Logic scrolls to it) before reading or pressing its slots. The tool does this for
+  plain presses on a strip.
+- Labels and their fields: use `right_of` (same row) or `below` (label above the field).
+- Two Groups are called "Piano Roll"; the one holding CheckBox "Collapse Mode" has the editor's menus.
+- An unnamed control is found with `"name": ""`. Several alike (send knobs, locator fields): `"nth"`
+  picks by place on screen, top to bottom, then left to right.
+- The cycle range is only readable with the transport display in Custom mode (`cycle` recipe sets it).
+  Custom mode pushes Metronome and Count In off the control bar.
+- The Library (Browser) pane, while open, lists about 2,000 patches and makes every find take half
+  a minute. Close it (`close-library`; `load-patch` now does so itself). For a sound, prefer the
+  strip's own setting menu (`load-setting`, about a second).
+- Panes rebuild for a moment when another pane opens or closes: put a `wait` before the next find.
+
+**Menus**
+- The main Edit menu acts on whichever pane has the keyboard focus. With the Mixer open, Cut and Paste
+  are greyed; with an editor open, Cut and Deselect All act on notes. Use the pane's own menu button
+  (Tracks area: Group "Tracks" holding Button "Leave Folder" > MenuButton "Edit") and close editors
+  before region edits.
+- Menu rows are refreshed only when the menu is opened, and all read greyed with Logic in the
+  background. The tool opens the menu to refresh when Logic is in front.
+- File > Save never greys out. Proof of a save is the date of the project's data file (`saved_within`).
+
+**Values**
+- Never set a slider to the value it already has: the tempo field then falls to 5 bpm. The tool skips
+  such sets.
+- Sliders move one step per set; the tool repeats. Fader 173 = 0 dB.
+- Knobs and faders whose numbers mean nothing (send knobs, faders) are set by what they say:
+  `set` with `"by_description": true` searches for the place that reads the wanted dB
+  (`strip-volume-db` lands exactly, `strip-send` within 1 dB; a send knob has 127 places).
+- The playhead's bar and beat fields leave division and tick alone. Go to the beginning first
+  (Button "Go to Beginning", which reads "Stop" when already there), then set the bar.
+- Bounce dialog Start/End are four sliders each (bar, beat, division, tick); set all four.
+- The metronome is rendered into bounces while it is on.
+
+**Regions and tracks**
+- A MIDI import makes new tracks with Logic's own sounds; regions are named after the file's tracks and
+  start at their first event (hence the silent controller-110 anchor at tick 0).
+- Pasting a region over another deletes the earlier one unless the Tracks area's Drag mode is
+  Overlap (`drag-mode` recipe).
+- Imported parts of the same MIDI channel share one Mixer strip and one track name; they cannot be
+  picked by strip number except the first.
+- A new track is inserted below the selected track.
+- Bouncing over an existing file raises a Replace question (`if_exists=Replace`).
+- Closing a changed project raises the Save question (`close-project` takes `changes`).
+
+**Sound**
+- Reverb: on the seats, send 1 goes to a short room (hardly heard on a short note), send 2 to the
+  long hall (a short note rings about 3 s with the send at 0 dB). `strip-send` sets either.
+- Loudness: controller 7 works on every seat. Controller 11 only on the eight sampler seats.
+  Controller 1 shapes nothing. Trumpet and Trombone answer velocity with tone, barely with loudness.
+  Live controller 7 does not move the Mixer faders.
+  Measured from renders (dB, rough): velocity 40 against 115 gives 13-19 on woodwinds, Horn,
+  Tuba, Timpani, Harp; 8-18 on strings; 3 on Trumpet, 1 on Trombone. Controller 7 at 70
+  against 127 gives 7-16 on all seats but the strings (the usual 40·log law says 10) and 24-31
+  on the strings, which are far steeper. With nothing sent, strings sit 5-9 dB below their
+  level at 127; the other seats sit at or near it. Not measured: the exact rest value, whether
+  a sent value stays after the sender stops, whether it is saved.
+- Articulation: only per-note articulation set in the Piano Roll is followed by playback and bounces
+  (`region-articulation`). The pop-up in the instrument's own window resets on the next note, and
+  key-switch notes (24 and up) inside an imported region do nothing.
+- What a patch can do is on disk: `logic/tools/patch-articulations.py` lists, for every orchestral
+  patch in the Logic app, its articulations (ID and name) and factory switch notes.
+- A sound loaded as a channel strip setting (`load-setting`, `seat-add`) arrives with Articulation
+  Set "None": its notes cannot be given a style, and `region-articulation` stops at a missing
+  "Articulation" label. Fix: `logic/tools/patch-articulation-set.py "Flute Solo"` copies the set
+  out of the patch into `~/Music/Audio Music Apps/Articulation Settings/AbleHands/`; **restart
+  Logic** (it lists new sets only at launch); then `articulation-set` picks it on the track.
+- Heard in a render: Flute, Clarinet, Horn and Tuba then play a clearly short Staccato (the
+  template has their sets). Oboe and Bassoon ignore every marking: their seats load
+  the one-style instruments "Oboe Solo.exs" and "Bassoon Solo.exs", while the seats that follow
+  markings load a "+" instrument ("Flute Solo+.exs") that holds all styles; no "+" Oboe or
+  Bassoon is installed on this Mac. Harp, Timpani and other percussion have
+  no articulations.
+- Live key switches also work on the Sampler seats that have a set (Flute, Clarinet, Horn, Tuba),
+  proven by sound: with `articulation-remote` at octave -2, note 2 = Staccato, note 0 = Legato
+  (Oboe and Bassoon have three styles in their set but one-style sounds, so nothing changes).
+- Playing from outside, no clicks: `mmc-listen` turns on the project's "Listen to MMC input";
+  then `logic/tools/mmc.swift play|stop` on any virtual port starts and stops Logic, also with
+  Logic behind another app. Tempo: the `tempo` recipe takes 0.2 s as a command, works while
+  playing and with Logic behind; whole numbers only.
+- Shared tempo: recipe `sync-mode` with mode "Ableton Link" makes Logic a Link peer (3.6 s).
+  Then any Link program on the network sets Logic's tempo, fractions included, and a tempo set
+  in Logic reaches the others. Proven with a small test peer built on Ableton's Link
+  library. That library is GPL, so neither it nor the peer is in this repository, on purpose. Not saved in the
+  template. While in Link mode the `tempo` recipe's read-back can fail on a half step.
+  The first time Link is switched on, macOS asks whether Logic may find devices on the local
+  network; only a person at the Mac can answer that.
+- A pop-up shows a new choice before Logic has taken it: closing the window within a few
+  milliseconds lost the choice (Octave Offset, Sync Mode). The tool now waits 0.3 s after
+  every choose; if a setting still does not hold, open the window again and read it.
+- `logic/seat-ports "project" PORT [--save]` points every seat at a port, keeping channels
+  (15 seats in 15 s). The port must exist then; if not, the first seat fails and nothing changes.
+  Logic keeps dead rows "⚠️ (port)" in the MIDI Input menu for ports it once knew.
+- Bounce needs Logic in front (its menus are greyed otherwise), so a render cannot run behind.
+- Is a seat sounding right now? Each mixer strip has Button "peak level meter, -14.6 dB" (no
+  number = nothing since the last clear); readable with look-only on and Logic behind. The value
+  is a held peak: one press on any strip's peak meter clears them all, then read again.
+- A seat whose port is absent reads MIDI Input "⚠️ (port name)"; the mark goes when any program
+  makes a port of that name again (matched by name, seen with three different senders).
+- To hear what loudness cannot show, `logic/studies/listen.py FILE.wav` asks a listening model
+  (Gemini; key from the keychain; the audio leaves this Mac). Tested: it names the playing style
+  right (staccato, pizzicato, sustained) but often the wrong instrument. See `logic/studies/README.md`.
+- Live articulation: key-switch notes work only when "MIDI Remote" is on in the track's articulation
+  set (off as shipped). The `articulation-remote` recipe turns it on and moves the switch notes two
+  octaves down, to notes 0-17, clear of every instrument's range. The orchestra template has this on
+  for Trumpet, Trombone and the five string seats. Strings: 0 Sustain, 1 Tremolo, 2 Accented Sustain,
+  3 Fortepiano Slow, 4 Fortepiano Fast, 5 Spiccato, 6 Staccato, 7 Pizzicato, 8 Trill Semi,
+  9 Trill Whole. Brass: 0 Sustain, 1 Growl, 2-4 Expressive Medium/Long/Short, 5 Staccato,
+  6 Marcato Short, 7 Fall Long, 8 Marcato Long, 9 Fall Medium, 10 Passionate, 11 Fall Short, 12 Doit,
+  13 Scoop, 14 Shake. A switch stays until the next one. Switch notes inside an imported region are
+  still ignored: renders use `region-articulation`.
+- Recording live notes onto a seat: start the sender a few seconds first (a track listening to a
+  port that does not exist cannot be armed), select the seat's Mixer strip, then `record-track`
+  (it checks the track has the focus and reports "recording"), `stop`, `has-region`. Plain `record`
+  sometimes recorded nothing for no reason found. Track header buttons (Record Enable, Has Focus)
+  ignore presses but read true. Recorded key switches are kept as articulations and play back.
+- Live key switches proven by sound on Trumpet, Trombone and all five string seats (short style
+  short, sustain full length). If a switch does nothing and the switch note itself is heard as a
+  low note, the seat's Octave Offset is not what you think: the editor can show -2 and still
+  hold 0 after it is closed. `articulation-remote` now switches tabs after choosing and opens
+  the editor a second time to read the offset back.
+- Pan proven by sound: hard left leaves the right side about 11 dB down, not silent (the reverb
+  returns stay in the middle).
+- Live delay: `read-audio-settings` prints output device, buffer size and latency (seen: 128
+  samples, 4.9 ms output). The Settings window is a dialog, so its steps need `in_dialog`.
+- While bouncing, Logic shows a progress dialog titled just "Logic Pro"; the file is whole only when
+  it has closed (`bounce` waits for that).
+
+## Open questions
+
+`logic/studies/` holds ready-to-run scripts for what is not yet known, one question each, and a
+README with the ones still to explore by hand. `logic/tools/level.py FILE.wav` prints a bounce's
+loudness per quarter second, the usual proof by sound.

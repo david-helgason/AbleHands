@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""Checks every recipe's form, with no app:   checks/recipes.py
+A recipe is JSON with a name, a risk (reads, changes or final) and steps; each step has a "do"
+the tool knows; a recipe that says verified_on ends in a check ("expect"). Seat plans and the
+plugin's manifests must parse. Exit 1 with the list of what is wrong."""
+import glob, json, os, re, sys
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); wrong = []
+source = open(os.path.join(root, "Sources", "hands.swift")).read()
+known = set()                                                   # every step word the tool's source names
+for line in source.splitlines():
+    if re.search(r'\bverb\b|^\s*case "|\["do"\]', line): known |= set(re.findall(r'"([a-z][a-z-]*)"', line))
+files = sorted(glob.glob(os.path.join(root, "*", "recipes", "*.json")))
+for f in files:
+    name = os.path.relpath(f, root)
+    try: r = json.load(open(f))
+    except ValueError as e: wrong.append("%s: not JSON (%s)" % (name, e)); continue
+    if not r.get("name"): wrong.append(name + ": no name")
+    if r.get("risk") not in ("reads", "changes", "final"): wrong.append('%s: "risk" must be reads, changes or final' % name)
+    steps = r.get("steps") or []
+    if not steps: wrong.append(name + ": no steps"); continue
+    for i, s in enumerate(steps, 1):
+        if s.get("do") not in known: wrong.append('%s: step %d does "%s", which the tool does not know' % (name, i, s.get("do")))
+    if r.get("verified_on") and steps[-1].get("do") != "expect": wrong.append(name + ": verified, but does not end in a check (expect)")
+others = glob.glob(os.path.join(root, "ableton", "examples", "*seats*.json")) + glob.glob(os.path.join(root, ".claude-plugin", "*.json")) + glob.glob(os.path.join(root, "hooks", "*.json")) + [os.path.join(root, "logic", "settings.json")]
+for f in others:
+    try: d = json.load(open(f))
+    except ValueError as e: wrong.append("%s: not JSON (%s)" % (os.path.relpath(f, root), e)); continue
+    if "seats" in os.path.basename(f):
+        chans = [s.get("channel") for s in d.get("seats", [])]
+        if not d.get("port") or not chans: wrong.append(os.path.relpath(f, root) + ": a seat plan needs a port and seats")
+        if any(not isinstance(c, int) or not 1 <= c <= 16 for c in chans): wrong.append(os.path.relpath(f, root) + ": every seat needs a channel from 1 to 16")
+        if any(not s.get("name") or not s.get("sound") for s in d.get("seats", [])): wrong.append(os.path.relpath(f, root) + ": every seat needs a name and a sound")
+for w in wrong: print("WRONG  " + w)
+print("%d recipes and %d other files checked, %d wrong" % (len(files), len(others), len(wrong)))
+sys.exit(1 if wrong else 0)

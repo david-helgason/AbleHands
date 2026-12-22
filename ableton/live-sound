@@ -8,7 +8,7 @@
 Loading keeps the track's input, channel, monitoring, fader and place; NAME is a name from --find,
 or PATH its "path" joined with "/" ("sounds/Pad/Warm Analog Pad.adv") when two sounds share a name.
 A sound that is not on this Mac is answered as not here: nothing is ever installed or downloaded.
-SEAT is a seat of ableton/seats.json or any track's name. All by the script inside Live: nothing is
+SEAT is a seat of the seat plan or any track's name. All by the script inside Live: nothing is
 pressed, the screen may be locked. One JSON line; exit 0 done, 1 not (why), 2 Live does not answer."""
 import json, os, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__))

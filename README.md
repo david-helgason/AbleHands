@@ -20,7 +20,8 @@ and Live are trademarks of Ableton AG.
 **Ableton Live** ([`ableton/`](ableton/))
 
 - Set Live up from nothing: install and switch on the control script, pick the audio device.
-- Make a set match a seat plan ([`ableton/seats.json`](ableton/seats.json)): one track per seat
+- Make a set match a seat plan (start from
+  [`ableton/examples/simple-seats.json`](ableton/examples/simple-seats.json)): one track per seat
   with its sound, MIDI port and channel, fader and knobs; several tracks for a seat that needs
   more than one sound.
 - Render a notes file to audio, in real time or many times faster through Live's own export,
@@ -136,6 +137,17 @@ The program that runs it (your terminal app) needs the Accessibility permission 
 Settings > Privacy & Security. Reading a held-open menu from the screen, a fallback used in
 Logic, also needs Screen Recording.
 
+Then ask what stands between this Mac and a working tool. It only looks:
+
+```bash
+./doctor
+```
+
+It says whether the tool is built and allowed, which versions of the apps are here against the
+versions the recipes were proven on, whether the Mac's language will get in the way (finds go by
+the English names of controls), and, for Live, whether the control script is installed and
+answering and where your seat plan is.
+
 Look at an app. `--app` takes its bundle id; without it the tool looks at Logic Pro.
 
 ```bash
@@ -171,9 +183,17 @@ on its path.
 claude plugin install ablehands --marketplace david-helgason/AbleHands
 ```
 
-The tool is not shipped built. The skills tell Claude to run `./build` in the plugin's folder
-the first time, which needs the Swift compiler, and again after each update of the plugin. The
-Accessibility permission is yours to give, to the app Claude Code runs in.
+The tool is not shipped built. The plugin builds it at the start of a session when it is
+missing or older than its source (`./build --if-needed`, which does nothing otherwise), so the
+first session after an install or an update has it a minute later. That needs the Swift compiler
+(`xcode-select --install`). The Accessibility permission is yours to give, to the app Claude Code
+runs in.
+
+Each skill is a short core that points to reference files, read only when their subject comes up.
+Keep your own seat plan in `~/Library/Application Support/AbleHands/seats.json`: the plugin's
+folder is replaced on every update.
+
+Releases are tagged, and the plugin's version changes with them: see [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Recipes
 
@@ -235,21 +255,24 @@ The risk is printed with the recipe's name on every run, dry runs included.
 | Path | What |
 |---|---|
 | `Sources/hands.swift` | the tool, one file |
-| `build` | builds `bin/hands`, and signs it if you name a signing identity |
-| `logic/SKILL.md` | everything learned about driving Logic Pro |
+| `build` | builds `bin/hands`, and signs it if you name a signing identity; `--if-needed` builds only when the source is newer |
+| `doctor` | checks this Mac: permission, apps and versions, language, Live's script (looks only) |
+| `checks/recipes.py`, `.github/workflows/` | the form of every recipe, seat plan and manifest, checked on each push together with a build |
+| `.claude-plugin/`, `hooks/` | the Claude Code plugin: manifest, marketplace entry, and the session-start build |
+| `logic/SKILL.md`, `logic/reference/` | driving Logic Pro: the rules and the way in, then what was learned, by subject |
 | `logic/recipes/` | verified recipes for Logic |
 | `logic/render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs`, `live-ready`, `live-save` | scripts that chain recipes: notes in, audio file out; set up and re-point tracks; check Logic is ready for live notes; save the project |
 | `logic/tools/` | small helpers: notes to MIDI file, test MIDI senders, play and stop by MMC, level meter, patch readers |
 | `logic/studies/` | testing only: open questions about Logic as ready-to-run experiments, and the aids they use. Not needed to use the tool. |
-| `logic/examples/`, `ableton/examples/` | note files to render |
+| `logic/examples/`, `ableton/examples/showpiece.json` | note files to render |
 | `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
-| `ableton/SKILL.md` | everything learned about driving Ableton Live |
+| `ableton/SKILL.md`, `ableton/reference/` | driving Ableton Live: the commands and the seat plan, then what was learned, by subject |
 | `ableton/remote-script/` | the control script that runs inside Live |
 | `ableton/ask`, `reload` | one question to that script; load its new code without restarting Live |
 | `ableton/live-setup`, `live-seats`, `live-ready`, `live-open`, `live-save` | set Live up, make the set match the seat plan, check it is listening, open and save sets |
 | `ableton/live-sound`, `live-style` | change a seat's sound or playing style while it is played |
 | `ableton/render`, `export` | notes in, audio file out; Live's own export dialog, driven by the tool |
-| `ableton/seats.json` | the seat plan: channel, sound, fader, knobs and playing styles per seat |
+| `ableton/examples/*seats*.json`, `ableton/plan.py` | seat plans to start from (a simple one, and a full orchestra that needs Live Suite's packs), and where your own plan is looked for |
 | `whatsapp/` | three recipes and what was learned |
 
 ## More apps, recipes and learnings are welcome

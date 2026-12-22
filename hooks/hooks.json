@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/build\" --if-needed >/dev/null 2>&1 &"
+          }
+        ]
+      }
+    ]
+  }
+}

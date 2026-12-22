@@ -9,6 +9,7 @@
 //
 // Looking:
 //   hands where
+//   hands doctor                         checks this Mac: permission, apps and their versions, language (looks only)
 //   hands see   [--under PATH] [--depth N] [--name TEXT] [--kind ROLE] [--pressable] [--ids] [--max N]
 //   hands menus [--under "View"] [--name TEXT]
 // Acting (each needs --project TEXT, which must be part of the project window's title):
@@ -2090,6 +2091,13 @@ switch arguments.first {
 case "see": see(parse(Array(arguments.dropFirst())))
 case "menus": menus(Array(arguments.dropFirst()))
 case "where": whereIsLogic()
+case "doctor":
+    // What stands between this Mac and a working tool: the script beside bin/ says it (it also runs unbuilt).
+    let script = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0]).resolvingSymlinksInPath()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("doctor")
+    let check = Process(); check.executableURL = script
+    do { try check.run() } catch { fail("the doctor script is not at \(script.path)") }
+    check.waitUntilExit(); exit(check.terminationStatus)
 case "read-file":
     // Reads the rows of a saved picture (optionally only a part: x y width height in pixels). For tuning the reader offline.
     let rest = Array(arguments.dropFirst())
@@ -2138,6 +2146,7 @@ case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", 
 default:
     print("""
     hands where | see | menus                         look (see the top of hands.swift)
+    hands doctor                                      what stands between this Mac and a working tool
     hands press|ensure|set|pick|read|wait|look FIND   one control, found by kind and name
     hands menu "View > Show Browser"
     hands run RECIPE.json [--arg key=value]... [--first-run] [--allow-final]

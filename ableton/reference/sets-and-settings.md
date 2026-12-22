@@ -1,0 +1,118 @@
+# Ableton Live: Sets (making, opening, saving), the seat plan, several tracks per seat, Live's Settings window, the window's track controls
+
+Part of the Ableton Live skill (`../SKILL.md`). Paths are as in that file.
+
+## Sets: making, saving, opening (2026-12-22)
+
+Aim: as little screen pressing as possible. What it takes:
+
+- **A new set needs one Save As, once.** A copy of Live's own empty set
+  (`App-Resources/Builtin/Templates/DefaultLiveSet.als`) opens with `open -g file.als`, but Live
+  will not save over it: first "The Live Set you are about to save is located outside of a Project
+  folder" (cure: put the file in a folder that holds a folder called "Ableton Project Info"; an
+  empty one is enough), then "... was created with a version ..." with Cancel / Save As.... The
+  save panel then already points at the project folder: set the name field, press Save. All of it
+  worked with Live behind.
+- **After that, saving is one menu row**, `File > Save Live Set`: no dialog, Live behind, file
+  written (checked by its time and size after a tempo change made by the script).
+- **Opening** a set while another is open and unchanged: no question, 1 s to the window. With
+  unsaved changes Live asks "Save changes to "NAME" before closing?" (Don’t Save / Cancel / Save).
+- The script stays alive across set changes and reports the set's name and file path.
+- Measured: `open -g` of a saved set with fifteen seats (Drift on each) to "all fifteen ready" by
+  the script: 4.4 s. Making the fifteen seats in an empty set by script: 3 s, in two passes (the
+  first pass makes the tracks, the second sets the inputs of all but the first: a new track
+  offers its input list only on the next look).
+- This Mac's set: `~/Music/Ableton/AbleHands/AbleHands orchestra Project/Orchestra seats.als`.
+
+## Saving with the screen locked
+
+`open -g -a "Ableton Live 12 Suite" SET.als` for the set that is already open makes Live ask
+'Save changes to "NAME" before closing?' when it has changes (readable with the `dialog` ask).
+`Application.press_current_dialog_button(n)`: **0 is Don't Save, 1 is Cancel, 2 is Save** (found
+by pressing each and watching the file's time and the set's contents). After Save or Don't Save
+Live loads the set again (the script is silent for 2 to 4 s and comes back). With no changes Live
+asks nothing and just loads it again. `ableton/live-save` does this: 11 s with changes.
+A set saved while its MIDI port was away keeps the seats' inputs (they read empty, and come back
+with the port). Live's main volume is saved in the set: a set saved while it stood at silence
+opens silent.
+
+A new set without Save As: copy an existing `.als` inside its project folder under a new name
+and open the copy (`ableton/live-open --new NAME`). Live takes it as a normal saved set of that
+name, samples and sounds resolve as before, and later saves are dialog-free. Checked: copy made
+and opened, a fader changed, the first set opened again (the copy was saved on the way out and
+the first set came back unchanged).
+
+## The seat plan as a file
+
+The seat plan (see the skill's "The seat plan" for where it is looked for) lists each seat's
+channel, sound and fader, and the Mix track;
+`ableton/live-seats` makes the open set match it by script alone (`--look` only compares,
+`--port NAME` overrides the port). With it the whole set can be rebuilt from an empty one, which
+matters because saving still needs the screen: Live has no call for it.
+
+## Several tracks for one seat: sections with the quartet for special bowings (2026-12-22)
+
+The user's pick for the strings: section racks for normal, staccato and pizzicato, the Spitfire
+quartet for the bowings only it has. One rack cannot hold both, so each string seat has three
+tracks on the same port and channel: "SEAT" (the section rack, style knob Articulation), "SEAT
+quartet" (Long All-in-one: sul tasto, flautando, sul ponticello, tremolo on Technique) and "SEAT
+short" (Short All-in-one: spiccato). Only one is unmuted at a time.
+
+- In the seat plan a style table's key that holds a table is such a further track, "SEAT KEY":
+  its "sound", fader "volume", style knob "knob" (Technique when absent), "floor" (lowest key
+  that sounds; the quartet racks are silent below 36) and its style positions.
+- The `style` ask takes `"track": {name, sound, port, channel, volume}` for the track to play
+  (the older `"short"` still works), makes it when it is not there, sets the knob, and mutes
+  every other track of the seat (the tracks whose names start with "SEAT "). All of them keep
+  receiving the notes while muted, so nothing has to be re-sent when the style changes.
+- `ableton/live-style SEAT STYLE` and `ableton/render` read the same tables; a render keeps a
+  note under a track's "floor" on the seat's own sound and names its style in
+  `styles_played_as_normal`.
+- The quartet tracks were made by duplicating the old quartet seats (a duplicate keeps the MIDI
+  input even while the port does not exist) and loading the section sound on the original.
+  A track made new gets its input only while the port exists: a stand-in source of the same
+  name (`HANDS_MIDI_PORT="NAME" chsend 600`, built from `logic/tools/chsend.swift`) is enough.
+- Checked by a real-time render (two notes per style on Violins I, basses at keys 31 and 43
+  with tremolo): every style sounded, the low bass tremolo stayed on the section; and by
+  `live-style` for tremolo, spiccato, pizzicato, normal with the mutes read back. Not checked: a
+  style change in the middle of a held note, by ear.
+- The quartet's long notes take their loudness from its Dynamics knob (set to 127 on these
+  tracks), not from velocity: whoever plays it live sends Dynamics to "SEAT quartet".
+
+## The window's track controls (2026-12-22)
+
+Each track is a Group named after it in the Session mixer (`--in "Group:Flute"`), readable and
+pressable with Live behind and even when the track is scrolled out of view:
+PopUpButton "Input Type" / "Input Channel", RadioGroup "Monitoring" with RadioButtons "In", "Auto",
+"Off", PopUpButton "Output Type", Sliders for the sends, "Track Pan", "Track Volume" (up/down steps),
+CheckBoxes "Track Activator", "Solo/Cue", "Arm Recording", and a Button whose name is the peak
+level: "Peak, −∞dB" before any sound, "Peak, -9.07dB" after. Clip slots are Groups
+"in track NAME, scene N". The script is the first choice for all of this; the window is the second
+way to read a level in dB.
+
+Checked: Flute set to Auto by its RadioButton, a clip of three notes written and started by the
+script: meter 0.72, peak button -9.07dB, song playing. Set back to In afterwards.
+
+Heard by the user (2026-12-22): notes from the sending app's own port "Musicologist orchestra"
+sound on the tracks.
+
+## Live's Settings window, and why Live ignored test notes (2026-12-22)
+
+- `Live > Settings...` (three dots, not "…") opens a window "Settings": RadioGroup "Settings Page
+  Chooser" (Audio, Link, Tempo & MIDI, ...). On "Tempo & MIDI": PopUpButtons "Remote Script N
+  Type / Input Device / Output Device" (ours is Remote Script 1, Input None), and per input port
+  CheckBoxes "PORT: MIDI Input: Track / Sync / Remote Control" and "PORT: MPE Mode". `hands close
+  --kind Window --name Settings --project Settings` closes it. All with Live behind.
+- Button "MIDI Track In Indicator, N seconds since last message" in the main window's control
+  bar tells whether track MIDI has arrived.
+- Never make a stand-in source named like the app's port while the app runs: check the track's
+  offered inputs first. To send test notes then, use a port of another name and put the tracks'
+  input back afterwards (the port must exist at that moment).
+- **Solved: Live drops live notes stamped with time zero.** A sender that hands Core MIDI a
+  packet with time stamp 0 (allowed, it means "now") moves Live's "MIDI Track In Indicator" but no
+  track hears or records the note. Measured with one sender in three modes on an armed track:
+  stamp 0 through the packet call: meter 0; stamp 0 through the event-list call: meter 0; stamp
+  `mach_absolute_time()` through either call: the track sounds. It held after restarting Live, in a
+  new empty set, with the control script off and with another audio device. Why stamp 0 worked the
+  night before is not known. `chsend`, `playnotes`, `mcu` and `mmc` now stamp the real time. Any
+  app that sends to Live must do the same.

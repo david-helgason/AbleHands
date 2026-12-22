@@ -1,0 +1,24 @@
+name: check
+# Builds the tool and checks the recipes' and manifests' form. It cannot drive Logic Pro or
+# Ableton Live: whether a recipe works is proven on a Mac with the app, and recorded in the recipe.
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the tool
+        run: ./build
+      - name: The tool starts
+        run: bin/hands 2>&1 | head -5
+      - name: Recipes, seat plans and manifests
+        run: checks/recipes.py
+      - name: Scripts compile
+        run: |
+          for f in doctor ableton/ask ableton/render ableton/export ableton/live-* ableton/plan.py ableton/remote-script/AbleHands/__init__.py checks/recipes.py; do
+            python3 -m py_compile "$f" || exit 1
+          done
+          for f in logic/tools/*.swift; do swiftc -parse "$f" || exit 1; done

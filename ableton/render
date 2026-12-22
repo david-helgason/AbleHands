@@ -9,7 +9,7 @@
 
 NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...},
              "moves": [[beat, "Violins I", "Technique", 127], ...]}          ("moves" is optional)
-SONG.mid:   a standard MIDI file; each MIDI channel goes to the seat that ableton/seats.json (or
+SONG.mid:   a standard MIDI file; each MIDI channel goes to the seat that the seat plan (or
             --seats FILE) gives that channel. Its tempo changes are kept: the notes are placed by
             their real time, and Live runs at a fixed 120.
 A NOTES.json in the format of logic/render ({"notes": [[start s, pitch, velocity, length s, channel,
@@ -129,7 +129,8 @@ def timed_notes(data, plan):
     for m in data.get("moves", []): moves.append([m[0] * 2.0, m[1], m[2], m[3]])     # the file's own knob moves: [second, seat, knob, value]
     return {"tempo": 120, "seats": seats, "moves": moves, "unplaced_channels": sorted(lost), "styles_played_as_normal": sorted(unknown),
             "companions": list(companions.values())}
-plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else os.path.join(here, "seats.json")
+sys.path.insert(0, here); from plan import default_plan
+plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan()
 if args[0].lower().endswith((".mid", ".midi")): job = midi_file(args[0], json.load(open(plan_file)))
 else:
     job = json.load(open(args[0]))

@@ -3,3 +3,5 @@ bin/
 out/
 settings.local.json
 .sign-identity
+ableton/seats.json
+__pycache__/

@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""What stands between this Mac and a working AbleHands:   ./doctor   (or: bin/hands doctor)
+
+Looks only; changes nothing. One line per check: "ok", "note" (worth knowing) or "PROBLEM" (must
+be fixed first) with what to do. Exit 0 when there is no problem, 1 when there is one."""
+import filecmp, glob, json, os, plistlib, shutil, subprocess, sys
+root = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(root, "bin", "hands")
+problems = 0
+def ok(text): print("ok       " + text)
+def note(text): print("note     " + text)
+def problem(text, fix):
+    global problems; problems += 1
+    print("PROBLEM  " + text); print("         -> " + fix)
+def run(cmd, limit=15):
+    try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=limit); return r.returncode, r.stdout + r.stderr
+    except (OSError, subprocess.TimeoutExpired): return 124, ""
+
+# the tool
+source = os.path.join(root, "Sources", "hands.swift")
+swift = shutil.which("swiftc")
+if os.access(hands, os.X_OK) and os.path.getmtime(hands) >= os.path.getmtime(source): ok("bin/hands is built")
+elif swift: problem("bin/hands is not built, or is older than its source", "run ./build")
+else: problem("bin/hands is not built and the Swift compiler is not here", "run: xcode-select --install   then ./build")
+if not swift and os.access(hands, os.X_OK): note("no Swift compiler: the tool cannot be rebuilt after an update (xcode-select --install)")
+
+# permission, screen, look-only
+if os.access(hands, os.X_OK):
+    code, said = run([hands, "--app", "com.apple.finder", "where"])
+    if "may not use Accessibility" in said:
+        problem("the program running this may not use Accessibility", "System Settings > Privacy & Security > Accessibility: switch on the app you run this from (your terminal, or Claude). Only you can do that.")
+    elif code == 124: note("Finder did not answer within 15 s; Accessibility could not be checked")
+    else: ok("Accessibility is allowed")
+    if "screen is locked" in said: note("the Mac's screen is locked: apps show no windows and nothing can be pressed until it is unlocked")
+support = os.path.expanduser("~/Library/Application Support/AbleHands")
+if os.path.exists(os.path.join(support, "look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1":
+    note("look-only is on: the tool reads and refuses every act (remove %s/look-only to act)" % support)
+
+# language: finds go by the English names of controls
+code, said = run(["defaults", "read", "-g", "AppleLanguages"])
+first = next((l.strip(' ",') for l in said.splitlines() if l.strip(' ",()')), "")
+if first and not first.lower().startswith("en"):
+    note("this Mac's first language is %s: recipes find controls by their English names and will fail in apps shown in another language (give the app English in System Settings > General > Language & Region > Applications)" % first)
+
+# the apps
+def app(bundle):
+    code, said = run(["mdfind", "kMDItemCFBundleIdentifier == '%s'" % bundle])
+    for path in said.splitlines():
+        try: return path, plistlib.load(open(os.path.join(path, "Contents", "Info.plist"), "rb")).get("CFBundleShortVersionString", "?")
+        except OSError: pass
+    return None, None
+def recipes(folder, name, bundle):
+    path, version = app(bundle)
+    if not path: note("%s is not installed (only matters if you want to drive it)" % name); return None
+    proven = {}
+    for f in glob.glob(os.path.join(root, folder, "recipes", "*.json")):
+        v = json.load(open(f)).get("verified_on") or "never"; proven[v] = proven.get(v, 0) + 1
+    short = version.split(" ")[0]
+    never = proven.pop("never", 0); total = never + sum(proven.values())
+    other = sum(n for v, n in proven.items() if v != short and v != version)
+    if not total: ok("%s %s is installed" % (name, version))
+    elif other == 0: ok("%s %s: %d of %d recipes were proven on this version" % (name, short, total - never, total))
+    else: note("%s is %s; %d of %d recipes were proven on another version (%s) and refuse to run without --first-run. Prove each again, watching the app: see the app's SKILL.md, \"When a recipe fails\"." % (name, short, other, total, ", ".join(sorted(v for v in proven if v != short))))
+    if never: note("%s: %d recipe%s never proven anywhere; --first-run, watching the app" % (name, never, " was" if never == 1 else "s were"))
+    return version
+recipes("logic", "Logic Pro", "com.apple.logic10")
+recipes("whatsapp", "WhatsApp", "net.whatsapp.WhatsApp")
+live_path, live_version = app("com.ableton.live")
+if not live_path: note("Ableton Live is not installed (only matters if you want to drive it)")
+else:
+    short = (live_version or "?").split(" ")[0]
+    if short == "12.4.17": ok("Ableton Live %s, the version the script and notes were made on" % short)
+    else: note("Ableton Live is %s; the script and notes were made on 12.4.17. Most asks should work on Live 12; the Settings and export dialogs may differ." % short)
+    ours = os.path.join(root, "ableton", "remote-script", "AbleHands", "__init__.py")
+    theirs = os.path.expanduser("~/Music/Ableton/User Library/Remote Scripts/AbleHands/__init__.py")
+    if not os.path.exists(theirs): note("the control script is not installed in Live yet: ableton/live-setup does it")
+    elif not filecmp.cmp(ours, theirs, shallow=False): note("the control script installed in Live differs from this copy: ableton/live-setup installs it, ableton/reload loads it")
+    else: ok("the control script is installed in Live's User Library")
+    if run(["pgrep", "-x", "Live"])[0] == 0:
+        code, said = run([os.path.join(root, "ableton", "ask"), "version", "3"])
+        if code == 0: ok("the script inside Live answers (%s)" % said.strip())
+        else: problem("Live is running but the script inside it does not answer", "run ableton/live-setup (it switches the script on in Live's Settings)")
+    else: note("Live is not running, so the script inside it was not asked")
+    sys.path.insert(0, os.path.join(root, "ableton"))
+    try:
+        from plan import default_plan
+        found = default_plan(quiet=True)
+        if found: ok("seat plan: " + found)
+        else: note("no seat plan yet: copy ableton/examples/simple-seats.json to ~/Library/Application Support/AbleHands/seats.json and make it yours")
+    except ImportError: pass
+
+print("\n%s" % ("no problems found" if not problems else "%d problem%s to fix first" % (problems, "" if problems == 1 else "s")))
+sys.exit(1 if problems else 0)
