@@ -26,11 +26,11 @@ Two ways in, used together:
   pizzicato, ...), or lists its styles.
 - `ableton/render NOTES.json|SONG.mid OUT.wav [--tail S]` plays notes through the seats into an
   audio file, in real time, with no sound in the room and no screen control.
-- `ableton/live-save "title"` saves the set through Live's menu row (the one command here that
-  needs `bin/hands`, so the screen unlocked).
+- `ableton/live-save` saves the set with no screen: it has Live open the set it already has open
+  and lets the script answer "Save" (see "Saving with the screen locked").
 - `ableton/ask '{"ask": ...}'` one question to the script; `ableton/reload` loads the script's
   code again into the running Live.
-All but `live-setup` and `live-save` work with Live behind other apps and with the screen locked.
+All but `live-setup` work with Live behind other apps and with the screen locked.
 
 ## What a script can and cannot do (read from the documentation, 2026-12-22)
 
@@ -348,3 +348,15 @@ needs and takes about 45 s. What balancing it taught: short notes follow velocit
 louder than long ones at the same velocity (pizzicato at velocity 100 peaked 15 dB over a full
 tremolo section; about 60 to 75 sits right), harp about 40, a flute tune about 45, brass
 staccato about 60 to 75, and a horn line needs to lie above the string pad to be heard.
+
+## Saving with the screen locked
+
+`open -g -a "Ableton Live 12 Suite" SET.als` for the set that is already open makes Live ask
+'Save changes to "NAME" before closing?' when it has changes (readable with the `dialog` ask).
+`Application.press_current_dialog_button(n)`: **0 is Don't Save, 1 is Cancel, 2 is Save** (found
+by pressing each and watching the file's time and the set's contents). After Save or Don't Save
+Live loads the set again (the script is silent for 2 to 4 s and comes back). With no changes Live
+asks nothing and just loads it again. `ableton/live-save` does this: 11 s with changes.
+A set saved while its MIDI port was away keeps the seats' inputs (they read empty, and come back
+with the port). Live's main volume is saved in the set: a set saved while it stood at silence
+opens silent.

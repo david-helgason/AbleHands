@@ -1,29 +1,51 @@
 #!/usr/bin/env python3
-"""Save the Live set that is open:   ableton/live-save "title text"
+"""Save the Live set that is open:   ableton/live-save ["title text" --menu]
 
-Presses the menu row File > Save Live Set through bin/hands (Live has no call for saving). Works
-with Live behind and asks nothing for a set that was saved before under Live 12 inside a project
-folder. One JSON line {"saved", "why"}; exit 0 saved, 1 not saved, 2 could not tell."""
+Live has no call for saving. The way used here needs no screen and no Accessibility: Live is
+asked (in the background) to open the very set it has open; with unsaved changes it then asks
+'Save changes to "NAME" before closing?', and the script inside Live presses "Save" (the third
+button: 0 is Don't Save, 1 Cancel, 2 Save). Live saves and loads the set again, about 5 s;
+anything playing stops. With no changes Live just loads the set again.
+--menu presses File > Save Live Set through bin/hands instead (no reload, but the screen must be
+unlocked; give the window's title text).
+One JSON line {"saved", "why"}; exit 0 saved, 1 not saved, 2 could not tell."""
 import json, os, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 def finish(code, why=""): print(json.dumps({"saved": code == 0, "why": why}, ensure_ascii=False)); sys.exit(code)
-def hands(*a):
-    try: r = subprocess.run([H, *a, "--app", "com.ableton.live"], capture_output=True, text=True, timeout=12)
-    except subprocess.TimeoutExpired: finish(2, "Live is not answering")
-    if "may not use Accessibility" in r.stderr: finish(2, "FooHands may not use Accessibility, which saving in Live needs")
-    return r.stdout + r.stderr
-if len(sys.argv) < 2: sys.exit(__doc__)
-title = sys.argv[1]
-state = subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True)
-if state.returncode != 0: finish(2, "the FooHands script in Live does not answer")
-path = json.loads(state.stdout).get("file") or ""
+def ask(q, wait="6"):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 else None
+state = ask({"ask": "state"})
+if state is None: finish(2, "the FooHands script in Live does not answer")
+path = state.get("file") or ""
 if not path: finish(1, "the open set has never been saved: it needs one Save As by hand or by ableton/SKILL.md's steps")
 before = os.path.getmtime(path) if os.path.exists(path) else 0
-out = hands("menu", "File > Save Live Set", "--project", title)
-if "pressed" not in out: finish(1, out.strip().splitlines()[-1] if out.strip() else "the menu row could not be pressed")
-for _ in range(20):
+d = ask({"ask": "dialog"})
+if d and d.get("open"): finish(1, "Live is already asking something: " + str(d.get("message")))
+if "--menu" in sys.argv:
+    title = next((a for a in sys.argv[1:] if not a.startswith("--")), None)
+    if not title: sys.exit(__doc__)
+    try: r = subprocess.run([H, "menu", "File > Save Live Set", "--project", title, "--app", "com.ableton.live"], capture_output=True, text=True, timeout=12)
+    except subprocess.TimeoutExpired: finish(2, "Live is not answering")
+    out = r.stdout + r.stderr
+    if "may not use Accessibility" in out: finish(2, "FooHands may not use Accessibility, which the menu needs")
+    if "pressed" not in out: finish(1, out.strip().splitlines()[-1] if out.strip() else "the menu row could not be pressed")
+else:
+    subprocess.run(["open", "-g", "-a", "Ableton Live 12 Suite", path])
+    asked = False
+    for _ in range(16):
+        time.sleep(0.5); d = ask({"ask": "dialog"}, "2")
+        if d and d.get("open"):
+            if not str(d.get("message", "")).startswith("Save changes to"): finish(1, "Live asks something else: " + str(d.get("message")))
+            ask({"ask": "dialog", "press": 2}, "2"); asked = True; break
+    if not asked:
+        for _ in range(20):                     # no question: nothing had changed; wait for the set to be back
+            if ask({"ask": "version"}, "2"): finish(0, "nothing had changed")
+            time.sleep(0.5)
+        finish(2, "Live asked nothing and the script does not answer")
+for _ in range(40):
     time.sleep(0.5)
-    if os.path.exists(path) and os.path.getmtime(path) > before: finish(0)
-    d = subprocess.run([os.path.join(here, "ask"), "dialog"], capture_output=True, text=True)    # (Live calls its own main window a dialog while hidden: ask the script instead)
-    if d.returncode == 0 and json.loads(d.stdout).get("open"): finish(1, "Live is asking something instead of saving: " + str(json.loads(d.stdout).get("message")))
-finish(1, "the menu row was pressed but the set's file did not change")
+    if os.path.exists(path) and os.path.getmtime(path) > before and ask({"ask": "version"}, "2"): finish(0)
+    d = ask({"ask": "dialog"}, "2")
+    if d and d.get("open"): finish(1, "Live is asking something instead of saving: " + str(d.get("message")))
+finish(1, "the set's file did not change")
