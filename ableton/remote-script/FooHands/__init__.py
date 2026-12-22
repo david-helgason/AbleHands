@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 11
+VERSION = 13
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 
 
@@ -243,6 +243,7 @@ class FooHands(ControlSurface):
             into.current_monitoring_state = 2          # Off: the recording track itself stays silent
             for clip in list(into.arrangement_clips): into.delete_clip(clip)
             into.arm = True
+            song.session_automation_record = False   # Automation Arm off: otherwise every knob turned while recording is written into the set and replayed by later renders
             song.back_to_arranger = False
             song.current_song_time = float(q.get("start", 0))
             song.record_mode = True
@@ -335,6 +336,24 @@ class FooHands(ControlSurface):
             return {"ok": True, "loaded": found.name}
         if ask == "companion":  # a second track for a seat's short notes: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]
             return self._companion(q)
+        if ask == "automated":  # which knobs carry automation (written by recording with Automation Arm on); the script cannot delete it
+            found = []
+            for t in list(self.song().tracks) + [self.song().master_track]:
+                params = [t.mixer_device.volume, t.mixer_device.panning] + ([t.mixer_device.track_activator] if hasattr(t.mixer_device, "track_activator") else [])
+                for d in t.devices: params += list(d.parameters)
+                names = [p.name for p in params if int(p.automation_state) != 0]
+                if names: found.append([t.name, names])
+            return {"ok": True, "automated": found, "automation_arm": bool(self.song().session_automation_record)}
+        if ask == "knobs":     # several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each the track's first device)
+            missing = []
+            for track, name, value in q["set"]:
+                t = self._named(track)
+                p = next((p for p in t.devices[0].parameters if p.name == name), None) if t is not None and len(t.devices) else None
+                if p is None: missing.append("%s/%s" % (track, name))
+                else: p.value = max(p.min, min(p.max, float(value)))
+            return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else ""}
+        if ask == "meters":    # how loud each track is right now (0..1), by name
+            return {"ok": True, "meters": {t.name: round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
         if ask == "mute":      # track=NAME [on=true|false]
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}

@@ -2,7 +2,7 @@
 """Render notes through the Live set's seats to an audio file, with no export dialog:
 
     ableton/render NOTES.json OUT.wav [--tail SECONDS]
-    ableton/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE]
+    ableton/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE] [--plain-velocity]
 
 NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...},
              "moves": [[beat, "Violins I", "Technique", 127], ...]}          ("moves" is optional)
@@ -13,6 +13,10 @@ A NOTES.json in the format of logic/render ({"notes": [[start s, pitch, velocity
 style], ...]}) is taken too: placed by real time; a style name becomes the Technique knob of a
 quartet seat where seats.json has a position for it, anything else is played as normal and named
 in the answer.
+The quartet racks' long notes ignore velocity; their loudness is the Dynamics knob. So a note's
+velocity is turned into that knob just before the note (the loudest note of a chord counts),
+unless --plain-velocity is given or the file moves that seat's Dynamics itself.
+The answer names under "silent_seats" every seat that had notes and never sounded.
 "moves" turn a knob of a seat's first device at a beat while the recording runs (about a tenth of
 a second exact), and the knobs are put back afterwards.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
@@ -149,7 +153,17 @@ for name in all_seats:
     ask({"ask": "monitor", "track": name, "state": "Auto"})
     if name in muted: ask({"ask": "mute", "track": name, "on": name not in seats})   # a track with notes plays, whatever the live style left muted
 if end <= 0: fail("no notes")
-moves = sorted(job.get("moves", [])); before = {}
+moves = [list(m) for m in job.get("moves", [])]
+if "--plain-velocity" not in sys.argv:              # the quartets' long notes ignore velocity: loudness is their Dynamics knob
+    styles = json.load(open(plan_file)).get("styles", {}); lead = 0.12 * tempo / 60.0
+    sound = {t["name"]: (t.get("devices") or [""])[0] for t in state["tracks"]}
+    for name, notes in seats.items():
+        if sound.get(name) not in styles or any(m[1] == name and m[2] == "Dynamics" for m in moves): continue
+        now = None
+        for start in sorted({round(n[1], 2) for n in notes}):
+            loud = max(n[3] for n in notes if round(n[1], 2) == start)
+            if now is None or abs(loud - now) >= 4: moves.append([max(0.0, start - lead), name, "Dynamics", loud]); now = loud
+moves.sort(); before = {}
 for beat, seat, knob, value in moves:           # remember where each knob stood
     if (seat, knob) not in before:
         r = ask({"ask": "macro", "track": seat, "name": knob})
@@ -166,10 +180,21 @@ try:
         time.sleep(0.5)
     else: fail("recording did not start: " + str(r.get("why")))
     began = time.time(); stop_at = began + end * 60.0 / tempo + tail
-    for beat, seat, knob, value in moves:
-        time.sleep(max(0.0, began + beat * 60.0 / tempo - 0.08 - time.time()))   # the ask takes about a tenth of a second
-        ask({"ask": "macro", "track": seat, "name": knob, "value": value})
-    time.sleep(max(0.0, stop_at - time.time()))
+    heard = {}; looked = began; i = 0
+    def look():                                # which tracks have sounded: a freshly loaded sound can stay silent for a minute or two
+        for name, level in ask({"ask": "meters"}).get("meters", {}).items(): heard[name] = max(heard.get(name, 0.0), level)
+    while i < len(moves):                      # knob moves that fall within a twentieth of a second go in one message
+        j = i
+        while j + 1 < len(moves) and moves[j + 1][0] - moves[i][0] <= 0.05 * tempo / 60.0: j += 1
+        due = began + moves[i][0] * 60.0 / tempo - 0.08          # an ask takes about a tenth of a second
+        while due - time.time() > 1.5:
+            time.sleep(1.0)
+            if time.time() - looked > 1.0: look(); looked = time.time()
+        time.sleep(max(0.0, due - time.time()))
+        ask({"ask": "knobs", "set": [m[1:4] for m in moves[i:j + 1]]}); i = j + 1
+    while stop_at - time.time() > 0:
+        time.sleep(min(1.0, max(0.0, stop_at - time.time())))
+        if stop_at - time.time() > 0.3: look()
     r = ask({"ask": "record", "on": False, "into": "Render"})
     for _ in range(20):                      # Live names the recorded file a moment after stopping
         if any(f and os.path.exists(f) and os.path.getsize(f) > 0 for f in r.get("files", [])): break
@@ -183,4 +208,5 @@ if not files: fail("Live recorded no file")
 shutil.copyfile(files[-1], args[1])
 print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats),
                   "unplaced_channels": job.get("unplaced_channels", []),
-                  "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(job.get("moves", []))}, ensure_ascii=False))
+                  "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(moves) + len([1 for m in job.get("moves", []) if m[0] <= 0]),
+                  "silent_seats": sorted(n for n in seats if seats[n] and heard.get(n, 0.0) <= 0.0)}, ensure_ascii=False))

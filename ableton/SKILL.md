@@ -277,3 +277,36 @@ longer growing) installs without any press: `open -g -a "Ableton Live 12 Suite" 
 stays behind, shows "Installing NAME:" (readable with the `dialog` ask) for a few seconds, and the
 pack is in `~/Music/Ableton/Factory Packs`. Checked with Grand Piano, screen locked. Starting or
 resuming a download still needs `hands download-pack` and the screen.
+
+## Loudness on the quartet racks: the Dynamics knob, not velocity
+
+Measured 2026-12-22 on one held note, Long All-in-one racks: velocity 20 to 127 changes nothing
+(violin and horn the same level throughout), and neither does the mod wheel (controller 1) nor
+controller 11 sent over MIDI. Only the knob "Dynamics" does: 0 / 32 / 64 / 96 / 127 gave peaks of
+about −28 / −26 / −23 / −19 / −16 dBFS on the horn and −35 / −32 / −28 / −27 / −24 on the violin
+(about 12 dB, with the tone changing too). The Short racks do follow velocity (knob "Velocity
+Sens.").
+
+So `ableton/render` turns each long note's velocity into the seat's Dynamics knob a little
+before the note (the loudest note of a chord counts; `--plain-velocity` turns this off).
+Knob moves that fall together travel in one `knobs` ask. Not solved yet for live playing:
+whoever plays must send `{"ask": "macro", ..., "name": "Dynamics"}` or `knobs`.
+
+## Recording writes automation unless Automation Arm is off
+
+With Live's Automation Arm on (`Song.session_automation_record`, on by default), every knob or
+mute changed while the Arrangement records is written into the set as automation and replayed by
+every later playback: renders after a "moves" test had whole notes missing, and a seat muted
+itself at the same bar each time. The script has no call that deletes Arrangement automation.
+Now: the `record` ask switches Automation Arm off first; `{"ask": "automated"}` lists knobs that
+carry automation. The only cure found for a track that has it: delete the track and let
+`ableton/live-seats` make it again (the MIDI port must exist at that moment, or the new track's
+input cannot be chosen; a stand-in source of the same name does).
+
+## A freshly loaded sound can be silent for a while
+
+After the tracks were made again, Violins I (String Quartet rack) gave pure silence in two
+renders, the first note missing in a third, and was normal from the fourth, about two minutes
+after loading; Horn, loaded at the same moment, sounded at once. Nothing reported an error. So
+`ableton/render` watches the tracks' meters while it records (`meters` ask) and names every seat
+that had notes and never sounded under `silent_seats`: render again when a seat is listed.
