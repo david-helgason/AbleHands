@@ -33,8 +33,9 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 13
+VERSION = 14
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
+KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
 
 def create_instance(c_instance):
@@ -60,6 +61,27 @@ class FooHands(ControlSurface):
             self._sock.close()
             self._sock = None
         super(FooHands, self).disconnect()
+
+    def build_midi_map(self, midi_map_handle):
+        """Controllers from the port chosen as this control surface's Input (Settings > Link, Tempo & MIDI) turn
+        the seats' knobs, with no message to this script: on a seat's own MIDI channel, controller 1 turns
+        "Dynamics" and controller 16 turns "Technique" of the seat's first device (KNOB_CONTROLLERS).
+        Live asks for this map at start and after request_rebuild_midi_map (the `remap` ask)."""
+        super(FooHands, self).build_midi_map(midi_map_handle)
+        import Live
+        self._mapped = []
+        for t in self.song().tracks:
+            try:
+                if not t.has_midi_input or not len(t.devices): continue
+                channel = t.input_routing_channel.display_name
+                if not channel.startswith("Ch. "): continue
+                n = int(channel[4:]) - 1
+                for controller, knob in KNOB_CONTROLLERS.items():
+                    p = next((p for p in t.devices[0].parameters if p.name == knob), None)
+                    if p is not None and Live.MidiMap.map_midi_cc(midi_map_handle, p, n, controller, Live.MidiMap.MapMode.absolute, True):
+                        self._mapped.append([t.name, n + 1, controller, knob])
+            except Exception as e:
+                self.log_message("FooHands: midi map, %s: %r" % (t.name, e))
 
     def update_display(self):  # Live calls this about ten times a second
         super(FooHands, self).update_display()
@@ -354,6 +376,9 @@ class FooHands(ControlSurface):
             return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else ""}
         if ask == "meters":    # how loud each track is right now (0..1), by name
             return {"ok": True, "meters": {t.name: round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
+        if ask == "remap":     # build the controller map again (after tracks or sounds changed) and say what the last map held
+            self.request_rebuild_midi_map()
+            return {"ok": True, "was_mapped": getattr(self, "_mapped", None)}
         if ask == "mute":      # track=NAME [on=true|false]
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}

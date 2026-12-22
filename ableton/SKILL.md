@@ -20,6 +20,17 @@ Two ways in, used together:
   two ready tracks in 9.5 s, with no screen control once the script had been switched on before.
 - `ableton/live-ready PORT NAME:CHANNEL ... [--fix]` is the look (and the fix by script only).
   `--state` lists the set. One JSON line; exit 0 ready, 1 not ready, 2 could not tell.
+- `ableton/live-seats [FILE] [--look]` makes the open set match the seat plan `ableton/seats.json`:
+  tracks, port and channels, sounds, faders, knobs, the Mix track.
+- `ableton/live-style SEAT [STYLE]` changes how a seat plays while it is played live (tremolo,
+  pizzicato, ...), or lists its styles.
+- `ableton/render NOTES.json|SONG.mid OUT.wav [--tail S]` plays notes through the seats into an
+  audio file, in real time, with no sound in the room and no screen control.
+- `ableton/live-save "title"` saves the set through Live's menu row (the one command here that
+  needs `bin/hands`, so the screen unlocked).
+- `ableton/ask '{"ask": ...}'` one question to the script; `ableton/reload` loads the script's
+  code again into the running Live.
+All but `live-setup` and `live-save` work with Live behind other apps and with the screen locked.
 
 ## What a script can and cannot do (read from the documentation, 2026-12-22)
 
