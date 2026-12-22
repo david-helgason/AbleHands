@@ -1,31 +1,72 @@
 # AbleHands
 
-A small command-line tool for touching Mac apps through Accessibility, built so that an AI
-assistant (or a shell script) can operate an app that has no real scripting interface, without
-guessing and without a model in the loop for things that are already known to work.
+AbleHands lets an AI assistant, or a plain shell script, operate Mac apps that have no real
+scripting interface. It presses the app's own buttons and menus through macOS Accessibility,
+checks that each step did what it should, and refuses to act when it is not sure what it is
+touching.
 
-It grew up controlling Logic Pro, and everything it has learned about Logic lives in
-[`logic/`](logic/). The tool itself is not tied to Logic: `--app` points it at any app. A second
-app, WhatsApp, has a first small folder in [`whatsapp/`](whatsapp/). A third, Ableton Live, is in
-[`ableton/`](ableton/): there most of the work is done by a small script of our own inside Live, and
-the tool only does what a script cannot (Live's settings and start-up notices).
+It was built to drive music software: another program sends the notes over MIDI, and AbleHands
+does the setting up that MIDI cannot do (tracks, sounds, inputs, saving, rendering to a file).
 
-**Status: early, and not broadly tested.** It has been used on one Mac, in depth with one app
-(Logic Pro 13.0.1) and briefly with a second (WhatsApp: finding and opening things, and one message sent to
-the owner's own notes). Expect rough edges anywhere else, and please report them.
+**Status: early.** It has been used on one Mac, in depth with Logic Pro 13.0.1 and Ableton Live
+12.4.17 Suite, and briefly with WhatsApp. Expect rough edges anywhere else, and please report them.
 
-Not affiliated with Apple. Logic Pro is a trademark of Apple Inc.
+Not affiliated with Apple, Ableton or WhatsApp. Logic Pro is a trademark of Apple Inc.; Ableton
+and Live are trademarks of Ableton AG.
 
-## The idea
+## What it can do today
 
-Three layers, each cheaper and more predictable than the one below it:
+**Logic Pro** ([`logic/`](logic/))
 
-1. **Primitives** (`bin/hands`). Look at an app (`where`, `see`, `menus`) and act on exactly one
-   control found by kind and name (`press`, `set`, `ensure`, `choose`, `menu`, …).
-2. **Recipes**. JSON files of primitive steps that end in a check. A recipe records the app
+- Build a project: tracks, sounds, MIDI input port and channel per track, articulation sets.
+- Render: a notes file in, a bounced audio file out, with tempo, time signature and playing
+  styles per note.
+- Get ready for live playing from another program over MIDI: one track per channel, loudness by
+  controller, playing styles by key-switch notes, play and stop by MIDI Machine Control, shared
+  tempo by Ableton Link (Logic's own setting; no Link code is in this repository).
+- Mix: volume, pan, sends, mute, solo; read each strip's peak meter.
+- Open, save and close projects, and answer the alerts Logic shows on the way.
+
+**Ableton Live** ([`ableton/`](ableton/))
+
+- Set Live up from nothing: install and switch on the control script, pick the audio device.
+- Make a set match a seat plan ([`ableton/seats.json`](ableton/seats.json)): one track per seat
+  with its sound, MIDI port and channel, fader and knobs; several tracks for a seat that needs
+  more than one sound.
+- Render a notes file to audio, in real time or many times faster through Live's own export,
+  with one file per seat if wanted.
+- While playing live: change a seat's sound or playing style, read meters, start and stop.
+- Open and save sets with no screen at all.
+
+**WhatsApp** ([`whatsapp/`](whatsapp/))
+
+- Three recipes: open your own notes chat, export the open chat, and send a note to yourself
+  (that one goes through the clipboard).
+
+## How it works
+
+There are two ways into an app, and AbleHands uses whichever the app allows.
+
+**Through the screen, with `bin/hands`.** This works on any Mac app. It has three layers, each
+cheaper and more predictable than the next:
+
+1. **Primitives.** Look at an app (`where`, `see`, `menus`) and act on exactly one control, found
+   by kind and name (`press`, `set`, `ensure`, `choose`, `menu`, …).
+2. **Recipes.** JSON files of primitive steps that end in a check. A recipe records the app
    version it was verified on and what was seen there. Running one needs no AI at all.
-3. **Repair**. Only when a recipe step fails does someone (a person or a model) look at the app
+3. **Repair.** Only when a recipe step fails does someone, a person or a model, look at the app
    again and rewrite the recipe.
+
+**From inside the app, where the app has a door.** Ableton Live loads control scripts, so most
+of the Live work is done by a small script of our own inside Live
+([`ableton/remote-script/`](ableton/remote-script/)). It answers JSON questions on a local port,
+needs no Accessibility permission and works with Live in the background. `bin/hands` is used in
+Live only for what a script cannot reach: the Settings window, start-up notices, the export
+dialog and pack downloads.
+
+Each app's folder has a `SKILL.md`: everything learned about driving that app, written so that
+an AI assistant can read it as a skill. The quirks, dead ends and things that only look like
+they work are in there.
 
 ## Guards
 
@@ -34,16 +75,17 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
 - A find must match **exactly one** control. None or several is a failure, never a guess.
 - Acting needs `--project TEXT`, which must be part of the window's title, so a command cannot
   land on a different document than the one it was written for.
-- **Look-only**: while `~/Library/Application Support/AbleHands/look-only` exists (or
-  `HANDS_LOOK_ONLY=1`), the tool reads and never acts. No exceptions: it is a switch for when you
-  want to be sure nothing is touched, off otherwise.
 - Acting is refused while the app shows a dialog or sheet (unless the step says it is meant for
   one), and while the Mac's screen is locked.
-- **No keystrokes are sent, with one exception:** `download-pack` sends the Enter key to Ableton Live's
-  own process, only for a browser row that says "press Enter to start downloading" and only when
-  that row has the focus (Live offers no other way to start a pack download). Real mouse events are a last resort for controls that ignore
-  an Accessibility press, and are sent only when the app is in front, its window is on top at
-  that point, and the app itself reports that very control there.
+- **Look-only** is a switch for when you want to be sure nothing is touched. While the file
+  `~/Library/Application Support/AbleHands/look-only` exists, or `HANDS_LOOK_ONLY=1` is set, the
+  tool reads and never acts. There are no exceptions to it. It is off unless you turn it on.
+- **No keystrokes are sent, with one exception:** `download-pack` sends the Enter key to Ableton
+  Live's own process, only for a focused browser row that offers a pack download or install
+  (Live has no other way to start one).
+- Real mouse events are a last resort for controls that ignore an Accessibility press. They are
+  sent only when the app is in front, its window is on top at that point, and the app itself
+  reports that very control there.
 - A recipe that was never verified, or was verified on another app version, runs only with
   `--first-run`. `--dry` finds every control and does nothing.
 - Every act is logged to `~/Library/Logs/AbleHands/hands.log`.
@@ -60,6 +102,8 @@ The program that runs it (your terminal app) needs the Accessibility permission 
 Settings > Privacy & Security. Reading a held-open menu from the screen, a fallback used in
 Logic, also needs Screen Recording.
 
+Look at an app. `--app` takes its bundle id; without it the tool looks at Logic Pro.
+
 ```bash
 bin/hands --app com.apple.TextEdit where
 ```
@@ -72,13 +116,16 @@ bin/hands --app com.apple.TextEdit see --max 200
 bin/hands --app com.apple.TextEdit menus --under Format
 ```
 
-Acting, once you have turned look-only off, for a document whose window title contains "notes":
+Act, here on a document whose window title contains "notes". `--dry` finds the menu row and
+does nothing; leave it out to press.
 
 ```bash
 bin/hands --app com.apple.TextEdit menu "Format > Make Plain Text" --project notes --dry
 ```
 
-The top of [`Sources/hands.swift`](Sources/hands.swift) lists every command and option.
+The top of [`Sources/hands.swift`](Sources/hands.swift) lists every command and option. For
+Logic start at [`logic/SKILL.md`](logic/SKILL.md), for Live at
+[`ableton/SKILL.md`](ableton/SKILL.md).
 
 ## Recipes
 
@@ -108,32 +155,43 @@ optional and defaults to Logic Pro.
 
 ## What is general and what is not
 
-- General: looking, finding, pressing, setting, choosing from pop-ups and menus, filling the
+- **General:** looking, finding, pressing, setting, choosing from pop-ups and menus, filling the
   text field that has the cursor, waiting and checking, recipes, all the guards.
-- Logic-only, and harmless elsewhere: `select` (a Mixer strip), `--each-track`, the check that
-  a project was saved, and two audio-device alerts the tool answers by itself.
-- **Tested in depth only on Logic Pro 13.0.1, on one Mac** (43 recipes, nearly all run live at least
-  once). WhatsApp has three recipes; on other apps only looking has been tried. Expect to learn each app's quirks the way
-  `logic/SKILL.md` records Logic's; that file is the best guide to what such quirks look like.
+- **Logic-only, and harmless elsewhere:** `select` (a Mixer strip), `--each-track`, the check
+  that a project was saved, and two audio-device alerts the tool answers by itself.
+- **Live-only:** `download-pack`, and the way the tool reads Live's pop-up menus.
+- **How far it is tested:** Logic has 43 recipes, nearly all run live at least once. Live is
+  driven mostly by its script, checked by renders and meter readings. WhatsApp has three
+  recipes. On other apps only looking has been tried. Expect to learn each app's quirks the way
+  the `SKILL.md` files record them.
 
-## What it can do in Logic Pro today
+## Layout
 
-- Build a project: tracks, sounds, MIDI input port and channel per track, articulation sets.
-- Render: a notes file in, a bounced audio file out, with tempo, time signature and playing
-  styles per note.
-- Play live from another program over MIDI: one track per channel, loudness by controller,
-  playing styles by key-switch notes, play and stop by MIDI Machine Control, shared tempo by
-  Ableton Link (Logic's own setting; no Link code is in this repository).
-- Mix: volume, pan, sends, mute, solo; read each strip's peak meter.
-
-Details, limits and the many things Logic does that will trip you are in
-[`logic/SKILL.md`](logic/SKILL.md).
+| Path | What |
+|---|---|
+| `Sources/hands.swift` | the tool, one file |
+| `build` | builds `bin/hands`, and signs it if you name a signing identity |
+| `logic/SKILL.md` | everything learned about driving Logic Pro |
+| `logic/recipes/` | verified recipes for Logic |
+| `logic/render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs`, `live-ready`, `live-save` | scripts that chain recipes: notes in, audio file out; set up and re-point tracks; check Logic is ready for live notes; save the project |
+| `logic/tools/` | small helpers: notes to MIDI file, test MIDI senders, play and stop by MMC, level meter, patch readers |
+| `logic/studies/` | testing only: open questions about Logic as ready-to-run experiments, and the aids they use. Not needed to use the tool. |
+| `logic/examples/`, `ableton/examples/` | note files to render |
+| `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
+| `ableton/SKILL.md` | everything learned about driving Ableton Live |
+| `ableton/remote-script/` | the control script that runs inside Live |
+| `ableton/ask`, `reload` | one question to that script; load its new code without restarting Live |
+| `ableton/live-setup`, `live-seats`, `live-ready`, `live-open`, `live-save` | set Live up, make the set match the seat plan, check it is listening, open and save sets |
+| `ableton/live-sound`, `live-style` | change a seat's sound or playing style while it is played |
+| `ableton/render`, `export` | notes in, audio file out; Live's own export dialog, driven by the tool |
+| `ableton/seats.json` | the seat plan: channel, sound, fader, knobs and playing styles per seat |
+| `whatsapp/` | three recipes and what was learned |
 
 ## More apps, recipes and learnings are welcome
 
-Pull requests are welcome. Logic Pro is only the first app: if you teach AbleHands another one,
-learn something new about Logic, or find it failing on your Mac or your version of an app,
-please send it back as a pull request or an issue:
+Pull requests are welcome. If you teach AbleHands another app, learn something new about one it
+knows, or find it failing on your Mac or your version of an app, please send it back as a pull
+request or an issue:
 
 - **A new app**: a folder beside `logic/`, with its recipes and a `SKILL.md` that records what
   the app does that will trip the next person.
@@ -155,18 +213,3 @@ Logic 13 takes track selection only from the Mixer.
 ## Licence
 
 MIT. See [`LICENSE`](LICENSE).
-
-## Layout
-
-| Path | What |
-|---|---|
-| `Sources/hands.swift` | the tool, one file |
-| `build` | builds `bin/hands` |
-| `logic/SKILL.md` | everything learned about driving Logic Pro, written as an agent skill |
-| `logic/recipes/` | verified recipes for Logic |
-| `logic/render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs`, `live-ready`, `live-save` | scripts that chain recipes: notes in, audio file out; set up and re-point tracks; check Logic is ready for live notes, save the project |
-| `logic/tools/` | small helpers: notes to MIDI file, live MIDI senders, play and stop by MMC, level meter, patch readers |
-| `logic/studies/` | testing: open questions about Logic as ready-to-run experiments, and the aids they use (a wrapper for live runs, a script that asks a listening model what a render sounds like). Not needed to use the tool. |
-| `logic/examples/` | note files to render |
-| `whatsapp/` | a first look at a second app: one recipe and what was learned |
-| `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
