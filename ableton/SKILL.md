@@ -494,3 +494,7 @@ Live does not save while recording ("Saving is not possible while recording.", o
 `dialog` ask with press 0 closes it and the recording goes on). `ableton/live-save` therefore
 refuses while Live plays. Do not run live-seats or live-save while someone's render runs: check
 `pgrep -f ableton/render` first.
+
+Woodwind faders (Musicologist's levels, 2026-12-22): Flute -5.5 dB, Oboe -1.5, Clarinet -13,
+Bassoon -5.5. Ranges it found on the solo racks: Flute up to key 100 (103 silent), Oboe up to 91
+(93 silent), Clarinet 48 to 91 (47 and 94 silent), Bassoon up to 75 (77 silent).
