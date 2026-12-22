@@ -55,6 +55,12 @@
       "normal": 16,
       "sforzando": 64,
       "staccato": 112
+    },
+    "Double Bass Section": {
+      "knob": "Articulation",
+      "normal": 16,
+      "staccato": 64,
+      "pizzicato": 112
     }
   },
   "mix": {
@@ -200,10 +206,9 @@
       "name": "Double basses",
       "channel": 15,
       "pan": 0.55,
-      "sound": "Long All-in-one - String Quartet",
+      "sound": "Double Bass Section",
       "knobs": {
-        "Technique": 64,
-        "Dynamics": 127
+        "Volume": 108
       }
     },
     {
@@ -216,6 +221,7 @@
   ],
   "velocity_sounds": [
     "C Tuba Solo",
+    "Double Bass Section",
     "French Horn Section",
     "Trombone Section",
     "Trumpet Section"
