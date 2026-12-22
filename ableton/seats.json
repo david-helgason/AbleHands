@@ -170,7 +170,8 @@
       "knobs": {
         "Technique": 64,
         "Dynamics": 127
-      }
+      },
+      "volume": 0.85
     },
     {
       "name": "Violins II",
@@ -180,7 +181,8 @@
       "knobs": {
         "Technique": 64,
         "Dynamics": 127
-      }
+      },
+      "volume": 0.85
     },
     {
       "name": "Violas",
@@ -190,7 +192,8 @@
       "knobs": {
         "Technique": 64,
         "Dynamics": 127
-      }
+      },
+      "volume": 0.85
     },
     {
       "name": "Cellos",
@@ -200,7 +203,8 @@
       "knobs": {
         "Technique": 64,
         "Dynamics": 127
-      }
+      },
+      "volume": 0.85
     },
     {
       "name": "Double basses",
