@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Open a Live set in the running Live, with no screen:   ableton/live-open SET.als [--discard]
+                                                         ableton/live-open --new NAME [--from SET.als]
+
+Live is asked in the background to open the file. If the set that is open has unsaved changes
+Live asks 'Save changes to "NAME" before closing?': the script inside Live answers Save, or
+Don't Save with --discard. --new copies a set (default: the one that is open, as it is on disk)
+to NAME.als beside it, inside the same project folder, and opens the copy: a set of its own for
+a song, with every seat and sound, made without Save As.
+One JSON line {"open", "file", "why"}; exit 0 open, 1 not, 2 Live or the script does not answer."""
+import json, os, shutil, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__))
+def finish(code, why="", file=""): print(json.dumps({"open": code == 0, "file": file, "why": why}, ensure_ascii=False)); sys.exit(code)
+def ask(q, wait="6"):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 else None
+args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--new", "--from")]
+state = ask({"ask": "state"})
+if state is None: finish(2, "the FooHands script in Live does not answer")
+if "--new" in sys.argv:
+    name = sys.argv[sys.argv.index("--new") + 1]
+    source = sys.argv[sys.argv.index("--from") + 1] if "--from" in sys.argv else state.get("file") or ""
+    if not source or not os.path.exists(source): finish(1, "no set to copy from")
+    if "/" in name or name.startswith("."): finish(1, "a name, not a path")
+    path = os.path.join(os.path.dirname(source), name + ".als")
+    if os.path.exists(path): finish(1, "there is already a set called %s there" % name, path)
+    shutil.copyfile(source, path)
+elif args: path = os.path.abspath(os.path.expanduser(args[0]))
+else: sys.exit(__doc__)
+if not os.path.exists(path): finish(1, "no such file", path)
+d = ask({"ask": "dialog"})
+if d and d.get("open"): finish(1, "Live is already asking something: " + str(d.get("message")), path)
+subprocess.run(["open", "-g", "-a", "Ableton Live 12 Suite", path])
+answered = False
+for _ in range(60):
+    time.sleep(0.5)
+    s = ask({"ask": "state"}, "2")
+    if s and s.get("file") == path and (answered or state.get("file") != path or _ > 8): finish(0, "", path)
+    d = ask({"ask": "dialog"}, "2")
+    if d and d.get("open"):
+        if answered or not str(d.get("message", "")).startswith("Save changes to"): finish(1, "Live asks: " + str(d.get("message")), path)
+        ask({"ask": "dialog", "press": 0 if "--discard" in sys.argv else 2}, "2"); answered = True
+finish(1, "Live did not open it", path)

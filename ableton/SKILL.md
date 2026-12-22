@@ -28,6 +28,10 @@ Two ways in, used together:
   audio file, in real time, with no sound in the room and no screen control.
 - `ableton/live-save` saves the set with no screen: it has Live open the set it already has open
   and lets the script answer "Save" (see "Saving with the screen locked").
+- `ableton/live-open SET.als [--discard]` opens another set in the running Live;
+  `ableton/live-open --new NAME` makes a set of its own for a song (a copy of the open set's file
+  beside it) and opens it. Unsaved changes of the set being left are saved (or dropped with
+  --discard). About 11 s.
 - `ableton/ask '{"ask": ...}'` one question to the script; `ableton/reload` loads the script's
   code again into the running Live.
 All but `live-setup` work with Live behind other apps and with the screen locked.
@@ -360,3 +364,9 @@ asks nothing and just loads it again. `ableton/live-save` does this: 11 s with c
 A set saved while its MIDI port was away keeps the seats' inputs (they read empty, and come back
 with the port). Live's main volume is saved in the set: a set saved while it stood at silence
 opens silent.
+
+A new set without Save As: copy an existing `.als` inside its project folder under a new name
+and open the copy (`ableton/live-open --new NAME`). Live takes it as a normal saved set of that
+name, samples and sounds resolve as before, and later saves are dialog-free. Checked: copy made
+and opened, a fader changed, the first set opened again (the copy was saved on the way out and
+the first set came back unchanged).
