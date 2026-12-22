@@ -177,7 +177,9 @@ automation and all. The seats' own Arrangement is emptied first (see above).
   under -80 dBFS. Checked: a note under the quartet's range was named, the mix is the same as
   without, The example (41 s, now 19 tracks with notes) took 44 s in all this way: 21 s copying
   tracks, 9 s the all-tracks export (4.5 s for the Mix alone). The copying is a fixed cost per
-  track, so the fast render pays off on long songs, not on short tests.
+  track, so the fast render pays off on long songs, not on short tests. Measured on long ones:
+  a 7-minute song on 8 tracks with 341 knob moves, 74 s with `--seat-files` (12 s copying, 55 s
+  export); a 7-minute song on one track, 41 s.
 - A knob set by hand while the Arrangement plays holds against automation (the knob reads
   "overridden") until someone presses Re-Enable Automation.
 - `Song.loop` read in the same ask that set it gives the old value; ask again to see it.
@@ -581,3 +583,20 @@ short" (Short All-in-one: spiccato). Only one is unmuted at a time.
   style change in the middle of a held note, by ear.
 - The quartet's long notes take their loudness from its Dynamics knob (set to 127 on these
   tracks), not from velocity: whoever plays it live sends Dynamics to "SEAT quartet".
+
+## Live's Settings window, and an open question about test notes (2026-12-22)
+
+- `Live > Settings...` (three dots, not "…") opens a window "Settings": RadioGroup "Settings Page
+  Chooser" (Audio, Link, Tempo & MIDI, ...). On "Tempo & MIDI": PopUpButtons "Remote Script N
+  Type / Input Device / Output Device" (ours is Remote Script 1, Input None), and per input port
+  CheckBoxes "PORT: MIDI Input: Track / Sync / Remote Control" and "PORT: MPE Mode". `hands close
+  --kind Window --name Settings --project Settings` closes it. All with Live behind.
+- Button "MIDI Track In Indicator, N seconds since last message" in the main window's control
+  bar tells whether track MIDI has arrived.
+- Never make a stand-in source named like the app's port while the app runs: check the track's
+  offered inputs first. To send test notes then, use a port of another name and put the tracks'
+  input back afterwards (the port must exist at that moment).
+- **Open:** today test notes from `chsend` and `playnotes` stand-in sources reached Live (the
+  indicator counted them, the port's Track box was on, the track read the port and channel,
+  monitoring In) but no seat sounded and no meter moved; clips on the same seats sound. The same
+  test worked the night before. Not yet explained; asked the app's side to check with its own port.
