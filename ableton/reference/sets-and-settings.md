@@ -193,11 +193,24 @@ figure the script reports); tempo in the main track's mixer; the time signature 
 (99 x log2 of the lower figure + upper figure - 1; 201 is 4/4).
 
 What it showed at once: the saved orchestra set still carried Arrangement clips on nine tracks
-from an earlier render that was saved with the set. Such leftovers play again in the next export.
-Writing a set file is not tried.
+from an earlier render that was saved with the set. They stay silent while the seats are on
+monitoring In, and `render --fast` clears the seats' Arrangement before it exports; a bare
+`ableton/export` of such a set would include them.
 
 `--notes` gives the Arrangement's notes as the NOTES.json that `ableton/render` takes, so what a
 set holds can be rendered again. A looped clip is unrolled from `Loop/LoopStart`, `LoopEnd` and
 `StartRelative`; notes are under `Notes/KeyTracks/KeyTrack` (one per pitch, the pitch in
-`MidiKey`). Run on the orchestra set (unlooped-length clips only); unrolling a clip that really
+`MidiKey`). Track names and devices read from the orchestra set's file matched what the script reported for
+all 28 tracks. Run on unlooped-length clips only; unrolling a clip that really
 repeats has not been compared with Live. Knob moves and Session clips are not included.
+
+## Writing into a set file (tried once, 2026-12-23)
+
+A copy of a scratch set was unpacked, edited as text and packed again. Live opened it without a
+question, and the script then reported the new track name, the new fader value (0.5012 in the file
+is -6.0 dB) and, on a second try, the new tempo. **Tempo has two places**: the main track's
+`Mixer/Tempo/Manual` and the tempo's automation envelope on the main track (the envelope whose
+`PointeeId` is the tempo's `AutomationTarget`, with one `FloatEvent`). Editing only the first
+changes what `set-info` reads and nothing in Live; the envelope decides. So do not trust an edit
+until Live has reported it, and write only into copies. Adding tracks, clips or devices by file is
+not tried.

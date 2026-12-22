@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.6 (2026-12-23)
+
+- The script in Live (version 26): `scenes` (list, add, fire, remove), `new` (MIDI, audio or return
+  track); `delete` also removes return tracks. Each tried in the running Live.
+- Tried: a set file edited outside Live opens (name, fader, tempo); tempo needs its envelope edited too.
+
 ## 0.3.5 (2026-12-23)
 
 - `ableton/set-info`: reads a set file without Live (tracks, sounds, MIDI inputs, faders, clips,

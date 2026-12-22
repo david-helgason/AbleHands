@@ -65,6 +65,8 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "bypass", "track": T, "on": false}` | switches a device off or on (`"device"`: number or name, default the first); the answer lists the track's devices and which are on |
 | `{"ask": "rename", "track": T, "to": NEW}` | renames a track; refused when a track of the new name exists |
 | `{"ask": "duplicate", "track": T, "name": NEW}` | a copy right after the track, with devices, clips and settings (script version 25) |
+| `{"ask": "scenes"}` | lists the Session rows with their clip counts; `"add": NAME`, `"fire": NAME or number`, `"remove": NAME or number` (script version 26) |
+| `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
 
 Learned while trying them:
 

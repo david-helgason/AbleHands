@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 25
+VERSION = 26
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -521,9 +521,11 @@ class AbleHands(ControlSurface):
                 item = next((c for c in item.children if c.name == step), None)
                 if item is None: return {"ok": False, "why": "nothing called %s there" % step}
             return {"ok": True, "names": [c.name + ("/" if c.is_folder else "") for c in item.children][:400]}
-        if ask == "delete":    # track=NAME
+        if ask == "delete":    # track=NAME (a return track too)
             for i, t in enumerate(self.song().tracks):
                 if t.name == q["track"]: self.song().delete_track(i); return {"ok": True}
+            for i, t in enumerate(self.song().return_tracks):
+                if t.name == q["track"]: self.song().delete_return_track(i); return {"ok": True}
             return {"ok": False, "why": "no track called %s" % q["track"]}
         if ask == "bus":       # one audio track NAME (default "Mix") that every seat plays into, itself playing to Main
             return self._bus(q.get("name", "Mix"), q["seats"], q.get("reverb"))
@@ -677,6 +679,30 @@ class AbleHands(ControlSurface):
             copy = self.song().tracks[i + 1]
             if q.get("name"): copy.name = q["name"]
             return {"ok": True, "name": copy.name, "tracks": len(self.song().tracks)}
+        if ask == "scenes":    # Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME|N starts every clip of a row; remove=NAME|N deletes one
+            song = self.song()
+            def pick(which):
+                rows = [i for i, sc in enumerate(song.scenes) if (i == which if isinstance(which, int) else sc.name == which)]
+                return rows[0] if len(rows) == 1 else None
+            if "add" in q:
+                sc = song.create_scene(-1); sc.name = q["add"]
+            for key in ("fire", "remove"):
+                if key in q:
+                    i = pick(q[key])
+                    if i is None: return {"ok": False, "why": "no single scene %r" % (q[key],), "scenes": [sc.name for sc in song.scenes]}
+                    if key == "fire": song.scenes[i].fire()
+                    elif len(song.scenes) < 2: return {"ok": False, "why": "Live keeps at least one scene"}
+                    else: song.delete_scene(i)
+            return {"ok": True, "scenes": [[sc.name, sum(1 for slot in sc.clip_slots if slot.has_clip)] for sc in song.scenes]}
+        if ask == "new":       # a new track at the end: kind=midi|audio|return [name=TEXT]. (Seats are made by `setup`; this is for anything else.)
+            song = self.song(); kind = q.get("kind", "midi")
+            if q.get("name") and self._named(q["name"]) is not None: return {"ok": False, "why": "a track called %s is already there" % q["name"]}
+            if kind == "midi": t = song.create_midi_track(-1)
+            elif kind == "audio": t = song.create_audio_track(-1)
+            elif kind == "return": t = song.create_return_track()
+            else: return {"ok": False, "why": "kind is midi, audio or return"}
+            if q.get("name"): t.name = q["name"]
+            return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
         if ask == "load":      # how hard Live's audio engine works: average and peak, in percent of the time it has
             app = self.application()
             return {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
