@@ -90,7 +90,7 @@ def timed_notes(data, plan):
     by_channel = {s["channel"]: s for s in plan["seats"]}; styles = plan.get("styles", {})
     WORDS = (("pizz", "pizzicato"), ("spicc", "spiccato"), ("staccatiss", "staccatissimo"), ("stacc", "staccato"), ("short", "staccato"),
              ("trem", "tremolo"), ("flutter", "flutter-tongue"), ("growl", "flutter-tongue"), ("flaut", "flautando"), ("harmonic", "flautando"),
-             ("pont", "sul ponticello"), ("tasto", "sul tasto"), ("vibrato", "vibrato"), ("hollow", "hollow"), ("air", "air"))
+             ("pont", "sul ponticello"), ("sord", "muted"), ("mute", "muted"), ("stopped", "muted"), ("sfz", "sforzando"), ("sforz", "sforzando"), ("marcato", "sforzando"), ("accent", "sforzando"), ("tasto", "sul tasto"), ("vibrato", "vibrato"), ("hollow", "hollow"), ("air", "air"))
     def position(table, style):
         """(track ending, knob position) for a style name; None when the sound has nothing like it."""
         low = (style or "").lower().strip()
@@ -112,12 +112,12 @@ def timed_notes(data, plan):
             track = seat["name"] + got[0]
             if got[0]: companions[track] = {"seat": seat["name"], "name": track, "sound": table["short"]["sound"]}
             if now.get(track) != got[1]:
-                moves.append([max(0.0, n[0] * 2.0 - 0.3), track, "Technique", got[1]]); now[track] = got[1]
+                moves.append([max(0.0, n[0] * 2.0 - 0.3), track, table.get("knob", "Technique"), got[1]]); now[track] = got[1]
         seats.setdefault(track, []).append([int(n[1]), round(n[0] * 2.0, 4), round(max(n[3], 0.01) * 2.0, 4), int(n[2])])
     last = {}
     for c in sorted(data.get("controls", [])):
         seat = by_channel.get(int(c[3]))
-        if seat is None or int(c[1]) not in (1, 11) or seat["sound"] not in styles: continue
+        if seat is None or int(c[1]) not in (1, 11) or seat["sound"] not in styles or styles[seat["sound"]].get("velocity"): continue
         if c[0] - last.get(seat["name"], -9) < 0.3: continue          # at most three knob moves a second for a seat
         last[seat["name"]] = c[0]; moves.append([c[0] * 2.0, seat["name"], "Dynamics", int(c[2])])
     for m in data.get("moves", []): moves.append([m[0] * 2.0, m[1], m[2], m[3]])     # the file's own knob moves: [second, seat, knob, value]
@@ -160,17 +160,18 @@ if "--plain-velocity" not in sys.argv:              # the quartets' long notes i
     styles = json.load(open(plan_file)).get("styles", {}); lead = 0.12 * tempo / 60.0
     sound = {t["name"]: (t.get("devices") or [""])[0] for t in state["tracks"]}
     for name, notes in seats.items():
-        if sound.get(name) not in styles: continue
+        if sound.get(name) not in styles or styles[sound[name]].get("velocity"): continue   # "velocity": the sound follows velocity itself
         now = None
         for start in sorted({round(n[1], 2) for n in notes}):
             loud = max(n[3] for n in notes if round(n[1], 2) == start)
             if now is None or abs(loud - now) >= 4: moves.append([max(0.0, start - lead), name, "Dynamics", loud]); now = loud
-moves.sort(); before = {}
+moves.sort(); before = {}; absent = set()
 for beat, seat, knob, value in moves:           # remember where each knob stood
-    if (seat, knob) not in before:
+    if (seat, knob) not in before and (seat, knob) not in absent:
         r = ask({"ask": "macro", "track": seat, "name": knob})
-        if not r.get("ok"): fail("%s: %s" % (seat, r.get("why")))
+        if not r.get("ok"): absent.add((seat, knob)); continue      # a knob the seat's sound does not have: its moves are left out and named
         before[(seat, knob)] = r["value"]
+moves = [m for m in moves if (m[1], m[2]) not in absent]
 r = {}
 try:
     for beat, seat, knob, value in moves:       # the knobs that move at the very start, before the first note
@@ -213,4 +214,4 @@ shutil.copyfile(files[-1], args[1])
 print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats),
                   "unplaced_channels": job.get("unplaced_channels", []),
                   "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(moves) + len([1 for m in job.get("moves", []) if m[0] <= 0]),
-                  "silent_seats": sorted(n for n in seats if seats[n] and heard.get(n, 0.0) <= 0.0)}, ensure_ascii=False))
+                  "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": sorted(n for n in seats if seats[n] and heard.get(n, 0.0) <= 0.0)}, ensure_ascii=False))

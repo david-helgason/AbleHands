@@ -408,3 +408,24 @@ The seat plan balances with the track faders, so this knob is free for swells in
 Stepped 8 times a second: about 1.5 dB a step was heard as stair-steps with faint clicks on the
 horn (smooth on the violin, whose vibrato hides it); keep a step at 2 knob units (0.6 dB) or
 less. A render puts every knob it moved back where it stood.
+
+## Orchestral Brass (the pack's own racks)
+
+The brass seats play "French Horn Section", "Trumpet Section", "Trombone Section" and "C Tuba Solo"
+(Live 12.4.17, measured 2026-12-22). They differ from the Spitfire quartet racks:
+
+- One knob, "Articulation", picks the style by switching (no crossfade, so no second track): on the
+  sections 0-31 legato, 32-63 muted legato, 64-95 sforzando, 96-127 staccato; on the tuba 0-41 legato,
+  42-84 sforzando (a short falling note), 85-127 staccato. The seat plan's style table carries
+  `"knob": "Articulation"`; the `style` ask takes `knob` (default "Technique").
+- Loudness follows note velocity (horn legato: velocity 20/50/80/110/127 gives about -31/-27/-20/-13/-3
+  dBFS at fader +6 dB), so the table carries `"velocity": true` and render leaves velocity alone.
+  There is no "Dynamics" knob: moves to it are left out and named under "knobs_not_there". "Volume"
+  is there (108 = 0 dB) for swells within a held note.
+- They are loud: at velocity 127 a trumpet section reached 0 dBFS with the fader at +6 dB. The plan's
+  faders are 0.85 (horn), 0.65 (trumpet, tuba), 0.72 (trombone).
+- Other knobs: Color (a filter, 127 = open), Motion and Motion Speed, Legato Attack and Release, Width.
+- The pack has solo versions too (French Horn Solo, Trumpet Solo, Bass Trombone Solo: legato and
+  staccato only).
+- render looks for silent seats also while knob moves come close together (before 2026-12-22 it only
+  looked in pauses of 1.5 s and could name a sounding seat as silent).
