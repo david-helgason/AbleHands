@@ -177,3 +177,27 @@ sound on the tracks.
 `--buffer N` picks another buffer size. On this Mac's own speakers at 48 kHz: 512 samples read
 12.9 ms, 256 samples 7.58 ms. A size Live does not offer is refused and nothing changes. The
 audio device pop-ups have no identifier (see above).
+
+## Reading a set file without Live (2026-12-23)
+
+A `.als` file is XML packed with gzip; `ableton/set-info SET.als` reads it (`--brief` for one line
+per track) and changes nothing. It gives which Live wrote the file, tempo, time signature, each
+track's kind, name, devices, MIDI input and channel, monitoring, fader, mute, its Session and
+Arrangement clips and automated knobs, the return tracks and the locators. Where things are in the
+file (Live 12.4.17): tracks under `LiveSet/Tracks` in order; a track's name in
+`Name/EffectiveName`; input in `DeviceChain/MidiInputRouting` (`UpperDisplayString` is the port,
+`LowerDisplayString` the channel); devices under `DeviceChain/DeviceChain/Devices`, a rack's name
+in `UserName` or else in the file name of `LastPresetRef`; fader in
+`DeviceChain/Mixer/Volume/Manual` (1.0 is 0 dB, 1.9953 is +6 dB: a plain factor, not the 0-to-1
+figure the script reports); tempo in the main track's mixer; the time signature as one number
+(99 x log2 of the lower figure + upper figure - 1; 201 is 4/4).
+
+What it showed at once: the saved orchestra set still carried Arrangement clips on nine tracks
+from an earlier render that was saved with the set. Such leftovers play again in the next export.
+Writing a set file is not tried.
+
+`--notes` gives the Arrangement's notes as the NOTES.json that `ableton/render` takes, so what a
+set holds can be rendered again. A looped clip is unrolled from `Loop/LoopStart`, `LoopEnd` and
+`StartRelative`; notes are under `Notes/KeyTracks/KeyTrack` (one per pitch, the pitch in
+`MidiKey`). Run on the orchestra set (unlooped-length clips only); unrolling a clip that really
+repeats has not been compared with Live. Knob moves and Session clips are not included.

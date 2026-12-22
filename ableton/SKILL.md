@@ -87,6 +87,8 @@ user unless asked: say what is missing.
   `ableton/live-open --new NAME` makes a set of its own for a song (a copy of the open set's file
   beside it) and opens it. Unsaved changes of the set being left are saved (or dropped with
   --discard). About 11 s.
+- `ableton/set-info SET.als [--brief|--notes]` reads a set's file without Live: tracks, sounds, inputs,
+  faders, clips and automation left in it, locators. Changes nothing.
 - `ableton/live-recover [--no|--yes]` says whether Live is asking to recover a set after a crash,
   and answers; until it is answered the script does not answer. `--no`, then open the set again.
 - `ableton/live-audio [--buffer N]` reads sample rate, buffer size and latency; sets the buffer.

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.5 (2026-12-23)
+
+- `ableton/set-info`: reads a set file without Live (tracks, sounds, MIDI inputs, faders, clips,
+  automation, locators; `--notes` gives the Arrangement's notes for `ableton/render`).
+
 ## 0.3.4 (2026-12-23)
 
 - `ableton/live-recover`: says whether Live is asking to recover a set after a crash, and answers
