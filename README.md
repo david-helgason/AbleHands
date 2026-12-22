@@ -161,6 +161,20 @@ The top of [`Sources/hands.swift`](Sources/hands.swift) lists every command and 
 Logic start at [`logic/SKILL.md`](logic/SKILL.md), for Live at
 [`ableton/SKILL.md`](ableton/SKILL.md).
 
+## As a Claude Code plugin
+
+The repository is also a Claude Code plugin, and its own marketplace. Installing it gives Claude
+the three skills (`ablehands:ableton`, `ablehands:logic`, `ablehands:whatsapp`) and puts `hands`
+on its path.
+
+```bash
+claude plugin install ablehands --marketplace david-helgason/AbleHands
+```
+
+The tool is not shipped built. The skills tell Claude to run `./build` in the plugin's folder
+the first time, which needs the Swift compiler, and again after each update of the plugin. The
+Accessibility permission is yours to give, to the app Claude Code runs in.
+
 ## Recipes
 
 ```json

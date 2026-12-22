@@ -1,0 +1,22 @@
+{
+  "name": "ablehands",
+  "description": "Operate Mac apps that have no real scripting interface, through Accessibility: guarded primitives, verified recipes, and written skills for Ableton Live, Logic Pro and WhatsApp.",
+  "author": {
+    "name": "David Helgason"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/david-helgason/AbleHands",
+  "repository": "https://github.com/david-helgason/AbleHands",
+  "keywords": [
+    "macos",
+    "accessibility",
+    "automation",
+    "ableton-live",
+    "logic-pro"
+  ],
+  "skills": [
+    "./ableton",
+    "./logic",
+    "./whatsapp"
+  ]
+}

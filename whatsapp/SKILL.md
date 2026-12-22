@@ -1,9 +1,15 @@
 ---
-name: ablehands-whatsapp
+name: whatsapp
 description: What AbleHands knows about driving WhatsApp for Mac. Early: navigation works; sending text is proven once, to the chat with yourself.
 ---
 
 # WhatsApp (Mac), seen on 26.49.75
+
+**Where things are.** The repository root is `${CLAUDE_SKILL_DIR}/..` (also when this is installed as a
+Claude Code plugin), and the paths in this file are from there unless they say otherwise. The tool is
+`bin/hands`; if it is not there yet, build it once with `./build` in the root (needs the Swift
+compiler). The program that runs it needs the Accessibility permission (System Settings > Privacy
+& Security); never grant it yourself.
 
 Bundle id `net.whatsapp.WhatsApp`. Give it with `--app`, or put `"app"` in the recipe.
 The window title is "WhatsApp", so acting needs `--project WhatsApp`.

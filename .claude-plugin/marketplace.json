@@ -1,0 +1,14 @@
+{
+  "name": "ablehands",
+  "description": "AbleHands: operate Mac apps through Accessibility, with skills for Ableton Live, Logic Pro and WhatsApp.",
+  "owner": {
+    "name": "David Helgason"
+  },
+  "plugins": [
+    {
+      "name": "ablehands",
+      "source": ".",
+      "description": "Operate Mac apps that have no real scripting interface, through Accessibility: guarded primitives, verified recipes, and written skills for Ableton Live, Logic Pro and WhatsApp."
+    }
+  ]
+}

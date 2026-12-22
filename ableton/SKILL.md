@@ -1,4 +1,15 @@
+---
+name: ableton
+description: Control Ableton Live with AbleHands - a control script inside Live plus bin/hands for the screen. Set Live up, make a set match a seat plan (tracks, sounds, MIDI port and channel), render notes to audio, change sounds and playing styles while playing, open and save sets. Use when asked to make Ableton Live do something.
+---
+
 # Ableton Live (12.4.17, Suite) — what AbleHands knows
+
+**Where things are.** The repository root is `${CLAUDE_SKILL_DIR}/..` (also when this is installed as a
+Claude Code plugin), and paths in this file that start with a script name (`ask`, `render`, `live-seats`, …) are in `ableton/`. The tool is
+`bin/hands`; if it is not there yet, build it once with `./build` in the root (needs the Swift
+compiler). The program that runs it needs the Accessibility permission (System Settings > Privacy
+& Security); never grant it yourself.
 
 Two ways in, used together:
 

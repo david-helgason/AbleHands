@@ -1,11 +1,17 @@
 ---
-name: ablehands-logic
+name: logic
 description: Control Logic Pro with the AbleHands tool (bin/hands) and the recipes in logic/ - set up tracks and sounds, import MIDI onto orchestral seats, set articulations, bounce audio. Use when asked to make Logic do something, to render a passage through the orchestra project, or when a recipe fails and must be repaired.
 ---
 
 # AbleHands: controlling Logic Pro
 
-Paths below are from the repository root. AbleHands is a general tool for touching Mac apps; this
+**Where things are.** The repository root is `${CLAUDE_SKILL_DIR}/..` (also when this is installed as a
+Claude Code plugin), and the paths in this file are from there unless they say otherwise. The tool is
+`bin/hands`; if it is not there yet, build it once with `./build` in the root (needs the Swift
+compiler). The program that runs it needs the Accessibility permission (System Settings > Privacy
+& Security); never grant it yourself.
+
+AbleHands is a general tool for touching Mac apps; this
 folder is what it knows about Logic Pro. Here it does the Logic setup that MIDI cannot. It works through macOS Accessibility: it finds one
 control by kind and name, acts on it, and checks the result. Three layers:
 
