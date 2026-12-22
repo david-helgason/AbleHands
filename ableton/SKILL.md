@@ -399,3 +399,12 @@ the render no harm (levels unbroken).
 
 The script remembers the last 400 `style`, `knobs`, `macro`, `sound` and `mute` asks with their
 arrival time (`heard` ask; `clear` empties it): for checking what another program really sent.
+
+## The racks' Volume knob (for swells)
+
+"Volume" on the quartet racks is a plain gain: 108 is 0.0 dB (where it stands), 127 is +6 dB,
+96 about −4, 64 about −14, 32 about −28, 0 silence (violin and horn alike, one held note).
+The seat plan balances with the track faders, so this knob is free for swells inside a note.
+Stepped 8 times a second: about 1.5 dB a step was heard as stair-steps with faint clicks on the
+horn (smooth on the violin, whose vibrato hides it); keep a step at 2 knob units (0.6 dB) or
+less. A render puts every knob it moved back where it stood.

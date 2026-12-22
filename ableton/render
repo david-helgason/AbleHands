@@ -120,6 +120,7 @@ def timed_notes(data, plan):
         if seat is None or int(c[1]) not in (1, 11) or seat["sound"] not in styles: continue
         if c[0] - last.get(seat["name"], -9) < 0.3: continue          # at most three knob moves a second for a seat
         last[seat["name"]] = c[0]; moves.append([c[0] * 2.0, seat["name"], "Dynamics", int(c[2])])
+    for m in data.get("moves", []): moves.append([m[0] * 2.0, m[1], m[2], m[3]])     # the file's own knob moves: [second, seat, knob, value]
     return {"tempo": 120, "seats": seats, "moves": moves, "unplaced_channels": sorted(lost), "styles_played_as_normal": sorted(unknown),
             "companions": list(companions.values())}
 plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else os.path.join(here, "seats.json")
