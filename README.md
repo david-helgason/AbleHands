@@ -69,6 +69,37 @@ Each app's folder has a `SKILL.md`: everything learned about driving that app, w
 an AI assistant can read it as a skill. The quirks, dead ends and things that only look like
 they work are in there.
 
+## Why it is built this way
+
+The design rests on one idea: **an AI should work out how to do a thing in an app once, and
+after that the thing should run without it.** What was worked out is kept as a recipe that names
+the controls it uses, ends in a check, and records the app version it was proven on. The model
+comes back only when a recipe stops working.
+
+The other common ways to let an AI operate a Mac app each give up something this keeps:
+
+| Approach | What goes wrong | What AbleHands does instead |
+|---|---|---|
+| **A model looks at screenshots and clicks**, every time | Slow and costly per step, and never the same twice. A click lands on a spot, whatever is there now. | Known tasks run as recipes in seconds, the same way each time, with no model. Controls are found by kind and name in what the app itself reports, never by position. |
+| **A tool server with a model in the loop** that offers many app actions | The model picks and chains actions by guessing, and an action that "succeeded" may have done nothing. | Every recipe ends by reading the app back. A step that cannot prove what it did fails. |
+| **UI scripting with keystrokes** (AppleScript and the like) | Keys go to whatever is in front. A script written for one app version breaks silently on the next. | No keystrokes. Acting needs the right document's window, and a recipe proven on another version will not run until someone looks again. |
+| **Writing the app's project files directly** | The formats are undocumented and change; a wrong byte can cost a project. | The app writes its own files, through its own buttons. |
+| **The app's own scripting interface**, where there is one | Nothing: this is the best way when it exists. | It is used first. In Ableton Live nearly everything goes through a script inside Live, and the screen is touched only for what that script cannot reach. |
+
+Three more choices follow from the same idea:
+
+- **Refusing is a result.** One match or none: the tool never picks among several controls, never
+  acts under a dialog it does not know, and never acts on a locked screen. A refusal says why, so
+  whoever repairs the recipe starts from a fact.
+- **What was learned is written down.** Each app's `SKILL.md` records the quirks and the dead
+  ends, including what was tried and did not work. The next person or model does not pay for
+  them again.
+- **Small and plain.** One Swift file, no packages, JSON recipes, shell and Python scripts
+  around them. Everything it does is in a log.
+
+What it costs: each app has to be learned, a recipe has to be proven again when the app changes,
+and pressing an app's buttons is slower than a real interface. Where an app offers one, use it.
+
 ## Guards
 
 The tool is meant to be safe to hand to an agent on a machine people also use.
