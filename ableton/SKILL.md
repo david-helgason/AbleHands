@@ -298,6 +298,12 @@ about −28 / −26 / −23 / −19 / −16 dBFS on the horn and −35 / −32 /
 (about 12 dB, with the tone changing too). The Short racks do follow velocity (knob "Velocity
 Sens.").
 
+The other seats' sounds, peak dBFS of one note at velocity 20 / 50 / 80 / 110 / 127, fader at
+0 dB: Flute Mellow −22 −19 −16 −13 −12; Harp Concert −33 −28 −24 −21 −18; Drift (timpani
+stand-in) −19 to −15; Flute Hard, Flute Basic, Flute Double and Warm Analog Pad within 4 dB
+whatever the velocity. They are 8 to 12 dB louder than a quartet seat at full Dynamics (−24), so
+the seat plan sets their faders to 0.7 (−6 dB). Live's load with 18 tracks: 5 % average.
+
 So `ableton/render` turns each long note's velocity into the seat's Dynamics knob a little
 before the note (the loudest note of a chord counts; `--plain-velocity` turns this off).
 Knob moves that fall together travel in one `knobs` ask.
