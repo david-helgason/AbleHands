@@ -192,7 +192,9 @@ try:
         while due - time.time() > 1.5:
             time.sleep(1.0)
             if time.time() - looked > 1.0: look(); looked = time.time()
+        if time.time() - looked > 1.0 and due - time.time() > 0.2: look(); looked = time.time()   # also between close moves
         time.sleep(max(0.0, due - time.time()))
+        if time.time() - looked > 3.0: look(); looked = time.time()                              # and when moves never pause
         ask({"ask": "knobs", "set": [m[1:4] for m in moves[i:j + 1]]}); i = j + 1
     while stop_at - time.time() > 0:
         time.sleep(min(1.0, max(0.0, stop_at - time.time())))

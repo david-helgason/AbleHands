@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 20
+VERSION = 21
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -459,7 +459,7 @@ class FooHands(ControlSurface):
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             if "on" in q: t.mute = bool(q["on"])
             return {"ok": True, "mute": bool(t.mute)}
-        if ask == "style":     # which of a seat's two tracks plays, and its Technique knob: seat=NAME position=N [short={name, sound, port, channel}]
+        if ask == "style":     # which of a seat's two tracks plays, and its style knob: seat=NAME position=N [knob=NAME, default Technique] [short={name, sound, port, channel}]
             seat = self._named(q["seat"])
             if seat is None: return {"ok": False, "why": "no track called %s" % q["seat"]}
             other = self._named(q["seat"] + " short"); play = seat
@@ -468,12 +468,13 @@ class FooHands(ControlSurface):
                 if not made.get("ready"): return dict(made, ready=False, why="the track for short notes was just made or changed; ask again")
                 play = other = self._named(q["short"]["name"])
             if not len(play.devices): return {"ok": False, "why": "no sound on %s" % play.name}
-            p = next((p for p in play.devices[0].parameters if p.name == "Technique"), None)
-            if p is None: return {"ok": False, "why": "%s has no Technique knob" % play.devices[0].name}
+            knob = q.get("knob", "Technique")   # the Spitfire quartets call it Technique, Orchestral Brass "Articulation"
+            p = next((p for p in play.devices[0].parameters if p.name == knob), None)
+            if p is None: return {"ok": False, "why": "%s has no %s knob" % (play.devices[0].name, knob)}
             p.value = max(p.min, min(p.max, float(q["position"])))
             if other is not None: other.mute = other is not play
             seat.mute = seat is not play
-            return {"ok": True, "ready": True, "plays": play.name, "technique": p.value}
+            return {"ok": True, "ready": True, "plays": play.name, "technique": p.value, "knob": knob}
         if ask == "browse":    # names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]]
             item = getattr(self.application().browser, q.get("in", "packs"))
             for step in q.get("path", []):
