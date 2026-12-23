@@ -1884,6 +1884,11 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
         log("did  open menu  \(oneLine(found))")
         var top: AXUIElement?
+        if !waitFor(2, { top = openMenu(); return top != nil }) {
+            // A press that lands while another menu is still fading out opens nothing: once more.
+            _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
+            log("did  open menu again  \(oneLine(found))")
+        }
         guard waitFor(2, { top = openMenu(); return top != nil }), let menu = top else { throw Trouble(message: "\(find.words) was pressed but no menu opened at its place") }
         func giveUp(_ message: String) -> Trouble {
             _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
@@ -2002,7 +2007,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.25"
+let toolVersion = "0.3.26"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

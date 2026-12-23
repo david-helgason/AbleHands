@@ -1,7 +1,7 @@
 {
  "name": "Transpose one region",
  "risk": "changes",
- "what": "Selects the region {{region}} on track {{number}} “{{track}}” alone and sets its Transpose to {{semitones}}, an octave step as the menu names it (\"+12\", \"-24\", \"0\"), with {{shown}} the same number as the stepper beside it holds it (\"12\", \"-24\", \"0\"). The menu offers octaves only.",
+ "what": "Selects the region {{region}} on track {{number}} “{{track}}” alone and sets its Transpose to {{semitones}}, an octave step as the menu names it (\"+12\", \"-24\", \"0\"), with {{shown}} the same number as the stepper beside it holds it (\"12\", \"-24\", \"0\"). The menu offers octaves only. {{semitones}} is the menu row as written (+12, 0, -24); {{shown}} is what the field then reads (12, 0, -24).",
  "needs": [
   "number",
   "track",
@@ -81,6 +81,15 @@
   },
   {
    "do": "ensure",
+   "note": "the Region inspector itself may be closed",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
    "find": {
     "kind": "Button",
     "name": "General",
@@ -95,7 +104,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Transpose"
+      "name": "Transpose",
+      "nth": 1
      }
     ]
    },
@@ -107,6 +117,7 @@
    "find": {
     "kind": "Incrementor",
     "name": "Transpose",
+    "nth": 1,
     "value": "{{shown}} semitones"
    }
   }

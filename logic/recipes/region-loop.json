@@ -81,6 +81,15 @@
   },
   {
    "do": "ensure",
+   "note": "the Region inspector itself may be closed",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
    "find": {
     "kind": "Button",
     "name": "General",

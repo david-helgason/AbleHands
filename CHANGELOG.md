@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.26 (2026-12-23)
+
+- Logic: `region-quantize`, `region-transpose` and `region-loop` work when the Region inspector
+  is closed or when both Transpose fields show.
+- A menu that does not open (another still fading) is pressed once more.
+
 ## 0.3.25 (2026-12-23)
 
 - Live: `where` also reads and sets the launch grid, record quantization, scale and swing;
