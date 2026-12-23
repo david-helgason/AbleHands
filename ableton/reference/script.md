@@ -47,6 +47,18 @@ and `explore` (runs Python inside Live; only while the marker file
 - **A brand-new virtual port** (2026-12-23, Live 12.4.17): a source created while Live was running
   was in a track's offered inputs within 3 seconds, with nothing set in Live's preferences.
 
+## A whole request: record, loop, try it on another sound (2026-12-23)
+
+"Record what I play, loop it, try it on tremolo strings, send me the audio", run from start to end:
+`new` a MIDI track, `route` its input, `take` on and off, then
+
+    ableton/loop-take "Keys" "Violins I quartet" --knob Technique=127 --play --render loop.wav
+
+which writes the take as a looping Session clip on the other track, turns the knob, starts the loop
+and records four times round into a file. The knob stays where it was put, and the loop plays until
+it is stopped (`launch` with `stop`). A test sender must stamp its notes with the real time (see
+"Live drops live notes stamped with time zero" in sets-and-settings.md).
+
 ## Transport, locators, views, clips (script version 24, 2026-12-23)
 
 All tried in the running Live, with Live behind other apps. One line each; `track` is a track's name.

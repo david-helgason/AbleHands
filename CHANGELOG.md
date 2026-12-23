@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.40 (2026-12-23)
+
+- `ableton/loop-take`: what was just recorded on one track becomes a loop on another, with a knob
+  turned, and optionally an audio file of it.
+
 ## 0.3.39 (2026-12-23)
 
 - Logic: `new-alternative` keeps a version of the project before changes; `cycle-selection`
