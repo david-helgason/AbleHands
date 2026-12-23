@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.41 (2026-12-23)
+
+- A muted or soloed Logic track is still found by its name (Logic adds ", mute" to it), so renaming
+  and region recipes work on it.
+- "0"/"1" and "off"/"on" mean the same, and `ensure` presses nothing when the wanted state is one the
+  control can never show (before, it pressed the button and so flipped it).
+
 ## 0.3.40 (2026-12-23)
 
 - `ableton/loop-take`: what was just recorded on one track becomes a loop on another, with a knob

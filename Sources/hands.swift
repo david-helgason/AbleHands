@@ -428,7 +428,10 @@ struct Find {
     }
 
     func nameFits(_ itsName: String?) -> Bool {
-        if let name, (itsName ?? "").caseInsensitiveCompare(name) != .orderedSame { return false }
+        if let name, (itsName ?? "").caseInsensitiveCompare(name) != .orderedSame {
+            // Logic adds ", mute" or ", solo" to a track's name (`Track 5 “Recorder”, mute`).
+            if !(name.hasPrefix("Track ") && name.hasSuffix("”") && (itsName ?? "").lowercased().hasPrefix(name.lowercased() + ", ")) { return false }
+        }
         if let nameHas, !(itsName ?? "").lowercased().contains(nameHas.lowercased()) { return false }
         return true
     }
@@ -436,10 +439,17 @@ struct Find {
     func fits(_ node: Node) -> Bool {
         if let kind, node.kind.caseInsensitiveCompare(kind) != .orderedSame { return false }
         if let id { if node.id != id { return false } } else if !nameFits(node.name) { return false }
-        if let value, (node.value ?? "").caseInsensitiveCompare(value) != .orderedSame { return false }
+        if let value, !sameValue(node.value ?? "", value) { return false }
         if let selected, node.selected != selected { return false }
         return true
     }
+}
+
+/// A checkbox shows 0 or 1 and a mute or solo button "off" or "on": either spelling means the same.
+func switchState(_ v: String) -> Bool? { ["1", "on"].contains(v.lowercased()) ? true : ["0", "off"].contains(v.lowercased()) ? false : nil }
+func sameValue(_ a: String, _ b: String) -> Bool {
+    if let x = switchState(a), let y = switchState(b) { return x == y }
+    return a.caseInsensitiveCompare(b) == .orderedSame
 }
 
 let searchAttributes = [kAXRoleAttribute, kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute, kAXSelectedAttribute, kAXChildrenAttribute, kAXIdentifierAttribute] as [String]
@@ -1509,7 +1519,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         if run.dry { return "would click \(oneLine(found))" }
         try aimedClick(found.element, find.words)
         if let wanted = step["is"] as? String {
-            guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
+            guard waitFor(timeout, { sameValue((try? resolve(find)).map { value(of: $0.element) } ?? "", wanted) }) else {
                 throw Trouble(message: "\(find.words) was clicked but did not become \(wanted)")
             }
             return "clicked, now \(wanted): \(find.words)"
@@ -1568,13 +1578,16 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     case "ensure":
         guard let wanted = step["is"] as? String else { throw Trouble(message: "ensure needs \"is\"") }
         let found = try resolve(find)
-        if value(of: found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
+        let now = value(of: found.element)
+        if sameValue(now, wanted) { return "already \(wanted): \(oneLine(found))" }
+        // A wanted state the control can never show must not press it: the press would flip it.
+        if switchState(now) != nil && switchState(wanted) == nil && wanted != "2" { throw Trouble(message: "\(find.words) shows \(now) and can never show \"\(wanted)\": nothing was pressed") }
         if run.dry { return "would press \(oneLine(found)) to make it \(wanted)" }
         let hidden = outOfSight(found.element)
         try pressReaching(found.element, find.words)
         log("did  press (ensure \(wanted))  \(oneLine(found))")
         // The control may be rebuilt by the press, so it is found again while waiting.
-        func became() -> Bool { waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) }
+        func became() -> Bool { waitFor(timeout, { sameValue((try? resolve(find)).map { value(of: $0.element) } ?? "", wanted) }) }
         if !became() {
             // A strip at the Mixer's left edge can be under the row labels: once more, scrolled to.
             guard hidden.maybe, !hidden.out, let again = try? resolve(find) else { throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)") }
@@ -2007,7 +2020,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.40"
+let toolVersion = "0.3.41"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
