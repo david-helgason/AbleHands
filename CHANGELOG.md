@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.57 (2026-12-24)
+
+- `run` asks for every `--arg` a recipe needs before its first step. A missing one used to be
+  noticed only at the step that used it, with the earlier steps done (`move-region` could leave a
+  region cut). `checks/recipes.py` now holds each recipe's `needs` to what its steps use.
+
 ## 0.3.56 (2026-12-23)
 
 - The Logic guide's recipe table now names every Logic recipe (19 were missing).

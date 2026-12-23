@@ -23,6 +23,11 @@ for f in files:
         if s.get("do") not in known: wrong.append('%s: step %d does "%s", which the tool does not know' % (name, i, s.get("do")))
     keyed = [i for i, s in enumerate(steps) if s.get("do") in ("type", "key")]
     if keyed and not any(s.get("do") in ("expect", "wait") for s in steps[keyed[-1] + 1:]): wrong.append(name + ": sends keys and does not check the app afterwards")
+    # "needs" is what the tool asks for before the first step: it must be what the steps use.
+    used = {u[:-9] if u.endswith("_position") else u for u in re.findall(r"\{\{(\w+)\}\}", json.dumps(steps))}
+    used -= {"project", "home_folder", "next_track", "last_track"}
+    listed = set(r.get("needs", [])) - {"project"}
+    if used != listed: wrong.append(name + ": \"needs\" is %s but the steps use %s" % (sorted(listed), sorted(used)))
     if any("find" not in steps[i] for i in keyed): wrong.append(name + ": a type or key step needs a find")
     seen = r.get("verified", [])
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):
