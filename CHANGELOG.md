@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.52 (2026-12-23)
+
+- Reference: thirteen asks of the Live script that were not listed, and the recipe `go-to-bar`.
+
 ## 0.3.51 (2026-12-23)
 
 - `ableton/bounce-track`: one track as an audio file by Live's Bounce Track in Place, leaving the set

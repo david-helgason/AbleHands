@@ -187,3 +187,20 @@ the Arrangement, needed for export), `sound` and `browse` (pack sounds through t
 Two tracks (Drift on channel 11, Analog on channel 14), monitoring In, one note each over a test
 port: both meters rose (0.71 and 0.74 of full) and fell when the notes ended. No track has to be
 selected for this, unlike Logic's stack.
+
+## Asks the commands use (also usable by hand)
+
+| Ask | What it does |
+|---|---|
+| `{"ask": "state"}` | tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter |
+| `{"ask": "mute", "track": T, "on": true}` | mutes or unmutes; without `on` reads |
+| `{"ask": "pan", "track": T, "value": -0.5}` | left (-1) to right (1); without `value` reads |
+| `{"ask": "macro", "track": T, "name": "Technique", "value": 127}` | a knob of the track's first device; `"variation": N` recalls a rack's stored settings |
+| `{"ask": "knobs", "set": [[T, KNOB, VALUE], ...]}` | several knobs in one message |
+| `{"ask": "meters"}` | how loud each track is right now (0 to 1) |
+| `{"ask": "style", "seat": T, "position": N}` | turns the seat's style knob, or (with `track`) unmutes its further track and mutes the others (used by `ableton/live-style`) |
+| `{"ask": "companion", "seat": T, "name": NAME, "sound": S}` | makes a seat's further track, muted (used by `ableton/live-seats` and `render`) |
+| `{"ask": "stage", "track": T, "length": BEATS, "notes": [...]}` | a copy "T ~export" carrying notes and knob moves, for an export; `{"ask": "unstage"}` removes all copies |
+| `{"ask": "automated"}` | which knobs carry automation (a script cannot delete it) |
+| `{"ask": "heard"}` | the last style, knob, sound and mute asks that arrived, with their times; `"clear": true` empties the list |
+| `{"ask": "remap"}` | rebuilds the controller map after tracks or sounds changed |

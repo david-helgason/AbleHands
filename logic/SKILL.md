@@ -115,6 +115,7 @@ vertical part of a region's position when it is set, a track cannot be selected 
 | `metronome`, `count-in`, `solo-mode`, `replace-mode` | the control bar's buttons, on or off | `state` |
 | `read-list` | prints a list editor: `Tempo` shows each change's position and BPM, `Signature` time and key, `Marker` positions, names and lengths | `list` |
 | `export-selection-midi` | the selected regions to `~/Music/Logic/NAME.mid`; `logic/tools/mid2notes.py` prints its notes (tried: an import came back note for note) | `name`, `if_exists` |
+| `go-to-bar` | the playhead to the start of a bar | `bar` |
 | `key-signature` | the key signature, as the control bar words it ("D Minor") | `key` |
 | `new-alternative` | keeps the project as it is in a new alternative before changing it | `name` |
 | `cycle-selection` | Cycle over the selected regions | |
