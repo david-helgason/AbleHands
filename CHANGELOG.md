@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.7 (2026-12-23)
+
+- The script in Live (version 27): `notes` reads a track's MIDI clips; `edit` quantizes,
+  transposes, scales velocity, renames or re-loops one clip. Each tried on a temporary track.
+- Learned: Capture with Live stopped changes the set's tempo.
+
 ## 0.3.6 (2026-12-23)
 
 - The script in Live (version 26): `scenes` (list, add, fire, remove), `new` (MIDI, audio or return

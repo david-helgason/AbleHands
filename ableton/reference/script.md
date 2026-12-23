@@ -66,6 +66,8 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "rename", "track": T, "to": NEW}` | renames a track; refused when a track of the new name exists |
 | `{"ask": "duplicate", "track": T, "name": NEW}` | a copy right after the track, with devices, clips and settings (script version 25) |
 | `{"ask": "scenes"}` | lists the Session rows with their clip counts; `"add": NAME`, `"fire": NAME or number`, `"remove": NAME or number` (script version 26) |
+| `{"ask": "notes", "track": T}` | the track's MIDI clips, Session (`slot`) and Arrangement (`at`), each with its loop and notes `[pitch, start, length, velocity]`; `slot` or `at` picks one (script version 27) |
+| `{"ask": "edit", "track": T, "slot": 0, "quantize": 1}` | changes one clip's notes: `quantize` (grid in beats, `amount` 0 to 1), `transpose`, `velocity` (a factor); also `name`, `loop: [start, end]` |
 | `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
 
 Learned while trying them:
@@ -84,6 +86,10 @@ Learned while trying them:
   and 2; Live started playing it at once. (Live worked the beat out from the notes: 0.6 s is one
   beat at the set's tempo of 100.) `can_capture_midi` stays true after music has been played, so
   "could" does not say that anything new is waiting.
+- **Capture with Live stopped changes the set's tempo.** Notes played one per 0.6 s turned a set
+  at 120 into 100.5. Read the tempo before `capture` and put it back if the set's tempo matters.
+  `capture` then `notes` reads back what was played: three notes came back on beats 0, 1.00, 2.00
+  with length 0.66 and the velocity sent.
 - A track on monitoring In does not sound its Session clip, though `playing_slot` says it plays
   (the same rule as for Arrangement clips).
 - `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.

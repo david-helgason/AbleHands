@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 26
+VERSION = 27
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -703,6 +703,39 @@ class AbleHands(ControlSurface):
             else: return {"ok": False, "why": "kind is midi, audio or return"}
             if q.get("name"): t.name = q["name"]
             return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
+        if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
+            # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one.
+            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR, name=TEXT, loop=[start, end]
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            clips = [("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips]
+            clips = [x for x in clips if x[2].is_midi_clip]
+            for key in ("slot", "at"):
+                if key in q: clips = [x for x in clips if x[0] == key and abs(x[1] - float(q[key])) < 0.001]
+            def read(c): return c.get_notes_extended(0, 128, 0.0, max(c.length, c.end_marker, c.loop_end) + 1)
+            def describe(x):
+                c = x[2]
+                return {x[0]: x[1], "name": c.name, "length": c.length, "looping": bool(c.looping), "loop": [c.loop_start, c.loop_end],
+                        "notes": sorted([[n.pitch, round(n.start_time, 4), round(n.duration, 4), int(n.velocity)] for n in read(c)], key=lambda n: (n[1], n[0]))}
+            if ask == "notes": return {"ok": True, "clips": [describe(x) for x in clips]}
+            if len(clips) != 1: return {"ok": False, "why": "%d clips match; name one by slot= or at=" % len(clips)}
+            c = clips[0][2]
+            if any(k in q for k in ("transpose", "quantize", "velocity")):
+                found = read(c)
+                for n in found:
+                    if "transpose" in q: n.pitch = max(0, min(127, n.pitch + int(q["transpose"])))
+                    if "velocity" in q: n.velocity = max(1.0, min(127.0, n.velocity * float(q["velocity"])))
+                    if "quantize" in q:
+                        grid = float(q["quantize"]); target = round(n.start_time / grid) * grid
+                        n.start_time = max(0.0, n.start_time + (target - n.start_time) * float(q.get("amount", 1.0)))
+                c.apply_note_modifications(found)
+            if "name" in q: c.name = q["name"]
+            if "loop" in q:
+                start, end = float(q["loop"][0]), float(q["loop"][1])
+                if end <= start: return {"ok": False, "why": "the loop's end must be after its start"}
+                if end > c.loop_start: c.loop_end = end; c.loop_start = start
+                else: c.loop_start = start; c.loop_end = end
+            return {"ok": True, "clip": describe(clips[0])}
         if ask == "load":      # how hard Live's audio engine works: average and peak, in percent of the time it has
             app = self.application()
             return {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
