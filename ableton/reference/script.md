@@ -70,6 +70,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "notes", "track": T}` | the track's MIDI clips, Session (`slot`) and Arrangement (`at`), each with its loop and notes `[pitch, start, length, velocity]`; `slot` or `at` picks one (script version 27) |
 | `{"ask": "edit", "track": T, "slot": 0, "quantize": 1}` | changes one clip's notes: `quantize` (grid in beats, `amount` 0 to 1), `transpose`, `velocity` (a factor); also `name`, `loop: [start, end]` |
 | `{"ask": "insert", "track": T, "device": "Utility"}` | adds one of Live's own devices (name as in the browser; `"at"`: its place). `remove` takes one out by number or name (script version 28) |
+| `{"ask": "params", "track": T, "device": "Reverb"}` | every control of one device (number or name, default the first) with value, range, what Live shows and any choices; `match` narrows by name. `"set": {NAME: VALUE}` sets raw values, `"to": {"Decay Time": "2.5 s"}` sets what Live shows. `track` may be a return or `"Main"` (script version 31) |
 | `{"ask": "route", "track": T}` | a track's input, input channel, output and output channel by name; give any of `input`, `input_channel`, `output`, `output_channel` to set, `"offered": true` to list the choices |
 | `{"ask": "audio", "track": T, "path": FILE, "slot": 0}` | puts an audio file on an audio track, in a Session slot or (`"at": beat`) the Arrangement; `warp`, `gain`, `name`; without `path` lists the audio clips; `"delete": true` removes one (script version 29) |
 | `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
@@ -114,6 +115,12 @@ Learned while trying them:
   track playing into the recorded one: notes at beats 0, 1, 4, 7.5 and 10 came back exactly there.
   A note sounding at the take's first beat also gets a short copy that ends at that beat; the ask
   leaves it out. So does anything played wholly before the first beat.
+- **Device controls (`params`)**: tried on Reverb, Auto Filter, Compressor, Utility and EQ Eight.
+  Live has no call from a shown value back to the number, so `to` halves the range until Live shows
+  what was asked; ms and s, Hz and kHz are understood, and a choice is given by its name ("Bell").
+  A value outside the range is refused and nothing in that message is changed. Not reachable by
+  `to`: controls shown as something other than a number, such as Balance ("25L"); give `set`.
+  Tried with Live in English only.
 - `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.
 
 ## Messages longer than about 8000 bytes

@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 30
+VERSION = 31
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -231,6 +231,35 @@ class AbleHands(ControlSurface):
 
     def _named(self, name):
         return next((t for t in self.song().tracks if t.name == name), None)
+
+    @staticmethod
+    def _amount(text):
+        """A shown value as a number in base units ("800 ms" -> 0.8, "2.5 kHz" -> 2500), with its unit; None if it is not one."""
+        import re
+        m = re.match(r"\s*([-+\u2212]?(?:inf|\d+(?:[.,]\d+)?))\s*([^\d\s]*)", str(text))
+        if not m: return None
+        n = float(m.group(1).replace(",", ".").replace("\u2212", "-"))
+        unit = m.group(2)
+        scale, base = {"ms": (0.001, "s"), "s": (1.0, "s"), "kHz": (1000.0, "Hz"), "Hz": (1.0, "Hz")}.get(unit, (1.0, unit))
+        return n * scale, base
+
+    def _to_shown(self, p, text):
+        """The value at which Live shows `text` for this control, found by halving the range; (value, None) or (None, why)."""
+        want = self._amount(text)
+        lo, hi = p.min, p.max
+        a, b = self._amount(p.str_for_value(lo)), self._amount(p.str_for_value(hi))
+        if want is None or a is None or b is None or a[0] == b[0]: return None, "%s is not set by a shown number; give set=" % p.name
+        if want[1] and want[1] not in (a[1], b[1]): return None, "%s runs from %s to %s" % (p.name, p.str_for_value(lo), p.str_for_value(hi))
+        if not min(a[0], b[0]) <= want[0] <= max(a[0], b[0]): return None, "%s runs from %s to %s" % (p.name, p.str_for_value(lo), p.str_for_value(hi))
+        rising = b[0] > a[0]
+        for _ in range(40):
+            mid = (lo + hi) / 2.0
+            shown = self._amount(p.str_for_value(mid))
+            if shown is None: return None, "%s shows %s partway, which is no number" % (p.name, p.str_for_value(mid))
+            if shown[0] == want[0]: return mid, None
+            if (shown[0] < want[0]) == rising: lo = mid
+            else: hi = mid
+        return (lo + hi) / 2.0, None
 
     def _companion(self, q):
         """The track NAME beside a seat, with the sound for short notes, the seat's fader and (when given) its MIDI
@@ -666,6 +695,37 @@ class AbleHands(ControlSurface):
             switch = found[0].parameters[0]           # every device's first knob is "Device On"
             if "on" in q: switch.value = 1.0 if q["on"] else 0.0
             return {"ok": True, "device": found[0].name, "on": bool(switch.value), "devices": [[d.name, bool(d.parameters[0].value)] for d in devices]}
+        if ask == "params":    # any control of any device: track=NAME (a return, or "Main") [device=N|NAME] [match=TEXT] [set={NAME: VALUE}] [to={NAME: "as Live shows it"}]
+            song = self.song(); name = q["track"]
+            t = song.master_track if name == "Main" else self._named(name) or next((r for r in song.return_tracks if r.name == name), None)
+            if t is None: return {"ok": False, "why": "no track called %s" % name}
+            which = q.get("device", 0); devices = list(t.devices)
+            found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+            if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+            controls = list(found[0].parameters); changes = []
+            for how in ("set", "to"):               # check every name and value before changing anything
+                for key, value in q.get(how, {}).items():
+                    hit = [p for p in controls if p.name == key]
+                    if len(hit) != 1: return {"ok": False, "why": "%d controls of %s are called %s" % (len(hit), found[0].name, key)}
+                    p = hit[0]
+                    if not p.is_enabled: return {"ok": False, "why": "%s cannot be set now (held by a macro or a mapping)" % key}
+                    if p.is_quantized and isinstance(value, str):
+                        items = [str(i) for i in p.value_items]
+                        if value not in items: return {"ok": False, "why": "%s is one of %s" % (key, ", ".join(items))}
+                        value = p.min + items.index(value)
+                    elif how == "to":
+                        value, why = self._to_shown(p, value)
+                        if why: return {"ok": False, "why": why}
+                    elif not p.min <= float(value) <= p.max:
+                        return {"ok": False, "why": "%s takes %s to %s" % (key, p.min, p.max)}
+                    changes.append((p, float(value)))
+            for p, value in changes: p.value = value
+            def describe(p):
+                d = {"name": p.name, "value": round(p.value, 4), "min": p.min, "max": p.max, "shown": p.str_for_value(p.value)}
+                if p.is_quantized: d["choices"] = [str(i) for i in p.value_items]
+                return d
+            wanted = [p for p, _ in changes] if changes else [p for p in controls if q.get("match", "").lower() in p.name.lower()]
+            return {"ok": True, "device": found[0].name, "devices": [d.name for d in devices], "controls": [describe(p) for p in wanted]}
         if ask == "rename":    # track=NAME to=NEW NAME
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}

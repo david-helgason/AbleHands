@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.14 (2026-12-23)
+
+- Live: a `params` ask reads and sets any control of any device, also by the value Live shows
+  ("2.5 s", "1.2 kHz", "Bell") (script version 31).
+
 ## 0.3.13 (2026-12-23)
 
 - Live: a `take` ask records what is played into a MIDI track and gives back the notes with their

@@ -98,7 +98,7 @@ user unless asked: say what is missing.
   `ableton/live-sound SEAT` says what the seat holds. Never installs or downloads.
 - Transport and window by script (`reference/script.md` has the table): `where` (playhead, loop,
   time signature, metronome), `play` from a beat, `marks` (named locators), `solo`, `arm`, `show`
-  (select a track, show a view), `launch` (Session clips), `capture`, `undo`, `load`, `sends`, `bypass`, `rename`, `duplicate`, `scenes`, `new`, `notes` and `edit` (read, quantize, transpose a clip), `insert`, `remove` (Live's devices), `route`, `audio` (put a recording in a set), `take` (record what is played).
+  (select a track, show a view), `launch` (Session clips), `capture`, `undo`, `load`, `sends`, `bypass`, `rename`, `duplicate`, `scenes`, `new`, `notes` and `edit` (read, quantize, transpose a clip), `insert`, `remove` (Live's devices), `route`, `audio` (put a recording in a set), `take` (record what is played), `params` (any control of any device).
 - `ableton/ask '{"ask": ...}'` one question to the script; `ableton/reload` loads the script's
   code again into the running Live.
 All but `live-setup` work with Live behind other apps and with the screen locked.
