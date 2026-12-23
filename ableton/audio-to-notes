@@ -18,6 +18,9 @@ Runs with Live behind other apps. It presses the menu row Create > Convert ... t
 temporary tracks and removes them again; the set is left unsaved."""
 import json, os, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
+sys.path.insert(0, os.path.join(here, "..")); import busy
+other = busy.claim("live", "audio to notes")
+if other: sys.exit(busy.words(other))
 def finish(code, **answer):
     print(json.dumps(dict({"done": code == 0}, **answer), ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="30"):

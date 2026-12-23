@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""Who is using Live or Logic right now, so a long job is not walked into.
+
+    ./busy.py                                   what is held, as JSON
+    ./busy.py take live "a study" --minutes 10  claim it across several commands
+    ./busy.py release live
+
+One file per app, ~/Library/Application Support/AbleHands/busy/<app>.json:
+{"app": "live", "who": "AbleHands", "what": "render", "pid": 123, "since": 0.0, "until": 0.0}
+A claim holds while its pid runs; a claim without a pid holds until "until". Any program may read
+the files, and may write its own claim the same way (create the file only if it is not there).
+The long commands (both renders, live-seats, audio-to-notes, loop-take) claim the app themselves
+and refuse when somebody else holds it. A caller that already holds a claim passes its name in
+ABLEHANDS_BUSY_WHO, and its commands go ahead."""
+import atexit, json, os, sys, time
+
+FOLDER = os.path.expanduser("~/Library/Application Support/AbleHands/busy")
+APPS = ("live", "logic")
+
+def _path(app): return os.path.join(FOLDER, app + ".json")
+def _me(): return os.environ.get("ABLEHANDS_BUSY_WHO", "AbleHands")
+
+def holder(app):
+    """The claim that holds the app now, or None. A claim that has lapsed is removed."""
+    try:
+        with open(_path(app)) as f: c = json.load(f)
+    except FileNotFoundError: return None
+    except (OSError, ValueError):
+        # Half written this very moment, or damaged: held for a few seconds, then cleared.
+        try:
+            if time.time() - os.path.getmtime(_path(app)) < 10: return {"app": app, "who": "?", "what": "unreadable claim"}
+        except OSError: return None
+        c = {}
+    if c.get("pid"):
+        try: os.kill(int(c["pid"]), 0); return c
+        except ProcessLookupError: pass
+        except PermissionError: return c
+    elif c.get("until", 0) > time.time(): return c
+    try: os.remove(_path(app))
+    except OSError: pass
+    return None
+
+def _write(app, claim):
+    os.makedirs(FOLDER, exist_ok=True)
+    try: fd = os.open(_path(app), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError: return False
+    with os.fdopen(fd, "w") as f: json.dump(claim, f)
+    return True
+
+def claim(app, what):
+    """For a command: holds the app until it exits. Returns None, or the claim that is in the way."""
+    for _ in range(3):
+        c = holder(app)
+        if c:
+            # Our own side's claim: a parent command, or a claim taken by hand.
+            if c.get("who") == _me() and (not c.get("pid") or str(c["pid"]) == os.environ.get("ABLEHANDS_BUSY_PID")): return None
+            return c
+        if _write(app, {"app": app, "who": _me(), "what": what, "pid": os.getpid(), "since": time.time()}):
+            os.environ["ABLEHANDS_BUSY_PID"] = str(os.getpid())       # the commands this one runs are part of it
+            atexit.register(release, app, os.getpid())
+            return None
+    return holder(app) or {"app": app, "who": "?", "what": "could not claim"}
+
+def release(app, pid=None):
+    c = holder(app)
+    if c and c.get("who") == _me() and c.get("pid") == pid:
+        try: os.remove(_path(app))
+        except OSError: pass
+        return True
+    return False
+
+def words(c): return "%s is in use: %s (%s)" % (c.get("app"), c.get("what"), c.get("who"))
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a: print(json.dumps({app: holder(app) for app in APPS})); sys.exit(0)
+    if len(a) < 2 or a[0] not in ("take", "release") or a[1] not in APPS: sys.exit(__doc__)
+    if a[0] == "release":
+        done = release(a[1])
+        print(json.dumps({"ok": done or holder(a[1]) is None, "held": holder(a[1])})); sys.exit(0 if holder(a[1]) is None else 1)
+    minutes = float(a[a.index("--minutes") + 1]) if "--minutes" in a else 10
+    what = a[2] if len(a) > 2 and not a[2].startswith("--") else "in use"
+    c = holder(a[1])
+    if c and c.get("who") == _me() and not c.get("pid"): release(a[1]); c = None      # taking it again extends it
+    ok = c is None and _write(a[1], {"app": a[1], "who": _me(), "what": what, "pid": None, "since": time.time(), "until": time.time() + minutes * 60})
+    print(json.dumps({"ok": ok, "held": holder(a[1])})); sys.exit(0 if ok else 1)

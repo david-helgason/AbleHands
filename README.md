@@ -397,6 +397,7 @@ by the report.
 | `ableton/ask`, `reload` | one question to that script; load its new code without restarting Live |
 | `ableton/live-setup`, `live-seats`, `live-ready`, `live-open`, `live-save`, `live-recover`, `live-audio`, `set-info` | set Live up, make the set match the seat plan, check it is listening, open and save sets, answer the recovery question after a crash, read and set the audio buffer |
 | `ableton/live-sound`, `live-style` | change a seat's sound or playing style while it is played |
+| `busy.py` | who is using Live or Logic now, so a long job is not walked into |
 | `ableton/loop-take` | what was just played in, looped on another sound, and as an audio file |
 | `ableton/audio-to-notes` | a recording in, notes out, by Live's own audio-to-MIDI conversion |
 | `ableton/render`, `export` | notes in, audio file out; Live's own export dialog, driven by the tool |

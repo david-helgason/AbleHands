@@ -11,6 +11,9 @@ Runs only recipes. Look-only must be off and Logic in front: that is your call."
 import json, math, os, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
 project, notes_file, name = sys.argv[1:4]; bpm = float(sys.argv[4]) if len(sys.argv) > 4 else 120.0
+sys.path.insert(0, os.path.join(here, "..")); import busy
+other = busy.claim("logic", "render")
+if other: sys.exit(busy.words(other))
 started = time.time()
 def run(cmd, what):
     out = subprocess.run(cmd, capture_output=True, text=True)

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.43 (2026-12-23)
+
+- `busy.py`: a claim on Live or Logic that other programs can read and write. The renders,
+  `live-seats`, `audio-to-notes` and `loop-take` hold it while they run and refuse when it is taken.
+
 ## 0.3.42 (2026-12-23)
 
 - `ableton/loop-take --quantize BEATS` tightens the take's timing before looping it.

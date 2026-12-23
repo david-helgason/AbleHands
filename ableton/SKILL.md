@@ -81,6 +81,9 @@ user unless asked: say what is missing.
   pizzicato, ...), or lists its styles.
 - `ableton/render NOTES.json|SONG.mid OUT.wav [--tail S]` plays notes through the seats into an
   audio file, in real time, with no sound in the room and no screen control.
+- Before work that takes several commands, claim the app: `./busy.py take live "what" --minutes 10`,
+  and `./busy.py release live` after. Both renders, `live-seats`, `audio-to-notes` and `loop-take`
+  claim it themselves and refuse while another program holds it (`logic` likewise).
 - `ableton/loop-take FROM TO [--knob Technique=127] [--quantize 0.5] [--play] [--render OUT.wav]` loops what was just
   recorded on track FROM on track TO ("record what I play, loop it, try it on tremolo strings").
 - `ableton/audio-to-notes FILE [--tempo BPM] [--kind melody|harmony|drums]` turns a recording into

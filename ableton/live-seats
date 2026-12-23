@@ -7,6 +7,9 @@ Live: nothing is pressed, no Accessibility. --look changes nothing. One JSON lin
 {"ready", "did", "wrong"}; exit 0 as wanted, 1 not (yet), 2 Live or the script does not answer."""
 import json, os, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(here, "..")); import busy
+other = busy.claim("live", "making the seats")
+if other: sys.exit(busy.words(other))
 def ask(q):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "20"], capture_output=True, text=True)
     if r.returncode != 0: print(json.dumps({"ready": False, "why": "the AbleHands script in Live does not answer"})); sys.exit(2)
