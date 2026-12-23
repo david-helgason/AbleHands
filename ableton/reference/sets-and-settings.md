@@ -201,8 +201,7 @@ monitoring In, and `render --fast` clears the seats' Arrangement before it expor
 set holds can be rendered again. A looped clip is unrolled from `Loop/LoopStart`, `LoopEnd` and
 `StartRelative`; notes are under `Notes/KeyTracks/KeyTrack` (one per pitch, the pitch in
 `MidiKey`). Track names and devices read from the orchestra set's file matched what the script reported for
-all 28 tracks. Run on unlooped-length clips only; unrolling a clip that really
-repeats has not been compared with Live. Knob moves and Session clips are not included.
+all 28 tracks. The unrolling of a looped clip was compared with Live (below). Knob moves and Session clips are not included.
 
 ## Writing into a set file (tried once, 2026-12-23)
 
@@ -214,3 +213,11 @@ is -6.0 dB) and, on a second try, the new tempo. **Tempo has two places**: the m
 changes what `set-info` reads and nothing in Live; the envelope decides. So do not trust an edit
 until Live has reported it, and write only into copies. Adding tracks, clips or devices by file is
 not tried.
+
+**A looped clip, checked against Live (2026-12-23).** A clip was written into a copy of a set (the
+Harp track, 8 beats long, loop from beat 1 to 3, started at its beat 2, one note on each of beats
+0 to 3) and the track exported. Live played E, D, E, D … on the eight beats and neither of the two
+notes outside the loop, which is what `--notes` gives for that file. So the unrolling holds, and
+Live plays clips that were written into the file from outside. Such a clip was made from one copied
+out of a saved set (its other fields left as they were), put inside
+`MainSequencer/ClipTimeable/ArrangerAutomation/Events`; a clip written from nothing is not tried.
