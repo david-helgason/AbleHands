@@ -70,6 +70,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "edit", "track": T, "slot": 0, "quantize": 1}` | changes one clip's notes: `quantize` (grid in beats, `amount` 0 to 1), `transpose`, `velocity` (a factor); also `name`, `loop: [start, end]` |
 | `{"ask": "insert", "track": T, "device": "Utility"}` | adds one of Live's own devices (name as in the browser; `"at"`: its place). `remove` takes one out by number or name (script version 28) |
 | `{"ask": "route", "track": T}` | a track's input, input channel, output and output channel by name; give any of `input`, `input_channel`, `output`, `output_channel` to set, `"offered": true` to list the choices |
+| `{"ask": "audio", "track": T, "path": FILE, "slot": 0}` | puts an audio file on an audio track, in a Session slot or (`"at": beat`) the Arrangement; `warp`, `gain`, `name`; without `path` lists the audio clips; `"delete": true` removes one (script version 29) |
 | `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
 
 Learned while trying them:
@@ -92,6 +93,11 @@ Learned while trying them:
   at 120 into 100.5. Read the tempo before `capture` and put it back if the set's tempo matters.
   `capture` then `notes` reads back what was played: three notes came back on beats 0, 1.00, 2.00
   with length 0.66 and the velocity sent.
+- **Audio files** (tried with a 2 s tone at 120): the Session clip came in warped, 4 beats long,
+  looping, at gain 0.4 (0 dB; 0.3 reads -6.2 dB), and sounded when launched. Live writes a
+  `FILE.asd` analysis file beside the source file. So a recording can be played along with the
+  seats; whether warping keeps a free-tempo recording in time was not tried (`"warp": false`
+  plays it as recorded).
 - **Routing one track into another** (tried): `route` the source's `output` to the target audio
   track's name (Live then shows "Track In" as the channel) and set the target's monitoring to In;
   the target's meter then follows the source. Muting the source with a Utility silenced both.

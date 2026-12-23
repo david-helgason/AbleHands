@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.10 (2026-12-23)
+
+- The script in Live (version 29): `audio` puts an audio file into a Session slot or the
+  Arrangement, lists a track's audio clips and removes them. Tried with a test tone on a
+  temporary track.
+
 ## 0.3.9 (2026-12-23)
 
 - The script in Live (version 28, in the 0.3.8 commit): `insert` and `remove` Live's own devices;

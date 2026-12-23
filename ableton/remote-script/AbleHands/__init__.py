@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 28
+VERSION = 29
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -766,6 +766,38 @@ class AbleHands(ControlSurface):
                 out[key] = getattr(t, now).display_name
                 if q.get("offered"): out[key + "_offered"] = [x.display_name for x in getattr(t, offered)]
             return out
+        if ask == "audio":     # an audio file on an audio track: track=NAME path=/full/path and slot=N (Session) or at=BEAT (Arrangement).
+            # [warp=true|false] [gain=0..1] [name=TEXT]. Without path: lists the track's audio clips. delete=true with slot= or at= removes one.
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if not t.has_audio_input: return {"ok": False, "why": "%s is not an audio track" % t.name}
+            def describe(where, at, c):
+                return {where: at, "name": c.name, "file": c.file_path, "warping": bool(c.warping), "gain": c.gain, "gain_shown": c.gain_display_string,
+                        "length_beats": c.length, "looping": bool(c.looping)}
+            def every():
+                return ([("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips])
+            if q.get("delete"):
+                if "slot" in q: t.clip_slots[int(q["slot"])].delete_clip()
+                else:
+                    found = [c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001]
+                    if len(found) != 1: return {"ok": False, "why": "%d clips start at beat %s" % (len(found), q.get("at"))}
+                    t.delete_clip(found[0])
+            elif "path" in q:
+                import os
+                if not os.path.isfile(q["path"]): return {"ok": False, "why": "no file at %s" % q["path"]}
+                if "at" in q:
+                    if not hasattr(t, "create_audio_clip"): return {"ok": False, "why": "this Live cannot put a file into the Arrangement by script"}
+                    t.create_audio_clip(q["path"], float(q["at"]))
+                    clip = next(c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001)
+                else:
+                    slot = t.clip_slots[int(q.get("slot", 0))]
+                    if not hasattr(slot, "create_audio_clip"): return {"ok": False, "why": "this Live cannot put a file into a Session slot by script"}
+                    if slot.has_clip: return {"ok": False, "why": "slot %d already holds a clip" % int(q.get("slot", 0))}
+                    slot.create_audio_clip(q["path"]); clip = slot.clip
+                if "warp" in q: clip.warping = bool(q["warp"])
+                if "gain" in q: clip.gain = float(q["gain"])
+                if "name" in q: clip.name = q["name"]
+            return {"ok": True, "clips": [describe(*x) for x in every()]}
         if ask == "load":      # how hard Live's audio engine works: average and peak, in percent of the time it has
             app = self.application()
             return {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
