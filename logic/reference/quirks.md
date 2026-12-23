@@ -195,3 +195,12 @@ loudness per quarter second, the usual proof by sound.
 - `tools/notes2mid.py` writes them from `"markers": [[seconds, "name"]]`.
 - Navigate > Open Marker List shows them in a window of their own: each name is a `Cell`, each
   position four sliders (bar, beat, division, tick).
+
+**Menu commands read from the menu tree, not yet recipes** (Logic 13.0.1, 2026-12-23; `bin/hands --app com.apple.logic10 menus` lists all)
+- `File > Export > Selection as MIDI File…`: a way to read back the notes of a region or a take.
+- `File > Project Alternatives > New Alternative…`: keep a version before changing a project.
+- `Record > Count-in > 1 Bar … 6 Bars`, and time-signature counts: how long the count-in is (the `count-in` recipe only switches it).
+- `Record > Overlapping MIDI Recordings > …`: what a second take does to the first (Merge is ticked by default here).
+- `Navigate > Go To > Marker Number…`, `Navigate > Set Locators by Selection and Enable Cycle`.
+- `Mix > Create Track Automation > …`, `Mix > Delete Automation > …`.
+- `Track > Other > New Track With Duplicate Settings (and Content)`.
