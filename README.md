@@ -390,6 +390,7 @@ by the report.
 | `doctor` | checks this Mac: permission, apps and versions, language, your recipe copies, Live's script (looks only) |
 | `CONTRIBUTING.md`, `.github/pull_request_template.md` | how to send recipes, verifications and notes back |
 | `checks/recipes.py`, `.github/workflows/` | the form of every recipe, seat plan and manifest, checked on each push together with a build |
+| `checks/units.py` | the parts that can be tested with no app: every Python script compiles; pedal, note reading, claims |
 | `.claude-plugin/`, `hooks/` | the Claude Code plugin: manifest, marketplace entry, and the session-start build |
 | `CHANGELOG.md` | what changed in each version |
 | `ableton/SKILL.md`, `ableton/reference/` | driving Ableton Live: the commands and the seat plan, then what was learned, by subject |

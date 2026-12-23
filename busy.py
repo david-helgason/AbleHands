@@ -10,9 +10,10 @@ One file per app, ~/Library/Application Support/AbleHands/busy/<app>.json:
 A claim holds while its pid runs; a claim without a pid holds until "until". Any program may read
 the files, and may write its own claim the same way (create the file only if it is not there).
 The long commands (both renders, live-seats, audio-to-notes, loop-take) claim the app themselves
-and refuse when somebody else holds it. A caller that already holds a claim passes its name in
-ABLEHANDS_BUSY_WHO, and its commands go ahead."""
-import atexit, json, os, sys, time
+and refuse when somebody else holds it. A program that already holds a claim passes its name in
+ABLEHANDS_BUSY_WHO and, when the claim has a pid, that pid in ABLEHANDS_BUSY_PID: its commands then
+go ahead."""
+import atexit, contextlib, fcntl, json, os, sys, time
 
 FOLDER = os.path.expanduser("~/Library/Application Support/AbleHands/busy")
 APPS = ("live", "logic")
@@ -20,8 +21,20 @@ APPS = ("live", "logic")
 def _path(app): return os.path.join(FOLDER, app + ".json")
 def _me(): return os.environ.get("ABLEHANDS_BUSY_WHO", "AbleHands")
 
+@contextlib.contextmanager
+def _alone():
+    """Looking, clearing a lapsed claim and writing one happen as one step among our own commands:
+    without this two of them could each clear the same dead claim, the second removing the first's new one."""
+    os.makedirs(FOLDER, exist_ok=True)
+    with open(os.path.join(FOLDER, ".lock"), "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
 def holder(app):
     """The claim that holds the app now, or None. A claim that has lapsed is removed."""
+    with _alone(): return _holder(app)
+
+def _holder(app):
     try:
         with open(_path(app)) as f: c = json.load(f)
     except FileNotFoundError: return None
@@ -49,25 +62,27 @@ def _write(app, claim):
 
 def claim(app, what):
     """For a command: holds the app until it exits. Returns None, or the claim that is in the way."""
-    for _ in range(3):
-        c = holder(app)
-        if c:
-            # Our own side's claim: a parent command, or a claim taken by hand.
-            if c.get("who") == _me() and (not c.get("pid") or str(c["pid"]) == os.environ.get("ABLEHANDS_BUSY_PID")): return None
-            return c
-        if _write(app, {"app": app, "who": _me(), "what": what, "pid": os.getpid(), "since": time.time()}):
-            os.environ["ABLEHANDS_BUSY_PID"] = str(os.getpid())       # the commands this one runs are part of it
-            atexit.register(release, app, os.getpid())
-            return None
-    return holder(app) or {"app": app, "who": "?", "what": "could not claim"}
+    with _alone():
+        for _ in range(3):
+            c = _holder(app)
+            if c:
+                # Our own side's claim: a parent command, or a claim taken by hand.
+                if c.get("who") == _me() and (not c.get("pid") or str(c["pid"]) == os.environ.get("ABLEHANDS_BUSY_PID")): return None
+                return c
+            if _write(app, {"app": app, "who": _me(), "what": what, "pid": os.getpid(), "since": time.time()}):
+                os.environ["ABLEHANDS_BUSY_PID"] = str(os.getpid())       # the commands this one runs are part of it
+                atexit.register(release, app, os.getpid())
+                return None
+        return _holder(app) or {"app": app, "who": "?", "what": "could not claim"}
 
 def release(app, pid=None):
-    c = holder(app)
-    if c and c.get("who") == _me() and c.get("pid") == pid:
-        try: os.remove(_path(app))
-        except OSError: pass
-        return True
-    return False
+    with _alone():
+        c = _holder(app)
+        if c and c.get("who") == _me() and c.get("pid") == pid:
+            try: os.remove(_path(app))
+            except OSError: pass
+            return True
+        return False
 
 def words(c): return "%s is in use: %s (%s)" % (c.get("app"), c.get("what"), c.get("who"))
 
@@ -81,6 +96,7 @@ if __name__ == "__main__":
     minutes = float(a[a.index("--minutes") + 1]) if "--minutes" in a else 10
     what = a[2] if len(a) > 2 and not a[2].startswith("--") else "in use"
     c = holder(a[1])
-    if c and c.get("who") == _me() and not c.get("pid"): release(a[1]); c = None      # taking it again extends it
-    ok = c is None and _write(a[1], {"app": a[1], "who": _me(), "what": what, "pid": None, "since": time.time(), "until": time.time() + minutes * 60})
+    if c and c.get("who") == _me() and not c.get("pid"): release(a[1])                # taking it again extends it
+    with _alone():
+        ok = _holder(a[1]) is None and _write(a[1], {"app": a[1], "who": _me(), "what": what, "pid": None, "since": time.time(), "until": time.time() + minutes * 60})
     print(json.dumps({"ok": ok, "held": holder(a[1])})); sys.exit(0 if ok else 1)

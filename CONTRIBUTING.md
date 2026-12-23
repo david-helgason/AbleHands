@@ -50,7 +50,8 @@ A recipe marked `"risk": "final"` deletes, sends or closes without saving, and n
      back, not by the absence of an error;
    - `unsettled`: what you saw on your version that the next person repairing it should know.
 3. Run it with `--dry`, then with `--first-run --record --report report.txt` as above.
-4. `checks/recipes.py` checks the form of every recipe; it must say `0 wrong`.
+4. `checks/recipes.py` checks the form of every recipe; it must say `0 wrong`. If you touched a
+   Python script, `checks/units.py` must say `0 wrong` too.
 
 **If you use the Claude Code plugin**, the plugin's folder is replaced on every update, so the
 tool keeps your work outside it: a recorded or repaired recipe lives in

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.54 (2026-12-23)
+
+- Two callers taking over a stale "who is using Live or Logic" claim at the same moment could both
+  get it. Taking and releasing a claim now happens under a file lock.
+- New `checks/units.py`, run on each push: compiles every Python script and tests the parts that
+  need no app (pedal in renders, note reading, the claims).
+
 ## 0.3.53 (2026-12-23)
 
 - Logic with Cycle on renames "Go to Beginning" to "Go to Left Locator": `go-to-bar`, `move-region`,

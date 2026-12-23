@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Checks the parts of the commands that need no app:   checks/units.py
+The busy claim (also under contention), the sustain pedal, reading clips back, and that every
+Python script compiles. Exit 1 with what is wrong."""
+import ast, glob, json, os, re, subprocess, sys, tempfile
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); wrong = []; done = []
+def check(what, got, wanted):
+    done.append(what)
+    if got != wanted: wrong.append("%s: got %r, wanted %r" % (what, got, wanted))
+
+# every Python script compiles
+for f in glob.glob(os.path.join(root, "**", "*"), recursive=True):
+    if not os.path.isfile(f) or "/.git/" in f: continue
+    with open(f, "rb") as h: first = h.readline()
+    if f.endswith(".py") or (first.startswith(b"#!") and b"python" in first):
+        try: ast.parse(open(f, encoding="utf-8").read(), f)
+        except SyntaxError as e: wrong.append("%s: %s" % (os.path.relpath(f, root), e))
+
+def function(path, name):
+    """One function of a command, run by itself (the command does things when imported)."""
+    tree = ast.parse(open(os.path.join(root, path)).read())
+    node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
+    space = {}; exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space)
+    return space[name]
+
+sustain = function("ableton/render", "sustain")
+notes = [[60, 0, 1, 90], [64, 1, 1, 90], [60, 2, 1, 90], [67, 6, 1, 90]]
+check("pedal: held to its lift, cut where the key is struck again", sustain(notes, [[0, 127], [4, 0]]), [[60, 0, 2, 90], [64, 1, 3, 90], [60, 2, 2, 90], [67, 6, 1, 90]])
+check("pedal: none", sustain(notes, []), notes)
+check("pedal: pressed after the key was let go", sustain(notes, [[1.5, 127], [3.5, 0]])[0], [60, 0, 1, 90])
+check("pedal: never lifted", sustain(notes, [[0, 127]])[1], [64, 1, 6, 90])
+
+heard = function("ableton/read-notes", "heard")
+clip = {"at": 8.0, "end": 14.0, "start_marker": 0.0, "looping": True, "loop": [0.0, 4.0], "muted_notes": [[62, 1.0]],
+        "notes": [[60, 0.0, 1.0, 90], [62, 1.0, 1.0, 90], [64, 3.0, 2.0, 90]]}
+check("clip: loop written out, cut at the loop and the clip's end, muted note left out", heard(clip),
+      [[60, 8.0, 1.0, 90], [64, 11.0, 1.0, 90], [60, 12.0, 1.0, 90]])
+check("clip: not looping, started late", heard({"at": 0.0, "end": 2.0, "start_marker": 1.0, "looping": False, "loop": [1.0, 3.0],
+      "notes": [[60, 0.0, 1.0, 90], [62, 1.5, 5.0, 90]]}), [[62, 0.5, 1.5, 90]])
+
+# the busy claim, in a home of its own
+home = tempfile.mkdtemp(); env = dict(os.environ, HOME=home); env.pop("ABLEHANDS_BUSY_WHO", None); env.pop("ABLEHANDS_BUSY_PID", None)
+def py(code, who=None):
+    e = dict(env, ABLEHANDS_BUSY_WHO=who) if who else env
+    return subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import busy\n%s" % (root, code)], capture_output=True, text=True, env=e)
+check("busy: free", py("print(busy.holder('live'))").stdout.strip(), "None")
+r = py("""
+import subprocess
+assert busy.claim('live', 'outer') is None
+child = subprocess.run([sys.executable, '-c', "import sys; sys.path.insert(0, %r); import busy; print(busy.claim('live', 'inner'))" % sys.path[0]], capture_output=True, text=True)
+print(child.stdout.strip(), busy.holder('live')['what'])""")
+check("busy: a command's own commands pass, and do not release it", r.stdout.strip(), "None outer")
+check("busy: released when the command ends", py("print(busy.holder('live'))").stdout.strip(), "None")
+folder = os.path.join(home, "Library/Application Support/AbleHands/busy"); claim = os.path.join(folder, "live.json")
+json.dump({"app": "live", "who": "Musicologist", "what": "Render Song", "pid": os.getpid()}, open(claim, "w"))
+check("busy: another program's claim is in the way", py("print(busy.claim('live', 'x')['who'])").stdout.strip(), "Musicologist")
+check("busy: its name alone is not enough when its claim has a pid", py("print(busy.claim('live', 'x')['what'])", who="Musicologist").stdout.strip(), "Render Song")
+env["ABLEHANDS_BUSY_PID"] = str(os.getpid())
+check("busy: the other program's own calls go ahead with name and pid", py("print(busy.claim('live', 'x'))", who="Musicologist").stdout.strip(), "None")
+del env["ABLEHANDS_BUSY_PID"]
+json.dump({"app": "live", "who": "Musicologist", "what": "gone", "pid": 999999}, open(claim, "w"))
+check("busy: a dead program's claim lapses", py("print(busy.holder('live'))").stdout.strip(), "None")
+# many at once, with a dead claim lying there: exactly one may win
+many = """
+import time
+go = %r
+while time.time() < go: pass
+won = busy.claim('live', 'race') is None
+print(int(won), flush=True)
+time.sleep(0.6 if won else 0)"""
+import time
+worst = 1
+for _ in range(15):
+    json.dump({"app": "live", "who": "x", "what": "gone", "pid": 999999}, open(claim, "w"))
+    go = time.time() + 0.5
+    ps = [subprocess.Popen([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import busy\n%s" % (root, many % go)], stdout=subprocess.PIPE, text=True, env=env) for _ in range(6)]
+    worst = max(worst, sum(int(p.communicate()[0].strip() or 0) for p in ps))
+check("busy: one winner among six that start together", worst, 1)
+
+print("%d checks, %d wrong" % (len(done), len(wrong)))
+for w in wrong: print("  " + w)
+sys.exit(1 if wrong else 0)
