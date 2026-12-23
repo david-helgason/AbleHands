@@ -127,7 +127,8 @@ Learned while trying them:
   session clip"). New points replace what lay between the first and last of them; what lies outside
   stays, so `clear` first to start over. A ramp is straight in the control's own raw value, not in
   dB or Hz. Heard by Live's numbers, not by ear: with the clip playing, a filter ramp of 200 Hz to
-  5 kHz and back moved the Frequency knob that way. Not tried: what an export or `render` does with it.
+  5 kHz and back moved the Frequency knob that way. Checked: a volume swell copied with `place` came out in `ableton/export` (the exported level rose with
+  it, about 5 s for 8 beats). Not tried: what `render` does with it.
 - **Into the Arrangement (`place`)**: the copy takes the clip's automation with it and the control
   follows it on playback. **It then stays on the track**: deleting the Arrangement clips leaves it,
   a clip without automation put over it leaves it, and Live's script has no way to delete it (by
