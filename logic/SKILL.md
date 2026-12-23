@@ -87,7 +87,7 @@ Notes are `[start s, pitch, velocity, length s, channel 1-16]`, with an optional
 articulation name. Optional `"controls": [[s, controller, value, channel]]`. Steps inside:
 `logic/tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or
 "Channel N Pizzicato"), `seat-import` (import, move each region to its seat at bar 1, set
-articulations, delete the imported tracks), `bounce`; `export-tracks` writes every track with regions to its own WAVE file; `region-quantize`, `region-transpose` (octaves) and `region-loop` (loop, mute) change one region, `rename-region` names it. Another metre: `"signature": "3/4"` in the notes
+articulations, delete the imported tracks), `bounce`; `export-tracks` writes every track with regions to its own WAVE file; `region-quantize`, `region-transpose` (octaves) and `region-loop` (loop, mute) change one region, `rename-region` names it. `undo` and `redo` take the word the menu shows (Renaming) and do nothing if Logic would undo something else; `go-to-marker` jumps to the next or previous marker. Another metre: `"signature": "3/4"` in the notes
 file; Logic takes it from the imported file.
 
 A second render into the same, untouched project re-imports only the parts whose notes changed

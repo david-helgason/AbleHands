@@ -1,0 +1,45 @@
+{
+ "name": "Move the playhead to the next or previous marker",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Navigate > Go To > {{which}} Marker ({{which}} is Next or Previous), then checks the playhead is in bar {{bar}}, where that marker is expected.",
+ "needs": [
+  "which",
+  "bar"
+ ],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-23"
+  }
+ ],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}} - Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Navigate > Go To > {{which}} Marker"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position"
+     }
+    ],
+    "value": "{{bar}}"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The rows are greyed in a project with no marker. The menu names are English."
+}

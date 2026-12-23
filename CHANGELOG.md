@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.24 (2026-12-23)
+
+- Logic: `undo`, `redo` and `go-to-marker` recipes.
+
 ## 0.3.23 (2026-12-23)
 
 - Logic: a `rename-region` recipe.

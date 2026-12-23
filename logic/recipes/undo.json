@@ -1,0 +1,35 @@
+{
+ "name": "Undo the last change",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Edit > Undo {{what}}: only if that is what Logic would undo now. {{what}} is the word the menu shows after Undo (Renaming, Set Mute...); any other word stops it, with nothing done.",
+ "needs": [
+  "what"
+ ],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-23"
+  }
+ ],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}} - Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Edit > Undo {{what}}"
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Redo {{what}}",
+   "is": "enabled"
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The menu names are English."
+}
