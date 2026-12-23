@@ -1018,6 +1018,11 @@ func heldMenu(_ target: AXUIElement, _ what: String, choose wanted: String?) thr
     guard Date().timeIntervalSince(warmStarted) < 2 || (NSRunningApplication(processIdentifier: app.processIdentifier)?.isActive ?? false) else {
         throw Trouble(message: "\(what): \(appName) was no longer in front once the text reader was ready; run it again")
     }
+    // The ordinary press may have opened the menu already, unseen by Accessibility. Then it is
+    // read where it stands: holding the control down again would only take it away.
+    if let open = logicMenuWindow(containing: start, pid: app.processIdentifier) {
+        return try openMenu(open.bounds, start: start, what, choose: wanted)
+    }
     // The screen as it is before the menu opens: what changes when it opens is the menu.
     var displayID: CGDirectDisplayID = 0, displayCount: UInt32 = 0
     guard CGGetDisplaysWithPoint(start, 1, &displayID, &displayCount) == .success, displayCount == 1 else { throw Trouble(message: "\(what) is on no display") }
@@ -1076,6 +1081,37 @@ func heldMenu(_ target: AXUIElement, _ what: String, choose wanted: String?) thr
     usleep(120_000)
     releaseAt = goal
     log("did  RELEASE on row \"\(wanted)\" at \(Int(goal.x)),\(Int(goal.y)) of \(what)")
+    return rows
+}
+
+/// A pop-up menu that is open already: click the wanted row, or, with none wanted or not found,
+/// click the control's own place, where a pop-up shows its ticked row, so it closes unchanged.
+func openMenu(_ bounds: CGRect, start: CGPoint, _ what: String, choose wanted: String?) throws -> [SeenRow] {
+    usleep(200_000)   // let the menu finish drawing
+    func click(_ point: CGPoint) {
+        mouse(.mouseMoved, point)
+        usleep(150_000)
+        mouse(.leftMouseDown, point)
+        usleep(60_000)
+        mouse(.leftMouseUp, point)
+        usleep(150_000)
+    }
+    let before = CGEvent(source: nil)?.location
+    defer { if let before { mouse(.mouseMoved, before) } }
+    // The window has a wide clear margin, through which the panel behind can be read.
+    let inner = bounds.insetBy(dx: min(60, bounds.width * 0.28), dy: 0)
+    let rows = try readRows(capture(bounds), bounds: bounds).filter { inner.contains($0.point) }
+    guard let wanted else { click(start); return rows }
+    var hits = rows.filter { $0.text.caseInsensitiveCompare(wanted) == .orderedSame }
+    if hits.count > 1 {   // the same digit on a fader's scale behind: the menu is in the window's middle
+        hits = hits.filter { abs($0.point.x - bounds.midX) < 35 }
+    }
+    guard hits.count == 1 else {
+        click(start)
+        throw Trouble(message: "\(what): \(hits.count) rows read as \"\(wanted)\" (read: \(rows.map(\.text).joined(separator: " | ")))")
+    }
+    click(hits[0].point)
+    log("did  CLICK on row \"\(wanted)\" at \(Int(hits[0].point.x)),\(Int(hits[0].point.y)) of \(what)")
     return rows
 }
 
@@ -1966,7 +2002,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.21"
+let toolVersion = "0.3.22"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

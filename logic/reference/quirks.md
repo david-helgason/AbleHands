@@ -112,6 +112,11 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
   template. While in Link mode the `tempo` recipe's read-back can fail on a half step.
   The first time Link is switched on, macOS asks whether Logic may find devices on the local
   network; only a person at the Mac can answer that.
+- The inspector's MIDI In Channel pop-up opens its menu on an ordinary press, but Accessibility
+  never sees it: the menu is a window of its own, read from the picture and clicked. Its window
+  has a wide clear margin through which the panel behind reads, so rows are taken from the middle.
+  Clicking the control's own place closes it unchanged (a second press does not). A held press
+  on top of the open menu only takes it away.
 - A pop-up shows a new choice before Logic has taken it: closing the window within a few
   milliseconds lost the choice (Octave Offset, Sync Mode). The tool now waits 0.3 s after
   every choose; if a setting still does not hold, open the window again and read it.

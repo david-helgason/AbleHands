@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.22 (2026-12-23)
+
+- Logic: a pop-up whose menu Accessibility cannot see (MIDI In Channel) is now chosen from the
+  menu the ordinary press opens. Before, choosing any channel failed when the track was on 1.
+
 ## 0.3.21 (2026-12-23)
 
 - Recipes can send keystrokes (`type`, `key`), aimed and checked: only to the app, only into the
