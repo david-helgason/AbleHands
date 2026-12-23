@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 38
+VERSION = 39
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -318,6 +318,16 @@ class AbleHands(ControlSurface):
     def _record(self, q):
         song = self.song()
         into = self._named(q.get("into", "Render"))
+        if q.get("clear"):   # remake the recording track, so its takes leave the set (a script cannot remove single takes)
+            if into is None: return {"ok": True, "cleared": False}
+            if into.has_midi_input or len(into.devices) or any(s.has_clip for s in into.clip_slots) or song.is_playing:
+                return {"ok": False, "why": "%s is not a bare recording track, or Live is playing" % into.name}
+            at = list(song.tracks).index(into)
+            name, color = into.name, into.color_index
+            song.delete_track(at)
+            new = song.create_audio_track(at); new.name = name
+            if color is not None: new.color_index = color
+            return {"ok": True, "cleared": True}
         if q.get("on"):
             if into is None:
                 into = song.create_audio_track(-1); into.name = q.get("into", "Render")

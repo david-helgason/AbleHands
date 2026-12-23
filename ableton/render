@@ -25,7 +25,8 @@ The answer names under "silent_seats" every seat that had notes and never sounde
 a second exact), and the knobs are put back afterwards.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
 "Mix", and records "Mix" into the track "Render" in real time; the recorded file is copied to
-OUT.wav. Seats are switched to monitoring Auto for the render (a track on In does not play its
+OUT.wav. The raw take is then removed: "Render" is made anew (a script cannot remove single
+takes) and the recorded file goes to the Trash. Seats are switched to monitoring Auto for the render (a track on In does not play its
 own clips) and back to In afterwards. Live's main volume plays no part: the recording is taken
 before it. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
@@ -265,6 +266,16 @@ finally:
 files = [f for f in r.get("files", []) if f and os.path.exists(f) and os.path.getsize(f) > 0]
 if not files: fail("Live recorded no file")
 shutil.copyfile(files[-1], args[1])
+def discard(path):                       # the raw take is a second copy of what was just written: out of the set, then to the Trash
+    if os.path.basename(os.path.dirname(path)) != "Recorded" or not os.path.basename(path).startswith("Render "): return
+    if os.path.getsize(args[1]) != os.path.getsize(path) or not ask({"ask": "record", "clear": True, "into": "Render"}).get("cleared"): return
+    for f in (path, path + ".asd"):
+        if os.path.exists(f):
+            to = os.path.expanduser("~/.Trash/" + os.path.basename(f))
+            if os.path.exists(to): to = os.path.expanduser("~/.Trash/%d %s" % (time.time(), os.path.basename(f)))
+            try: shutil.move(f, to)
+            except OSError: pass         # left where it is
+discard(files[-1])
 print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats),
                   "unplaced_channels": job.get("unplaced_channels", []),
                   "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(moves) + len([1 for m in job.get("moves", []) if m[0] <= 0]),

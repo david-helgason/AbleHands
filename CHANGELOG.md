@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.31 (2026-12-23)
+
+- Live: `ableton/render` no longer leaves a take behind: after copying the result it remakes the
+  "Render" track and moves the recorded file to the Trash (script version 39). Before, every
+  render added a recording to the set's project folder.
+
 ## 0.3.30 (2026-12-23)
 
 - Logic: `metronome` and `count-in` recipes; `logic/render` turns the metronome off before bouncing.
