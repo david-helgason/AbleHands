@@ -44,6 +44,8 @@ and `explore` (runs Python inside Live; only while the marker file
   Live" while a stand-in source of that name existed; after it was gone they still read that input.
   Later the same tracks showed an empty input; when a source of that name came back they read it
   again at once, channel kept. So: an absent port reads as no input, and comes back by itself.
+- **A brand-new virtual port** (2026-12-23, Live 12.4.17): a source created while Live was running
+  was in a track's offered inputs within 3 seconds, with nothing set in Live's preferences.
 
 ## Transport, locators, views, clips (script version 24, 2026-12-23)
 
