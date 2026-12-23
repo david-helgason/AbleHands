@@ -81,6 +81,9 @@ user unless asked: say what is missing.
   pizzicato, ...), or lists its styles.
 - `ableton/render NOTES.json|SONG.mid OUT.wav [--tail S]` plays notes through the seats into an
   audio file, in real time, with no sound in the room and no screen control.
+- `ableton/stems FILE FOLDER [--only vocals,drums,bass,others]` splits a recording into stem files
+  with Live's own separation (12.3 Suite or newer): about 18 s for 36 s of audio on an M-series
+  MacBook Air. Tried on an orchestral render only, so how clean the stems are is not judged.
 - `ableton/read-notes [--out FILE]` gives the notes as they now stand in the Arrangement, per seat,
   in the form `render` takes (to bring edits made in Live back).
 - `ableton/sounds-ready [TRACK ...]` waits until the sounds really sound, with the main volume at zero.

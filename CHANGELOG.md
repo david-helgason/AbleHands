@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.50 (2026-12-23)
+
+- `ableton/stems`: split a recording into stems with Live's own separation.
+
 ## 0.3.49 (2026-12-23)
 
 - Nor on one without the control script.
