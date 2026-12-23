@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.25 (2026-12-23)
+
+- Live: `where` also reads and sets the launch grid, record quantization, scale and swing;
+  `clip` removes one Arrangement clip (script version 36).
+
 ## 0.3.24 (2026-12-23)
 
 - Logic: `undo`, `redo` and `go-to-marker` recipes.

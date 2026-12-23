@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 35
+VERSION = 36
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -382,6 +382,11 @@ class AbleHands(ControlSurface):
         if ask == "clip":      # write notes into a Session clip (or, with delete=true, empty the slot): track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if q.get("delete") and "at" in q:     # an Arrangement clip, by the beat it starts at
+                found = [c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001]
+                if len(found) != 1: return {"ok": False, "why": "%d clips start at beat %s" % (len(found), q["at"])}
+                t.delete_clip(found[0])
+                return {"ok": True}
             slot = t.clip_slots[int(q.get("slot", 0))]
             if slot.has_clip: slot.delete_clip()
             if q.get("delete"): return {"ok": True}          # delete=true: only empty the slot
@@ -612,7 +617,16 @@ class AbleHands(ControlSurface):
             if "metronome" in q: song.metronome = bool(q["metronome"])
             if "beat" in q: song.current_song_time = float(q["beat"])
             if "beat" in q and not song.is_playing: song.start_time = float(q["beat"])   # so that play starts there
+            launches = ["none", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]
+            records = ["none", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"]
+            keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+            if "launch" in q: song.clip_trigger_quantization = launches.index(q["launch"])
+            if "record_quantize" in q: song.midi_recording_quantization = records.index(q["record_quantize"])
+            if "scale" in q: song.root_note, song.scale_name = keys.index(q["scale"][0]), str(q["scale"][1])
+            if "swing" in q: song.swing_amount = float(q["swing"])
             return {"ok": True, "beat": song.current_song_time, "playing": bool(song.is_playing), "loop": bool(song.loop),
+                    "launch": launches[int(song.clip_trigger_quantization)], "record_quantize": records[int(song.midi_recording_quantization)],
+                    "scale": [keys[int(song.root_note)], str(song.scale_name)], "swing": song.swing_amount,
                     "loop_start": song.loop_start, "loop_length": song.loop_length, "length": song.song_length,
                     "last_event": getattr(song, "last_event_time", None),
                     "signature": [song.signature_numerator, song.signature_denominator], "metronome": bool(song.metronome), "tempo": song.tempo}

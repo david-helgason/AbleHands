@@ -51,13 +51,14 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 
 | Ask | Does |
 |---|---|
-| `{"ask": "where"}` | reads playhead (beats), playing, loop, loop start and length, song length, last event, time signature, metronome, tempo. Sets what is given: `beat`, `loop`, `loop_start`, `loop_length`, `signature: [3, 4]`, `metronome` |
+| `{"ask": "where"}` | reads playhead (beats), playing, loop, loop start and length, song length, last event, time signature, metronome, tempo. Sets what is given: `beat`, `loop`, `loop_start`, `loop_length`, `signature: [3, 4]`, `metronome`, and (script version 36) `launch: "1 bar"` (Session launch grid, `"none"` to `"1/32"`), `record_quantize: "1/16"`, `scale: ["D", "Minor"]`, `swing: 0.3` |
 | `{"ask": "play", "beat": 32}` | plays from a beat; `"arrangement": true` first gives the Arrangement back the tracks that Session clips took over |
 | `{"ask": "marks"}` | lists the Arrangement's locators; `"add": {"beat": 32, "name": "passage B"}`, `"remove": NAME`, `"go": NAME` |
 | `{"ask": "solo", "track": T, "on": true}` | solo; `"only": true` takes every other solo off. `arm` is the same for record arm |
 | `{"ask": "show", "track": T}` | selects a track; `"view": "Arranger"` shows a part of the window, `"hide": "Browser"` hides one. The answer lists the views and which are showing |
 | `{"ask": "launch", "track": T, "slot": 0}` | starts a Session clip; `"stop": true` stops the track's clip, with `"all": true` every clip. The answer gives `playing_slot` (-2: stopped by a stop, -1: none) |
 | `{"ask": "clip", …, "delete": true}` | empties a Session slot |
+| `{"ask": "clip", "track": T, "at": 8, "delete": true}` | removes the Arrangement clip that starts at that beat |
 | `{"ask": "capture", "do": true}` | Live's Capture MIDI: what was just played into a monitored track becomes a clip. Without `do` it only says whether Live has anything |
 | `{"ask": "undo", "do": true}` | one step of Live's undo history (`redo` likewise); without `do` only says whether there is one |
 | `{"ask": "take", "track": T, "on": true}` | records what is played into one armable MIDI track, in the Arrangement, from `beat` (0); `"on": false` stops; asked again without `on`, a moment later, it gives the notes `[pitch, beat, length, velocity]` in Arrangement beats and the tempo (script version 30) |
