@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.13 (2026-12-23)
+
+- Live: a `take` ask records what is played into a MIDI track and gives back the notes with their
+  Arrangement beats (script version 30).
+
 ## 0.3.12 (2026-12-23)
 
 - Measured: no drift in a five-minute 44.1 kHz recording played in a 48 kHz set; how late each

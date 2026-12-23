@@ -60,6 +60,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "clip", …, "delete": true}` | empties a Session slot |
 | `{"ask": "capture", "do": true}` | Live's Capture MIDI: what was just played into a monitored track becomes a clip. Without `do` it only says whether Live has anything |
 | `{"ask": "undo", "do": true}` | one step of Live's undo history (`redo` likewise); without `do` only says whether there is one |
+| `{"ask": "take", "track": T, "on": true}` | records what is played into one armable MIDI track, in the Arrangement, from `beat` (0); `"on": false` stops; asked again without `on`, a moment later, it gives the notes `[pitch, beat, length, velocity]` in Arrangement beats and the tempo (script version 30) |
 | `{"ask": "load"}` | the audio engine's average and peak load, in percent |
 | `{"ask": "sends", "track": T}` | the track's sends by return track name, as value (0 to 1) and what Live shows; `"set": {"A-Reverb": 0.5}` sets first (0.5 shows -20.0 dB) |
 | `{"ask": "bypass", "track": T, "on": false}` | switches a device off or on (`"device"`: number or name, default the first); the answer lists the track's devices and which are on |
@@ -105,6 +106,14 @@ Learned while trying them:
   reachable by the `device` ask.
 - A track on monitoring In does not sound its Session clip, though `playing_slot` says it plays
   (the same rule as for Arrangement clips).
+- **Recording (`take`)**: the input is whatever the track is set to (`setup` or `route`); the other
+  tracks are disarmed for the take and re-armed after. It refuses while Live plays, and over
+  Arrangement material unless `"over": true`. Live finishes the recorded clip only after the stop
+  call has returned, so the notes need a second ask. The clip's start marker is not 0 (0.19 to 0.21
+  beat seen): a note's Arrangement beat is clip start + note start - start marker. Measured with one
+  track playing into the recorded one: notes at beats 0, 1, 4, 7.5 and 10 came back exactly there.
+  A note sounding at the take's first beat also gets a short copy that ends at that beat; the ask
+  leaves it out. So does anything played wholly before the first beat.
 - `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.
 
 ## Messages longer than about 8000 bytes

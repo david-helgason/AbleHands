@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 29
+VERSION = 30
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -798,6 +798,43 @@ class AbleHands(ControlSurface):
                 if "gain" in q: clip.gain = float(q["gain"])
                 if "name" in q: clip.name = q["name"]
             return {"ok": True, "clips": [describe(*x) for x in every()]}
+        if ask == "take":      # record what is played into one MIDI track, in the Arrangement: track=NAME on=true [beat=N] starts; on=false stops; without "on" (a moment later) gives the notes
+            # Only that track is armed while the take runs, and Automation Arm is off, so no knob move is written. Notes are [pitch, beat in the Arrangement, length, velocity].
+            song = self.song(); t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if not (t.can_be_armed and t.has_midi_input): return {"ok": False, "why": "%s is not a MIDI track that can be armed" % t.name}
+            running = getattr(self, "_take", None)
+            if q.get("on"):
+                if running or song.is_playing: return {"ok": False, "why": "Live is already playing or recording"}
+                beat = float(q.get("beat", 0))
+                if any(c.end_time > beat for c in t.arrangement_clips) and not q.get("over"):
+                    return {"ok": False, "why": "%s has clips at or after beat %s; give over=true to record over them" % (t.name, beat)}
+                self._take = {"track": t.name, "armed": [x.name for x in song.tracks if x.can_be_armed and x.arm], "automation": bool(song.session_automation_record), "beat": beat}
+                for x in song.tracks:
+                    if x.can_be_armed and x.arm: x.arm = False
+                t.arm = True; song.session_automation_record = False; song.current_song_time = beat
+                self._todo = [lambda: setattr(song, "record_mode", True), song.start_playing]      # a tick apart: the playhead moves only between calls
+                return {"ok": True, "recording": t.name, "from_beat": beat}
+            if "on" not in q:            # the last take's notes (Live finishes the clip a moment after stopping)
+                last = getattr(self, "_last_take", None)
+                if not last or last["track"] != t.name: return {"ok": False, "why": "no take has been made on %s" % t.name}
+                notes = []
+                for c in t.arrangement_clips:
+                    if c.end_time <= last["beat"] or not c.is_midi_clip: continue
+                    for n in c.get_notes_extended(0, 128, 0.0, max(c.end_marker, c.loop_end) + 1):
+                        at = c.start_time + n.start_time - c.start_marker      # measured exact against a track playing into this one
+                        if at + n.duration <= last["beat"] + 0.001: continue     # over before the take began: Live's lead-in copy
+                        notes.append([n.pitch, round(at, 4), round(n.duration, 4), int(n.velocity)])
+                return {"ok": True, "track": t.name, "tempo": song.tempo, "notes": sorted(notes, key=lambda n: (n[1], n[0]))}
+            if not running or running["track"] != t.name: return {"ok": False, "why": "no take is running on %s" % t.name}
+            song.record_mode = False; song.stop_playing(); self._take = None
+            t.arm = False
+            for name in running["armed"]:
+                x = self._named(name)
+                if x is not None: x.arm = True
+            song.session_automation_record = running["automation"]
+            self._last_take = running
+            return {"ok": True, "stopped": t.name, "then": "ask take without on, a moment later, for the notes"}
         if ask == "load":      # how hard Live's audio engine works: average and peak, in percent of the time it has
             app = self.application()
             return {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
