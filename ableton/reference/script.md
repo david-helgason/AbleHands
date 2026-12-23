@@ -72,6 +72,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "insert", "track": T, "device": "Utility"}` | adds one of Live's own devices (name as in the browser; `"at"`: its place). `remove` takes one out by number or name (script version 28) |
 | `{"ask": "params", "track": T, "device": "Reverb"}` | every control of one device (number or name, default the first) with value, range, what Live shows and any choices; `match` narrows by name. `"set": {NAME: VALUE}` sets raw values, `"to": {"Decay Time": "2.5 s"}` sets what Live shows. `track` may be a return or `"Main"` (script version 31) |
 | `{"ask": "automate", "track": T, "slot": 0, "control": "Volume", "points": [[0, "-24 dB"], [8, "0 dB"]]}` | a control's changes over a Session clip. `device`: a number or name, or `"mixer"` (default: `Volume`, `Pan`, a return's name for its send). Values raw or as Live shows them; ramps between points, `"step": true` holds each; `"clear": true` removes; without `points` reads at the beats in `at` (script version 32) |
+| `{"ask": "place", "track": T, "slot": 0, "at": 32, "times": 4}` | copies a Session clip into the Arrangement, end to end; refused over clips already there unless `"over": true`, and for a clip with automation unless `"automation": true` (script version 34) |
 | `{"ask": "route", "track": T}` | a track's input, input channel, output and output channel by name; give any of `input`, `input_channel`, `output`, `output_channel` to set, `"offered": true` to list the choices |
 | `{"ask": "audio", "track": T, "path": FILE, "slot": 0}` | puts an audio file on an audio track, in a Session slot or (`"at": beat`) the Arrangement; `warp`, `gain`, `name`; without `path` lists the audio clips; `"delete": true` removes one (script version 29) |
 | `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
@@ -127,6 +128,13 @@ Learned while trying them:
   stays, so `clear` first to start over. A ramp is straight in the control's own raw value, not in
   dB or Hz. Heard by Live's numbers, not by ear: with the clip playing, a filter ramp of 200 Hz to
   5 kHz and back moved the Frequency knob that way. Not tried: what an export or `render` does with it.
+- **Into the Arrangement (`place`)**: the copy takes the clip's automation with it and the control
+  follows it on playback. **It then stays on the track**: deleting the Arrangement clips leaves it,
+  a clip without automation put over it leaves it, and Live's script has no way to delete it (by
+  hand in Live: the control's automation lane). Use a track you can delete, or undo at once.
+- **`play` with a beat** (fixed in script version 33): Live starts from `song.start_time`, not from
+  the playhead just set, so before this it played from the old start. `where` with `beat` now sets
+  both while stopped.
 - `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.
 
 ## Messages longer than about 8000 bytes

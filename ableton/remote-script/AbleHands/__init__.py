@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 32
+VERSION = 34
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -331,7 +331,7 @@ class AbleHands(ControlSurface):
             into.arm = True
             song.session_automation_record = False   # Automation Arm off: otherwise every knob turned while recording is written into the set and replayed by later renders
             song.back_to_arranger = False
-            song.current_song_time = float(q.get("start", 0))
+            song.start_time = song.current_song_time = float(q.get("start", 0))
             song.record_mode = True
             song.start_playing()
             return {"ok": True, "ready": True}
@@ -611,6 +611,7 @@ class AbleHands(ControlSurface):
             if "loop" in q: song.loop = bool(q["loop"])
             if "metronome" in q: song.metronome = bool(q["metronome"])
             if "beat" in q: song.current_song_time = float(q["beat"])
+            if "beat" in q and not song.is_playing: song.start_time = float(q["beat"])   # so that play starts there
             return {"ok": True, "beat": song.current_song_time, "playing": bool(song.is_playing), "loop": bool(song.loop),
                     "loop_start": song.loop_start, "loop_length": song.loop_length, "length": song.song_length,
                     "last_event": getattr(song, "last_event_time", None),
@@ -767,6 +768,20 @@ class AbleHands(ControlSurface):
             def shown(beat):
                 v = envelope.value_at_time(float(beat)); return [beat, round(v, 4), p.str_for_value(v)]
             return {"ok": True, "control": key, "automated": True, "values": [shown(b) for b in q.get("at", [b for b, _ in points] or [0])]}
+        if ask == "place":     # a Session clip copied into the Arrangement: track=NAME [slot=0] at=BEAT [times=1] [over=true] [automation=true]
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            slot = int(q.get("slot", 0))
+            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip: return {"ok": False, "why": "no Session clip in slot %d" % slot}
+            c = t.clip_slots[slot].clip
+            step = c.loop_end - c.loop_start if c.looping else c.end_marker - c.start_marker
+            if c.has_envelopes and not q.get("automation"):
+                return {"ok": False, "why": "this clip changes controls over time, and in the Arrangement that stays on the track after the copy is deleted; give automation=true"}
+            at = float(q["at"]); times = int(q.get("times", 1)); end = at + step * times
+            if not q.get("over") and any(x.start_time < end and x.end_time > at for x in t.arrangement_clips):
+                return {"ok": False, "why": "%s already has Arrangement clips between beats %g and %g; give over=true" % (t.name, at, end)}
+            for i in range(times): t.duplicate_clip_to_arrangement(c, at + i * step)
+            return {"ok": True, "from": at, "to": end, "clips": [[x.start_time, x.end_time] for x in t.arrangement_clips]}
         if ask == "rename":    # track=NAME to=NEW NAME
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
@@ -913,7 +928,7 @@ class AbleHands(ControlSurface):
                 self._take = {"track": t.name, "armed": [x.name for x in song.tracks if x.can_be_armed and x.arm], "automation": bool(song.session_automation_record), "beat": beat}
                 for x in song.tracks:
                     if x.can_be_armed and x.arm: x.arm = False
-                t.arm = True; song.session_automation_record = False; song.current_song_time = beat
+                t.arm = True; song.session_automation_record = False; song.start_time = song.current_song_time = beat
                 self._todo = [lambda: setattr(song, "record_mode", True), song.start_playing]      # a tick apart: the playhead moves only between calls
                 return {"ok": True, "recording": t.name, "from_beat": beat}
             if "on" not in q:            # the last take's notes (Live finishes the clip a moment after stopping)
@@ -942,8 +957,10 @@ class AbleHands(ControlSurface):
         if ask == "play":      # [beat=N]: from that beat; [arrangement=true]: first give the Arrangement back the tracks that Session clips took over
             song = self.song()
             if q.get("arrangement") and song.back_to_arranger: song.back_to_arranger = False
-            if "beat" in q: song.current_song_time = float(q["beat"])
-            song.start_playing(); return {"ok": True, "beat": song.current_song_time}
+            if "beat" not in q: song.start_playing(); return {"ok": True, "beat": song.current_song_time}
+            song.start_time = song.current_song_time = float(q["beat"])  # Live starts from start_time; it moves only
+            self._todo = [song.start_playing]                           # after this call returns, so play a tick later
+            return {"ok": True, "beat": float(q["beat"])}
         if ask == "stop": self.song().stop_playing(); return {"ok": True}
         if ask == "tempo": self.song().tempo = float(q["bpm"]); return {"ok": True, "tempo": self.song().tempo}
         return {"ok": False, "why": "unknown question %r" % ask}

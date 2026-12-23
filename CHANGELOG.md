@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.16 (2026-12-23)
+
+- Live: a `place` ask copies a Session clip into the Arrangement, automation included (which then
+  stays on the track; it has to be asked for).
+- Fixed: `play` with a beat started from the old start, not the beat (script version 34).
+
 ## 0.3.15 (2026-12-23)
 
 - Live: an `automate` ask writes, reads and clears a control's changes over a Session clip
