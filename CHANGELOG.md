@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.28 (2026-12-23)
+
+- `./build --ship DIR` builds `hands` and `midi-sources` for another Mac (Apple silicon and Intel,
+  macOS 14.0 and later; compiled, not yet run on another Mac).
+
 ## 0.3.27 (2026-12-23)
 
 - Live: `clipset` reads and sets a Session clip's colour, launch mode and quantization, legato,

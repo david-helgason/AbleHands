@@ -2,6 +2,10 @@
 # Builds bin/hands.   ./build              build now
 #                     ./build --if-needed  build only when bin/hands is missing or older than its
 #                                          source; says nothing when there is nothing to do
+#                     ./build --ship DIR   for another Mac: DIR/hands and DIR/midi-sources (what
+#                                          logic/live-ready wants as logic/out/midi-sources),
+#                                          Apple silicon and Intel, macOS 14.0 and later, unsigned
+#                                          beyond ad hoc: whoever ships them signs them
 # If a signing identity is named (env HANDS_SIGN_IDENTITY, or the first line of the git-ignored
 # file .sign-identity: a name or hash from `security find-identity -p codesigning`), the program
 # is signed with it, so that an Accessibility permission given to bin/hands itself survives the
@@ -10,6 +14,21 @@ cd "$(dirname "$0")" || exit 1
 if [ "$1" = "--if-needed" ] && [ -x bin/hands ] && [ ! Sources/hands.swift -nt bin/hands ]; then exit 0; fi
 if ! command -v swiftc >/dev/null 2>&1; then
   echo "bin/hands is not built and the Swift compiler is not here. Install it with: xcode-select --install" >&2; exit 1
+fi
+if [ "$1" = "--ship" ]; then
+  [ -n "$2" ] || { echo "usage: ./build --ship DIR" >&2; exit 1; }
+  mkdir -p "$2" || exit 1
+  parts=$(mktemp -d) || exit 1
+  trap 'rm -rf "$parts"' EXIT
+  for name in hands:Sources/hands.swift midi-sources:logic/tools/midi-sources.swift; do
+    out=${name%%:*}; source=${name#*:}
+    for arch in arm64 x86_64; do
+      swiftc -O -swift-version 5 -target "$arch-apple-macos14.0" "$source" -o "$parts/$out-$arch" || exit 1
+    done
+    lipo -create "$parts/$out-arm64" "$parts/$out-x86_64" -output "$2/$out" || exit 1
+    codesign --force --sign - --identifier "ablehands.$out" "$2/$out" 2>/dev/null
+  done
+  echo "built $2/hands and $2/midi-sources (universal, macOS 14.0 and later)"; exit 0
 fi
 mkdir -p bin
 # Built beside the old program and moved into place, so a run in progress never meets half a file.
