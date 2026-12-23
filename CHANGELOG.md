@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.62 (2026-12-24)
+
+- `ableton/stems` failed with "Separate Stems ... is greyed" when Live's keyboard was on the browser
+  or, after a start, nowhere. It now sends the keyboard to the browser and back to the Session before
+  pressing the row; Live stays behind. Live's script (44): `show` takes `focus`. Tried on a
+  4 min 50 s song: 46 s.
+
 ## 0.3.61 (2026-12-24)
 
 - `logic/render` checks that the notes file holds notes and that every channel has a seat before

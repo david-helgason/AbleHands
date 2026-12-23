@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 43
+VERSION = 44
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -728,6 +728,11 @@ class AbleHands(ControlSurface):
                 if key in q and q[key] not in names: return {"ok": False, "why": "no view called %s" % q[key], "views": names}
             if "view" in q: view.show_view(q["view"])
             if "hide" in q: view.hide_view(q["hide"])
+            # focus=Browser|Session|...: where Live's keyboard is. Its menu rows are greyed by that, and on the move:
+            # after a start the keyboard can be nowhere until it has been to the browser and back.
+            if "focus" in q:
+                if q["focus"] not in list(view.available_main_views()): return {"ok": False, "why": "no view called %s" % q["focus"], "views": names}
+                view.focus_view(q["focus"])
             return {"ok": True, "selected": song.view.selected_track.name, "clip": clip.name if clip is not None else None, "showing": [n for n in names if view.is_view_visible(n)], "views": names}
         if ask == "launch":    # Session clips: track=NAME slot=N starts that clip (it loops if the clip loops); stop=true stops the track's clip; all=true with stop stops every clip
             song = self.song()
