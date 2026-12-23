@@ -97,6 +97,22 @@ render a full one. Moving a part costs about 1.5 s and cannot be made cheaper: L
 vertical part of a region's position when it is set, a track cannot be selected from its header
 (only from its Mixer strip), and the Tracks area's own Edit menu has no Cut or Paste.
 
+## Recipes for the mixer, tracks and projects
+
+| Recipe | Does | `--arg` |
+|---|---|---|
+| `strip-volume`, `strip-pan` | a Mixer strip's fader or pan to a value | `track`, `value` |
+| `strip-mute`, `strip-solo` | a strip's mute or solo, on or off | `track`, `state` |
+| `output-mute` | mute on the output strip beside the selected track's (Stereo Out if the track plays into it) | `state` |
+| `rename-track` | renames track N | `number`, `name` |
+| `delete-track`, `delete-tracks` | delete one empty track, or the last few (`--allow-final`) | `number`, `track`; `first`, `last`, `before` |
+| `move-region` | cuts a region from one track and pastes it on another at a bar | `region`, `from_number`, `from_track`, `to_number`, `to_track`, `bar` |
+| `time-signature` | the project's time signature (3/4, 4/4, 5/4, 6/8, 7/8, 12/8) | `signature` |
+| `read-midi-input` | prints a track's MIDI input and channel | `track` |
+| `save-project` | File > Save, checked by the file's date | |
+| `open-recent` | File > Open Recent, only with no project open (`--project NAME`) | `name` |
+| `flashback-capture` | what was just played while stopped becomes a region; **never yet proven** (`--first-run`) | `number`, `track` |
+
 ## When a recipe fails
 
 1. Read the failure line: it names the step and what matched (0 or several controls).

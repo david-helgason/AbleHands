@@ -65,6 +65,10 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "capture", "do": true}` | Live's Capture MIDI: what was just played into a monitored track becomes a clip. Without `do` it only says whether Live has anything |
 | `{"ask": "undo", "do": true}` | one step of Live's undo history (`redo` likewise); without `do` only says whether there is one |
 | `{"ask": "take", "track": T, "on": true}` | records what is played into one armable MIDI track, in the Arrangement, from `beat` (0); `"on": false` stops; asked again without `on`, a moment later, it gives the notes `[pitch, beat, length, velocity]` in Arrangement beats and the tempo (script version 30) |
+| `{"ask": "stop"}`, `{"ask": "tempo", "bpm": 96}` | stops playback; sets the tempo |
+| `{"ask": "volume", "track": T, "value": 0.85}` | a track's fader (0.85 is 0 dB, 1.0 is +6 dB); without `value` reads it |
+| `{"ask": "find", "words": ["cello", "section"]}` | instruments and instrument presets in the browser whose name holds every word (`max`, default 40) |
+| `{"ask": "ready", "seats": [...]}` | changes nothing: how the set measures against a seat plan (used by `ableton/live-ready`) |
 | `{"ask": "load"}` | the audio engine's average and peak load, in percent; `"tracks": true` adds each track's share by Live's own measure, heaviest first (script version 38) |
 | `{"ask": "sends", "track": T}` | the track's sends by return track name, as value (0 to 1) and what Live shows; `"set": {"A-Reverb": 0.5}` sets first (0.5 shows -20.0 dB) |
 | `{"ask": "bypass", "track": T, "on": false}` | switches a device off or on (`"device"`: number or name, default the first); the answer lists the track's devices and which are on |

@@ -73,6 +73,8 @@ button beside the field stays "Voice message". What works, with no keystroke sen
    "Send messages, photos…"). The sent message shows as StaticText "Your message, <text>,
    <time>, Sent to You, …".
 
+The recipe is `paste-and-send-to-self`; `whatsapp/note-to-self` runs it.
+
 **This route uses the clipboard.** It reads what is on it, replaces it with the message, and
 puts the old text back. The clipboard may hold a secret (a password, a key): never print, log
 or save what was read, keep it in memory only, and do not use this route unasked. Anything on
