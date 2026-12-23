@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Does Live take notes from a MIDI input port?   ableton/live-port PORT [--enable]
+
+Reads the "Track" switch of PORT on Live's Settings page "Link, Tempo & MIDI"; --enable turns it on
+when it is off. The port must exist at that moment (start the app that makes it). Settings is opened
+and closed again, with Live behind; the screen must be unlocked. One JSON line {"done", "port",
+"track", "was"}; exit 0 the switch is on, 1 off or not found, 2 Live shows no set window."""
+import json, os, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = ["--app", "com.ableton.live"]
+sys.path.insert(0, os.path.join(here, "..")); import busy
+def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
+def hands(*a):
+    try: r = subprocess.run([H, *a, *APP], capture_output=True, text=True, timeout=20)
+    except subprocess.TimeoutExpired: return ""
+    return r.stdout + r.stderr
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+if len(args) != 1: sys.exit(__doc__)
+port = args[0]
+other = busy.claim("live", "checking a MIDI port")
+if other: finish(1, why=busy.words(other), busy=other)
+windows = [l.split('"')[1] for l in hands("where").splitlines() if 'Window "' in l]
+project = next((w for w in windows if w and w != "Settings"), None)
+if not project: finish(2, why="Live shows no set window")
+opened = "Settings" not in windows
+if opened: hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
+hands("press", "--kind", "RadioButton", "--id", "midiTabButton", "--project", project, "--any-window"); time.sleep(1)
+box = ["--kind", "CheckBox", "--name", "%s: MIDI Input: Track" % port]
+def state():
+    said = hands("read", *box).strip().splitlines()
+    return said[-1].rsplit("=", 1)[-1].strip()[:1] if said and "=" in said[-1] else None
+was = state(); now = was
+if was == "0" and "--enable" in sys.argv:
+    hands("ensure", *box, "--is", "1", "--project", project, "--any-window"); now = state()
+if opened: hands("close", "--kind", "Window", "--name", "Settings", "--project", project, "--any-window")
+if was is None: finish(1, port=port, why="Live's settings list no input port of that name: is the app that makes it running?")
+finish(0 if now == "1" else 1, port=port, track=now == "1", was=was == "1")

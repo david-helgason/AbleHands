@@ -23,6 +23,10 @@ control by kind and name, acts on it, and checks the result. Three layers:
    `attrs`, `rows`) and rewrite the recipe. Every recipe carries `verified` (the app versions it was proven on) and an
    `unsettled` field that says what was seen there. Read it before changing a recipe; update it after.
 
+**A new Logic version.** Recipes refuse a version they were not proven on. `logic/qualify` proves
+those that work on an empty project, on a throwaway one, and records them (start with no project
+open, and leave the Mac alone while it runs).
+
 ## On another Mac, another app version or another language
 
 This was made on one Mac. Before the first act anywhere else:

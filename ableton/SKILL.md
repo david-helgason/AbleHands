@@ -81,6 +81,11 @@ user unless asked: say what is missing.
   pizzicato, ...), or lists its styles.
 - `ableton/render NOTES.json|SONG.mid OUT.wav [--tail S]` plays notes through the seats into an
   audio file, in real time, with no sound in the room and no screen control.
+- `ableton/read-notes [--out FILE]` gives the notes as they now stand in the Arrangement, per seat,
+  in the form `render` takes (to bring edits made in Live back).
+- `ableton/sounds-ready [TRACK ...]` waits until the sounds really sound, with the main volume at zero.
+- `ableton/live-save-as FOLDER/NAME.als` puts the open set, also a never-saved one, at that path.
+- `ableton/live-port PORT [--enable]` reads or turns on the port's "Track" switch in Live's settings.
 - Before work that takes several commands, claim the app: `./busy.py take live "what" --minutes 10`,
   and `./busy.py release live` after. Both renders, `live-seats`, `audio-to-notes` and `loop-take`
   claim it themselves and refuse while another program holds it (`logic` likewise).

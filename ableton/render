@@ -295,6 +295,10 @@ finally:
     signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)   # the putting back is not to be cut short
     if not whole: ask({"ask": "record", "on": False, "into": "Render"}); ask({"ask": "stop"})
     for name in all_seats: ask({"ask": "monitor", "track": name, "state": "In"})
+    if shift:                               # leave the Arrangement holding the passage from beat 0, to be edited and read back
+        for name in all_seats:
+            notes = seats.get(name, [])
+            ask({"ask": "arrange", "track": name, "start": 0, "length": max(max((n[1] + n[2] for n in notes), default=0.0), 1.0), "notes": notes, "replace": True})
     for name in set(muted): ask({"ask": "mute", "track": name, "on": True})
     for (seat, knob), value in before.items(): ask({"ask": "macro", "track": seat, "name": knob, "value": value})
 files = [f for f in r.get("files", []) if f and os.path.exists(f) and os.path.getsize(f) > 0]

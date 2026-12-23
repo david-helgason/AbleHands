@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.47 (2026-12-23)
+
+- `ableton/read-notes`: the Arrangement's notes per seat, so edits made in Live can come back. A
+  render now leaves the Arrangement holding the passage from beat 0.
+- `ableton/live-seats` makes the seats' further tracks ("short", "quartet") itself.
+- `ableton/sounds-ready`: wait until freshly loaded sounds sound (silently).
+- `ableton/live-save-as`: the open set, also a never-saved one, at a path of your choosing.
+- `ableton/live-port`: read or turn on a MIDI port's Track switch.
+- `logic/qualify`: prove the recipes on a new Logic version on a throwaway project.
+
 ## 0.3.46 (2026-12-23)
 
 - `doctor` also checks the open Live set: saved, and each seat of the plan present, sounding and

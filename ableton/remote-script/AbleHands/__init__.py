@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 41
+VERSION = 42
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -977,7 +977,9 @@ class AbleHands(ControlSurface):
             def read(c): return c.get_notes_extended(0, 128, 0.0, max(c.length, c.end_marker, c.loop_end) + 1)
             def describe(x):
                 c = x[2]
-                return {x[0]: x[1], "name": c.name, "length": c.length, "looping": bool(c.looping), "loop": [c.loop_start, c.loop_end],
+                more = {} if x[0] == "slot" else {"end": c.end_time, "start_marker": c.start_marker, "clip_muted": bool(c.muted),
+                        "muted_notes": [[n.pitch, round(n.start_time, 4)] for n in read(c) if n.mute]}
+                return {**more, x[0]: x[1], "name": c.name, "length": c.length, "looping": bool(c.looping), "loop": [c.loop_start, c.loop_end],
                         "notes": sorted([[n.pitch, round(n.start_time, 4), round(n.duration, 4), int(n.velocity)] for n in read(c)], key=lambda n: (n[1], n[0])),
                         "chance": sorted([[n.pitch, round(n.start_time, 4), round(n.probability, 3)] for n in read(c) if getattr(n, "probability", 1.0) < 0.999])}
             if ask == "notes": return {"ok": True, "clips": [describe(x) for x in clips]}

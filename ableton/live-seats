@@ -3,7 +3,9 @@
 
 For every seat: a MIDI track of that name on the port and channel, monitoring In, the named sound
 as its first device, its fader and knobs; then every seat plays into the Mix track. All by the script inside
-Live: nothing is pressed, no Accessibility. --look changes nothing. One JSON line
+Live: nothing is pressed, no Accessibility. A seat whose sound has further tables in "styles" ("short",
+"quartet") also gets those tracks "SEAT short" / "SEAT quartet", muted, ready for live-style and render
+(--no-companions leaves them to be made on first use). --look changes nothing. One JSON line
 {"ready", "did", "wrong"}; exit 0 as wanted, 1 not (yet), 2 Live or the script does not answer."""
 import json, os, subprocess, sys, time
 here = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +22,9 @@ plan = json.load(open(args[0] if args else default_plan()))
 port = sys.argv[sys.argv.index("--port") + 1] if "--port" in sys.argv else plan["port"]
 seats = [{"name": s["name"], "port": port, "channel": s["channel"]} for s in plan["seats"]]
 did, wrong, missing = [], [], {}
+companions = [] if "--no-companions" in sys.argv else [
+    {"seat": s["name"], "name": s["name"] + " " + key, "sound": other["sound"], "port": port, "channel": s["channel"], "volume": other.get("volume")}
+    for s in plan["seats"] for key, other in plan.get("styles", {}).get(s["sound"], {}).items() if isinstance(other, dict)]
 def check():
     wrong.clear()
     state = {t["name"]: t for t in ask({"ask": "state"})["tracks"]}
@@ -29,6 +34,10 @@ def check():
         if not t.get("input"): wrong.append("%s: its MIDI input is not there now (the port %s does not exist)" % (s["name"], port))
         elif t.get("input") != port or t.get("channel") != "Ch. %d" % s["channel"] or t.get("monitoring") != "In": wrong.append("%s: input %s %s, monitoring %s" % (s["name"], t.get("input"), t.get("channel"), t.get("monitoring")))
         if s["sound"] not in t["devices"][:1]: wrong.append("%s: sound is %s" % (s["name"], t["devices"][:1]))
+    for c in companions:
+        t = state.get(c["name"])
+        if t is None: wrong.append("%s: no track" % c["name"])
+        elif c["sound"] not in t["devices"][:1]: wrong.append("%s: sound is %s" % (c["name"], t["devices"][:1]))
     return state
 state = check()
 if not look and wrong:
@@ -47,13 +56,19 @@ if not look and wrong:
             if not r.get("ok"): missing[s["name"]] = s["sound"]
     time.sleep(1.0)
 if not look:
+    for c in companions:                      # one at a time: a sound shows up a moment after it is loaded
+        for _ in range(6):
+            r = ask(dict(c, ask="companion")); did += r.get("did", [])
+            if not r.get("ok"): missing[c["name"]] = c["sound"]; break
+            if r.get("ready"): break
+            time.sleep(1.0)
     for s in plan["seats"]:
         if "volume" in s: ask({"ask": "volume", "track": s["name"], "value": s["volume"]})
         if "pan" in s: ask({"ask": "pan", "track": s["name"], "value": s["pan"]})
         for knob, value in s.get("knobs", {}).items(): ask({"ask": "macro", "track": s["name"], "name": knob, "value": value})
     if plan.get("mix"):
         for _ in range(3):
-            r = ask({"ask": "bus", "name": plan["mix"]["name"], "seats": [s["name"] for s in plan["seats"]], "reverb": bool(plan["mix"].get("reverb"))}); did += r.get("did", [])
+            r = ask({"ask": "bus", "name": plan["mix"]["name"], "seats": [s["name"] for s in plan["seats"]] + [c["name"] for c in companions], "reverb": bool(plan["mix"].get("reverb"))}); did += r.get("did", [])
             if r.get("ready"): break
             time.sleep(0.5)
         if isinstance(plan["mix"].get("reverb"), dict): ask({"ask": "device", "track": plan["mix"]["name"], "device": "Reverb", "set": plan["mix"]["reverb"]})
