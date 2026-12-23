@@ -13,6 +13,8 @@ identifiers, and closes Settings again. Reading works with Live behind other app
 Live to the front for a moment, because Live's pop-up lists close when it is not in front.
 Needs the screen unlocked. Exit 0 done, 1 failed, 2 Live shows no set window."""
 import json, os, re, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--output", "--buffer")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = "com.ableton.live"
 def finish(code, **a): print(json.dumps(a, ensure_ascii=False)); sys.exit(code)
 def hands(*a, limit=15):

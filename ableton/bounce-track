@@ -9,6 +9,8 @@ set's rate) holds the track with its devices and the tail, from the start of its
 Needs Live 12.3 or newer, the screen unlocked and look-only off; Live stays behind and stops
 playing. The set is left unsaved. One JSON line; exit 0 done, 1 not, 2 Live does not answer."""
 import json, os, shutil, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__)
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 sys.path.insert(0, os.path.join(here, "..")); import busy
 def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)

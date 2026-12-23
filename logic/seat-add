@@ -7,6 +7,8 @@ setting), carrying the channel strip setting at the end of the path, e.g.
 Logic in front: that is your call. The port must exist (the app or a sender is running).
 The change is not saved."""
 import re, subprocess, sys, os
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__)
 here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
 project, name, channel, patch = sys.argv[1:5]
 port = sys.argv[5] if len(sys.argv) > 5 else subprocess.run([os.path.join(here, "setting"), "midi_port"], capture_output=True, text=True).stdout.strip()

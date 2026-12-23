@@ -32,6 +32,8 @@ takes) and the recorded file goes to the Trash. Seats are switched to monitoring
 own clips) and back to In afterwards. Live's main volume plays no part: the recording is taken
 before it. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--tail", "--seats", "--fast", "--plain-velocity", "--stems", "--seat-files", "--track", "--beats")
 here = os.path.dirname(os.path.abspath(__file__))
 def ask(q, wait="20"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)

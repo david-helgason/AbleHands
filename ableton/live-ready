@@ -6,6 +6,8 @@ Asks the AbleHands control surface script inside Live (127.0.0.1, UDP 19741). On
 Exit 0 ready, 1 not ready, 2 could not tell (Live not running, or the script is not switched on).
 --fix makes the missing tracks, inputs, monitoring and instruments. No screen control is used."""
 import json, socket, subprocess, sys
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--state", "--fix")
 PORT = 19741
 def ask(question, wait=4):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(wait)

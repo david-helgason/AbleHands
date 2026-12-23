@@ -5,6 +5,8 @@ Looks only; changes nothing. With --json: one line {"ok": ..., "checks": [{"leve
 for another program to show. One line per check: "ok", "note" (worth knowing) or "PROBLEM" (must
 be fixed first) with what to do. Exit 0 when there is no problem, 1 when there is one."""
 import filecmp, glob, json, os, plistlib, shutil, subprocess, sys
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)))); import busy
+busy.options(__doc__, "--json")
 root = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(root, "bin", "hands")
 problems = 0; checks = []; as_json = "--json" in sys.argv
 def say(level, text, fix=None):

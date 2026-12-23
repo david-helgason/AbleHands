@@ -30,6 +30,12 @@ def _alone():
         fcntl.flock(f, fcntl.LOCK_EX)
         yield
 
+def options(doc, *known):
+    """A command's own --options: an unknown one stops it before anything is done. A misspelled
+    "--look" used to be passed over, and the command then acted."""
+    wrong = [a for a in sys.argv[1:] if a.startswith("--") and a not in known]
+    if wrong: sys.exit("unknown option %s\n\n%s" % (" ".join(wrong), doc))
+
 def holder(app):
     """The claim that holds the app now, or None. A claim that has lapsed is removed."""
     with _alone(): return _holder(app)

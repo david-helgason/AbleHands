@@ -10,6 +10,8 @@ It refuses while Logic shows a dialog, and it obeys look-only like every other a
 look-only on it does nothing and says so (--app is accepted and means nothing now: look-only
 has no exceptions since 2026-12-22). Every step has a time limit."""
 import json, os, re, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--file", "--app")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 argv = sys.argv[1:]; the_file = None
 if "--file" in argv:

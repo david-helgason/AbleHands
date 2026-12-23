@@ -14,6 +14,8 @@ for a moment, because Live's pop-up lists close when it is not in front. Once th
 Live remembers it, and later runs need no screen control at all. --reload switches the script off
 and on again (after it was changed). One JSON line; exit 0 ready, 1 not ready, 2 could not tell."""
 import filecmp, json, os, shutil, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--reload")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 APP = "com.ableton.live"; did = []
 def finish(code, answer): answer["did"] = did + (answer.get("did") or []); print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)

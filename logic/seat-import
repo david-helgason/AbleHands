@@ -6,6 +6,8 @@ the region "Channel N" goes to track N+OFFSET (default 1: track 1 is the stack) 
 and the tracks the import made are deleted again. TEMPO is "Import Tempo" (default) or "No".
 Runs only recipes. Look-only must be off and Logic in front: that is your call."""
 import re, subprocess, sys, os
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__)
 here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
 project, folder, file = sys.argv[1:4]
 offset = int(sys.argv[4]) if len(sys.argv) > 4 else 1

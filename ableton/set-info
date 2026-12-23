@@ -17,6 +17,8 @@ tried here. Seen on files written by Live 12.4.17; other versions may name thing
 what is not found is left out rather than guessed."""
 import gzip, json, sys
 import xml.etree.ElementTree as ET
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--notes", "--brief")
 if len(sys.argv) < 2 or sys.argv[1].startswith("--"): sys.exit(__doc__)
 try: root = ET.fromstring(gzip.open(sys.argv[1]).read())
 except (OSError, ET.ParseError) as e: print(json.dumps({"ok": False, "why": "not a Live set file: %s" % e})); sys.exit(1)

@@ -10,6 +10,8 @@ anything playing stops. With no changes Live just loads the set again.
 unlocked; give the window's title text).
 One JSON line {"saved", "why"}; exit 0 saved, 1 not saved, 2 could not tell."""
 import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--menu")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 def finish(code, why=""): print(json.dumps({"saved": code == 0, "why": why}, ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="6"):

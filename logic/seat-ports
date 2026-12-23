@@ -6,6 +6,8 @@ alone. The port must exist at that moment (the app or a sender is running): Logi
 only while its source exists, and the first seat then stops the run with nothing changed.
 With --save the project is saved at the end. Runs only recipes. Look-only must be off: your call."""
 import re, subprocess, sys, os, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--save")
 here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
 args = [a for a in sys.argv[1:] if a != "--save"]
 if len(args) != 2: sys.exit(__doc__)

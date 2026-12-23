@@ -17,6 +17,8 @@ Runs with Live behind other apps. It presses the menu row Create > Convert ... t
 (bin/hands: Accessibility), so the set must have a window with its name in the title. It makes two
 temporary tracks and removes them again; the set is left unsaved."""
 import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--kind", "--tempo")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
 sys.path.insert(0, os.path.join(here, "..")); import busy
 other = busy.claim("live", "audio to notes")

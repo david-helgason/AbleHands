@@ -9,6 +9,8 @@ to NAME.als beside it, inside the same project folder, and opens the copy: a set
 a song, with every seat and sound, made without Save As.
 One JSON line {"open", "file", "why"}; exit 0 open, 1 not, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--new", "--from", "--discard")
 here = os.path.dirname(os.path.abspath(__file__))
 def finish(code, why="", file=""): print(json.dumps({"open": code == 0, "file": file, "why": why}, ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="6"):

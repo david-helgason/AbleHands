@@ -11,6 +11,8 @@ A sound that is not on this Mac is answered as not here: nothing is ever install
 SEAT is a seat of the seat plan or any track's name. All by the script inside Live: nothing is
 pressed, the screen may be locked. One JSON line; exit 0 done, 1 not (why), 2 Live does not answer."""
 import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--find")
 here = os.path.dirname(os.path.abspath(__file__))
 def out(d, code): print(json.dumps(d, ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="30"):

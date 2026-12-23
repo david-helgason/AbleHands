@@ -14,6 +14,8 @@ shows something else; 2: a question is up and no answer was asked for.
 Seen on Live 12.4.17: Yes did not bring back changes made through the script (a renamed track);
 so --no and opening the set again is the dependable way."""
 import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--yes", "--no")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = ["--app", "com.ableton.live"]
 def hands(*a):
     r = subprocess.run([H, *a, *APP], capture_output=True, text=True, timeout=30); return (r.stdout + r.stderr).strip()

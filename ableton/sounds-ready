@@ -8,6 +8,8 @@ Live's main volume at zero, until its meter has moved; what was changed (main vo
 mute, a Session clip per track) is put back. Not while Live plays or records. One JSON line:
 {"ready", "silent": [...], "took"}; exit 0 all sound, 1 some are still silent, 2 Live does not answer."""
 import json, os, signal, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--timeout")
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, "..")); import busy
 

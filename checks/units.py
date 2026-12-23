@@ -77,6 +77,14 @@ for _ in range(15):
     worst = max(worst, sum(int(p.communicate()[0].strip() or 0) for p in ps))
 check("busy: one winner among six that start together", worst, 1)
 
+# A misspelled option stops a command before it does anything.
+import glob
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+takes = [f for f in glob.glob(os.path.join(root, "*", "*")) + [os.path.join(root, "doctor")] if os.path.isfile(f) and "\nbusy.options(" in open(f, errors="replace").read()]
+for f in takes:
+    r = subprocess.run([sys.executable, f, "--no-such-option"], capture_output=True, text=True, timeout=30)
+    check("options: %s refuses an unknown one" % os.path.relpath(f, root), r.stderr.split("\n")[0], "unknown option --no-such-option")
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

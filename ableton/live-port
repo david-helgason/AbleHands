@@ -6,6 +6,8 @@ when it is off. The port must exist at that moment (start the app that makes it)
 and closed again, with Live behind; the screen must be unlocked. One JSON line {"done", "port",
 "track", "was"}; exit 0 the switch is on, 1 off or not found, 2 Live shows no set window."""
 import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--enable")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = ["--app", "com.ableton.live"]
 sys.path.insert(0, os.path.join(here, "..")); import busy
 def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)

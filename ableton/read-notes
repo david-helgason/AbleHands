@@ -9,6 +9,8 @@ is listed under its own name with the seat's channel. What is heard is what is l
 clip are written out, deactivated clips and notes are left out. Session clips are not read. A render
 leaves the Arrangement holding what it played, from beat 0. Changes nothing."""
 import json, os, subprocess, sys
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--seats", "--out")
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here); from plan import default_plan
 

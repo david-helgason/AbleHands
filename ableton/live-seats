@@ -8,6 +8,8 @@ Live: nothing is pressed, no Accessibility. A seat whose sound has further table
 (--no-companions leaves them to be made on first use). --look changes nothing. One JSON line
 {"ready", "did", "wrong"}; exit 0 as wanted, 1 not (yet), 2 Live or the script does not answer."""
 import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--look", "--port", "--no-companions")
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, "..")); import busy
 other = busy.claim("live", "making the seats")

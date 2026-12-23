@@ -8,6 +8,8 @@ of its own turns the style knob of the seat's track; one listed under a further 
 port and channel, that table's sound and fader) by unmuting it and muting the seat's others. "normal" brings the seat back. All by the script inside Live, about a
 tenth of a second; nothing is pressed. One JSON line; exit 0 done, 1 not, 2 Live does not answer."""
 import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
+busy.options(__doc__, "--seats")
 here = os.path.dirname(os.path.abspath(__file__))
 def out(d, code): print(json.dumps(d, ensure_ascii=False)); sys.exit(code)
 args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--seats"]

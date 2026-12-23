@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.58 (2026-12-24)
+
+- The Live and Logic commands and `doctor` stop at an option they do not know, before doing
+  anything. A misspelled one used to be passed over: `live-seats --lok` made the seats when it was
+  meant to only look, and `render --fats` rendered in real time.
+
 ## 0.3.57 (2026-12-24)
 
 - `run` asks for every `--arg` a recipe needs before its first step. A missing one used to be
