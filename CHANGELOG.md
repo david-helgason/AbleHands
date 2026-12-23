@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.11 (2026-12-23)
+
+- Measured: an unwarped audio file at beat 0 and seat notes placed by real time line up (within
+  0.4 ms over 8 s).
+
 ## 0.3.10 (2026-12-23)
 
 - The script in Live (version 29): `audio` puts an audio file into a Session slot or the

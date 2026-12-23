@@ -181,3 +181,13 @@ staccato about 60 to 75, and a horn line needs to lie above the string pad to be
   `Base.FinalButtonsBox.ExportButton`, …) and so does the system's save panel
   (`saveAsNameTextField`, `OKButton`). The rows of the track chooser are, in every language:
   Main, all individual tracks, selected tracks only, then the tracks.
+
+## A recording beside the seats: do they line up? (measured 2026-12-23)
+
+Four short clicks at 1.0, 2.5, 4.2 and 7.75 s in an audio file, put into the Arrangement at beat 0
+with `"warp": false` (`audio` ask), and Drift notes placed at the same times (beat = seconds x 2,
+the set at 120), each track exported alone: the recording's clicks came out at exactly those times,
+the notes within 0.4 ms of them. So an unwarped recording at beat 0 and notes placed by real time,
+as `render` places them, stay together with no tempo map and no warping. Not measured: a long
+recording (drift over minutes), a sound with a slow attack (the sampled strings start later than
+their note), and a file whose sample rate differs from the set's.
