@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.61 (2026-12-24)
+
+- `logic/render` checks that the notes file holds notes and that every channel has a seat before
+  it clears the project's regions.
+
 ## 0.3.60 (2026-12-24)
 
 - `run` refuses a bar that is not a whole number before the first step, so `move-region` cannot

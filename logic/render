@@ -41,6 +41,10 @@ parts = {str(ch): signature(ch) for ch in sorted({int(n[4]) for n in notes})}
 state_file = f"{here}/out/render-state.json"; os.makedirs(f"{here}/out", exist_ok=True)
 state = json.load(open(state_file)) if os.path.exists(state_file) else {}
 tracks, regions = look()
+# Before anything is removed: something to play, and a seat for every channel of it.
+if not parts: sys.exit("the notes file holds no notes: nothing was changed")
+no_seat = sorted(int(ch) for ch in parts if int(ch) + OFFSET not in tracks)
+if no_seat: sys.exit("no seat for channel %s (the project has %d tracks): nothing was changed" % (", ".join(map(str, no_seat)), len(tracks)))
 signature_now = str(data.get("signature", "4/4"))
 same_place = state.get("project") == project and state.get("bpm") == bpm and state.get("signature") == signature_now and state.get("regions") == regions and state.get("tracks") == len(tracks)
 midi_folder = os.path.expanduser("~/Music/Logic/MIDI in"); os.makedirs(midi_folder, exist_ok=True)
