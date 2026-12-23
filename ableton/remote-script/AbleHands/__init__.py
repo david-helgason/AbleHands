@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 42
+VERSION = 43
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -398,11 +398,15 @@ class AbleHands(ControlSurface):
                 t.delete_clip(found[0])
                 return {"ok": True}
             slot = t.clip_slots[int(q.get("slot", 0))]
-            if slot.has_clip: slot.delete_clip()
-            if q.get("delete"): return {"ok": True}          # delete=true: only empty the slot
-            slot.create_clip(float(q["length"]))
+            if q.get("delete"):                              # delete=true: only empty the slot
+                if slot.has_clip: slot.delete_clip()
+                return {"ok": True}
             import Live
-            slot.clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
+            # Everything is read before the old clip goes: an ask with something missing changes nothing.
+            length = float(q["length"]); notes = tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"])
+            if slot.has_clip: slot.delete_clip()
+            slot.create_clip(length)
+            slot.clip.add_new_notes(notes)
             if q.get("fire"): slot.fire()
             return {"ok": True}
         if ask == "dialog":    # what Live is asking, and (press=N) pressing its button number N, counted from 0
@@ -419,13 +423,15 @@ class AbleHands(ControlSurface):
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             import Live
+            if q.get("notes"):    # read before anything is removed: an ask with something missing changes nothing
+                start = float(q.get("start", 0)); length = float(q["length"]); notes = tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"])
             if q.get("replace"):
                 for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)
                 for slot in t.clip_slots:          # a Session clip would play instead of the Arrangement
                     if slot.has_clip: slot.delete_clip()
             if not q.get("notes"): return {"ok": True}
-            clip = t.create_midi_clip(float(q.get("start", 0)), float(q["length"]))
-            clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"]))
+            clip = t.create_midi_clip(start, length)
+            clip.add_new_notes(notes)
             return {"ok": True}
         if ask == "stage":     # for an export: a copy of a seat's track ("NAME ~export") that carries notes and knob moves in the Arrangement.
             # track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] moves=[[beat, KNOB, value], ...]
@@ -433,6 +439,8 @@ class AbleHands(ControlSurface):
             import Live
             song = self.song(); names = [x.name for x in song.tracks]
             if q["track"] not in names: return {"ok": False, "why": "no track called %s" % q["track"]}
+            # Read before the copy is made: an ask with something missing leaves no half-made copy.
+            float(q["length"]); [(int(n[0]), float(n[1]), float(n[2])) for n in q["notes"]]
             i = names.index(q["track"]); song.duplicate_track(i); t = song.tracks[i + 1]
             t.name = q["track"] + " ~export"; t.mute = False; t.current_monitoring_state = 1      # Auto: plays its clips, not the live notes
             for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)

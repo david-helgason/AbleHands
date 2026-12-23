@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.59 (2026-12-24)
+
+- Live's script (43): `clip`, `arrange` with `replace`, and `stage` read the whole ask before they
+  remove or copy anything. A missing `length` or `notes` used to leave the old clips deleted.
+
 ## 0.3.58 (2026-12-24)
 
 - The Live and Logic commands and `doctor` stop at an option they do not know, before doing
