@@ -60,9 +60,8 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
 - The metronome is rendered into bounces while it is on; `logic/render` turns it off before bouncing.
 
 **Regions and tracks**
-- The MIDI import panel opens in the folder of the last finished import. When that is not on the way
-  to `folder`, `import-midi` stops at "open the folder": Cancel, then in the panel select the home
-  folder in the sidebar and open Music > Logic, and finish from there (seen 2026-12-23).
+- The MIDI import panel opens in the folder of the last finished import, so `import-midi` goes
+  to the home folder by the panel's sidebar first and opens Music > Logic from there.
 - To move an imported region to an orchestra track: select it, Edit > Cut, open the Mixer window
   (Window > Open Mixer), `select` the strip, close that window, Edit > Paste. Pasting goes to the
   selected track at the playhead. Regions on tracks below the window's edge are still found.
@@ -197,7 +196,6 @@ loudness per quarter second, the usual proof by sound.
   position four sliders (bar, beat, division, tick).
 
 **Menu commands read from the menu tree, not yet recipes** (Logic 13.0.1, 2026-12-23; `bin/hands --app com.apple.logic10 menus` lists all)
-- `File > Export > Selection as MIDI File…`: a way to read back the notes of a region or a take.
 - `File > Project Alternatives > New Alternative…`: keep a version before changing a project.
 - `Record > Count-in > 1 Bar … 6 Bars`, and time-signature counts: how long the count-in is (the `count-in` recipe only switches it).
 - `Record > Overlapping MIDI Recordings > …`: what a second take does to the first (Merge is ticked by default here).

@@ -2007,7 +2007,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.36"
+let toolVersion = "0.3.37"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2372,6 +2372,8 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
             exit(worst)
         }
         if recipeArguments["project"] == nil, let project = run.project { recipeArguments["project"] = project }
+        // {{home_folder}}: the name of the user's home folder, as the sidebar of an open panel shows it.
+        if recipeArguments["home_folder"] == nil { recipeArguments["home_folder"] = (NSHomeDirectory() as NSString).lastPathComponent }
         // {{X_position}} for every argument X that ends in "bar" and is a whole number: Logic's own
         // number for the start of that bar (seen in the Bounce dialog: 3840 ticks a bar in 4/4, bar 1 is
         // the tenth bar of Logic's time line, and the sliders count in 1/2^32 of a tick).

@@ -1,15 +1,19 @@
 {
  "name": "Import a MIDI file into the open project",
  "risk": "changes",
- "what": "File > Import > MIDI File, opens the folder {{folder}} in the panel's list, selects {{file}} in it and presses Import. The folder must be visible in the panel's current place (Logic's panel opens where it was last: ~/Music/Logic by default, so keep MIDI files in ~/Music/Logic/{{folder}}). Then answers Logic's tempo question with {{tempo}}: No keeps the project's tempo, Import Tempo takes the file's.",
+ "what": "File > Import > MIDI File, goes to the home folder in the panel's sidebar, opens Music > Logic > {{folder}} in the list, selects {{file}} and presses Import: keep MIDI files in ~/Music/Logic/{{folder}}. Then answers Logic's tempo question with {{tempo}}: No keeps the project's tempo, Import Tempo takes the file's.",
  "needs": [
   "folder",
   "file",
   "tempo"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1"}],
- "unsettled": "Seen on Logic 13.0.1: rows of the Import submenu read greyed until the File menu has been opened once; the tool opens it to refresh. In the panel's list view a folder row has a disclosure triangle, and a file row is selected through its row. No path is typed and no keys are sent. Each track of the file becomes a NEW track with a sound Logic picks (a piano), its region named after the file's track name; the notes do not go to existing tracks. Logic then asks about the file's tempo.",
+ "verified": [
+  {
+   "app": "13.0.1"
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1: rows of the Import submenu read greyed until the File menu has been opened once; the tool opens it to refresh. In the panel's list view a folder row has a disclosure triangle, and a file row is selected through its row. No path is typed and no keys are sent. Each track of the file becomes a NEW track with a sound Logic picks (a piano), its region named after the file's track name; the notes do not go to existing tracks. Logic then asks about the file's tempo. Since 2026-12-23 it always goes by the sidebar's home folder (it needs that row in the sidebar), so the folder the panel opens in does not matter. Where a name occurs twice in the list (a Music folder inside another open folder), the topmost row is taken; a wrong one stops the recipe at the next step with nothing imported.",
  "steps": [
   {
    "do": "raise",
@@ -33,9 +37,70 @@
    }
   },
   {
+   "do": "select",
+   "in_dialog": true,
+   "note": "start from the home folder: the panel opens wherever the last import was",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{home_folder}}",
+    "in": [
+     {
+      "kind": "Outline",
+      "name": "sidebar"
+     }
+    ]
+   }
+  },
+  {
    "do": "ensure",
    "in_dialog": true,
    "is": "1",
+   "timeout": 8,
+   "note": "open Music",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "Music"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "is": "1",
+   "timeout": 8,
+   "note": "open Logic",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "Logic"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "is": "1",
+   "timeout": 8,
+   "note": "open the folder",
    "find": {
     "kind": "DisclosureTriangle",
     "in": [
@@ -46,16 +111,11 @@
         "kind": "TextField",
         "value": "{{folder}}"
        }
-      ]
+      ],
+      "nth": 1
      }
     ]
-   },
-   "unless": {
-    "kind": "TextField",
-    "value": "{{file}}"
-   },
-   "note": "open the folder, unless the panel is already inside it (it opens where it was last) and shows the file",
-   "unless_wait": 2
+   }
   },
   {
    "do": "wait",

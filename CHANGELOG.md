@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.37 (2026-12-23)
+
+- Logic: `export-selection-midi` saves the selected regions as a MIDI file and
+  `logic/tools/mid2notes.py` prints its notes: a way to read notes out of Logic.
+- Logic: `import-midi` no longer depends on which folder the panel opens in (`{{home_folder}}` is a
+  new recipe word for the home folder's name).
+
 ## 0.3.36 (2026-12-23)
 
 - `audio-to-notes --kind drums` leaves out Live's velocity-1 placeholder notes. Harmony and drums
