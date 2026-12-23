@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.9 (2026-12-23)
+
+- The script in Live (version 28, in the 0.3.8 commit): `insert` and `remove` Live's own devices;
+  `route` reads and sets a track's input and output. Tried on temporary tracks, with sound routed
+  from one into another. 0.3.9 adds the write-up and the version number.
+
 ## 0.3.7 (2026-12-23)
 
 - The script in Live (version 27): `notes` reads a track's MIDI clips; `edit` quantizes,

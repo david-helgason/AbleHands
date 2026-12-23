@@ -68,6 +68,8 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "scenes"}` | lists the Session rows with their clip counts; `"add": NAME`, `"fire": NAME or number`, `"remove": NAME or number` (script version 26) |
 | `{"ask": "notes", "track": T}` | the track's MIDI clips, Session (`slot`) and Arrangement (`at`), each with its loop and notes `[pitch, start, length, velocity]`; `slot` or `at` picks one (script version 27) |
 | `{"ask": "edit", "track": T, "slot": 0, "quantize": 1}` | changes one clip's notes: `quantize` (grid in beats, `amount` 0 to 1), `transpose`, `velocity` (a factor); also `name`, `loop: [start, end]` |
+| `{"ask": "insert", "track": T, "device": "Utility"}` | adds one of Live's own devices (name as in the browser; `"at"`: its place). `remove` takes one out by number or name (script version 28) |
+| `{"ask": "route", "track": T}` | a track's input, input channel, output and output channel by name; give any of `input`, `input_channel`, `output`, `output_channel` to set, `"offered": true` to list the choices |
 | `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
 
 Learned while trying them:
@@ -90,6 +92,11 @@ Learned while trying them:
   at 120 into 100.5. Read the tempo before `capture` and put it back if the set's tempo matters.
   `capture` then `notes` reads back what was played: three notes came back on beats 0, 1.00, 2.00
   with length 0.66 and the velocity sent.
+- **Routing one track into another** (tried): `route` the source's `output` to the target audio
+  track's name (Live then shows "Track In" as the channel) and set the target's monitoring to In;
+  the target's meter then follows the source. Muting the source with a Utility silenced both.
+- A Utility inserted after an instrument gives a track its own `Output`, `Mute` and width knobs,
+  reachable by the `device` ask.
 - A track on monitoring In does not sound its Session clip, though `playing_slot` says it plays
   (the same rule as for Arrangement clips).
 - `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.
