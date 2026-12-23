@@ -106,11 +106,25 @@ vertical part of a region's position when it is set, a track cannot be selected 
 | Recipe | Does | `--arg` |
 |---|---|---|
 | `strip-volume`, `strip-pan` | a Mixer strip's fader or pan to a value | `track`, `value` |
+| `strip-volume-db` | a strip's fader to a value in dB | `track`, `db` |
+| `strip-send` | a send knob on a strip that already has that send, in dB | `track`, `number`, `send`, `db`, `then` |
 | `strip-mute`, `strip-solo` | a strip's mute or solo, on or off | `track`, `state` |
 | `output-mute` | mute on the output strip beside the selected track's (Stereo Out if the track plays into it) | `state` |
 | `rename-track` | renames track N | `number`, `name` |
 | `delete-track`, `delete-tracks` | delete one empty track, or the last few (`--allow-final`) | `number`, `track`; `first`, `last`, `before` |
 | `move-region` | cuts a region from one track and pastes it on another at a bar | `region`, `from_number`, `from_track`, `to_number`, `to_track`, `bar` |
+| `tempo`, `cycle` | the tempo (whole bpm); Cycle from one bar to another, on or off | `bpm`; `from_bar`, `to_bar`, `state` |
+| `record-track` | records on a track whose Mixer strip is selected; end with `stop` | `number`, `track`, `bar` |
+| `import-midi` | a MIDI file from `~/Music/Logic/FOLDER` onto new tracks (Logic in front) | `folder`, `file`, `tempo` (`No` or `Import Tempo`) |
+| `drag-mode` | whether a pasted region may overlap another (`Overlap`) or replaces it (`No Overlap`) | `mode` |
+| `has-region` | checks a track holds exactly one region; it does not look at the name | `number`, `track` |
+| `delete-region`, `clear-regions` | one region by name, or all regions (`--allow-final`) | `region`, `number`, `track`; none |
+| `load-patch` | a sound from the Library, by name | `track`, `patch` |
+| `articulation-set`, `articulation-remote`, `region-articulation` | playing styles of Studio Strings and Studio Horns tracks | see each recipe's `needs` |
+| `close-library` | closes the Library pane, which makes every find slow while open | |
+| `read-audio-settings` | output device, buffer size, latency | |
+| `mmc-listen`, `sync-mode` | whether Logic follows MIDI Machine Control; the sync mode | `state`; `mode` |
+| `close-project` | closes the project, answering the Save question (`--allow-final`) | `changes` (`Save` or `Don’t Save`) |
 | `time-signature` | the project's time signature (3/4, 4/4, 5/4, 6/8, 7/8, 12/8) | `signature` |
 | `metronome`, `count-in`, `solo-mode`, `replace-mode` | the control bar's buttons, on or off | `state` |
 | `read-list` | prints a list editor: `Tempo` shows each change's position and BPM, `Signature` time and key, `Marker` positions, names and lengths | `list` |

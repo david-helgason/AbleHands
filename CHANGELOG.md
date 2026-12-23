@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.56 (2026-12-23)
+
+- The Logic guide's recipe table now names every Logic recipe (19 were missing).
+
 ## 0.3.55 (2026-12-23)
 
 - `run` refuses an `--arg` the recipe never uses, before any step. It used to pass it over, so
