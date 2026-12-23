@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.60 (2026-12-24)
+
+- `run` refuses a bar that is not a whole number before the first step, so `move-region` cannot
+  cut a region and then stop at the paste position.
+
 ## 0.3.59 (2026-12-24)
 
 - Live's script (43): `clip`, `arrange` with `replace`, and `stage` read the whole ask before they

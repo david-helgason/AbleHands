@@ -2020,7 +2020,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.59"
+let toolVersion = "0.3.60"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2120,6 +2120,8 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     // A missing one would only be noticed at the step that uses it, with the earlier steps already done.
     let missing = (recipe["needs"] as? [String] ?? []).filter { arguments[$0] == nil }
     if !missing.isEmpty { fail("\(name): give --arg for \(missing.joined(separator: ", "))") }
+    // Nor a bar that is no whole number: move-region would find that out with the region already cut.
+    if let bad = arguments.keys.sorted().first(where: { $0.hasSuffix("bar") && Int(arguments[$0] ?? "") == nil }) { fail("\(name): \(bad) is a whole number, not \"\(arguments[bad] ?? "")\"") }
     if recordRun && !endsInCheck { fail("\(name): --record needs a recipe that ends in a check (\"expect\"): only a check proves it worked") }
     // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is
     // said) alters the document in a way that can be put back, "final" cannot be taken back (it
