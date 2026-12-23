@@ -117,6 +117,9 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
   has a wide clear margin through which the panel behind reads, so rows are taken from the middle.
   Clicking the control's own place closes it unchanged (a second press does not). A held press
   on top of the open menu only takes it away.
+- Renaming a region: Functions > Rename Regions/Cells/Scenes opens a text field over it. The
+  field has the keyboard and names "Tracks contents" as its parent, but that group does not list it
+  among its children, so no find reaches it: a `key` or `type` step names the group instead.
 - A pop-up shows a new choice before Logic has taken it: closing the window within a few
   milliseconds lost the choice (Octave Offset, Sync Mode). The tool now waits 0.3 s after
   every choose; if a setting still does not hold, open the window again and read it.

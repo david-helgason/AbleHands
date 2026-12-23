@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.23 (2026-12-23)
+
+- Logic: a `rename-region` recipe.
+
 ## 0.3.22 (2026-12-23)
 
 - Logic: a pop-up whose menu Accessibility cannot see (MIDI In Channel) is now chosen from the

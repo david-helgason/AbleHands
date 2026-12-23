@@ -60,7 +60,7 @@ This was made on one Mac. Before the first act anywhere else:
 - Acting is refused while Logic shows a dialog or sheet, except steps marked `in_dialog` and the two
   known audio alerts, which the tool answers itself.
 - Keystrokes go to Logic only from a recipe's `type` and `key` steps (README, Guards), where no control
-  can do the job: `name-marker` is one. Prefer a control whenever there is one. Real mouse events exist only in `aimedClick` and `heldMenu`.
+  can do the job: `name-marker` is one. Prefer a control whenever there is one. Real mouse events exist only in `aimedClick`, `heldMenu` and `openMenu`.
 - Never click Allow on a permission prompt. Downloads need the user's yes each time.
 - Every act is logged to `~/Library/Logs/AbleHands/hands.log`. Read its tail first when something is odd.
 - A new or changed recipe runs only with `--first-run` until it has passed live; `--dry` finds
@@ -87,7 +87,7 @@ Notes are `[start s, pitch, velocity, length s, channel 1-16]`, with an optional
 articulation name. Optional `"controls": [[s, controller, value, channel]]`. Steps inside:
 `logic/tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or
 "Channel N Pizzicato"), `seat-import` (import, move each region to its seat at bar 1, set
-articulations, delete the imported tracks), `bounce`; `export-tracks` writes every track with regions to its own WAVE file; `region-quantize`, `region-transpose` (octaves) and `region-loop` (loop, mute) change one region. Another metre: `"signature": "3/4"` in the notes
+articulations, delete the imported tracks), `bounce`; `export-tracks` writes every track with regions to its own WAVE file; `region-quantize`, `region-transpose` (octaves) and `region-loop` (loop, mute) change one region, `rename-region` names it. Another metre: `"signature": "3/4"` in the notes
 file; Logic takes it from the imported file.
 
 A second render into the same, untouched project re-imports only the parts whose notes changed
