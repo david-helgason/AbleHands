@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.35 (2026-12-23)
+
+- Live: `ableton/audio-to-notes` turns an audio file into notes (melody, harmony or drums) with
+  Live's own conversion. Tried: melody.
+
 ## 0.3.34 (2026-12-23)
 
 - Live: `ableton/render` records 3 s of silence before the music and cuts it off again. On a busy
