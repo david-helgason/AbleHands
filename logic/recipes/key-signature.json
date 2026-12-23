@@ -1,0 +1,39 @@
+{
+ "name": "Set the key signature",
+ "risk": "changes",
+ "what": "Chooses {{key}} (as the pop-up words it: \"C Major\", \"D Minor\") in the control bar and reads it back: the project's key signature at the playhead.",
+ "needs": [
+  "key"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "steps": [
+  {
+   "do": "choose",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Key Signature",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{key}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Key Signature",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{key}}"
+   }
+  }
+ ]
+}

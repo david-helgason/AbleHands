@@ -111,10 +111,11 @@ vertical part of a region's position when it is set, a track cannot be selected 
 | `metronome`, `count-in`, `solo-mode`, `replace-mode` | the control bar's buttons, on or off | `state` |
 | `read-list` | prints a list editor: `Tempo` shows each change's position and BPM, `Signature` time and key, `Marker` positions, names and lengths | `list` |
 | `export-selection-midi` | the selected regions to `~/Music/Logic/NAME.mid`; `logic/tools/mid2notes.py` prints its notes (tried: an import came back note for note) | `name`, `if_exists` |
+| `key-signature` | the key signature, as the control bar words it ("D Minor") | `key` |
 | `read-midi-input` | prints a track's MIDI input and channel | `track` |
 | `save-project` | File > Save, checked by the file's date | |
 | `open-recent` | File > Open Recent, only with no project open (`--project NAME`) | `name` |
-| `flashback-capture` | what was just played while stopped becomes a region; **never yet proven** (`--first-run`) | `number`, `track` |
+| `flashback-capture` | what was just played while stopped becomes a region on the selected track (give a new MIDI port some seconds first) | `number`, `track` |
 
 ## When a recipe fails
 

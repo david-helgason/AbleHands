@@ -6,7 +6,14 @@
   "number",
   "track"
  ],
- "unsettled": "Seen on Logic 13.0.1 on 2026-12-21, Logic behind: three notes sent to the Trumpet seat with the transport stopped, button pressed, and the track then held one region. Run as a whole on 2026-12-22, three times, Logic behind, notes sent from a port made seconds before: the button took the press and no region came, so it is still unproven. Not known why: the track may need to have heard the port for longer, or to be record-enabled. Not known: how far back the capture reaches, where on the timeline the region lands, what happens on a track that already has a region there, or with nothing played.",
+ "unsettled": "Seen on Logic 13.0.1. Proven 2026-12-23: three notes sent, with the transport stopped, from a port that had existed for 10 s became one region on the selected track, read back note for note with export-selection-midi (starts and lengths within 0.03 beat). Earlier runs with a port made seconds before the notes gave no region, so give a new port some seconds first. Not known: how far back the capture reaches, what happens on a track that already has a region there, or with nothing played.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-23"
+  }
+ ],
  "steps": [
   {
    "do": "press",

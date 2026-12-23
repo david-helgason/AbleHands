@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.38 (2026-12-23)
+
+- Logic: `flashback-capture` is proven (a port made only seconds earlier was why it failed
+  before); `key-signature` sets the project's key.
+
 ## 0.3.37 (2026-12-23)
 
 - Logic: `export-selection-midi` saves the selected regions as a MIDI file and
