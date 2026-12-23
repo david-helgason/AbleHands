@@ -1,0 +1,179 @@
+{
+ "name": "Export every track as its own WAVE file",
+ "risk": "changes",
+ "what": "File > Export > All Tracks as Audio Files: makes a new folder {{name}} inside whatever folder the panel opens in (where it was last used: ~/Music/Logic at first, but after an export it opens inside that export's folder) and exports one WAVE file per track into it, all starting together, each cut where its sound ends, not normalized, {{bits}} bits (16 or 24). Other choices (tail, effects, volume and pan automation) are left as they are. Stops if a folder of that name exists.",
+ "needs": [
+  "name",
+  "bits"
+ ],
+ "needs_front": true,
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-23"
+  }
+ ],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}}"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Export > All Tracks as Audio Files…"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "New Folder"
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "Trim Silence at File End",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Range:"
+    }
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "WAVE",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "File Type:"
+    }
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "{{bits}}-bit",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Bit Depth:"
+    }
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "Off",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Normalize:"
+    }
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "note": "Logic reports this press as failed although the name prompt opens",
+   "find": {
+    "kind": "Button",
+    "name": "New Folder"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "value": "untitled folder"
+   }
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "confirm": false,
+   "to": "{{name}}",
+   "find": {
+    "kind": "TextField",
+    "value": "untitled folder"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Create"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "note": "the panel is now inside the new folder",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Where:",
+    "value": "{{name}}"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Export"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 30,
+   "find": {
+    "kind": "Window",
+    "name": "Open"
+   }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "note": "the progress window is a dialog called just \"Logic Pro\"; it comes up a moment after the Bounce dialog closes",
+   "only_if": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   },
+   "only_if_wait": 2,
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 180,
+   "note": "done only when the progress window has closed: before that the file is still being written",
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with a two-part project: only tracks that have regions get a file (the two empty tracks got none). Files are named after the tracks' names. With 'Extend File Length to Project End' every file ran to the project's end (256 s of mostly silence), so the recipe chooses 'Trim Silence at File End'. Logic answers the New Folder press with an error although the name prompt opens; run twice without going on, it leaves that prompt open over the panel. Not tried: names two tracks share, a folder name already there, surround projects."
+}
