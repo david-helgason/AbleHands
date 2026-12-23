@@ -168,3 +168,15 @@ loudness per quarter second, the usual proof by sound.
 - Logic renames a muted region "NAME, muted".
 - A menu left open by a failed step keeps the next one from opening any menu ("no menu opened at
   its place"). Press one of its rows (the ticked one changes nothing).
+
+## Named markers (2026-12-23)
+
+- Navigate > Create Marker works at the playhead, but its name cannot be written: the marker text
+  editor takes neither a value nor `fill` through Accessibility.
+- **Opening** a MIDI file as a new project (`open -a "Logic Pro" FILE.mid`) brings its markers in
+  with their names, non-English letters included, along with its tempo and tracks. **Importing**
+  the same file into a project that is already open brings no markers. Logic asks first whether to
+  save the project that was open, and names the new one "Untitled N".
+- `tools/notes2mid.py` writes them from `"markers": [[seconds, "name"]]`.
+- Navigate > Open Marker List shows them in a window of their own: each name is a `Cell`, each
+  position four sliders (bar, beat, division, tick).

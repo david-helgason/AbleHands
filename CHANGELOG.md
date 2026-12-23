@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.19 (2026-12-23)
+
+- Logic: `notes2mid.py` writes named markers; opening the file as a new project brings them in.
+
 ## 0.3.18 (2026-12-23)
 
 - Logic: recipes to quantize, transpose (by octaves), loop and mute one region.
