@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.12 (2026-12-23)
+
+- Measured: no drift in a five-minute 44.1 kHz recording played in a 48 kHz set; how late each
+  seat's sound starts (`ableton/reference/rendering.md`).
+
 ## 0.3.11 (2026-12-23)
 
 - Measured: an unwarped audio file at beat 0 and seat notes placed by real time line up (within

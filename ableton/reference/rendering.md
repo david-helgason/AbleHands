@@ -188,6 +188,35 @@ Four short clicks at 1.0, 2.5, 4.2 and 7.75 s in an audio file, put into the Arr
 with `"warp": false` (`audio` ask), and Drift notes placed at the same times (beat = seconds x 2,
 the set at 120), each track exported alone: the recording's clicks came out at exactly those times,
 the notes within 0.4 ms of them. So an unwarped recording at beat 0 and notes placed by real time,
-as `render` places them, stay together with no tempo map and no warping. Not measured: a long
-recording (drift over minutes), a sound with a slow attack (the sampled strings start later than
-their note), and a file whose sample rate differs from the set's.
+as `render` places them, stay together with no tempo map and no warping. The two other
+questions are measured below.
+
+**A long recording at another sample rate:** a five-minute 44.1 kHz mono file, unwarped in the
+48 kHz set, exported: its clicks at 1, 150 and 299 s came out at 1.0, 150.0 and 299.0 s. No drift.
+
+## How late each seat's sound starts (measured 2026-12-23)
+
+One note per seat at velocity 90, rendered with `--fast --seat-files`; the time after the note's
+place at which the sound's level first reached a tenth (-20 dB) and a half (-6 dB) of its own
+peak, in steps of 5 ms. One pitch per seat: other registers and velocities may differ.
+
+| Seat | a tenth | a half |
+|---|---|---|
+| Harp, Timpani | 0 ms | 5 ms |
+| Clarinet | 10 | 35 |
+| Flute | 25 | 50 |
+| Bassoon, Tuba | 5 | 50 |
+| Trombone | 5 | 65 |
+| Trumpet | 10 | 70 |
+| Cellos | 10 | 80 |
+| Horn | 25 | 90 |
+| Oboe | 15 | 120 |
+| Violins I | 25 | 155 |
+| Violins II | 25 | 190 |
+| Double basses | 10 | 205 |
+| Violas | 15 | 325 |
+| Synth (Warm Analog Pad) | 455 | 625 |
+
+So against a piano, every sampled seat begins within 25 ms of its note, but several take 0.1 to
+0.3 s to bloom; the pad is half a second late by nature. To make entries land, a note can be
+placed early by its seat's figure (not tried by ear).
