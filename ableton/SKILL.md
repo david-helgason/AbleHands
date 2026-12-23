@@ -81,7 +81,7 @@ user unless asked: say what is missing.
   pizzicato, ...), or lists its styles.
 - `ableton/render NOTES.json|SONG.mid OUT.wav [--tail S]` plays notes through the seats into an
   audio file, in real time, with no sound in the room and no screen control.
-- `ableton/loop-take FROM TO [--knob Technique=127] [--play] [--render OUT.wav]` loops what was just
+- `ableton/loop-take FROM TO [--knob Technique=127] [--quantize 0.5] [--play] [--render OUT.wav]` loops what was just
   recorded on track FROM on track TO ("record what I play, loop it, try it on tremolo strings").
 - `ableton/audio-to-notes FILE [--tempo BPM] [--kind melody|harmony|drums]` turns a recording into
   notes with Live's own conversion (an estimate: tried on one clean solo flute line, pitches and

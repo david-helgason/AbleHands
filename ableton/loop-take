@@ -2,12 +2,13 @@
 """Loop what was just recorded on another track, for "record what I play, loop it, try it on the strings":
 
     ableton/loop-take FROM TO [--knob Technique=127] [--bar 4] [--render OUT.wav] [--times 4] [--play]
+                      [--quantize 0.5]
 
 FROM holds the take (`take` in ableton/reference/script.md), TO is the track that should play it.
 The notes of FROM's Arrangement clip (--at BEAT picks one of several) are moved so that the first
 starts at beat 0, the length is rounded up to whole bars of --bar beats, and they are written into
 the first empty Session slot of TO. --knob turns a knob of TO's first device first and leaves it
-there. --play starts the loop. --render records TO alone, --times in a row, into OUT.wav (TO must
+there. --quantize moves the notes to a grid given in beats (0.5 is eighths). --play starts the loop. --render records TO alone, --times in a row, into OUT.wav (TO must
 be a seat that ableton/render knows)."""
 import argparse, json, math, os, subprocess, sys, tempfile
 
@@ -16,7 +17,7 @@ p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDes
 p.add_argument("source"); p.add_argument("target")
 p.add_argument("--at", type=float); p.add_argument("--bar", type=float, default=4)
 p.add_argument("--knob"); p.add_argument("--render"); p.add_argument("--times", type=int, default=4)
-p.add_argument("--play", action="store_true")
+p.add_argument("--play", action="store_true"); p.add_argument("--quantize", type=float)
 o = p.parse_args()
 
 def ask(**q):
@@ -43,6 +44,9 @@ length = math.ceil(max(n[1] + n[2] for n in notes) / o.bar - 1e-6) * o.bar
 used = [c["slot"] for c in ask(ask="notes", track=o.target)["clips"] if "slot" in c]
 slot = next(i for i in range(len(used) + 1) if i not in used)
 ask(ask="clip", track=o.target, slot=slot, length=length, notes=notes)
+if o.quantize:
+    ask(ask="edit", track=o.target, slot=slot, quantize=o.quantize)
+    notes = next(c for c in ask(ask="notes", track=o.target)["clips"] if c.get("slot") == slot)["notes"]
 if knob: ask(ask="macro", track=o.target, name=knob[0], value=knob[1])
 if o.play: ask(ask="launch", track=o.target, slot=slot)
 answer = {"ok": True, "track": o.target, "slot": slot, "beats": length, "notes": len(notes), "playing": o.play}

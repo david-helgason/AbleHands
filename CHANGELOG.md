@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.42 (2026-12-23)
+
+- `ableton/loop-take --quantize BEATS` tightens the take's timing before looping it.
+
 ## 0.3.41 (2026-12-23)
 
 - A muted or soloed Logic track is still found by its name (Logic adds ", mute" to it), so renaming
