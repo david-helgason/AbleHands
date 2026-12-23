@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.27 (2026-12-23)
+
+- Live: `clipset` reads and sets a Session clip's colour, launch mode and quantization, legato,
+  mute, loop, velocity amount and groove, or a track's colour (script version 37).
+- Checked: `region-articulation`; keys are refused with a password field focused or the keyboard
+  elsewhere; a value a pop-up does not offer leaves no menu open.
+
 ## 0.3.26 (2026-12-23)
 
 - Logic: `region-quantize`, `region-transpose` and `region-loop` work when the Region inspector

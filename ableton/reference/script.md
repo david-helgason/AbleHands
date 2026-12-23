@@ -51,6 +51,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 
 | Ask | Does |
 |---|---|
+| `{"ask": "clipset", "track": …, "slot": 0}` | (script version 37) a Session clip: colour, launch mode (Trigger, Gate, Toggle, Repeat), launch quantization (Global, None, "8 Bars" to "1/32"), legato, muted, looping, velocity amount, groove and the pool's grooves. `set: {…}` changes any of these after checking all of them. Without `slot`, `color` of the track. A groove can be changed but not removed (no call found); follow actions are not offered to scripts |
 | `{"ask": "where"}` | reads playhead (beats), playing, loop, loop start and length, song length, last event, time signature, metronome, tempo. Sets what is given: `beat`, `loop`, `loop_start`, `loop_length`, `signature: [3, 4]`, `metronome`, and (script version 36) `launch: "1 bar"` (Session launch grid, `"none"` to `"1/32"`), `record_quantize: "1/16"`, `scale: ["D", "Minor"]`, `swing: 0.3` |
 | `{"ask": "play", "beat": 32}` | plays from a beat; `"arrangement": true` first gives the Arrangement back the tracks that Session clips took over |
 | `{"ask": "marks"}` | lists the Arrangement's locators; `"add": {"beat": 32, "name": "passage B"}`, `"remove": NAME`, `"go": NAME` |

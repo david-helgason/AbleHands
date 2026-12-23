@@ -60,6 +60,12 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
 - The metronome is rendered into bounces while it is on.
 
 **Regions and tracks**
+- The MIDI import panel opens in the folder of the last finished import. When that is not on the way
+  to `folder`, `import-midi` stops at "open the folder": Cancel, then in the panel select the home
+  folder in the sidebar and open Music > Logic, and finish from there (seen 2026-12-23).
+- To move an imported region to an orchestra track: select it, Edit > Cut, open the Mixer window
+  (Window > Open Mixer), `select` the strip, close that window, Edit > Paste. Pasting goes to the
+  selected track at the playhead. Regions on tracks below the window's edge are still found.
 - A MIDI import makes new tracks with Logic's own sounds; regions are named after the file's tracks and
   start at their first event (hence the silent controller-110 anchor at tick 0).
 - Pasting a region over another deletes the earlier one unless the Tracks area's Drag mode is

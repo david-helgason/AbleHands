@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 36
+VERSION = 37
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -693,6 +693,45 @@ class AbleHands(ControlSurface):
                 slot.fire()
             return {"ok": True, "playing_slot": t.playing_slot_index, "fired_slot": t.fired_slot_index,
                     "clips": [i for i, s in enumerate(t.clip_slots) if s.has_clip]}
+        if ask == "clipset":   # how a Session clip starts and looks: track=NAME [slot=N] set={color 0..69, launch_mode, launch_quantization, legato, muted, looping, velocity_amount 0..1, groove: NAME from the groove pool}; without slot, only color, on the track
+            song = self.song()
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            modes = ["Trigger", "Gate", "Toggle", "Repeat"]
+            quants = ["Global", "None", "8 Bars", "4 Bars", "2 Bars", "1 Bar", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]
+            wanted = q.get("set") or {}; clip = None
+            if "slot" in q:
+                if not 0 <= int(q["slot"]) < len(t.clip_slots): return {"ok": False, "why": "%s has slots 0 to %d" % (t.name, len(t.clip_slots) - 1)}
+                slot = t.clip_slots[int(q["slot"])]
+                if not slot.has_clip: return {"ok": False, "why": "slot %d of %s holds no clip" % (int(q["slot"]), t.name)}
+                clip = slot.clip
+            known = ["color", "launch_mode", "launch_quantization", "legato", "muted", "looping", "velocity_amount", "groove"] if clip else ["color"]
+            values = []          # everything is checked before anything is changed
+            for key, value in wanted.items():
+                if key not in known: return {"ok": False, "why": "%s is not one of %s" % (key, ", ".join(known))}
+                if key == "color":
+                    if not 0 <= int(value) <= 69: return {"ok": False, "why": "color takes 0 to 69"}
+                    values.append(("color_index", int(value)))
+                elif key in ("launch_mode", "launch_quantization"):
+                    names = modes if key == "launch_mode" else quants
+                    if value not in names: return {"ok": False, "why": "%s is one of %s" % (key, ", ".join(names))}
+                    values.append((key, names.index(value)))
+                elif key == "velocity_amount":
+                    if not 0 <= float(value) <= 1: return {"ok": False, "why": "velocity_amount takes 0 to 1"}
+                    values.append((key, float(value)))
+                elif key == "groove":
+                    pool = list(song.groove_pool.grooves); found = [g for g in pool if g.name == value]
+                    if len(found) != 1: return {"ok": False, "why": "%d grooves in the pool are called %s" % (len(found), value), "grooves": [g.name for g in pool]}
+                    values.append((key, found[0]))
+                else: values.append((key, bool(value)))
+            target = clip or t
+            for key, value in values: setattr(target, key, value)
+            answer = {"ok": True, "track": t.name, "color": target.color_index}
+            if clip:
+                answer.update({"clip": clip.name, "launch_mode": modes[clip.launch_mode], "launch_quantization": quants[clip.launch_quantization],
+                               "legato": bool(clip.legato), "muted": bool(clip.muted), "looping": bool(clip.looping), "velocity_amount": round(clip.velocity_amount, 3),
+                               "groove": clip.groove.name if clip.has_groove else None, "grooves": [g.name for g in song.groove_pool.grooves]})
+            return answer
         if ask == "sends":     # a track's sends to the return tracks: track=NAME -> {return name: [value 0..1, what Live shows]}; set={RETURN NAME: VALUE} sets first
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
