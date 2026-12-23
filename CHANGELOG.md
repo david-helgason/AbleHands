@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.29 (2026-12-23)
+
+- Live: `show` opens a clip in the clip editor; `edit` doubles a clip's loop or crops a clip to
+  it; `load` can list what each track costs (script version 38).
+
 ## 0.3.28 (2026-12-23)
 
 - `./build --ship DIR` builds `hands` and `midi-sources` for another Mac (Apple silicon and Intel,

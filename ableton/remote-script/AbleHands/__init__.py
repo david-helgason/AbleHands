@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 37
+VERSION = 38
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -669,18 +669,29 @@ class AbleHands(ControlSurface):
                 if len(found) != 1: return {"ok": False, "why": "%d locators are called %s" % (len(found), q["go"]), "marks": marks()}
                 found[0].jump()
             return {"ok": True, "marks": marks(), "beat": song.current_song_time}
-        if ask == "show":      # what the window shows: track=NAME selects a track; view=Arranger|Session|Detail|Detail/Clip|Detail/DeviceChain|Browser shows a part, hide=NAME hides one
+        if ask == "show":      # what the window shows: track=NAME selects a track (with slot=N or at=BEAT also opens that clip in the clip editor); view=Arranger|Session|Detail|Detail/Clip|Detail/DeviceChain|Browser shows a part, hide=NAME hides one
             song = self.song(); view = self.application().view
             if "track" in q:
                 t = self._named(q["track"])
                 if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
                 song.view.selected_track = t
+            clip = None
+            if "slot" in q or "at" in q:
+                if "track" not in q: return {"ok": False, "why": "a clip needs track="}
+                if "slot" in q:
+                    slot = t.clip_slots[int(q["slot"])]
+                    clip = slot.clip if slot.has_clip else None
+                else:
+                    clip = next((c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001), None)
+                if clip is None: return {"ok": False, "why": "no clip there on %s" % t.name}
+                song.view.detail_clip = clip
+                view.show_view("Detail"); view.show_view("Detail/Clip")
             names = list(view.available_main_views())
             for key in ("view", "hide"):
                 if key in q and q[key] not in names: return {"ok": False, "why": "no view called %s" % q[key], "views": names}
             if "view" in q: view.show_view(q["view"])
             if "hide" in q: view.hide_view(q["hide"])
-            return {"ok": True, "selected": song.view.selected_track.name, "showing": [n for n in names if view.is_view_visible(n)], "views": names}
+            return {"ok": True, "selected": song.view.selected_track.name, "clip": clip.name if clip is not None else None, "showing": [n for n in names if view.is_view_visible(n)], "views": names}
         if ask == "launch":    # Session clips: track=NAME slot=N starts that clip (it loops if the clip loops); stop=true stops the track's clip; all=true with stop stops every clip
             song = self.song()
             if q.get("stop") and q.get("all"): song.stop_all_clips(); return {"ok": True}
@@ -921,7 +932,7 @@ class AbleHands(ControlSurface):
             return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
         if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
             # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one.
-            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR, name=TEXT, loop=[start, end]
+            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR, name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop)
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             clips = [("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips]
@@ -945,12 +956,14 @@ class AbleHands(ControlSurface):
                         grid = float(q["quantize"]); target = round(n.start_time / grid) * grid
                         n.start_time = max(0.0, n.start_time + (target - n.start_time) * float(q.get("amount", 1.0)))
                 c.apply_note_modifications(found)
+            if q.get("double"): c.duplicate_loop()
             if "name" in q: c.name = q["name"]
             if "loop" in q:
                 start, end = float(q["loop"][0]), float(q["loop"][1])
                 if end <= start: return {"ok": False, "why": "the loop's end must be after its start"}
                 if end > c.loop_start: c.loop_end = end; c.loop_start = start
                 else: c.loop_start = start; c.loop_end = end
+            if q.get("crop"): c.crop()   # after loop=, so that both in one ask cut to the new loop
             return {"ok": True, "clip": describe(clips[0])}
         if ask in ("insert", "remove"):   # a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later)
             # insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N|NAME
@@ -1053,7 +1066,10 @@ class AbleHands(ControlSurface):
             return {"ok": True, "stopped": t.name, "then": "ask take without on, a moment later, for the notes"}
         if ask == "load":      # how hard Live's audio engine works: average and peak, in percent of the time it has
             app = self.application()
-            return {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
+            r = {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
+            if q.get("tracks"):   # each track's share, heaviest first (Live's own measure of it; near 0 while stopped)
+                r["tracks"] = sorted(([t.name, round(getattr(t, "performance_impact", 0.0), 4)] for t in self.song().tracks), key=lambda x: -x[1])
+            return r
         if ask == "play":      # [beat=N]: from that beat; [arrangement=true]: first give the Arrangement back the tracks that Session clips took over
             song = self.song()
             if q.get("arrangement") and song.back_to_arranger: song.back_to_arranger = False

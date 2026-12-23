@@ -56,21 +56,21 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "play", "beat": 32}` | plays from a beat; `"arrangement": true` first gives the Arrangement back the tracks that Session clips took over |
 | `{"ask": "marks"}` | lists the Arrangement's locators; `"add": {"beat": 32, "name": "passage B"}`, `"remove": NAME`, `"go": NAME` |
 | `{"ask": "solo", "track": T, "on": true}` | solo; `"only": true` takes every other solo off. `arm` is the same for record arm |
-| `{"ask": "show", "track": T}` | selects a track; `"view": "Arranger"` shows a part of the window, `"hide": "Browser"` hides one. The answer lists the views and which are showing |
+| `{"ask": "show", "track": T}` | selects a track; with `slot` or `at` also opens that clip in the clip editor (script version 38). `"view": "Arranger"` shows a part of the window, `"hide": "Browser"` hides one. The answer lists the views and which are showing |
 | `{"ask": "launch", "track": T, "slot": 0}` | starts a Session clip; `"stop": true` stops the track's clip, with `"all": true` every clip. The answer gives `playing_slot` (-2: stopped by a stop, -1: none) |
 | `{"ask": "clip", …, "delete": true}` | empties a Session slot |
 | `{"ask": "clip", "track": T, "at": 8, "delete": true}` | removes the Arrangement clip that starts at that beat |
 | `{"ask": "capture", "do": true}` | Live's Capture MIDI: what was just played into a monitored track becomes a clip. Without `do` it only says whether Live has anything |
 | `{"ask": "undo", "do": true}` | one step of Live's undo history (`redo` likewise); without `do` only says whether there is one |
 | `{"ask": "take", "track": T, "on": true}` | records what is played into one armable MIDI track, in the Arrangement, from `beat` (0); `"on": false` stops; asked again without `on`, a moment later, it gives the notes `[pitch, beat, length, velocity]` in Arrangement beats and the tempo (script version 30) |
-| `{"ask": "load"}` | the audio engine's average and peak load, in percent |
+| `{"ask": "load"}` | the audio engine's average and peak load, in percent; `"tracks": true` adds each track's share by Live's own measure, heaviest first (script version 38) |
 | `{"ask": "sends", "track": T}` | the track's sends by return track name, as value (0 to 1) and what Live shows; `"set": {"A-Reverb": 0.5}` sets first (0.5 shows -20.0 dB) |
 | `{"ask": "bypass", "track": T, "on": false}` | switches a device off or on (`"device"`: number or name, default the first); the answer lists the track's devices and which are on |
 | `{"ask": "rename", "track": T, "to": NEW}` | renames a track; refused when a track of the new name exists |
 | `{"ask": "duplicate", "track": T, "name": NEW}` | a copy right after the track, with devices, clips and settings (script version 25) |
 | `{"ask": "scenes"}` | lists the Session rows with their clip counts; `"add": NAME`, `"fire": NAME or number`, `"remove": NAME or number` (script version 26) |
 | `{"ask": "notes", "track": T}` | the track's MIDI clips, Session (`slot`) and Arrangement (`at`), each with its loop and notes `[pitch, start, length, velocity]`; `slot` or `at` picks one (script version 27) |
-| `{"ask": "edit", "track": T, "slot": 0, "quantize": 1}` | changes one clip's notes: `quantize` (grid in beats, `amount` 0 to 1), `transpose`, `velocity` (a factor); also `name`, `loop: [start, end]` |
+| `{"ask": "edit", "track": T, "slot": 0, "quantize": 1}` | changes one clip's notes: `quantize` (grid in beats, `amount` 0 to 1), `transpose`, `velocity` (a factor); also `name`, `loop: [start, end]`, `double: true` (the loop twice as long, notes repeated), `crop: true` (cut to the loop, after `loop`; script version 38) |
 | `{"ask": "insert", "track": T, "device": "Utility"}` | adds one of Live's own devices (name as in the browser; `"at"`: its place). `remove` takes one out by number or name (script version 28) |
 | `{"ask": "params", "track": T, "device": "Reverb"}` | every control of one device (number or name, default the first) with value, range, what Live shows and any choices; `match` narrows by name. `"set": {NAME: VALUE}` sets raw values, `"to": {"Decay Time": "2.5 s"}` sets what Live shows. `track` may be a return or `"Main"` (script version 31) |
 | `{"ask": "automate", "track": T, "slot": 0, "control": "Volume", "points": [[0, "-24 dB"], [8, "0 dB"]]}` | a control's changes over a Session clip. `device`: a number or name, or `"mixer"` (default: `Volume`, `Pan`, a return's name for its send). Values raw or as Live shows them; ramps between points, `"step": true` holds each; `"clear": true` removes; without `points` reads at the beats in `at` (script version 32) |
