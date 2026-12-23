@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 39
+VERSION = 40
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -579,7 +579,11 @@ class AbleHands(ControlSurface):
             t = self._named(q["track"])
             if t is None or not len(t.devices): return {"ok": False, "why": "no such track, or no device on it"}
             params = t.devices[0].parameters
-            if "name" not in q: return {"ok": True, "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in params[1:17]]}
+            stored = getattr(t.devices[0], "variation_count", None)   # a rack's stored knob settings; Live's script gives them no names
+            if "variation" in q:
+                if stored is None or not 0 <= int(q["variation"]) < stored: return {"ok": False, "why": "%s has %s variations (0 up)" % (t.devices[0].name, stored or 0)}
+                t.devices[0].selected_variation_index = int(q["variation"]); t.devices[0].recall_selected_variation()
+            if "name" not in q: return {"ok": True, "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in params[1:17]], "variations": stored}
             p = next((p for p in params if p.name == q["name"]), None)
             if p is None: return {"ok": False, "why": "no knob called %s on %s" % (q["name"], t.devices[0].name)}
             if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
@@ -617,6 +621,7 @@ class AbleHands(ControlSurface):
         if ask == "where":     # the transport: where the playhead is (beats), the loop, the time signature, the metronome.
             # The answer shows the playhead and loop as they were before this call: Live moves them after it returns, so ask again to see the result.
             # Sets what is given first: beat=N (playhead) loop=true|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true|false
+            # punch_in=, punch_out=, overdub= (Arrangement MIDI overdub), reenable=true (automation that was overridden by hand takes over again)
             song = self.song()
             if "signature" in q: song.signature_numerator, song.signature_denominator = int(q["signature"][0]), int(q["signature"][1])
             if "loop_length" in q and float(q["loop_length"]) > 0:      # start before length could ask for a loop past the end Live allows: length first when it shrinks
@@ -625,6 +630,9 @@ class AbleHands(ControlSurface):
             if "loop_length" in q: song.loop_length = float(q["loop_length"])
             if "loop" in q: song.loop = bool(q["loop"])
             if "metronome" in q: song.metronome = bool(q["metronome"])
+            for key, attr in (("punch_in", "punch_in"), ("punch_out", "punch_out"), ("overdub", "arrangement_overdub")):
+                if key in q: setattr(song, attr, bool(q[key]))
+            if q.get("reenable"): song.re_enable_automation()
             if "beat" in q: song.current_song_time = float(q["beat"])
             if "beat" in q and not song.is_playing: song.start_time = float(q["beat"])   # so that play starts there
             launches = ["none", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]
@@ -639,7 +647,9 @@ class AbleHands(ControlSurface):
                     "scale": [keys[int(song.root_note)], str(song.scale_name)], "swing": song.swing_amount,
                     "loop_start": song.loop_start, "loop_length": song.loop_length, "length": song.song_length,
                     "last_event": getattr(song, "last_event_time", None),
-                    "signature": [song.signature_numerator, song.signature_denominator], "metronome": bool(song.metronome), "tempo": song.tempo}
+                    "signature": [song.signature_numerator, song.signature_denominator], "metronome": bool(song.metronome), "tempo": song.tempo,
+                    "punch_in": bool(song.punch_in), "punch_out": bool(song.punch_out), "overdub": bool(song.arrangement_overdub),
+                    "count_in": int(song.count_in_duration), "automation_overridden": bool(song.re_enable_automation_enabled)}
         if ask in ("undo", "redo"):   # one step of Live's own undo history; without do=true only says whether there is one.
             # A step is what Live makes of it: several changes asked close together came back as one step (seen: two locators and a clip).
             song = self.song(); can = bool(song.can_undo if ask == "undo" else song.can_redo)
@@ -679,6 +689,15 @@ class AbleHands(ControlSurface):
                 if len(found) != 1: return {"ok": False, "why": "%d locators are called %s" % (len(found), q["go"]), "marks": marks()}
                 found[0].jump()
             return {"ok": True, "marks": marks(), "beat": song.current_song_time}
+        if ask == "zoom":      # the Arrangement's or Session's view: direction=up|down|left|right [steps=N] [view=Arranger] [scroll=true: move instead of zooming]
+            view = self.application().view
+            ways = ["up", "down", "left", "right"]
+            if q.get("direction") not in ways: return {"ok": False, "why": "direction is up, down, left or right"}
+            name = q.get("view", "Arranger")
+            if name not in list(view.available_main_views()): return {"ok": False, "why": "no view called %s" % name}
+            move = view.scroll_view if q.get("scroll") else view.zoom_view
+            for _ in range(max(1, min(50, int(q.get("steps", 1))))): move(ways.index(q["direction"]), name, False)
+            return {"ok": True}
         if ask == "show":      # what the window shows: track=NAME selects a track (with slot=N or at=BEAT also opens that clip in the clip editor); view=Arranger|Session|Detail|Detail/Clip|Detail/DeviceChain|Browser shows a part, hide=NAME hides one
             song = self.song(); view = self.application().view
             if "track" in q:

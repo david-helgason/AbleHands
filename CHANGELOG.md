@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.32 (2026-12-23)
+
+- Live: `where` also sets punch in and out and Arrangement overdub and re-enables overridden
+  automation; `macro` recalls a rack's stored variation; `zoom` (effect not looked at) (script
+  version 40).
+- Docs: recipes and asks that were not listed.
+
 ## 0.3.31 (2026-12-23)
 
 - Live: `ableton/render` no longer leaves a take behind: after copying the result it remakes the

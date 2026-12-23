@@ -54,7 +54,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | Ask | Does |
 |---|---|
 | `{"ask": "clipset", "track": …, "slot": 0}` | (script version 37) a Session clip: colour, launch mode (Trigger, Gate, Toggle, Repeat), launch quantization (Global, None, "8 Bars" to "1/32"), legato, muted, looping, velocity amount, groove and the pool's grooves. `set: {…}` changes any of these after checking all of them. Without `slot`, `color` of the track. A groove can be changed but not removed (no call found); follow actions are not offered to scripts |
-| `{"ask": "where"}` | reads playhead (beats), playing, loop, loop start and length, song length, last event, time signature, metronome, tempo. Sets what is given: `beat`, `loop`, `loop_start`, `loop_length`, `signature: [3, 4]`, `metronome`, and (script version 36) `launch: "1 bar"` (Session launch grid, `"none"` to `"1/32"`), `record_quantize: "1/16"`, `scale: ["D", "Minor"]`, `swing: 0.3` |
+| `{"ask": "where"}` | reads playhead (beats), playing, loop, loop start and length, song length, last event, time signature, metronome, tempo. Sets what is given: `beat`, `loop`, `loop_start`, `loop_length`, `signature: [3, 4]`, `metronome`, and (script version 36) `launch: "1 bar"` (Session launch grid, `"none"` to `"1/32"`), `record_quantize: "1/16"`, `scale: ["D", "Minor"]`, `swing: 0.3`, `punch_in`, `punch_out`, `overdub`, `reenable: true` (overridden automation takes over again); also reads `count_in` (script version 40) |
 | `{"ask": "play", "beat": 32}` | plays from a beat; `"arrangement": true` first gives the Arrangement back the tracks that Session clips took over |
 | `{"ask": "marks"}` | lists the Arrangement's locators; `"add": {"beat": 32, "name": "passage B"}`, `"remove": NAME`, `"go": NAME` |
 | `{"ask": "solo", "track": T, "on": true}` | solo; `"only": true` takes every other solo off. `arm` is the same for record arm |
@@ -65,6 +65,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "capture", "do": true}` | Live's Capture MIDI: what was just played into a monitored track becomes a clip. Without `do` it only says whether Live has anything |
 | `{"ask": "undo", "do": true}` | one step of Live's undo history (`redo` likewise); without `do` only says whether there is one |
 | `{"ask": "take", "track": T, "on": true}` | records what is played into one armable MIDI track, in the Arrangement, from `beat` (0); `"on": false` stops; asked again without `on`, a moment later, it gives the notes `[pitch, beat, length, velocity]` in Arrangement beats and the tempo (script version 30) |
+| `{"ask": "zoom", "direction": "right", "steps": 2}` | zooms the Arrangement (`view` for another); `scroll: true` moves instead. Live accepts it; the effect has not been looked at (script version 40) |
 | `{"ask": "stop"}`, `{"ask": "tempo", "bpm": 96}` | stops playback; sets the tempo |
 | `{"ask": "volume", "track": T, "value": 0.85}` | a track's fader (0.85 is 0 dB, 1.0 is +6 dB); without `value` reads it |
 | `{"ask": "find", "words": ["cello", "section"]}` | instruments and instrument presets in the browser whose name holds every word (`max`, default 40) |

@@ -7,7 +7,9 @@ Part of the Ableton Live skill (`../SKILL.md`). Paths are as in that file.
 "Long All-in-one - String Quartet" and "... Brass Quartet" are racks with knobs "Dynamics",
 "Technique", "Reverb Level", "Reverb Time", "Attack", "Release Level", "Tone", "Volume" (each 0 to
 127). The script turns them: `{"ask": "macro", "track": "Violins I", "name": "Technique", "value": 64}`
-(without name: lists the knobs). The same four notes rendered at five Technique positions, as the
+(without name: lists the knobs). The String Quartet rack also holds five stored
+variations that set Technique to 6, 32, 64, 96 and 127 and nothing else seen (`"variation": 0` to
+`4`, script version 40; the brass rack not looked at). The same four notes rendered at five Technique positions, as the
 listening tool described them (loose descriptions, not measurements, nobody has listened):
 0 soft airy tremolo, perhaps sul ponticello; 32 flautando or sul tasto, breathy; 64 normal bowing
 with vibrato; 96 normal bowing, short notes crisper; 127 bowed tremolo. So the knob runs through
