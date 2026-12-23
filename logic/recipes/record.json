@@ -25,10 +25,10 @@
   },
   {
    "do": "press",
-   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning.",
+   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning. With Cycle on it is named \"Go to Left Locator\".",
    "find": {
     "kind": "Button",
-    "name_has": "Go to Beginning",
+    "name_has": "Go to ",
     "in": [
      {
       "kind": "Toolbar",

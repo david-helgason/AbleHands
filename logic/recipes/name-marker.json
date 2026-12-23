@@ -12,7 +12,7 @@
    "do": "raise",
    "find": {
     "kind": "Window",
-    "name_has": "{{project}} - Tracks"
+    "name_has": "- Tracks"
    }
   },
   {

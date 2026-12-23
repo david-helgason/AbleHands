@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.53 (2026-12-23)
+
+- Logic with Cycle on renames "Go to Beginning" to "Go to Left Locator": `go-to-bar`, `move-region`,
+  `record` and `record-track` find it either way (they then start from the left locator).
+- `name-marker`, `go-to-marker`, `undo` and `redo` work on a project that has alternatives, whose
+  window title carries the alternative's name.
+
 ## 0.3.52 (2026-12-23)
 
 - Reference: thirteen asks of the Live script that were not listed, and the recipe `go-to-bar`.
