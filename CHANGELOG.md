@@ -1,7 +1,9 @@
 # Changes
 
-## Unreleased
+## 0.3.34 (2026-12-23)
 
+- Live: `ableton/render` records 3 s of silence before the music and cuts it off again. On a busy
+  Mac the first 1 to 2 seconds after Live started playing could be missing from the file.
 - Live: `scenes` keeps what is playing as a new scene; `notes` shows which notes have a chance of
   playing (script version 41).
 
