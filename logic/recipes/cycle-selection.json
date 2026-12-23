@@ -1,0 +1,29 @@
+{
+ "name": "Loop what is selected",
+ "risk": "changes",
+ "what": "Navigate > Set Locators by Selection and Enable Cycle: the cycle range becomes the selected regions' span and Cycle is on. Select the regions first; the check is only that Cycle is on.",
+ "needs": [],
+ "needs_front": true,
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "steps": [
+  {
+   "do": "menu",
+   "row": "Navigate > Set Locators by Selection and Enable Cycle"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/cycleButton",
+    "name": "Cycle",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "1"
+   }
+  }
+ ]
+}

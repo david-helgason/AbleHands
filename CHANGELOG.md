@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.39 (2026-12-23)
+
+- Logic: `new-alternative` keeps a version of the project before changes; `cycle-selection`
+  loops the selected regions.
+
 ## 0.3.38 (2026-12-23)
 
 - Logic: `flashback-capture` is proven (a port made only seconds earlier was why it failed

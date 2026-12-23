@@ -1,0 +1,83 @@
+{
+ "name": "Keep a version of the project (new project alternative)",
+ "risk": "changes",
+ "what": "File > Project Alternatives > New Alternative, named {{name}}: the project as it is now is kept, and work goes on in the new alternative (Logic saves it). Use before changing a project; File > Project Alternatives switches back.",
+ "needs": [
+  "name"
+ ],
+ "needs_front": true,
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "steps": [
+  {
+   "do": "menu",
+   "row": "File > Project Alternatives > New Alternative…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Save as new Alternative"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "any_window": true,
+   "find": {
+    "kind": "TextField",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Save as new Alternative"
+     }
+    ]
+   },
+   "to": "{{name}}"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "timeout": 3,
+   "find": {
+    "kind": "TextField",
+    "value": "{{name}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Save as new Alternative"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Save as new Alternative"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "timeout": 20,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "{{name}}"
+   }
+  }
+ ]
+}
