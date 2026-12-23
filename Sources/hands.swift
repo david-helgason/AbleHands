@@ -1108,7 +1108,7 @@ func openMenuRows(near popup: AXUIElement) -> [AXUIElement] {
         // Logic 13's inspector pop-ups: the open menu hangs nowhere in the tree, but Logic
         // reports its rows when asked what is at the pop-up's place.
         var hit: AXUIElement?
-        if AXUIElementCopyElementAtPosition(root, Float(box.maxX - 26), Float(box.midY), &hit) == .success, let hit,
+        if AXUIElementCopyElementAtPosition(root, Float(box.width > 60 ? box.maxX - 26 : box.midX), Float(box.midY), &hit) == .success, let hit,
            (attribute(hit, kAXRoleAttribute) as? String) == (kAXMenuItemRole as String),
            let menu = attribute(hit, kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
             // swiftlint:disable:next force_cast
@@ -1744,16 +1744,22 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // A pop-up: open it, press the row with the wanted title, and see the value change.
         guard let wanted = step["to"] as? String else { throw Trouble(message: "choose needs \"to\"") }
         let found = try resolve(find)
-        if value(of: found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
+        // "shows": "name": a pop-up with no value of its own, whose name is the value or ends in ", value".
+        let byName = step["shows"] as? String == "name"
+        func shown(_ element: AXUIElement) -> String {
+            if !byName { return value(of: element) }
+            return (describe(element).1 ?? "").components(separatedBy: ", ").last ?? ""
+        }
+        if shown(found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
         if run.dry { return "would open \(oneLine(found)) and choose \(wanted)" }
         func rows() -> [AXUIElement] { openMenuRows(near: found.element) }
         try perform(found.element, kAXPressAction as String, find.words)
         log("did  open pop-up  \(oneLine(found))")
         if !waitFor(0.6, { !rows().isEmpty }) {
             // Not a menu Accessibility can see: hold it open, read it, release on the row.
-            let was = value(of: found.element)
+            let was = shown(found.element)
             _ = try heldMenu(found.element, find.words, choose: wanted)
-            let now = { ((try? resolve(find)).map { value(of: $0.element) } ?? "") }
+            let now = { ((try? resolve(find)).map { shown($0.element) } ?? "") }
             guard waitFor(timeout, { now().caseInsensitiveCompare(wanted) == .orderedSame }) else {
                 let got = now()
                 var message = "\(wanted) was released on in \(find.words) but its value reads \(got)"
@@ -1800,8 +1806,8 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             }
             return "chose \(wanted) in the menu of \(find.words)"
         }
-        guard waitFor(timeout, { ((try? resolve(find)).map { value(of: $0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
-            throw Trouble(message: "\(wanted) was chosen in \(find.words) but its value is \((try? resolve(find)).map { value(of: $0.element) } ?? "unreadable")")
+        guard waitFor(timeout, { ((try? resolve(find)).map { shown($0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
+            throw Trouble(message: "\(wanted) was chosen in \(find.words) but its value is \((try? resolve(find)).map { shown($0.element) } ?? "unreadable")")
         }
         // The pop-up shows the new value before the app has taken it: a window closed a few
         // milliseconds later lost the choice (Logic 13.0.1, Octave Offset and Sync Mode).
@@ -1954,7 +1960,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.17"
+let toolVersion = "0.3.18"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.18 (2026-12-23)
+
+- Logic: recipes to quantize, transpose (by octaves), loop and mute one region.
+- The tool finds the menu of a narrow pop-up, and `choose` can read a pop-up's value from its
+  name (`"shows": "name"`).
+
 ## 0.3.17 (2026-12-23)
 
 - Logic: an `export-tracks` recipe writes every track that has regions to its own WAVE file in a

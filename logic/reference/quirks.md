@@ -158,3 +158,13 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
 `logic/studies/` holds ready-to-run scripts for what is not yet known, one question each, and a
 README with the ones still to explore by hand. `logic/tools/level.py FILE.wav` prints a bounce's
 loudness per quarter second, the usual proof by sound.
+
+## The Region inspector's narrow pop-ups (2026-12-23)
+
+- Quantize and Transpose are pop-ups a few points wide. A press opens their menu; the rows are not
+  in the tree under the pop-up, but Logic reports them when asked what is at its middle.
+- They have no value: the name carries it ("Quantize, 1/8 Note"), and after a Transpose it is
+  empty; the stepper beside it holds the number ("12 semitones").
+- Logic renames a muted region "NAME, muted".
+- A menu left open by a failed step keeps the next one from opening any menu ("no menu opened at
+  its place"). Press one of its rows (the ticked one changes nothing).

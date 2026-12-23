@@ -1,0 +1,108 @@
+{
+ "name": "Quantize one region",
+ "risk": "changes",
+ "what": "Selects the region {{region}} on track {{number}} “{{track}}” alone and sets its Quantize to {{grid}}, as the menu names it (\"1/8 Note\", \"1/16 Note\", \"Off\").",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "grid"
+ ],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-23"
+  }
+ ],
+ "steps": [
+  {
+   "do": "ensure",
+   "note": "the Region inspector is in the Inspector",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Inspector",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "choose-path",
+   "note": "other selected regions would get the change too",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Select > Deselect All"
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutItem",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ],
+    "name_has": "{{region}}"
+   },
+   "note": "by name_has: Logic renames a muted region \"NAME, muted\". Two regions whose names start alike on one track (\"Take 1\", \"Take 10\") stop it here."
+  },
+  {
+   "do": "wait",
+   "note": "the inspector's header names the one selected region",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "Quantize",
+    "nth": 1
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "choose",
+   "shows": "name",
+   "find": {
+    "kind": "PopUpButton",
+    "name_has": "Quantize, "
+   },
+   "to": "{{grid}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Quantize, {{grid}}"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1, a MIDI region, in the Region inspector. It is a setting of the region that Logic applies on playback and export; the notes as recorded stay. The inspector's section is left open. The inspector names are English."
+}
