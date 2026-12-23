@@ -397,6 +397,7 @@ by the report.
 | `ableton/ask`, `reload` | one question to that script; load its new code without restarting Live |
 | `ableton/live-setup`, `live-seats`, `live-ready`, `live-open`, `live-save`, `live-recover`, `live-audio`, `set-info` | set Live up, make the set match the seat plan, check it is listening, open and save sets, answer the recovery question after a crash, read and set the output device and audio buffer |
 | `ableton/live-sound`, `live-style` | change a seat's sound or playing style while it is played |
+| `ableton/bounce-track`, `collect` | one track as an audio file; gather a set's files into its project folder |
 | `ableton/stems` | a recording in, vocals, drums, bass and other out, by Live's own separation |
 | `ableton/read-notes` | the notes as edited in Live, per seat, ready to render or take back |
 | `ableton/sounds-ready`, `live-save-as`, `live-port` | wait until sounds sound; put a set at a path; check the port's Track switch |

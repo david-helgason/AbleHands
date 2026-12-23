@@ -81,6 +81,10 @@ user unless asked: say what is missing.
   pizzicato, ...), or lists its styles.
 - `ableton/render NOTES.json|SONG.mid OUT.wav [--tail S]` plays notes through the seats into an
   audio file, in real time, with no sound in the room and no screen control.
+- `ableton/bounce-track TRACK OUT.wav` gives one track of the Arrangement as an audio file, the
+  set left as it was. No export dialog, not in real time.
+- `ableton/collect` copies the files the set refers to into its project folder (to move or share
+  it). Factory pack files stay out. It can take some minutes (seen: 4.5 minutes once, 5 s after).
 - `ableton/stems FILE FOLDER [--only vocals,drums,bass,others]` splits a recording into stem files
   with Live's own separation (12.3 Suite or newer): about 18 s for 36 s of audio on an M-series
   MacBook Air. Tried on an orchestral render only, so how clean the stems are is not judged.

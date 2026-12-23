@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Copy the files a Live set refers to into its project folder (File > Collect All and Save), so the
+folder can be moved or handed to somebody else:
+
+    ableton/collect
+
+Takes Live's defaults: files from elsewhere, from other projects and from the User Library are
+copied, files from factory packs are not (the other Mac needs the same packs). The set is saved.
+Needs a set that has a file, the screen unlocked and look-only off; Live stays behind and may not
+answer for some minutes. One JSON line {"done", "added": [files new in the project], "took"};
+exit 0 done, 1 not, 2 Live or the script does not answer."""
+import json, os, subprocess, sys, time
+here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = ["--app", "com.ableton.live"]
+sys.path.insert(0, os.path.join(here, "..")); import busy
+def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q, wait="6"):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 else None
+def hands(*a):
+    r = subprocess.run([H, *a, *APP], capture_output=True, text=True, timeout=30)
+    return (r.stdout + r.stderr).strip()
+if len(sys.argv) > 1: sys.exit(__doc__)
+other = busy.claim("live", "collecting files")
+if other: finish(1, why=busy.words(other), busy=other)
+state = ask({"ask": "state"})
+if state is None: finish(2, why="the AbleHands script in Live does not answer")
+if state.get("playing"): finish(1, why="Live is playing or recording")
+if not state.get("file"): finish(1, why="the set has never been saved: ableton/live-save-as first")
+folder = os.path.dirname(state["file"]); title = state["set"]
+def files(): return {os.path.relpath(os.path.join(d, f), folder) for d, _, fs in os.walk(folder) for f in fs if not f.endswith((".asd", ".als")) and f != "Icon\r"}
+d = ask({"ask": "dialog"})
+if d and d.get("open"): finish(1, why="Live is already asking something: " + str(d.get("message")))
+before = files(); began = time.time()
+said = hands("menu", "File > Collect All and Save", "--project", title)
+if "pressed menu row" not in said: finish(1, why=said.splitlines()[-1] if said else "the menu row could not be pressed")
+for _ in range(20):
+    d = ask({"ask": "dialog"}, "2")
+    if d and d.get("open"): break
+    time.sleep(0.5)
+else: finish(1, why="Live asked nothing")
+if "should be copied" not in str(d.get("message", "")): finish(1, why="Live asks something else: " + str(d.get("message")))
+said = hands("press", "--kind", "Button", "--id", "OK", "--project", title, "--in-dialog")
+if "pressed" not in said: finish(1, why=said.splitlines()[-1] if said else "OK could not be pressed")
+end = time.time() + 900
+while time.time() < end:                                  # no window and no answer while it copies
+    time.sleep(3.0)
+    d = ask({"ask": "dialog"}, "2")
+    if d is not None and not d.get("open"): finish(0, added=sorted(files() - before), took=round(time.time() - began, 1))
+    if d is not None and "should be copied" not in str(d.get("message", "")): finish(1, why="Live asks: " + str(d.get("message")))
+finish(2, why="Live has not answered for fifteen minutes")

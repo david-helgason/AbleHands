@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.51 (2026-12-23)
+
+- `ableton/bounce-track`: one track as an audio file by Live's Bounce Track in Place, leaving the set
+  as it was.
+- `ableton/collect`: Collect All and Save.
+
 ## 0.3.50 (2026-12-23)
 
 - `ableton/stems`: split a recording into stems with Live's own separation.
