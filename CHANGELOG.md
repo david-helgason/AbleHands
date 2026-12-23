@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.46 (2026-12-23)
+
+- `doctor` also checks the open Live set: saved, and each seat of the plan present, sounding and
+  listening, with what to do. `doctor --json` gives the same for another program to show.
+
 ## 0.3.45 (2026-12-23)
 
 - `ableton/live-audio` also reports the output and input device, and `--output TEXT` picks one.

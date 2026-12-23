@@ -100,7 +100,8 @@ user unless asked: say what is missing.
   faders, clips and automation left in it, locators. Changes nothing.
 - `ableton/live-recover [--no|--yes]` says whether Live is asking to recover a set after a crash,
   and answers; until it is answered the script does not answer. `--no`, then open the set again.
-- `ableton/live-audio [--buffer N]` reads sample rate, buffer size and latency; sets the buffer.
+- `ableton/live-audio [--output TEXT] [--buffer N]` reads output and input device, sample rate,
+  buffer size and latency; sets the output device or the buffer.
 - `ableton/export … --type FLAC --rate 44100 --bits 16 --mono --normalize` for other file types.
 - `ableton/live-sound --find WORDS...` lists instruments and presets in Live's browser by name;
   `ableton/live-sound SEAT NAME|PATH` loads one on a seat's track (input, channel, fader kept);

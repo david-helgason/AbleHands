@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """What stands between this Mac and a working AbleHands:   ./doctor   (or: bin/hands doctor)
 
-Looks only; changes nothing. One line per check: "ok", "note" (worth knowing) or "PROBLEM" (must
+Looks only; changes nothing. With --json: one line {"ok": ..., "checks": [{"level", "text", "fix"}]}
+for another program to show. One line per check: "ok", "note" (worth knowing) or "PROBLEM" (must
 be fixed first) with what to do. Exit 0 when there is no problem, 1 when there is one."""
 import filecmp, glob, json, os, plistlib, shutil, subprocess, sys
 root = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(root, "bin", "hands")
-problems = 0
-def ok(text): print("ok       " + text)
-def note(text): print("note     " + text)
+problems = 0; checks = []; as_json = "--json" in sys.argv
+def say(level, text, fix=None):
+    checks.append({"level": level, "text": text, **({"fix": fix} if fix else {})})
+    if not as_json: print(("PROBLEM" if level == "problem" else level).ljust(9) + text + ("\n         -> " + fix if fix else ""))
+def ok(text): say("ok", text)
+def note(text): say("note", text)
 def problem(text, fix):
-    global problems; problems += 1
-    print("PROBLEM  " + text); print("         -> " + fix)
+    global problems; problems += 1; say("problem", text, fix)
 def run(cmd, limit=15):
     try: r = subprocess.run(cmd, capture_output=True, text=True, timeout=limit); return r.returncode, r.stdout + r.stderr
     except (OSError, subprocess.TimeoutExpired): return 124, ""
@@ -94,7 +97,32 @@ else:
         found = default_plan(quiet=True)
         if found: ok("seat plan: " + found)
         else: note("no seat plan yet: copy ableton/examples/simple-seats.json to ~/Library/Application Support/AbleHands/seats.json and make it yours")
-    except ImportError: pass
+    except ImportError: found = None
+    # the open set against the seat plan, as the script sees it
+    def live(question):
+        try: return json.loads(run([os.path.join(root, "ableton", "ask"), json.dumps(question), "8"])[1])
+        except ValueError: return {}
+    state = live({"ask": "state"})
+    if state.get("ok"):
+        if state.get("file"): ok("the open Live set is saved: %s" % state.get("set"))
+        else: problem("the open Live set has never been saved, and rendering needs a saved set", "in Live: File > Save Live Set, once")
+        if found:
+            plan = json.load(open(found))
+            answer = live({"ask": "ready", "seats": [{"name": x["name"], "port": plan["port"], "channel": x["channel"]} for x in plan["seats"]]})
+            why = {}
+            for seat in answer.get("seats", []):
+                if not seat.get("ready"): why.setdefault(seat.get("why", "not ready"), []).append(seat["name"])
+                elif not seat.get("devices"): why.setdefault("no sound is loaded", []).append(seat["name"])
+            if answer.get("ok") and not why: ok("all %d seats of the plan are in the set and listening" % len(plan["seats"]))
+            for reason, names in why.items():
+                who = "%d seat%s (%s%s): " % (len(names), "" if len(names) == 1 else "s", ", ".join(names[:4]), ", ..." if len(names) > 4 else "")
+                if "does not exist" in reason: note(who + reason + ". Start the app that sends the notes, then run doctor again")
+                else: problem(who + reason, "ableton/live-seats makes the set match the plan")
+try:
+    import busy
+    for held in filter(None, (busy.holder(a) for a in busy.APPS)): note(busy.words(held))
+except ImportError: pass
 
+if as_json: print(json.dumps({"ok": not problems, "checks": checks}, ensure_ascii=False)); sys.exit(1 if problems else 0)
 print("\n%s" % ("no problems found" if not problems else "%d problem%s to fix first" % (problems, "" if problems == 1 else "s")))
 sys.exit(1 if problems else 0)
