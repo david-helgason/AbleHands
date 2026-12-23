@@ -73,6 +73,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "params", "track": T, "device": "Reverb"}` | every control of one device (number or name, default the first) with value, range, what Live shows and any choices; `match` narrows by name. `"set": {NAME: VALUE}` sets raw values, `"to": {"Decay Time": "2.5 s"}` sets what Live shows. `track` may be a return or `"Main"` (script version 31) |
 | `{"ask": "automate", "track": T, "slot": 0, "control": "Volume", "points": [[0, "-24 dB"], [8, "0 dB"]]}` | a control's changes over a Session clip. `device`: a number or name, or `"mixer"` (default: `Volume`, `Pan`, a return's name for its send). Values raw or as Live shows them; ramps between points, `"step": true` holds each; `"clear": true` removes; without `points` reads at the beats in `at` (script version 32) |
 | `{"ask": "place", "track": T, "slot": 0, "at": 32, "times": 4}` | copies a Session clip into the Arrangement, end to end; refused over clips already there unless `"over": true`, and for a clip with automation unless `"automation": true` (script version 34) |
+| `{"ask": "warp", "track": T, "slot": 0, "points": [[0.5, 0], [1.9, 4]]}` | pins a Session audio clip to the grid: each point is a time in the file (seconds) and the beat it falls on; without `points` reads them. The clip then starts at the first beat, unlooped (script version 35) |
 | `{"ask": "route", "track": T}` | a track's input, input channel, output and output channel by name; give any of `input`, `input_channel`, `output`, `output_channel` to set, `"offered": true` to list the choices |
 | `{"ask": "audio", "track": T, "path": FILE, "slot": 0}` | puts an audio file on an audio track, in a Session slot or (`"at": beat`) the Arrangement; `warp`, `gain`, `name`; without `path` lists the audio clips; `"delete": true` removes one (script version 29) |
 | `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
@@ -136,6 +137,12 @@ Learned while trying them:
 - **`play` with a beat** (fixed in script version 33): Live starts from `song.start_time`, not from
   the playhead just set, so before this it played from the old start. `where` with `beat` now sets
   both while stopped.
+- **Warping (`warp`)**: for a free-tempo recording, give the times where beats fall; Live
+  stretches each stretch between them to the set's grid, and `place` puts the clip in the
+  Arrangement. Checked by export: six clicks at uneven times came out exactly 2 s apart (4 beats at
+  120). Live refuses a marker out of order with its neighbours and always keeps one, so the ask
+  slides the last old one out of the way first. Between two points the tempo must be 20 to 999.
+  It replaces the clip's markers; finding the beat times in a recording is not part of it.
 - `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.
 
 ## Messages longer than about 8000 bytes

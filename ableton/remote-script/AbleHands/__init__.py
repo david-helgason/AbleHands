@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 34
+VERSION = 35
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -782,6 +782,53 @@ class AbleHands(ControlSurface):
                 return {"ok": False, "why": "%s already has Arrangement clips between beats %g and %g; give over=true" % (t.name, at, end)}
             for i in range(times): t.duplicate_clip_to_arrangement(c, at + i * step)
             return {"ok": True, "from": at, "to": end, "clips": [[x.start_time, x.end_time] for x in t.arrangement_clips]}
+        if ask == "warp":      # pin a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, read
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            slot = int(q.get("slot", 0))
+            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip or not t.clip_slots[slot].clip.is_audio_clip:
+                return {"ok": False, "why": "no audio clip in slot %d" % slot}
+            c = t.clip_slots[slot].clip
+            length = c.sample_length / float(c.sample_rate)
+            def real(): return [(m.sample_time, m.beat_time) for m in c.warp_markers][:-1]     # the last one only carries the tempo after
+            def shown():
+                return {"ok": True, "warping": bool(c.warping), "seconds": round(length, 3), "from_beat": c.loop_start, "to_beat": c.loop_end,
+                        "points": [[round(a, 4), round(b, 4)] for a, b in real()]}
+            points = [(float(a), float(b)) for a, b in q.get("points", [])]
+            if not points: return shown()
+            if len(points) < 2 or any(y[0] <= x[0] or y[1] <= x[1] for x, y in zip(points, points[1:])):
+                return {"ok": False, "why": "give two points or more, seconds and beats both rising"}
+            if points[0][0] < 0 or points[-1][0] > length: return {"ok": False, "why": "the file is %.3f s long" % length}
+            for (a, b), (x, y) in zip(points, points[1:]):
+                bpm = (y - b) / (x - a) * 60.0
+                if not 20 <= bpm <= 999: return {"ok": False, "why": "between %g and %g s that is %.0f beats a minute; Live warps from 20 to 999" % (a, x, bpm)}
+            import Live
+            c.warping = True
+            def add(a, b): c.add_warp_marker(Live.Clip.WarpMarker(a, b))
+            # Live refuses a marker out of order with its neighbours and always keeps one. So: take all old ones but one
+            # away, slide that one (at 120 beats a minute) to where the first new one can stand beside it, then drop it.
+            for _ in range(len(real())):
+                if len(real()) > 1: c.remove_warp_marker(real()[0][1])
+            if len(real()) != 1: return dict(shown(), ok=False, why="Live would not give up its old markers")
+            (ks, kb), (a, b) = real()[0], points[0]
+            if abs(ks - a) < 0.05:                     # too near the first new one to stand beside it: stand a helper a second off
+                off = 1.0 if ks + 1.0 <= length else -1.0
+                add(ks + off, kb + 2.0 * off); c.remove_warp_marker(kb); ks, kb = real()[0]
+            aside = b + 2.0 * (ks - a)
+            if abs(aside - kb) > 1e-6: c.move_warp_marker(kb, aside - kb)
+            add(a, b); c.remove_warp_marker(aside)
+            for a, b in points[1:]: add(a, b)
+            got = real()
+            if len(got) != len(points) or any(abs(g[0] - a) > 1e-3 or abs(g[1] - b) > 1e-3 for g, (a, b) in zip(got, points)):
+                return dict(shown(), ok=False, why="Live kept other markers than the ones asked for")
+            (a, b), (x, y) = points[-2], points[-1]
+            end = y + (length - x) * (y - b) / (x - a)
+            c.looping = False
+            first = points[0][1]                        # without a loop, the loop's ends are the clip's own
+            if end > c.loop_start: c.loop_end = end; c.loop_start = first
+            else: c.loop_start = first; c.loop_end = end
+            c.end_marker = max(end, c.start_marker + 0.001); c.start_marker = first; c.end_marker = end
+            return shown()
         if ask == "rename":    # track=NAME to=NEW NAME
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.20 (2026-12-23)
+
+- Live: a `warp` ask pins a recording to the grid from the times where its beats fall (script
+  version 35).
+
 ## 0.3.19 (2026-12-23)
 
 - Logic: `notes2mid.py` writes named markers; opening the file as a new project brings them in.
