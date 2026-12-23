@@ -1,0 +1,41 @@
+{
+ "name": "Turn count-in before recording on or off",
+ "risk": "changes",
+ "what": "The control bar's Count In button: state 1 (on) or 0 (off). With it on, Record waits a bar before recording starts.",
+ "needs": [
+  "state"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/countInButton",
+    "name": "Count In",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/countInButton",
+    "name": "Count In",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{state}}"
+   }
+  }
+ ]
+}

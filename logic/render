@@ -60,6 +60,7 @@ num, den = (int(x) for x in str(data.get("signature", "4/4")).split("/"))
 last_bar = math.ceil(end * bpm / 60 / (num * 4 / den)) + 2          # the bar after the last one that sounds, plus one for the tail
 wav = os.path.expanduser(f"~/Music/Logic/Bounces/{name}.wav")
 if os.path.exists(wav): os.remove(wav)                # our own earlier render; else Logic asks about replacing it
+recipe("metronome", state=0)    # a metronome left on would be rendered into the bounce
 recipe("bounce", from_bar=1, to_bar=last_bar, name=name, if_exists="Replace")
 for _ in range(100):
     if os.path.exists(wav) and time.time() - os.path.getmtime(wav) > 0.5: break

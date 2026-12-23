@@ -57,7 +57,7 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
 - The playhead's bar and beat fields leave division and tick alone. Go to the beginning first
   (Button "Go to Beginning", which reads "Stop" when already there), then set the bar.
 - Bounce dialog Start/End are four sliders each (bar, beat, division, tick); set all four.
-- The metronome is rendered into bounces while it is on.
+- The metronome is rendered into bounces while it is on; `logic/render` turns it off before bouncing.
 
 **Regions and tracks**
 - The MIDI import panel opens in the folder of the last finished import. When that is not on the way

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.30 (2026-12-23)
+
+- Logic: `metronome` and `count-in` recipes; `logic/render` turns the metronome off before bouncing.
+- Checked: the Intel half of `./build --ship` runs under Rosetta on this Mac; editing a Live clip
+  keeps each note's probability, velocity spread and release velocity.
+
 ## 0.3.29 (2026-12-23)
 
 - Live: `show` opens a clip in the clip editor; `edit` doubles a clip's loop or crops a clip to
