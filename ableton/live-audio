@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Live's audio settings: read them, or change the buffer size.
+"""Live's audio settings: read them, or change the output device or the buffer size.
 
-    ableton/live-audio                 prints sample rate, buffer size and latency (one JSON line)
+    ableton/live-audio                 prints output and input device, sample rate, buffer size and latency
+    ableton/live-audio --output TEXT   picks the output device whose name contains TEXT first
+                                       ("system": whatever the Mac uses)
     ableton/live-audio --buffer 256    picks that buffer size (in samples) first
 
 A smaller buffer means less delay between a note arriving and its sound (512 samples at 48 kHz
 read 12.9 ms on a MacBook's speakers) and more work for the Mac; too small and the sound crackles.
 Opens Live's Settings by the shortcut of its menu row, finds the controls by Live's own
-identifiers, and closes Settings again. Reading works with Live behind other apps; --buffer brings
+identifiers, and closes Settings again. Reading works with Live behind other apps; --buffer and --output bring
 Live to the front for a moment, because Live's pop-up lists close when it is not in front.
 Needs the screen unlocked. Exit 0 done, 1 failed, 2 Live shows no set window."""
 import json, os, re, subprocess, sys, time
@@ -32,6 +34,9 @@ def title():
 def read():
     lines = hands("see", "--ids", "--max", "3000").splitlines(); out = {}
     for l in lines:
+        for key, label in (("output", "Audio Output Device"), ("input", "Audio Input Device")):
+            m = re.search(r'PopUpButton "%s" =(.*?) \[' % label, l)
+            if m: out[key] = m.group(1)
         if "#audio.SampleRate" in l: out["sample_rate"] = int(re.search(r"=(\d+)", l).group(1))
         if "#audio.BufferSize" in l: out["buffer"] = int(re.search(r"=(\d+)", l).group(1)); out["buffer_shown"] = re.search(r"=(.*?) #audio", l).group(1)
     w = next((l.split("/")[0] for l in lines if "#audio.BufferSize" in l), None)
@@ -43,20 +48,32 @@ if not project: finish(2, why="Live shows no set window")
 opened = not settings_window()
 if opened: hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
 hands("press", "--kind", "RadioButton", "--id", "audioTabButton", "--project", project, "--any-window"); time.sleep(1)
+def pick(popup, *item):
+    """Opens one of Live's pop-ups and presses a row; Live closes its lists when it is not in front."""
+    for _ in range(3):
+        subprocess.run(["open", "-b", APP]); time.sleep(1)
+        hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)
+        if "pressed" in hands("press", "--kind", "MenuItem", *item, "--project", project, "--any-window"): time.sleep(2.5); return True
+        hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)
+    return False
 before = read(); answer = dict(before); code = 0
 if "buffer" not in before: code = 1; answer["why"] = "Live's Audio settings did not show a buffer size"
-elif "--buffer" in sys.argv:
-    want = int(sys.argv[sys.argv.index("--buffer") + 1])
-    if want != before["buffer"]:
-        unit = before["buffer_shown"].split(" ", 1)[1] if " " in before["buffer_shown"] else "Samples"    # the row's word, in Live's language
-        picked = False
-        for _ in range(3):
-            subprocess.run(["open", "-b", APP]); time.sleep(1)
-            hands("press", "--kind", "PopUpButton", "--id", "audio.BufferSize", "--project", project, "--any-window"); time.sleep(0.5)
-            if "pressed" in hands("press", "--kind", "MenuItem", "--name", "%d %s" % (want, unit), "--project", project, "--any-window"): picked = True; time.sleep(1.5); break
-            hands("press", "--kind", "PopUpButton", "--id", "audio.BufferSize", "--project", project, "--any-window"); time.sleep(0.5)
-        answer = read(); answer["was"] = before["buffer"]
-        if not picked or answer.get("buffer") != want: code = 1; answer["why"] = "Live offers no buffer size of %d samples" % want
+else:
+    if "--output" in sys.argv:
+        want = sys.argv[sys.argv.index("--output") + 1]
+        # "Use System: X" follows the Mac's choice: asking for X by name still picks X itself.
+        now = before.get("output", "").lower()
+        if want.lower() not in now or (now.startswith("use system") and "system" not in want.lower()):
+            picked = pick(("--name", "Audio Output Device"), "--name-has", want)
+            answer = read(); answer["was_output"] = before.get("output")
+            if not picked or want.lower() not in answer.get("output", "").lower(): code = 1; answer["why"] = "Live offers no single output device with %r in its name" % want
+    if "--buffer" in sys.argv and code == 0:
+        want = int(sys.argv[sys.argv.index("--buffer") + 1]); now = read()
+        if want != now["buffer"]:
+            unit = now["buffer_shown"].split(" ", 1)[1] if " " in now["buffer_shown"] else "Samples"    # the row's word, in Live's language
+            picked = pick(("--id", "audio.BufferSize"), "--name", "%d %s" % (want, unit))
+            answer.update(read()); answer["was"] = before["buffer"]
+            if not picked or answer.get("buffer") != want: code = 1; answer["why"] = "Live offers no buffer size of %d samples" % want
 answer.pop("buffer_shown", None)
 if opened: hands("close", "--kind", "Window", "--name", settings_window() or "Settings", "--project", project, "--any-window")
 finish(code, done=code == 0, **answer)

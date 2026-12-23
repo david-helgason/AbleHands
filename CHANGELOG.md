@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.45 (2026-12-23)
+
+- `ableton/live-audio` also reports the output and input device, and `--output TEXT` picks one.
+  For Logic, the recipe `read-audio-settings` already reports the output device.
+
 ## 0.3.44 (2026-12-23)
 
 - `ableton/render` hears the sustain pedal (controller 64, or "pedal" in the notes file).
