@@ -1,0 +1,41 @@
+{
+ "name": "Turn replace recording on or off",
+ "risk": "changes",
+ "what": "The control bar's Replace button: state 1 (on) or 0 (off). While it is on, recording erases what it records over.",
+ "needs": [
+  "state"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/replaceButton",
+    "name": "Replace",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/replaceButton",
+    "name": "Replace",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{state}}"
+   }
+  }
+ ]
+}

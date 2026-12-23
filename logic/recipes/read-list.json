@@ -1,0 +1,51 @@
+{
+ "name": "Read one of the list editors",
+ "risk": "reads",
+ "what": "Opens the List Editors, chooses {{list}} (Marker, Tempo, Signature or Event) and prints the table's controls: each row's cells and values. Changes nothing in the project; the list editor stays open on that tab.",
+ "needs": [
+  "list"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/listEditorsButton",
+    "name": "List Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{list}}"
+   },
+   "is": "1"
+  },
+  {
+   "do": "look",
+   "find": {
+    "kind": "Group",
+    "name": "{{list}}",
+    "nth": 2
+   },
+   "depth": 8
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{list}}",
+    "value": "1"
+   }
+  }
+ ]
+}

@@ -108,6 +108,8 @@ vertical part of a region's position when it is set, a track cannot be selected 
 | `delete-track`, `delete-tracks` | delete one empty track, or the last few (`--allow-final`) | `number`, `track`; `first`, `last`, `before` |
 | `move-region` | cuts a region from one track and pastes it on another at a bar | `region`, `from_number`, `from_track`, `to_number`, `to_track`, `bar` |
 | `time-signature` | the project's time signature (3/4, 4/4, 5/4, 6/8, 7/8, 12/8) | `signature` |
+| `metronome`, `count-in`, `solo-mode`, `replace-mode` | the control bar's buttons, on or off | `state` |
+| `read-list` | prints a list editor: `Tempo` shows each change's position and BPM, `Signature` time and key, `Marker` positions, names and lengths | `list` |
 | `read-midi-input` | prints a track's MIDI input and channel | `track` |
 | `save-project` | File > Save, checked by the file's date | |
 | `open-recent` | File > Open Recent, only with no project open (`--project NAME`) | `name` |

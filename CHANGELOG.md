@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.33 (2026-12-23)
+
+- Logic: `read-list` reads the Tempo, Signature, Marker and Event lists; `solo-mode` and
+  `replace-mode`.
+
 ## 0.3.32 (2026-12-23)
 
 - Live: `where` also sets punch in and out and Arrangement overdub and re-enables overridden
