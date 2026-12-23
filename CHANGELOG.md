@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.49 (2026-12-23)
+
+- Nor on one without the control script.
+
 ## 0.3.48 (2026-12-23)
 
 - `doctor` no longer stops on a bundle that has the built tool but not its source.

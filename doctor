@@ -84,7 +84,9 @@ else:
     else: note("Ableton Live is %s; the script and notes were made on 12.4.17. Most asks should work on Live 12; the Settings and export dialogs may differ." % short)
     ours = os.path.join(root, "ableton", "remote-script", "AbleHands", "__init__.py")
     theirs = os.path.expanduser("~/Music/Ableton/User Library/Remote Scripts/AbleHands/__init__.py")
-    if not os.path.exists(theirs): note("the control script is not installed in Live yet: ableton/live-setup does it")
+    if not os.path.exists(ours):
+        if not os.path.exists(theirs): note("the control script is not installed in Live")
+    elif not os.path.exists(theirs): note("the control script is not installed in Live yet: ableton/live-setup does it")
     elif not filecmp.cmp(ours, theirs, shallow=False): note("the control script installed in Live differs from this copy: ableton/live-setup installs it, ableton/reload loads it")
     else: ok("the control script is installed in Live's User Library")
     if run(["pgrep", "-x", "Live"])[0] == 0:
