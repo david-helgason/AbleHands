@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Live: `scenes` keeps what is playing as a new scene; `notes` shows which notes have a chance of
+  playing (script version 41).
+
 ## 0.3.33 (2026-12-23)
 
 - Logic: `read-list` reads the Tempo, Signature, Marker and Event lists; `solo-mode` and

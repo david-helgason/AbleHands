@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 40
+VERSION = 41
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -935,13 +935,19 @@ class AbleHands(ControlSurface):
             copy = self.song().tracks[i + 1]
             if q.get("name"): copy.name = q["name"]
             return {"ok": True, "name": copy.name, "tracks": len(self.song().tracks)}
-        if ask == "scenes":    # Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME|N starts every clip of a row; remove=NAME|N deletes one
+        if ask == "scenes":    # Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME|N starts every clip of a row; remove=NAME|N deletes one; keep=NAME makes a new scene of the clips that are playing now
             song = self.song()
             def pick(which):
                 rows = [i for i, sc in enumerate(song.scenes) if (i == which if isinstance(which, int) else sc.name == which)]
                 return rows[0] if len(rows) == 1 else None
             if "add" in q:
                 sc = song.create_scene(-1); sc.name = q["add"]
+            if "keep" in q:   # Live puts the new scene under the selected one and copies every playing clip into it
+                before = list(song.scenes)
+                song.capture_and_insert_scene()
+                new = next((sc for sc in song.scenes if sc not in before), None)
+                if new is None: return {"ok": False, "why": "Live made no scene"}
+                new.name = q["keep"]
             for key in ("fire", "remove"):
                 if key in q:
                     i = pick(q[key])
@@ -972,7 +978,8 @@ class AbleHands(ControlSurface):
             def describe(x):
                 c = x[2]
                 return {x[0]: x[1], "name": c.name, "length": c.length, "looping": bool(c.looping), "loop": [c.loop_start, c.loop_end],
-                        "notes": sorted([[n.pitch, round(n.start_time, 4), round(n.duration, 4), int(n.velocity)] for n in read(c)], key=lambda n: (n[1], n[0]))}
+                        "notes": sorted([[n.pitch, round(n.start_time, 4), round(n.duration, 4), int(n.velocity)] for n in read(c)], key=lambda n: (n[1], n[0])),
+                        "chance": sorted([[n.pitch, round(n.start_time, 4), round(n.probability, 3)] for n in read(c) if getattr(n, "probability", 1.0) < 0.999])}
             if ask == "notes": return {"ok": True, "clips": [describe(x) for x in clips]}
             if len(clips) != 1: return {"ok": False, "why": "%d clips match; name one by slot= or at=" % len(clips)}
             c = clips[0][2]
