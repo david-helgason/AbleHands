@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.21 (2026-12-23)
+
+- Recipes can send keystrokes (`type`, `key`), aimed and checked: only to the app, only into the
+  named field, never passwords, never a Return that sends or answers a dialog.
+- Logic: a `name-marker` recipe.
+
 ## 0.3.20 (2026-12-23)
 
 - Live: a `warp` ask pins a recording to the grid from the times where its beats fall (script

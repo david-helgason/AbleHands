@@ -1,0 +1,103 @@
+{
+ "name": "Make a named marker at the playhead",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Navigate > Create Marker at the playhead (move it first: go-to-bar), then writes {{name}} into the marker's text in the Marker List. The list is left open. Sends keystrokes to Logic (select all and the name), into the marker's own text editor only.",
+ "needs": [
+  "name"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "{{project}} - Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Navigate > Create Marker"
+  },
+  {
+   "do": "menu",
+   "row": "Navigate > Open Marker List"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Edit Marker"
+   },
+   "timeout": 10
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "Marker List"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Edit Marker"
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Edit"
+   },
+   "is": "1",
+   "note": "the editor takes no typing until its own Edit button is on"
+  },
+  {
+   "do": "click",
+   "find": {
+    "kind": "TextArea"
+   }
+  },
+  {
+   "do": "key",
+   "find": {
+    "kind": "TextArea"
+   },
+   "key": "select-all"
+  },
+  {
+   "do": "type",
+   "find": {
+    "kind": "TextArea"
+   },
+   "text": "{{name}}"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Edit"
+   },
+   "is": "0"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Edit Marker"
+   },
+   "is": "0"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Cell",
+    "name": "{{name}}"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1: the new marker is the selected one. A second marker where one already stands is not tried. The list's Edit and Edit Marker names are English."
+}

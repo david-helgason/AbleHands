@@ -21,6 +21,9 @@ for f in files:
     if not steps: wrong.append(name + ": no steps"); continue
     for i, s in enumerate(steps, 1):
         if s.get("do") not in known: wrong.append('%s: step %d does "%s", which the tool does not know' % (name, i, s.get("do")))
+    keyed = [i for i, s in enumerate(steps) if s.get("do") in ("type", "key")]
+    if keyed and not any(s.get("do") in ("expect", "wait") for s in steps[keyed[-1] + 1:]): wrong.append(name + ": sends keys and does not check the app afterwards")
+    if any("find" not in steps[i] for i in keyed): wrong.append(name + ": a type or key step needs a find")
     seen = r.get("verified", [])
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):
         wrong.append('%s: "verified" is a list of {"app": VERSION, "macos": ..., "date": ...}' % name); seen = []

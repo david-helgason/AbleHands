@@ -184,7 +184,7 @@ The other common ways to let an AI operate a Mac app each give up something this
 |---|---|---|
 | **A model looks at screenshots and clicks**, every time | Slow and costly per step, and never the same twice. A click lands on a spot, whatever is there now. | Known tasks run as recipes in seconds, the same way each time, with no model. Controls are found by kind, name or identifier in what the app itself reports, never by position. |
 | **A tool server with a model in the loop** that offers many app actions | The model picks and chains actions by guessing, and an action that "succeeded" may have done nothing. | Every recipe ends by reading the app back. A step that cannot prove what it did fails. |
-| **UI scripting with keystrokes** (AppleScript and the like) | Keys go to whatever is in front. A script written for one app version breaks silently on the next. | No keystrokes. Acting needs the right document's window, and a recipe will not run on an app version nobody has proven it on. |
+| **UI scripting with keystrokes** (AppleScript and the like) | Keys go to whatever is in front. A script written for one app version breaks silently on the next. | Keys only where no control can do it, aimed and checked (see Guards). Acting needs the right document's window, and a recipe will not run on an app version nobody has proven it on. |
 | **Writing the app's project files directly** | The formats are undocumented and change; a wrong byte can cost a project. | The app writes its own files, through its own buttons. |
 | **The app's own scripting interface**, where there is one | Nothing: this is the best way when it exists. | It is used first. In Ableton Live nearly everything goes through a script inside Live, and the screen is touched only for what that script cannot reach. |
 
@@ -215,9 +215,16 @@ The tool is meant to be safe to hand to an agent on a machine people also use.
 - **Look-only** is a switch for when you want to be sure nothing is touched. While the file
   `~/Library/Application Support/AbleHands/look-only` exists, or `HANDS_LOOK_ONLY=1` is set, the
   tool reads and never acts. There are no exceptions to it. It is off unless you turn it on.
-- **No keystrokes are sent, with one exception:** `download-pack` sends the Enter key to Ableton
-  Live's own process, only for a focused browser row that offers a pack download or install
-  (Live has no other way to start one).
+- **Keystrokes are a last resort,** for what no control can do (typing a marker's name). Only a
+  recipe's `type` and `key` steps send them, and only:
+  - to the controlled app's own process, with that app in front;
+  - when the keyboard is in the very field or control the step names (letters elsewhere would be
+    shortcuts), and the recipe goes on to read the app back;
+  - as text without line breaks, or one of Escape, Return, Tab, Delete and select-all;
+  - never into a password field or while a password prompt is up, never Return to a dialog, and
+    never Return in a messaging app, where it sends.
+  Each is logged, text included. Apart from those steps, `download-pack` sends Enter to Ableton
+  Live for a browser row that offers a pack download.
 - Real mouse events are a last resort for controls that ignore an Accessibility press. They are
   sent only when the app is in front, its window is on top at that point, and the app itself
   reports that very control there.

@@ -76,3 +76,9 @@ good reason, stated in the pull request. `./build` builds it; there are no packa
 
 - No names of people, chats, projects or paths from your Mac in recipes, notes or reports.
 - `checks/recipes.py` says `0 wrong`, and `./build` builds.
+
+## Recipes that send keys
+
+Use `type` or `key` only when no control takes a value, a press or `fill`, and say in the recipe's
+`what` that it sends keystrokes. Each needs a `find` naming where they land, and the recipe must
+check the app after the last one. `checks/recipes.py` holds you to both.

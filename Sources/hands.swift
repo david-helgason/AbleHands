@@ -45,7 +45,7 @@
 //   hands unfold|fold FIND                open or close an outline row that has rows under it (a browser folder)
 //   hands showmenu FIND                   ask a control for its own (right-click) menu; then press a row of it
 //   hands download-pack FIND              Ableton Live only: select a pack row that offers a download and send Enter to Live
-//                                          (the only keystroke this tool ever sends)
+//                                          (other keystrokes only from a recipe's "type" and "key" steps)
 //   hands close  FIND                     close a window by its close button
 //   hands raise  FIND                     make a window Logic's main one (Logic stays where it is)
 //   hands select FIND                     select a strip in the Mixer (the way to select a track)
@@ -56,7 +56,7 @@
 // Logic 13's inspector pop-ups keep their open menu out of the tree: its rows are found by
 // asking Logic what is at the pop-up's place. Only if that fails does the tool use the real
 // mouse (aimedClick, heldMenu: Logic must be in front, on top at the point, and report that
-// very control there) and read the held-open menu from the screen. No keys are sent (one exception: download-pack, Ableton Live only). Acting is
+// very control there) and read the held-open menu from the screen. Keys are sent only by the "type" and "key" steps of a recipe, and by download-pack. Acting is
 // refused while the look-only marker exists, while Logic shows a dialog or sheet, and when the
 // project window's title does not contain --project. Every act is written to
 // ~/Library/Logs/AbleHands/hands.log.
@@ -65,6 +65,7 @@
 //
 // Build:  ./build   (swiftc -O -swift-version 5 Sources/hands.swift -o bin/hands)
 
+import Carbon.HIToolbox   // IsSecureEventInputEnabled
 import AppKit
 import ApplicationServices
 import ScreenCaptureKit
@@ -1264,7 +1265,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
     currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
     projectText = run.project
-    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "download-pack"].contains(verb)
+    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "download-pack", "type", "key"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
     anyWindow = (step["any_window"] as? Bool) ?? false
@@ -1478,6 +1479,11 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             return "clicked, now \(wanted): \(find.words)"
         }
         return "clicked \(oneLine(found))"
+    case "type", "key":
+        // Keystrokes (the user's ruling of 2026-12-23): only from a recipe, only to the app's own process, only with
+        // the app in front and the named field or control where the keys will land, never into a password field, never
+        // a line break or Return that would send a message or press a dialog's button. Each one is logged.
+        return try sendKeys(verb, step, find, run)
     case "download-pack":
         // The ONE keystroke this tool sends (the user's ruling of 2026-12-22): Ableton Live starts a
         // pack download only on the Enter key. Sent only to Live's own process, only for a browser
@@ -1960,7 +1966,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.20"
+let toolVersion = "0.3.21"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2045,6 +2051,11 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     let version = logicVersion()
     let endsInCheck = (rawSteps.last?["do"] as? String) == "expect"
     if !endsInCheck && !verified.isEmpty { fail("\(name): a verified recipe must end in a check (\"expect\")") }
+    // Keys are only sent where the recipe goes on to read the app back.
+    if let last = rawSteps.lastIndex(where: { ["type", "key"].contains($0["do"] as? String ?? "") }),
+       !rawSteps.dropFirst(last + 1).contains(where: { ["expect", "wait"].contains($0["do"] as? String ?? "") }) {
+        fail("\(name): a recipe that sends keys must check the app after the last one (\"expect\" or \"wait\")")
+    }
     if recordRun && !endsInCheck { fail("\(name): --record needs a recipe that ends in a check (\"expect\"): only a check proves it worked") }
     // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is
     // said) alters the document in a way that can be put back, "final" cannot be taken back (it
@@ -2097,6 +2108,81 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     }
     writeReport()
     return 0
+}
+
+let messagingApps: Set<String> = ["net.whatsapp.WhatsApp", "com.apple.mail", "com.apple.MobileSMS", "com.tinyspeck.slackmacgap",
+                                   "org.whispersystems.signal-desktop", "ru.keepcoder.Telegram", "com.hnc.Discord"]
+let keyCodes: [String: (code: CGKeyCode, flags: CGEventFlags)] = [
+    "escape": (53, []), "return": (36, []), "tab": (48, []), "delete": (51, []), "select-all": (0, .maskCommand)]
+
+/// The "type" and "key" steps. Letters typed anywhere but a text field are an app's shortcuts, so all but Escape
+/// need a text field to have the keyboard, and it must be the one the step names (or be inside it).
+func sendKeys(_ verb: String, _ step: [String: Any], _ find: Find, _ run: Run) throws -> String {
+    let wanted = step["key"] as? String, words = step["text"] as? String
+    if verb == "key", wanted.flatMap({ keyCodes[$0] }) == nil { throw Trouble(message: "key is one of \(keyCodes.keys.sorted().joined(separator: ", "))") }
+    if verb == "type" {
+        guard let words, !words.isEmpty, words.count <= 500 else { throw Trouble(message: "type needs \"text\" of 1 to 500 characters") }
+        if words.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) }) {
+            throw Trouble(message: "type takes no line breaks or control characters")
+        }
+    }
+    if wanted == "return" {
+        if messagingApps.contains(targetBundleID) { throw Trouble(message: "Return is never sent to \(appName): it sends messages") }
+        if dialogOnly { throw Trouble(message: "Return is never sent to a dialog: press its button by name") }
+    }
+    let found = try resolve(find)
+    if run.dry { return "would send \(wanted ?? "the text") to \(oneLine(found))" }
+    let (app, root) = logic()
+    let textRoles = [kAXTextFieldRole as String, kAXTextAreaRole as String, kAXComboBoxRole as String]
+    let openMenu = wanted == "escape" && (attribute(found.element, kAXRoleAttribute) as? String) == (kAXMenuItemRole as String)
+    func landing() throws -> AXUIElement? {       // where a key would land now; throws unless that is allowed
+        if IsSecureEventInputEnabled() { throw Trouble(message: "a password field or prompt has secure input on; no key was sent") }
+        guard app.isActive else { throw Trouble(message: "keys are sent only with \(appName) in front") }
+        if openMenu { return nil }
+        guard let raw = attribute(root, kAXFocusedUIElementAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID() else {
+            throw Trouble(message: "\(appName) says nothing has the keyboard; no key was sent")
+        }
+        // swiftlint:disable:next force_cast
+        let focused = raw as! AXUIElement
+        if (attribute(focused, kAXSubroleAttribute) as? String) == (kAXSecureTextFieldSubrole as String) { throw Trouble(message: "that is a password field; no key was sent") }
+        if wanted != "escape", !textRoles.contains((attribute(focused, kAXRoleAttribute) as? String) ?? "") {
+            throw Trouble(message: "no text field has the keyboard (keys elsewhere are shortcuts); no key was sent")
+        }
+        var walker = focused
+        for _ in 0..<6 {
+            if CFEqual(walker, found.element) { return focused }
+            guard let up = attribute(walker, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+            // swiftlint:disable:next force_cast
+            walker = up as! AXUIElement
+        }
+        throw Trouble(message: "the keyboard is not in \(find.words); no key was sent")
+    }
+    _ = waitFor(2) { (try? landing()) != nil }
+    _ = try landing()
+    let source = CGEventSource(stateID: .hidSystemState), pid = app.processIdentifier
+    func send(_ code: CGKeyCode, _ flags: CGEventFlags, _ units: [UniChar]) throws {
+        for down in [true, false] {
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down) else { throw Trouble(message: "the key could not be made") }
+            event.flags = flags                  // nothing the user happens to be holding comes along
+            if !units.isEmpty { event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units) }
+            event.postToPid(pid)
+            usleep(15_000)
+        }
+    }
+    if let words {
+        for character in words {
+            _ = try landing()                    // the keyboard may move while typing
+            try send(0, [], Array(String(character).utf16))
+        }
+        log("did  type  \"\(words.prefix(80))\"\(words.count > 80 ? "…" : "") (\(words.count) characters, to \(appName) only)  \(oneLine(found))")
+        usleep(150_000); forgetReading()
+        return "typed \(words.count) characters into \(find.words)"
+    }
+    let key = keyCodes[wanted!]!
+    try send(key.code, key.flags, [])
+    log("did  key  \(wanted!) (to \(appName) only)  \(oneLine(found))")
+    usleep(150_000); forgetReading()
+    return "sent \(wanted!) to \(find.words)"
 }
 
 /// A find that names exactly this control, for whoever writes a recipe: the identifier if the app

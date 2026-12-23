@@ -171,8 +171,9 @@ loudness per quarter second, the usual proof by sound.
 
 ## Named markers (2026-12-23)
 
-- Navigate > Create Marker works at the playhead, but its name cannot be written: the marker text
-  editor takes neither a value nor `fill` through Accessibility.
+- Navigate > Create Marker works at the playhead. Its name takes neither a value nor `fill` through
+  Accessibility; `name-marker` types it instead. The Marker List's editor needs both "Edit Marker"
+  and its own "Edit" button on, then a click in the text.
 - **Opening** a MIDI file as a new project (`open -a "Logic Pro" FILE.mid`) brings its markers in
   with their names, non-English letters included, along with its tempo and tracks. **Importing**
   the same file into a project that is already open brings no markers. Logic asks first whether to
