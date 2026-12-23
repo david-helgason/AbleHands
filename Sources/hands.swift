@@ -2020,7 +2020,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.54"
+let toolVersion = "0.3.55"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2110,6 +2110,13 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
        !rawSteps.dropFirst(last + 1).contains(where: { ["expect", "wait"].contains($0["do"] as? String ?? "") }) {
         fail("\(name): a recipe that sends keys must check the app after the last one (\"expect\" or \"wait\")")
     }
+    // An argument the recipe never uses is a mistake (a misspelled name, or a belief that the recipe
+    // looks at something it does not): said before any step, not passed over.
+    let text = String(data: data, encoding: .utf8) ?? ""
+    let listed = (recipe["needs"] as? [String] ?? []) + ((recipe["defaults"] as? [String: Any]).map { Array($0.keys) } ?? [])
+    let builtIn = ["project", "home_folder", "next_track", "last_track"]
+    let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !listed.contains(key) && !text.contains("{{\(key)}}") && !text.contains("{{\(key)_position}}") }
+    if !unused.isEmpty { fail("\(name): this recipe does not use \(unused.sorted().joined(separator: ", "))") }
     if recordRun && !endsInCheck { fail("\(name): --record needs a recipe that ends in a check (\"expect\"): only a check proves it worked") }
     // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is
     // said) alters the document in a way that can be put back, "final" cannot be taken back (it

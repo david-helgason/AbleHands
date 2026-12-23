@@ -74,6 +74,27 @@
    }
   },
   {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "note": "a folder's rows arrive a moment after it opens",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "Logic"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
    "do": "ensure",
    "in_dialog": true,
    "is": "1",
@@ -88,6 +109,27 @@
        {
         "kind": "TextField",
         "value": "Logic"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "note": "a folder's rows arrive a moment after it opens",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{folder}}"
        }
       ],
       "nth": 1

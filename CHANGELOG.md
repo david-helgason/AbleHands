@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.55 (2026-12-23)
+
+- `run` refuses an `--arg` the recipe never uses, before any step. It used to pass it over, so
+  `has-region --arg region=X` looked as if it had checked the name.
+- `move-region` checks that the target track is there under the given name before it cuts. A wrong
+  name used to leave the region cut.
+- `import-midi` waits for a folder's rows to arrive before opening the next one.
+
 ## 0.3.54 (2026-12-23)
 
 - Two callers taking over a stale "who is using Live or Logic" claim at the same moment could both
