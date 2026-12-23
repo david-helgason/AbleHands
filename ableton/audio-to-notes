@@ -8,8 +8,10 @@ the answer: the file is laid on a grid of that tempo, so a note's beat / BPM * 6
 the file in seconds. One JSON line: {"done", "notes": [[pitch, start beat, length, velocity], ...]};
 exit 0 done, 1 failed, 2 Live or the script does not answer.
 
-Live converts an estimate, not a transcript: on a clean solo line the pitches and onsets came out
-right, long notes were split in two and lasted longer than played.
+Live converts an estimate, not a transcript. Tried (2026-12-23): on a clean solo line the pitches
+and onsets came out right, long notes were split in two and lasted longer than played; on harp
+chords, harmony gave only one note of each chord; on timpani, drums found the hits but its pitches
+are kick (36), snare (38) and hat (42), not the drums played.
 
 Runs with Live behind other apps. It presses the menu row Create > Convert ... to New MIDI Track
 (bin/hands: Accessibility), so the set must have a window with its name in the title. It makes two
@@ -58,4 +60,5 @@ for _ in range(120):                      # Live makes the track, then fills its
     if r.get("ok") and r.get("clips"): notes = r["clips"][0]["notes"]; break
 clean()
 if notes is None: finish(1, why="Live made no notes within two minutes")
+if kind == "drums": notes = [n for n in notes if n[3] > 1]     # Live adds a velocity-1 note for each drum that did not sound at a hit
 finish(0, kind=kind, tempo=tempo, notes=notes)

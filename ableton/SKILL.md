@@ -83,7 +83,8 @@ user unless asked: say what is missing.
   audio file, in real time, with no sound in the room and no screen control.
 - `ableton/audio-to-notes FILE [--tempo BPM] [--kind melody|harmony|drums]` turns a recording into
   notes with Live's own conversion (an estimate: tried on one clean solo flute line, pitches and
-  onsets right, long notes split). Uses the Accessibility menu, with Live behind other apps.
+  onsets right, long notes split; harmony found only one note per harp chord; drums finds hits,
+  as kick, snare and hat). Uses the Accessibility menu, with Live behind other apps.
 - `ableton/live-save` saves the set with no screen: it has Live open the set it already has open
   and lets the script answer "Save" (see "Saving with the screen locked").
 - `ableton/live-open SET.als [--discard]` opens another set in the running Live;

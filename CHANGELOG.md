@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.36 (2026-12-23)
+
+- `audio-to-notes --kind drums` leaves out Live's velocity-1 placeholder notes. Harmony and drums
+  tried; see the script's help for how good they were.
+
 ## 0.3.35 (2026-12-23)
 
 - Live: `ableton/audio-to-notes` turns an audio file into notes (melody, harmony or drums) with
