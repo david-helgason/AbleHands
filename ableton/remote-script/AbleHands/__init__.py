@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 27
+VERSION = 28
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -736,6 +736,36 @@ class AbleHands(ControlSurface):
                 if end > c.loop_start: c.loop_end = end; c.loop_start = start
                 else: c.loop_start = start; c.loop_end = end
             return {"ok": True, "clip": describe(clips[0])}
+        if ask in ("insert", "remove"):   # a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later)
+            # insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N|NAME
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            names = [d.name for d in t.devices]
+            if ask == "insert":
+                if not hasattr(t, "insert_device"): return {"ok": False, "why": "this Live has no insert_device (needs 12.3)"}
+                if "at" in q: t.insert_device(q["device"], int(q["at"]))
+                else: t.insert_device(q["device"])
+            else:
+                which = q["device"]
+                found = [i for i, n in enumerate(names) if (i == which if isinstance(which, int) else n == which)]
+                if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": names}
+                t.delete_device(found[0])
+            return {"ok": True, "devices": [d.name for d in t.devices]}
+        if ask == "route":     # where a track's signal comes from and goes: track=NAME; sets input=, input_channel=, output=, output_channel= by their names in Live
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            kinds = (("input", "input_routing_type", "available_input_routing_types"), ("input_channel", "input_routing_channel", "available_input_routing_channels"),
+                     ("output", "output_routing_type", "available_output_routing_types"), ("output_channel", "output_routing_channel", "available_output_routing_channels"))
+            for key, now, offered in kinds:
+                if key in q:
+                    found = [x for x in getattr(t, offered) if x.display_name == q[key]]
+                    if len(found) != 1: return {"ok": False, "why": "%s offers no %s called %s" % (t.name, key, q[key]), "offered": [x.display_name for x in getattr(t, offered)]}
+                    setattr(t, now, found[0])
+            out = {"ok": True}
+            for key, now, offered in kinds:
+                out[key] = getattr(t, now).display_name
+                if q.get("offered"): out[key + "_offered"] = [x.display_name for x in getattr(t, offered)]
+            return out
         if ask == "load":      # how hard Live's audio engine works: average and peak, in percent of the time it has
             app = self.application()
             return {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
