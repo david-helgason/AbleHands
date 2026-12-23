@@ -21,7 +21,8 @@ def run(cmd, limit=15):
 # the tool
 source = os.path.join(root, "Sources", "hands.swift")
 swift = shutil.which("swiftc")
-if os.access(hands, os.X_OK) and os.path.getmtime(hands) >= os.path.getmtime(source): ok("bin/hands is built")
+# a shipped bundle may carry the built tool without its source: nothing to be older than then
+if os.access(hands, os.X_OK) and (not os.path.exists(source) or os.path.getmtime(hands) >= os.path.getmtime(source)): ok("bin/hands is built")
 elif swift: problem("bin/hands is not built, or is older than its source", "run ./build")
 else: problem("bin/hands is not built and the Swift compiler is not here", "run: xcode-select --install   then ./build")
 if not swift and os.access(hands, os.X_OK): note("no Swift compiler: the tool cannot be rebuilt after an update (xcode-select --install)")

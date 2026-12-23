@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.48 (2026-12-23)
+
+- `doctor` no longer stops on a bundle that has the built tool but not its source.
+
 ## 0.3.47 (2026-12-23)
 
 - `ableton/read-notes`: the Arrangement's notes per seat, so edits made in Live can come back. A
