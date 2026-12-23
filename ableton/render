@@ -21,6 +21,8 @@ velocity is turned into that knob just before the note (the loudest note of a ch
 unless --plain-velocity is given. Dynamics moves of the file itself (or controllers 1 and 11 in
 the Logic format) come on top, for swells inside a note.
 The answer names under "silent_seats" every seat that had notes and never sounded.
+A sustain pedal is heard too: "pedal": {"Piano": [[beat, value], ...]} (down from 64), or controller
+64 in a MIDI file or in "controls". The notes are lengthened as the pedal would hold them.
 "moves" turn a knob of a seat's first device at a beat while the recording runs (about a tenth of
 a second exact), and the knobs are put back afterwards.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
@@ -48,7 +50,7 @@ def midi_file(path, plan):
     if d[:4] != b"MThd": fail("not a MIDI file: " + path)
     ntrk = int.from_bytes(d[10:12], "big"); div = int.from_bytes(d[12:14], "big")
     if div & 0x8000: fail("MIDI files timed in frames are not read")
-    pos = 8 + int.from_bytes(d[4:8], "big"); tempos = [(0, 500000)]; raw = []   # raw: (tick on, tick off, channel, pitch, velocity)
+    pos = 8 + int.from_bytes(d[4:8], "big"); tempos = [(0, 500000)]; raw = []; feet = []   # raw: (tick on, tick off, channel, pitch, velocity)
     for _ in range(ntrk):
         if d[pos:pos + 4] != b"MTrk": break
         end_t = pos + 8 + int.from_bytes(d[pos + 4:pos + 8], "big"); i = pos + 8; tick = 0; status = 0; held = {}
@@ -68,6 +70,7 @@ def midi_file(path, plan):
             kind = status & 0xF0; ch = (status & 0x0F) + 1
             if kind in (0xC0, 0xD0): i += 1; continue
             a, v = d[i], d[i + 1]; i += 2
+            if kind == 0xB0 and a == 64: feet.append((tick, ch, v))
             if kind == 0x90 and v > 0:
                 held.setdefault((ch, a), []).append((tick, v))
             elif kind == 0x80 or kind == 0x90:
@@ -88,7 +91,10 @@ def midi_file(path, plan):
         if ch not in by_channel: lost.add(ch); continue
         a, b = seconds(on) * 2.0, seconds(off) * 2.0
         seats.setdefault(by_channel[ch], []).append([pitch, round(a, 4), round(max(b - a, 0.02), 4), vel])
-    return {"tempo": 120, "seats": seats, "unplaced_channels": sorted(lost)}
+    pedal = {}
+    for tick, ch, v in sorted(feet, key=lambda e: e[0]):
+        if ch in by_channel: pedal.setdefault(by_channel[ch], []).append([seconds(tick) * 2.0, v])
+    return {"tempo": 120, "seats": seats, "pedal": pedal, "unplaced_channels": sorted(lost)}
 def timed_notes(data, plan):
     """The format logic/render takes ({"notes": [[start s, pitch, velocity, length s, channel, style], ...],
     "controls": [[s, controller, value, channel], ...]}) as a job: real time, in beats at 120. A style name
@@ -124,6 +130,12 @@ def timed_notes(data, plan):
             if now.get(track) != got[1]:
                 moves.append([max(0.0, n[0] * 2.0 - 0.3), track, got[2], got[1]]); now[track] = got[1]
         seats.setdefault(track, []).append([int(n[1]), round(n[0] * 2.0, 4), round(max(n[3], 0.01) * 2.0, 4), int(n[2])])
+    pedal = {}
+    for c in sorted(data.get("controls", []), key=lambda c: c[0]):
+        seat = by_channel.get(int(c[3]))
+        if seat is None or int(c[1]) != 64: continue
+        for track in [seat["name"]] + [t for t, x in companions.items() if x["seat"] == seat["name"]]:
+            pedal.setdefault(track, []).append([c[0] * 2.0, c[2]])
     last = {}
     for c in sorted(data.get("controls", [])):
         seat = by_channel.get(int(c[3]))
@@ -131,8 +143,22 @@ def timed_notes(data, plan):
         if c[0] - last.get(seat["name"], -9) < 0.3: continue          # at most three knob moves a second for a seat
         last[seat["name"]] = c[0]; moves.append([c[0] * 2.0, seat["name"], "Dynamics", int(c[2])])
     for m in data.get("moves", []): moves.append([m[0] * 2.0, m[1], m[2], m[3]])     # the file's own knob moves: [second, seat, knob, value]
-    return {"tempo": 120, "seats": seats, "moves": moves, "unplaced_channels": sorted(lost), "styles_played_as_normal": sorted(unknown),
+    return {"tempo": 120, "seats": seats, "pedal": pedal, "moves": moves, "unplaced_channels": sorted(lost), "styles_played_as_normal": sorted(unknown),
             "companions": list(companions.values())}
+def sustain(notes, events):
+    """What a sustain pedal does, written into the note lengths: a note let go while the pedal is down
+    lasts until it lifts, or until the same key is struck again. events: [[beat, value], ...], down from 64."""
+    events = sorted(events, key=lambda e: e[0])            # in the order given where beats are equal
+    ups = [e[0] for e in events if e[1] < 64]; last = max((n[1] + n[2] for n in notes), default=0.0)
+    out = []
+    for n in notes:
+        end = n[1] + n[2]
+        if ([e[1] for e in events if e[0] <= end] or [0])[-1] >= 64:
+            lift = next((u for u in ups if u > end), last)
+            again = min((m[1] for m in notes if m[0] == n[0] and m[1] > n[1]), default=lift)
+            end = max(end, min(lift, again))
+        out.append([n[0], n[1], round(end - n[1], 4)] + n[3:])
+    return out
 sys.path.insert(0, here); from plan import default_plan
 plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan()
 if args[0].lower().endswith((".mid", ".midi")): job = midi_file(args[0], json.load(open(plan_file)))
@@ -140,6 +166,8 @@ else:
     job = json.load(open(args[0]))
     if "notes" in job: job = timed_notes(job, json.load(open(plan_file)))
 tempo = float(job.get("tempo", 120)); seats = job["seats"]
+for name, events in job.get("pedal", {}).items():
+    if name in seats: seats[name] = sustain(seats[name], events)
 for c in job.get("companions", []):                  # second tracks for short notes, made when first needed
     for _ in range(6):
         r = ask(dict(c, ask="companion"), "40")

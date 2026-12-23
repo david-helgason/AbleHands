@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.44 (2026-12-23)
+
+- `ableton/render` hears the sustain pedal (controller 64, or "pedal" in the notes file).
+
 ## 0.3.43 (2026-12-23)
 
 - `busy.py`: a claim on Live or Logic that other programs can read and write. The renders,
