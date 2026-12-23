@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 31
+VERSION = 32
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -726,6 +726,47 @@ class AbleHands(ControlSurface):
                 return d
             wanted = [p for p, _ in changes] if changes else [p for p in controls if q.get("match", "").lower() in p.name.lower()]
             return {"ok": True, "device": found[0].name, "devices": [d.name for d in devices], "controls": [describe(p) for p in wanted]}
+        if ask == "automate":  # one control's envelope in a Session clip: track=NAME slot=N [device=N|NAME|"mixer"] control=NAME
+            # points=[[beat, value or "as Live shows it"], ...] (ramps; step=true holds each until the next); clear=true; at=[beats] reads
+            song = self.song(); t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            slot = int(q.get("slot", 0))
+            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip: return {"ok": False, "why": "no Session clip in slot %d (Live's script reaches automation in Session clips only)" % slot}
+            c = t.clip_slots[slot].clip; which = q.get("device", "mixer"); key = q.get("control", "")
+            if which == "mixer":
+                m = t.mixer_device; named = {"Volume": m.volume, "Pan": m.panning}
+                named.update(dict((r.name, m.sends[i]) for i, r in enumerate(song.return_tracks)))
+                p = named.get(key); names = sorted(named)
+            else:
+                devices = list(t.devices); found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+                if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+                hit = [x for x in found[0].parameters if x.name == key]
+                p = hit[0] if len(hit) == 1 else None; names = [x.name for x in found[0].parameters]
+            if p is None: return {"ok": False, "why": "no control called %r" % key, "controls": names}
+            if q.get("clear"):
+                c.clear_envelope(p); return {"ok": True, "cleared": key}
+            points = []
+            for beat, value in q.get("points", []):
+                if isinstance(value, str):
+                    value, why = self._to_shown(p, value)
+                    if why: return {"ok": False, "why": why}
+                elif not p.min <= value <= p.max: return {"ok": False, "why": "%s takes %s to %s" % (key, p.min, p.max)}
+                points.append((float(beat), float(value)))
+            points.sort()
+            envelope = c.automation_envelope(p)
+            if points:
+                if envelope is None: envelope = c.create_automation_envelope(p)
+                if q.get("step"):
+                    ends = [b for b, _ in points[1:]] + [max(c.length, points[-1][0])]
+                    for (beat, value), end in zip(points, ends): envelope.insert_step(beat, end - beat, value)
+                else:
+                    import Live
+                    envelope.delete_events_in_range(points[0][0], points[-1][0] + 0.001)
+                    for beat, value in points: envelope.create_event(Live.Envelope.EnvelopeEvent(beat, value))
+            if envelope is None: return {"ok": True, "control": key, "automated": False}
+            def shown(beat):
+                v = envelope.value_at_time(float(beat)); return [beat, round(v, 4), p.str_for_value(v)]
+            return {"ok": True, "control": key, "automated": True, "values": [shown(b) for b in q.get("at", [b for b, _ in points] or [0])]}
         if ask == "rename":    # track=NAME to=NEW NAME
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}

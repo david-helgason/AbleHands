@@ -71,6 +71,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "edit", "track": T, "slot": 0, "quantize": 1}` | changes one clip's notes: `quantize` (grid in beats, `amount` 0 to 1), `transpose`, `velocity` (a factor); also `name`, `loop: [start, end]` |
 | `{"ask": "insert", "track": T, "device": "Utility"}` | adds one of Live's own devices (name as in the browser; `"at"`: its place). `remove` takes one out by number or name (script version 28) |
 | `{"ask": "params", "track": T, "device": "Reverb"}` | every control of one device (number or name, default the first) with value, range, what Live shows and any choices; `match` narrows by name. `"set": {NAME: VALUE}` sets raw values, `"to": {"Decay Time": "2.5 s"}` sets what Live shows. `track` may be a return or `"Main"` (script version 31) |
+| `{"ask": "automate", "track": T, "slot": 0, "control": "Volume", "points": [[0, "-24 dB"], [8, "0 dB"]]}` | a control's changes over a Session clip. `device`: a number or name, or `"mixer"` (default: `Volume`, `Pan`, a return's name for its send). Values raw or as Live shows them; ramps between points, `"step": true` holds each; `"clear": true` removes; without `points` reads at the beats in `at` (script version 32) |
 | `{"ask": "route", "track": T}` | a track's input, input channel, output and output channel by name; give any of `input`, `input_channel`, `output`, `output_channel` to set, `"offered": true` to list the choices |
 | `{"ask": "audio", "track": T, "path": FILE, "slot": 0}` | puts an audio file on an audio track, in a Session slot or (`"at": beat`) the Arrangement; `warp`, `gain`, `name`; without `path` lists the audio clips; `"delete": true` removes one (script version 29) |
 | `{"ask": "new", "kind": "midi", "name": NAME}` | a new track at the end; `kind` midi, audio or return. Live puts a letter before a return's name ("C-NAME"); `delete` takes that full name |
@@ -121,6 +122,11 @@ Learned while trying them:
   A value outside the range is refused and nothing in that message is changed. Not reachable by
   `to`: controls shown as something other than a number, such as Balance ("25L"); give `set`.
   Tried with Live in English only.
+- **Automation (`automate`)**: Session clips only; Live's script refuses an Arrangement clip ("Not a
+  session clip"). New points replace what lay between the first and last of them; what lies outside
+  stays, so `clear` first to start over. A ramp is straight in the control's own raw value, not in
+  dB or Hz. Heard by Live's numbers, not by ear: with the clip playing, a filter ramp of 200 Hz to
+  5 kHz and back moved the Frequency knob that way. Not tried: what an export or `render` does with it.
 - `show` with `"view": "Session"` or `"Arranger"` switches the main view without bringing Live forward.
 
 ## Messages longer than about 8000 bytes

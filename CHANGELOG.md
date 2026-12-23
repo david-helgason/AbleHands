@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.15 (2026-12-23)
+
+- Live: an `automate` ask writes, reads and clears a control's changes over a Session clip
+  (script version 32).
+
 ## 0.3.14 (2026-12-23)
 
 - Live: a `params` ask reads and sets any control of any device, also by the value Live shows
