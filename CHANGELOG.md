@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.99 (2026-12-24)
+
+- Shared blocks can use other blocks. A change deep inside still makes every recipe above it unproven, and a loop is refused.
+
 ## 0.3.98 (2026-12-24)
 
 - Logic: `add-send` works for all 256 buses, for a bus that is already in use, and on a second track once any track has a send. Before, it

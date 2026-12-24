@@ -336,11 +336,11 @@ Steps that many recipes need, and that break first when an app changes, are kept
 
 `with` can be left out: an argument it does not name is the recipe's argument of the same name.
 
-- **One level only.** A recipe uses blocks; a block cannot use another.
-- **Nothing is hidden.** The dry run, the run and the report list every step, with its block's name in brackets.
+- **Blocks can use blocks.** `select-track` starts with `show-mixer`. A block that ends up using itself is refused.
+- **Nothing is hidden.** The dry run, the run and the report list every step, with its block's name in brackets (`[select-track > show-mixer]`).
   `bin/hands steps RECIPE.json` prints them without the app.
 - **A changed block has to be proven again.** `--record` writes a mark of each block's steps beside the version. When a
-  block's steps change, every recipe that uses it needs `--first-run` again, and `checks/recipes.py` lists them.
+  block's steps change, or those of a block inside it, every recipe that uses it needs `--first-run` again, and `checks/recipes.py` lists them.
   Changing a note does not count.
 
 Logic has four: `select-track`, `select-region`, `show-mixer` and `show-regions`, used by 29 of its recipes.

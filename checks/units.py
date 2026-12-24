@@ -178,8 +178,15 @@ if os.path.exists(hands):
         check("blocks: an old proof without blocks does not count", told(rec({"do": "use", "block": "b"}, verified=[{"app": "1"}]))[-1], "proven on: nothing yet")
         for what, use, says in (("an unknown block", {"do": "use", "block": "c"}, "there is no block"), ("an unknown argument", {"do": "use", "block": "b", "with": {"z": "1"}}, "does not take z"), ("a condition on it", {"do": "use", "block": "b", "only_if": {}}, 'not "only_if"')):
             check("blocks: %s is refused" % what, says in told(rec(use))[0], True)
-        lay("blocks", "d", {"name": "d", "what": "d", "steps": [{"do": "use", "block": "b"}]})
-        check("blocks: a block in a block is refused", "only a recipe can" in told(rec({"do": "use", "block": "d"}))[0], True)
+        lay("blocks", "d", {"name": "d", "what": "d", "needs": ["k"], "steps": [{"do": "use", "block": "b", "with": {"n": "<{{k}}>"}}]})
+        inner = [{"do": "wait", "find": {"name": "<{{k}}>"}, "timeout": 1}]
+        f = rec({"do": "use", "block": "d", "with": {"k": "{{z}}"}}, verified=[{"app": "1", "blocks": {"d": blocks.mark(inner)}}])
+        check("blocks: a block in a block, its arguments handed down", (told(f)[0], told(f)[-1]), ('1/2  [d > b] {do:"wait",find:{name:"<{{z}}>"},timeout:1}', "proven on: 1"))
+        check("blocks: the scripts agree on it", expected(f), told(f))
+        lay("blocks", "b", {"name": "b", "what": "b", "needs": ["n"], "steps": one})
+        check("blocks: a changed inner block ends the proof", (told(f)[-1], expected(f)[-1]), ("proven on: nothing yet",) * 2)
+        lay("blocks", "b", {"name": "b", "what": "b", "needs": ["n"], "steps": [{"do": "use", "block": "d"}]})
+        check("blocks: a loop is refused", "ends up using itself" in told(f)[0], True)
 
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)

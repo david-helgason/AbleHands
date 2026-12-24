@@ -2217,7 +2217,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.98"
+let toolVersion = "0.3.99"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2233,13 +2233,13 @@ func writeReport() {
 // MARK: - Shared blocks
 
 /// A step {"do": "use", "block": "NAME", "with": {"number": "3"}} stands for the steps of APP/blocks/NAME.json.
-/// One level only: a block cannot use another. An argument of the block that "with" does not name is the
+/// A block may use other blocks, but never itself. An argument of the block that "with" does not name is the
 /// recipe's argument of the same name. The steps are put in when the recipe is read, so every check, the dry
 /// run and the report see them in full.
 struct Unfolded {
     var steps: [[String: Any]] = []
     var from: [(step: Int, block: String?)] = []   // for each step: its number in the recipe's own file, and the block it came from
-    var marks: [String: String] = [:]              // block name: the mark of its steps now
+    var marks: [String: String] = [:]              // each block the recipe itself uses: the mark of its steps now, in full
 }
 
 /// The steps as one line of text, the same however the file is laid out, without the notes (they change nothing).
@@ -2283,24 +2283,26 @@ func putIn(_ thing: Any, _ with: [String: String]) -> Any {
     return out + rest
 }
 
-func unfold(_ own: [[String: Any]], of recipeFile: String) throws -> Unfolded {
+func unfold(_ own: [[String: Any]], of recipeFile: String, inside trail: [String] = []) throws -> Unfolded {
     var out = Unfolded()
     for (index, step) in own.enumerated() {
         guard (step["do"] as? String) == "use" else { out.steps.append(step); out.from.append((index + 1, nil)); continue }
-        let at = "step \(index + 1)"
+        let at = (trail.isEmpty ? "" : "the block \(trail.joined(separator: " > ")), ") + "step \(index + 1)"
         if let odd = step.keys.sorted().first(where: { !["do", "block", "with", "note"].contains($0) }) { throw Trouble(message: "\(at): \"use\" takes a block and \"with\", not \"\(odd)\"") }
         guard let name = step["block"] as? String else { throw Trouble(message: "\(at): \"use\" needs a \"block\"") }
+        if trail.contains(name) { throw Trouble(message: "\(at): the block \(name) ends up using itself") }
         guard let file = blockFile(name, for: recipeFile) else { throw Trouble(message: "\(at): there is no block \"\(name)\" for this app") }
         guard let data = FileManager.default.contents(atPath: file), let block = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let steps = block["steps"] as? [[String: Any]], !steps.isEmpty else { throw Trouble(message: "\(file) is not a block (JSON with \"steps\")") }
-        if steps.contains(where: { ($0["do"] as? String) == "use" }) { throw Trouble(message: "the block \(name) uses another block: only a recipe can") }
         let with = step["with"] as? [String: String] ?? [:]
         if step["with"] != nil, step["with"] as? [String: String] == nil { throw Trouble(message: "\(at): the values of \"with\" are texts") }
         if let odd = with.keys.sorted().first(where: { !(block["needs"] as? [String] ?? []).contains($0) }) { throw Trouble(message: "\(at): the block \(name) does not take \(odd)") }
-        out.marks[name] = markOf(steps)
-        for inner in steps {
+        // The mark is of the block's steps in full, so it also changes with every block inside it.
+        let whole = try unfold(steps, of: recipeFile, inside: trail + [name])
+        out.marks[name] = markOf(whole.steps)
+        for (inner, from) in zip(whole.steps, whole.from) {
             // swiftlint:disable:next force_cast
-            out.steps.append(putIn(inner, with) as! [String: Any]); out.from.append((index + 1, name))
+            out.steps.append(putIn(inner, with) as! [String: Any]); out.from.append((index + 1, name + (from.block.map { " > \($0)" } ?? "")))
         }
     }
     return out

@@ -18,8 +18,10 @@ for f in shared:
     try: b = json.load(open(f))
     except ValueError as e: wrong.append("%s: not JSON (%s)" % (name, e)); continue
     if set(b) - {"name", "what", "needs", "steps", "unsettled"} or not b.get("name") or not b.get("what") or not b.get("steps"): wrong.append(name + ": a block has name, what, steps, and may have needs and unsettled"); continue
-    if any(s.get("do") == "use" for s in b["steps"]): wrong.append(name + ": a block cannot use another")
-    uses = {u[:-9] if u.endswith("_position") else u for u in re.findall(r"\{\{(\w+)\}\}", json.dumps(b["steps"]))} - {"project", "home_folder", "next_track", "last_track"}
+    try: full, _, marks = blocks.unfold(b["steps"], [os.path.dirname(f)], (os.path.basename(f)[:-5],))
+    except ValueError as e: wrong.append("%s: %s" % (name, e)); continue
+    used_blocks |= set(marks)
+    uses = {u[:-9] if u.endswith("_position") else u for u in re.findall(r"\{\{(\w+)\}\}", json.dumps(full))} - {"project", "home_folder", "next_track", "last_track"}
     if uses != set(b.get("needs", [])): wrong.append("%s: \"needs\" is %s but the steps use %s" % (name, sorted(b.get("needs", [])), sorted(uses)))
 for f in files:
     name = os.path.relpath(f, root)

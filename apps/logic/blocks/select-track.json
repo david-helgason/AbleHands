@@ -5,36 +5,11 @@
   "number",
   "track"
  ],
- "unsettled": "Logic keeps a second track selected when a region on it is selected; asked a second time it drops it. Steps 6 and 7 stop a recipe that would otherwise act on two tracks.",
+ "unsettled": "Logic keeps a second track selected when a region on it is selected; asked a second time it drops it. The last two waits stop a recipe that would otherwise act on two tracks.",
  "steps": [
   {
-   "do": "ensure",
-   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
+   "do": "use",
+   "block": "show-mixer"
   },
   {
    "do": "select",

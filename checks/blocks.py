@@ -17,22 +17,24 @@ def put(x, given):
     if isinstance(x, dict): return {k: put(v, given) for k, v in x.items()}
     return re.sub(r"\{\{(.*?)\}\}", lambda m: given.get(m.group(1), m.group(0)), x) if isinstance(x, str) else x
 
-def unfold(steps, folders):
+def unfold(steps, folders, trail=()):
     """(all steps, the block each came from or None, {block: mark}) for a recipe's own steps; the block files are
-    looked for in each folder in turn. ValueError says what is wrong."""
+    looked for in each folder in turn. A block may use others: "a > b" is b inside a. ValueError says what is wrong."""
     out, source, marks = [], [], {}
     for i, s in enumerate(steps, 1):
         if s.get("do") != "use": out.append(s); source.append(None); continue
+        at = ("the block %s, " % " > ".join(trail) if trail else "") + "step %d" % i
         odd = set(s) - {"do", "block", "with", "note"}
-        if odd: raise ValueError('step %d: "use" takes a block and "with", not %s' % (i, ", ".join(sorted(odd))))
+        if odd: raise ValueError('%s: "use" takes a block and "with", not %s' % (at, ", ".join(sorted(odd))))
         name, given = s.get("block"), s.get("with", {})
+        if name in trail: raise ValueError("%s: the block %s ends up using itself" % (at, name))
         path = next((p for p in (os.path.join(f, "%s.json" % name) for f in folders) if os.path.exists(p)), None)
-        if not path: raise ValueError('step %d: there is no block "%s"' % (i, name))
+        if not path: raise ValueError('%s: there is no block "%s"' % (at, name))
         block = json.load(open(path))
-        if any(x.get("do") == "use" for x in block["steps"]): raise ValueError("the block %s uses another block" % name)
-        if not isinstance(given, dict) or any(not isinstance(v, str) for v in given.values()): raise ValueError('step %d: the values of "with" are texts' % i)
-        if set(given) - set(block.get("needs", [])): raise ValueError("step %d: the block %s does not take %s" % (i, name, ", ".join(sorted(set(given) - set(block.get("needs", []))))))
-        marks[name] = mark(block["steps"]); out += put(block["steps"], given); source += [name] * len(block["steps"])
+        if not isinstance(given, dict) or any(not isinstance(v, str) for v in given.values()): raise ValueError('%s: the values of "with" are texts' % at)
+        if set(given) - set(block.get("needs", [])): raise ValueError("%s: the block %s does not take %s" % (at, name, ", ".join(sorted(set(given) - set(block.get("needs", []))))))
+        inner, within, _ = unfold(block["steps"], folders, trail + (name,))
+        marks[name] = mark(inner); out += put(inner, given); source += [name + (" > " + w if w else "") for w in within]
     return out, source, marks
 
 def folders(recipe_file, mine=None):
