@@ -1,0 +1,51 @@
+{
+ "name": "Load a plug-in's preset",
+ "risk": "changes",
+ "what": "Loads a preset into the open plug-in on track 'track'. 'path' is its place in the preset menu (02 Keyboards > Electric Piano), 'preset' its last part, which the menu button then shows. A wrong path is refused with the rows there are.",
+ "needs": [
+  "track",
+  "path",
+  "preset"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. Works in the window that plug-in-open opened, and leaves it open.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "CheckBox",
+     "name": " "
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "{{path}}"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "timeout": 15,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "CheckBox",
+     "name": " "
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ],
+    "value": "{{preset}}"
+   }
+  }
+ ]
+}

@@ -2159,9 +2159,11 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         if run.dry { return "would open \(oneLine(found)) and \(look.map { "check that \(wanted) is \($0)" } ?? "choose \(wanted)")" }
         // Far down a long list (Space Designer's Filter Mode) a press opens nothing until the row is in sight.
         if bringIntoView(found.element) { Thread.sleep(forTimeInterval: 0.4); found = try resolve(find) }
-        guard let box = frame(found.element) else { throw Trouble(message: "\(find.words) has no place on screen") }
+        guard frame(found.element) != nil else { throw Trouble(message: "\(find.words) has no place on screen") }
         let (_, root) = logic()
         func openMenu() -> AXUIElement? {
+            // Measured at every look: a Mixer that is still scrolling to its strip takes the button along.
+            guard let box = frame(found.element) else { return nil }
             // A pop-up in a plug-in's Controls view holds its open menu itself, wherever that is drawn.
             if let own = children(found.element).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) { return own }
             // The menu opens over the button, or just below or above it when there is room there.
@@ -2323,7 +2325,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.103"
+let toolVersion = "0.3.104"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.104 (2026-12-24)
+
+- Logic: `plug-ins` also loads a plug-in's preset and chooses what its side chain listens to: `plug-ins "song" Bass preset Compressor "02 Keyboards > Piano"`,
+  `plug-ins "song" Bass side-chain Compressor "Inst > Drums (Inst 2)"`. New recipes `plug-in-preset` and `plug-in-side-chain`.
+- `choose-path` finds the menu of a button that was still moving when it was pressed (a Mixer scrolling to its strip).
+
 ## 0.3.103 (2026-12-24)
 
 - Logic: `plug-ins` also lists a plug-in's own settings by name and sets them, any number in one go: `plug-ins "song" Bass set Compressor Threshold -20 Ratio 4`.

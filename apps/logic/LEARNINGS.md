@@ -87,6 +87,8 @@ Longer measurements and how they were made are in `reference/`.
 - **A plug-in's settings have names only in its Controls view.** In its own picture (Editor) most knobs are nameless. The "100 %" button at the top right
   has a row Controls: every setting is then a line with its name, value and knob. It works for effects and for instruments alike
   (seen in Compressor, Channel EQ, Space Designer and E-Piano). `plug-ins … settings NAME` lists them, `plug-ins … set NAME SETTING VALUE` sets them.
+- **A side chain's button shows the choice before the last one** until the window is opened again. The tick in its menu is right at once.
+- **A bus is offered as a side chain only while the track does not send to it itself.** The track's own output is not offered either.
 - **One setting can decide another.** With the circuit types Studio VCA and Vintage Opto the Compressor's Peak/RMS is a fixed word and not two buttons.
   Set the deciding one first.
 - **Space Designer answers late.** Its window takes 5 to 8 seconds to open, longer than Logic waits, so the press is reported as failed. Its

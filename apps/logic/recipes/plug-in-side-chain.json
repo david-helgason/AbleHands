@@ -1,0 +1,51 @@
+{
+ "name": "Choose a plug-in's side chain",
+ "risk": "changes",
+ "what": "Chooses what an open plug-in on track 'track' listens to: 'path' is the place in its Side Chain menu (Internal, or Inst > the track), 'shows' its last part, which is then ticked in the menu itself. A wrong path is refused with the rows there are.",
+ "needs": [
+  "track",
+  "path",
+  "shows"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 in Compressor. Works in the window that plug-in-open opened, and leaves it open. The button beside Side Chain goes on showing the choice before this one, so the proof is the tick in its menu. A plug-in without a side chain has no such menu, and the step fails.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Side Chain:"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "{{path}}"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Side Chain:"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "in_menu": "{{shows}}",
+   "is": "ticked"
+  }
+ ]
+}
