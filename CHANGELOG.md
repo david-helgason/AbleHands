@@ -1,5 +1,16 @@
 # Changes
 
+## 0.3.78 (2026-12-24)
+
+What hides regions in Logic, and what went wrong then.
+
+- **`clear-regions` deleted the selected track in a project that had no regions.** Logic's Edit > Delete does that when no region is
+  selected. It is now pressed only once a region is selected. (`render` ran it only with regions there.)
+- `clear-regions` said every region was gone while those on hidden tracks stayed and still sounded. It now refuses and says so.
+- With the Live Loops grid showing, `render` and `seat-import` saw no regions. Lanes are now found by name (`logic/tools/lanes.py`).
+- The step added in 0.3.77 could turn automation on when the lanes were missing for another reason. It now looks at the track
+  headers, and when there is no room for the lanes it says what to close.
+
 ## 0.3.77 (2026-12-24)
 
 Logic projects with track automation.

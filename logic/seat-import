@@ -19,12 +19,7 @@ def recipe(name, final=False, **args):
     for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0: sys.exit(f"{name} {args} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-12:]))
-def look():
-    text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
-    tracks = {int(n): name for n, name in re.findall(r'Group|LayoutItem "Track (\d+) “(.*?)”"', text) if n}
-    regions = {}   # lane index (track number - 1) -> region names
-    for lane, name in re.findall(r'/8/1/0/1/1/0/(\d+)/\d+ +LayoutItem "(.*?)"', text): regions.setdefault(int(lane) + 1, []).append(name)
-    return tracks, regions
+sys.path.insert(0, os.path.join(here, "tools")); from lanes import look
 other = busy.claim("logic", "importing onto the seats")
 if other: sys.exit(busy.words(other))
 recipe("show-regions")

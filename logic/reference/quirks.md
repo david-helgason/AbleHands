@@ -71,9 +71,8 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
 **Regions and tracks**
 - The MIDI import panel opens in the folder of the last finished import, so `import-midi` goes
   to the home folder by the panel's sidebar first and opens Music > Logic from there.
-- To move an imported region to an orchestra track: select it, Edit > Cut, open the Mixer window
-  (Window > Open Mixer), `select` the strip, close that window, Edit > Paste. Pasting goes to the
-  selected track at the playhead. Regions on tracks below the window's edge are still found.
+- To move an imported region to an orchestra track: `move-region` (the Tracks area's own Edit > Move rows, no
+  clipboard). Regions on tracks below the window's edge are still found.
 - A MIDI import makes new tracks with Logic's own sounds; regions are named after the file's tracks and
   start at their first event (hence the silent controller-110 anchor at tick 0).
 - Pasting a region over another deletes the earlier one unless the Tracks area's Drag mode is
@@ -215,7 +214,8 @@ loudness per quarter second, the usual proof by sound.
 
 - **With automation showing (Mix > Show Automation, key A) the Tracks area lists no lanes and no regions.**
   They are there and cannot be found, so "this region is gone" is true of every region. `show-regions`
-  turns the view off when the lanes are missing; the region recipes, `render` and `seat-import` do so first.
+  turns the view off; the region recipes, `render` and `seat-import` do so first. The menu row's check
+  mark does not follow the button above the tracks. The headers do: each has a pop-up "Automation Parameter".
 - Moving a region **along** a track that has automation asks "Do you want to move the Track Automation
   data?" after the region has moved (Mix > Move Track Automation with Regions: Ask is the default).
   Moving it to **another** track asked nothing and left the automation behind.
@@ -223,3 +223,16 @@ loudness per quarter second, the usual proof by sound.
 - Deleting a region with automation under it asks "Do you want to erase the automation data?" **before**
   anything is deleted. `clear-regions` and `delete-region` answer Don’t Erase. Deleting the whole track asks nothing.
 - A Mixer strip whose track has automation shows its "Read" filled in; the text the tool reads is the same.
+
+## What else hides regions, and what Delete then does (2026-12-24, Logic 13.0.1)
+
+- **Edit > Delete with no region selected deletes the selected track.** Select > All selects nothing in a
+  project without regions. Always wait for a selected region before that row.
+- Regions on a **hidden track** (Track > Hide Selected Track) are not listed, not selected by Select > All, and
+  survive a Delete. The other tracks keep their numbers (1, 2, 4), but the Mixer's strips close up, so
+  a recipe that picks a strip by number stops at its check. `Track > Unhide All Tracks` is greyed when none is hidden.
+- The global tracks, the Mixer or an editor can leave the lanes no room: then neither lanes nor headers are listed.
+- The Live Loops grid moves the lanes to another place in the window (`w0/8/1/0/1/2/…`): find a lane by its
+  name, "Track 3 “Horn”". Flex showing changes nothing.
+- A track stack cannot be folded or opened from outside: its triangle takes a press and does nothing.
+  Its tracks are numbered on like all others; making one adds the stack as a track before them.

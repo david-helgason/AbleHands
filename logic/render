@@ -31,15 +31,13 @@ def recipe(recipe_name, final=False, **args):
     cmd = [hands, "run", f"{here}/recipes/{recipe_name}.json", "--project", project] + (["--allow-final"] if final else [])
     for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
     return run(cmd, recipe_name)
-import hashlib, re
+import hashlib
 OFFSET = 1                                              # channel N sits on track N + 1 (track 1 is the stack)
 data = json.load(open(notes_file)); notes = data["notes"]; controls = data.get("controls", [])
+sys.path.insert(0, os.path.join(here, "tools")); import lanes
 def look():
-    text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
-    tracks = {int(n): t for n, t in re.findall(r'LayoutItem "Track (\d+) “(.*?)”"', text)}
-    regions = {}
-    for lane, region in re.findall(r'/8/1/0/1/1/0/(\d+)/\d+ +LayoutItem "(.*?)"', text): regions.setdefault(str(int(lane) + 1), []).append(region)
-    return tracks, {k: sorted(v) for k, v in regions.items()}
+    tracks, regions = lanes.look()
+    return tracks, {str(k): sorted(v) for k, v in regions.items()}
 def signature(ch):
     part = [sorted(map(list, (n for n in notes if int(n[4]) == ch)), key=str), sorted(map(list, (c for c in controls if int(c[3]) == ch)), key=str)]
     return hashlib.sha1(json.dumps(part).encode()).hexdigest()
@@ -51,7 +49,7 @@ tracks, regions = look()
 # Before anything is removed: something to play, and a seat for every channel of it.
 if not parts: sys.exit("the notes file holds no notes: nothing was changed")
 no_seat = sorted(int(ch) for ch in parts if int(ch) + OFFSET not in tracks)
-if no_seat: sys.exit("no seat for channel %s (the project has %d tracks): nothing was changed" % (", ".join(map(str, no_seat)), len(tracks)))
+if no_seat: sys.exit("no seat for channel %s (the project shows %d tracks; a hidden one is not seen): nothing was changed" % (", ".join(map(str, no_seat)), len(tracks)))
 signature_now = str(data.get("signature", "4/4"))
 same_place = state.get("project") == project and state.get("bpm") == bpm and state.get("signature") == signature_now and state.get("regions") == regions and state.get("tracks") == len(tracks)
 midi_folder = os.path.expanduser("~/Music/Logic/MIDI in"); os.makedirs(midi_folder, exist_ok=True)

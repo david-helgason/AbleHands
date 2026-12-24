@@ -23,6 +23,15 @@ def function(path, name):
     space = {}; exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space)
     return space[name]
 
+sys.path.insert(0, os.path.join(root, "logic/tools")); import lanes
+LANES = """w0/8/1/0/1/%s/0/0  LayoutArea "Track 1 “Sum”" =0 [menu] (1,1 1×1)
+w0/8/1/0/1/%s/0/1  LayoutArea "Track 3 “Horn "F"”" =0 [menu] (1,1 1×1)
+w0/8/1/0/1/1/0/7  LayoutItem "scene 1 track 1" [menu,press] (1,1 1×1)
+w0/8/1/0/1/0/0/0  LayoutItem "Track 1 “Sum”" [menu] (1,1 1×1)
+w0/8/1/0/1/0/0/1  LayoutItem "Track 3 “Horn "F"”" [menu] (1,1 1×1)
+w0/8/1/0/1/%s/0/1/0  LayoutItem "Channel 2" [press,menu] (1,1 1×1)"""
+for at, what in (("1", "plain"), ("2", "with the Live Loops grid, track 2 hidden")):
+    check("lanes: " + what, lanes.read(LANES % (at, at, at)), ({1: "Sum", 3: 'Horn "F"'}, {3: ["Channel 2"]}))
 shape = function("ableton/render", "shape")
 good = {"tempo": 100, "seats": {"Horn": [[60, 0, 1, 90], [62, 1, 0]]}, "moves": [[0, "Horn", "Track Volume", 0.85], [1, "Horn", "Technique", 127]]}
 check("notes: a good job, a missing velocity filled in", (shape(good), good["seats"]["Horn"][1]), (None, [62, 1, 0, 100]))

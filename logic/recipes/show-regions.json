@@ -9,20 +9,25 @@
   {
    "do": "menu",
    "row": "Mix > Show Automation",
-   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found",
-   "unless": {
-    "kind": "LayoutArea",
-    "name_has": "Track 1 “",
+   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found. The row's check mark can be out of date; the pop-ups on the track headers are not",
+   "only_if": {
+    "kind": "PopUpButton",
+    "name": "Automation Parameter",
     "in": [
      {
+      "kind": "LayoutItem",
+      "name_has": "Track 1 “"
+     },
+     {
       "kind": "Group",
-      "name": "Tracks contents"
+      "name": "Tracks header"
      }
     ]
    }
   },
   {
    "do": "expect",
+   "note": "no lane is listed, so no region can be found: close the Mixer and the editors or hide the global tracks (Track > Global Tracks), they can leave the lanes no room",
    "find": {
     "kind": "LayoutArea",
     "name_has": "Track 1 “",
