@@ -4,7 +4,7 @@
  "what": "Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds, mixer settings and track automation stay.",
  "needs": [],
  "needs_front": true,
- "verified": [{"app": "13.0.1"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-regions": "6a4df3dd"}}],
  "unsettled": "Seen on Logic 13.0.1: with the project window main, Edit > Select > All selects the regions in the Tracks area and Edit > Delete removes them. Both rows are greyed with Logic behind. With no region selected Edit > Delete deletes the selected track (seen 2026-12-24, in a project without regions): so both rows are pressed only when there is a region, and Delete only once one is selected. The Edit menu changes with the keyboard focus: with the Mixer open it has no Edit > Select > All for regions, so the Mixer is hidden first (and left hidden).",
  "steps": [
   {
@@ -37,39 +37,7 @@
    "timeout": 1,
    "note": "the project has hidden tracks: their regions would stay, unseen, and still sound. Unhide them first (Track > Unhide All Tracks)"
   },
-  {
-   "do": "menu",
-   "row": "Mix > Show Automation",
-   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found. The row's check mark can be out of date; the pop-ups on the track headers are not",
-   "only_if": {
-    "kind": "PopUpButton",
-    "name": "Automation Parameter",
-    "in": [
-     {
-      "kind": "LayoutItem",
-      "name_has": "Track 1 “"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "no lane is listed, so no region can be found: close the Mixer and the editors or hide the global tracks (Track > Global Tracks), they can leave the lanes no room",
-   "find": {
-    "kind": "LayoutArea",
-    "name_has": "Track 1 “",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "show-regions"},
   {
    "do": "menu",
    "row": "Edit > Select > All",

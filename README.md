@@ -23,7 +23,7 @@ and Live are trademarks of Ableton AG.
 - [What it can do today](#what-it-can-do-today)
 - [How it works](#how-it-works) and [why it is built this way](#why-it-is-built-this-way)
 - [Guards](#guards)
-- [Recipes](#recipes): finds, verified versions, risk, your own copies
+- [Recipes](#recipes): finds, verified versions, risk, shared blocks, your own copies
 - [Seat plans](#seat-plans-ableton-live) for Ableton Live
 - [Sending something back](#sending-something-back)
 - [Layout](#layout)
@@ -325,6 +325,27 @@ Every recipe says what running it risks:
 
 The risk is printed with the recipe's name on every run, dry runs included.
 
+### Shared blocks
+
+Steps that many recipes need, and that break first when an app changes, are kept once, in `apps/APP/blocks/NAME.json`
+(`name`, `what`, `needs`, `steps`). A recipe puts them in with one step:
+
+```json
+{"do": "use", "block": "select-track", "with": {"number": "{{to_number}}", "track": "{{to_track}}"}}
+```
+
+`with` can be left out: an argument it does not name is the recipe's argument of the same name.
+
+- **One level only.** A recipe uses blocks; a block cannot use another.
+- **Nothing is hidden.** The dry run, the run and the report list every step, with its block's name in brackets.
+  `bin/hands steps RECIPE.json` prints them without the app.
+- **A changed block has to be proven again.** `--record` writes a mark of each block's steps beside the version. When a
+  block's steps change, every recipe that uses it needs `--first-run` again, and `checks/recipes.py` lists them.
+  Changing a note does not count.
+
+Logic has four: `select-track`, `select-region`, `show-mixer` and `show-regions`, used by 29 of its recipes.
+Your own copy of a block goes to `~/Library/Application Support/AbleHands/recipes/APP/blocks/`.
+
 ### Your own copies
 
 A recipe at `~/Library/Application Support/AbleHands/recipes/APP/NAME.json` is used in place of
@@ -396,6 +417,7 @@ by the report.
 | `.claude-plugin/`, `hooks/` | the Claude Code plugin: manifest, marketplace entry, and the session-start build |
 | `CHANGELOG.md` | what changed in each version |
 | `apps/` | one folder per app (`ableton`, `logic`, `whatsapp`, `textedit`), each with `SKILL.md` (how to work), `ABILITIES.md` (what can be done, generated), `LEARNINGS.md` (what the app does); `abilities.json` groups the abilities |
+| `apps/*/blocks/` | steps that several recipes share |
 | `apps/*/commands/`, `apps/*/recipes/` | the scripts to run, and the recipes: one JSON file per thing an app can be made to do |
 | `apps/ableton/reference/`, `apps/logic/reference/` | the longer measurements behind the learnings |
 | `apps/ableton/remote-script/` | the control script that runs inside Live |

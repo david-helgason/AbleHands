@@ -11,13 +11,7 @@
   "bar"
  ],
  "needs_front": true,
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-24"
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3", "show-regions": "6a4df3dd"}}],
  "unsettled": "Seen on Logic 13.0.1: selecting another track (through its Mixer strip) deselects the regions, but selecting a region leaves the selected track as it is. So the track comes first, then the region; the Tracks area's own Edit > Move > To Focused Track then moves the region there and Edit > Move > To Playhead sets its start. Two undo steps. After an import all new regions are selected, and setting one region's 'selected' adds to the selection: so everything is deselected first and the recipe insists on exactly one selected region. An earlier version used Cut and Paste: that replaced whatever was on the clipboard, and once Logic crashed when something asked it for the cut region. On a track with automation Logic may ask whether to move that too (Mix > Move Track Automation with Regions, Ask by default): answered Don’t Move, so the automation stays at its place on its track.",
  "steps": [
   {
@@ -37,39 +31,7 @@
     ]
    }
   },
-  {
-   "do": "menu",
-   "row": "Mix > Show Automation",
-   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found. The row's check mark can be out of date; the pop-ups on the track headers are not",
-   "only_if": {
-    "kind": "PopUpButton",
-    "name": "Automation Parameter",
-    "in": [
-     {
-      "kind": "LayoutItem",
-      "name_has": "Track 1 “"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "no lane is listed, so no region can be found: close the Mixer and the editors or hide the global tracks (Track > Global Tracks), they can leave the lanes no room",
-   "find": {
-    "kind": "LayoutArea",
-    "name_has": "Track 1 “",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "show-regions"},
   {
    "do": "expect",
    "gone": true,
@@ -169,86 +131,7 @@
    },
    "to": "1"
   },
-  {
-   "do": "raise",
-   "find": {
-    "kind": "Window",
-    "name_has": "- Tracks"
-   }
-  },
-  {
-   "do": "ensure",
-   "note": "the target track is selected through its Mixer strip",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
-  {
-   "do": "select",
-   "number": "{{to_number}}",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   },
-   "note": "the track first: selecting another track takes the region's selection away, selecting a region leaves the track"
-  },
-  {
-   "do": "wait",
-   "note": "exactly one track may be selected",
-   "find": {
-    "kind": "LayoutItem",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "and it must be track N under the expected name",
-   "find": {
-    "kind": "LayoutItem",
-    "name": "Track {{to_number}} “{{to_track}}”",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "select-track", "with": {"number": "{{to_number}}", "track": "{{to_track}}"}},
   {
    "do": "choose-path",
    "note": "after an import every new region is selected: a Cut would take them all. The Tracks area's own Edit menu is used because the main one acts on whichever pane has the keyboard focus.",

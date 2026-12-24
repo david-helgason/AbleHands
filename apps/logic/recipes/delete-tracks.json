@@ -8,11 +8,7 @@
   "before"
  ],
  "needs_front": true,
- "verified": [
-  {
-   "app": "13.0.1"
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
  "unsettled": "Seen on Logic 13.0.1: several Mixer strips can be selected together, and Track > Delete Track then removes all the selected tracks.",
  "check": [
   "before < first",
@@ -20,35 +16,7 @@
   "last_track <= last"
  ],
  "steps": [
-  {
-   "do": "ensure",
-   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "show-mixer"},
   {
    "do": "expect",
    "note": "the run must end at the last track",

@@ -10,6 +10,7 @@
 // Looking:
 //   hands where
 //   hands find-for PATH                  a find that names exactly the control at PATH (from `see`): for writing recipes
+//   hands steps RECIPE.json              the recipe's steps in full, shared blocks put in, and where it is proven (needs no app)
 //   hands doctor                         checks this Mac: permission, apps and their versions, language (looks only)
 //   hands see   [--under PATH] [--depth N] [--name TEXT] [--kind ROLE] [--pressable] [--ids] [--max N]
 //   hands menus [--under "View"] [--name TEXT]
@@ -70,6 +71,7 @@ import AppKit
 import ApplicationServices
 import ScreenCaptureKit
 import Vision
+import CryptoKit            // the mark of a block's steps
 
 /// The app being touched, by bundle identifier: Logic Pro unless --app, HANDS_APP or a recipe's
 /// "app" names another. `appName` is what messages call it (the running app's own name once found).
@@ -2204,7 +2206,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.96"
+let toolVersion = "0.3.97"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2217,13 +2219,112 @@ func writeReport() {
     try? (reportLines.joined(separator: "\n") + "\n").write(toFile: reportFile, atomically: true, encoding: .utf8)
 }
 
+// MARK: - Shared blocks
+
+/// A step {"do": "use", "block": "NAME", "with": {"number": "3"}} stands for the steps of APP/blocks/NAME.json.
+/// One level only: a block cannot use another. An argument of the block that "with" does not name is the
+/// recipe's argument of the same name. The steps are put in when the recipe is read, so every check, the dry
+/// run and the report see them in full.
+struct Unfolded {
+    var steps: [[String: Any]] = []
+    var from: [(step: Int, block: String?)] = []   // for each step: its number in the recipe's own file, and the block it came from
+    var marks: [String: String] = [:]              // block name: the mark of its steps now
+}
+
+/// The steps as one line of text, the same however the file is laid out, without the notes (they change nothing).
+/// checks/blocks.py writes the same line.
+func plainText(_ thing: Any) -> String {
+    if let text = thing as? String { return "\"" + text + "\"" }
+    if let list = thing as? [Any] { return "[" + list.map(plainText).joined(separator: ",") + "]" }
+    if let map = thing as? [String: Any] { return "{" + map.keys.filter { $0 != "note" }.sorted().map { $0 + ":" + plainText(map[$0]!) }.joined(separator: ",") + "}" }
+    guard let number = thing as? NSNumber else { return "null" }
+    if CFGetTypeID(number) == CFBooleanGetTypeID() { return number.boolValue ? "true" : "false" }
+    return String(format: "%.10g", number.doubleValue)
+}
+func markOf(_ steps: [[String: Any]]) -> String {
+    SHA256.hash(data: Data(plainText(steps).utf8)).prefix(4).map { String(format: "%02x", $0) }.joined()
+}
+
+/// Your own copy of a block (~/Library/Application Support/AbleHands/recipes/APP/blocks/NAME.json) comes before
+/// the shipped one, as with recipes. A recipe that exists only among your own finds the shipped blocks of its app.
+func blockFile(_ name: String, for recipeFile: String) -> String? {
+    let parts = URL(fileURLWithPath: recipeFile).standardizedFileURL.pathComponents
+    guard parts.count >= 3, !name.isEmpty, !name.contains("/") else { return nil }
+    let folder = parts[parts.count - 2], above = parts[parts.count - 3]
+    let app = folder == "recipes" ? above : folder
+    let root = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().path
+    let shipped = folder == "recipes" ? NSString.path(withComponents: Array(parts.dropLast(2))) + "/blocks" : root + "/apps/\(app)/blocks"
+    let places = (ProcessInfo.processInfo.environment["HANDS_SHIPPED_RECIPES"] == "1" ? [] : [userRecipes + "/\(app)/blocks"]) + [shipped]
+    return places.map { $0 + "/\(name).json" }.first { FileManager.default.fileExists(atPath: $0) }
+}
+
+/// Puts "with" into a block's step, all names at once: a value may itself be one of the recipe's {{arguments}}.
+func putIn(_ thing: Any, _ with: [String: String]) -> Any {
+    if let list = thing as? [Any] { return list.map { putIn($0, with) } }
+    if let map = thing as? [String: Any] { return map.mapValues { putIn($0, with) } }
+    guard let text = thing as? String, text.contains("{{") else { return thing }
+    var out = "", rest = Substring(text)
+    while let open = rest.range(of: "{{"), let shut = rest.range(of: "}}", range: open.upperBound..<rest.endIndex) {
+        out += rest[..<open.lowerBound]
+        out += with[String(rest[open.upperBound..<shut.lowerBound])] ?? String(rest[open.lowerBound..<shut.upperBound])
+        rest = rest[shut.upperBound...]
+    }
+    return out + rest
+}
+
+func unfold(_ own: [[String: Any]], of recipeFile: String) throws -> Unfolded {
+    var out = Unfolded()
+    for (index, step) in own.enumerated() {
+        guard (step["do"] as? String) == "use" else { out.steps.append(step); out.from.append((index + 1, nil)); continue }
+        let at = "step \(index + 1)"
+        if let odd = step.keys.sorted().first(where: { !["do", "block", "with", "note"].contains($0) }) { throw Trouble(message: "\(at): \"use\" takes a block and \"with\", not \"\(odd)\"") }
+        guard let name = step["block"] as? String else { throw Trouble(message: "\(at): \"use\" needs a \"block\"") }
+        guard let file = blockFile(name, for: recipeFile) else { throw Trouble(message: "\(at): there is no block \"\(name)\" for this app") }
+        guard let data = FileManager.default.contents(atPath: file), let block = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let steps = block["steps"] as? [[String: Any]], !steps.isEmpty else { throw Trouble(message: "\(file) is not a block (JSON with \"steps\")") }
+        if steps.contains(where: { ($0["do"] as? String) == "use" }) { throw Trouble(message: "the block \(name) uses another block: only a recipe can") }
+        let with = step["with"] as? [String: String] ?? [:]
+        if step["with"] != nil, step["with"] as? [String: String] == nil { throw Trouble(message: "\(at): the values of \"with\" are texts") }
+        if let odd = with.keys.sorted().first(where: { !(block["needs"] as? [String] ?? []).contains($0) }) { throw Trouble(message: "\(at): the block \(name) does not take \(odd)") }
+        out.marks[name] = markOf(steps)
+        for inner in steps {
+            // swiftlint:disable:next force_cast
+            out.steps.append(putIn(inner, with) as! [String: Any]); out.from.append((index + 1, name))
+        }
+    }
+    return out
+}
+
+/// Whether an entry of "verified" still counts: the blocks the recipe uses are as they were on that run. A block
+/// that was changed since leaves every recipe that uses it unproven until it is run again.
+func stillCounts(_ entry: Any, _ marks: [String: String]) -> Bool {
+    let then = (entry as? [String: Any])?["blocks"] as? [String: String] ?? [:]
+    return marks.allSatisfy { then[$0.key] == $0.value }
+}
+
+/// `hands steps RECIPE`: the recipe's steps with its blocks put in, and whether its proof still counts. Needs no app.
+func showSteps(_ file: String) {
+    guard let data = FileManager.default.contents(atPath: file), let recipe = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+          let own = recipe["steps"] as? [[String: Any]] else { fail("\(file) is not a recipe (JSON with \"steps\")") }
+    do {
+        let whole = try unfold(own, of: file)
+        for (index, step) in whole.steps.enumerated() {
+            let from = whole.from[index]
+            print("\(index + 1)/\(whole.steps.count)  \(from.block.map { "[\($0)] " } ?? "")\(plainText(step))")
+        }
+        for (name, mark) in whole.marks.sorted(by: { $0.key < $1.key }) { print("block \(name) \(mark)") }
+        let counts = verifiedVersions(recipe, whole.marks)
+        print("proven on: \(counts.isEmpty ? "nothing yet" : counts.joined(separator: ", "))")
+    } catch let trouble as Trouble { fail(trouble.message) } catch { fail("\(error)") }
+}
+
 /// The versions of the app a recipe was seen to work on. "verified" is a list with one entry per
 /// version ({"app": "13.0.1", "macos": "27.2", "date": "2026-12-22"}); the older "verified_on":
 /// "13.0.1" is still read. A recipe runs on any version in the list.
-func verifiedVersions(_ recipe: [String: Any]) -> [String] {
+func verifiedVersions(_ recipe: [String: Any], _ marks: [String: String]) -> [String] {
     var out: [String] = []
-    if let one = recipe["verified_on"] as? String { out.append(one) }
-    for entry in (recipe["verified"] as? [Any]) ?? [] {
+    if let one = recipe["verified_on"] as? String, marks.isEmpty { out.append(one) }
+    for entry in (recipe["verified"] as? [Any]) ?? [] where stillCounts(entry, marks) {
         if let version = entry as? String { out.append(version) }
         else if let version = (entry as? [String: Any])?["app"] as? String { out.append(version) }
     }
@@ -2240,7 +2341,7 @@ func usersCopy(of file: String) -> String? {
 }
 
 /// Writes this app version into the recipe as verified, leaving the rest of the file as it is.
-func record(_ file: String, _ version: String) -> String {
+func record(_ file: String, _ version: String, _ marks: [String: String]) -> String {
     var file = file
     // A recipe inside an installed plugin is replaced on the next update: the user's copy is recorded instead.
     if file.contains("/.claude/plugins/"), let mine = usersCopy(of: file) {
@@ -2253,12 +2354,19 @@ func record(_ file: String, _ version: String) -> String {
     guard var text = try? String(contentsOfFile: file, encoding: .utf8) else { return "not recorded: \(file) did not read" }
     let os = ProcessInfo.processInfo.operatingSystemVersion
     let day = DateFormatter(); day.dateFormat = "yyyy-MM-dd"
-    let entry = "{\"app\": \"\(version)\", \"macos\": \"\(os.majorVersion).\(os.minorVersion)\", \"date\": \"\(day.string(from: Date()))\"}"
+    let entry = "{\"app\": \"\(version)\", \"macos\": \"\(os.majorVersion).\(os.minorVersion)\", \"date\": \"\(day.string(from: Date()))\""
+        + (marks.isEmpty ? "" : ", \"blocks\": {" + marks.sorted { $0.key < $1.key }.map { "\"\($0.key)\": \"\($0.value)\"" }.joined(separator: ", ") + "}") + "}"
     func first(_ pattern: String) -> NSTextCheckingResult? {
         (try? NSRegularExpression(pattern: pattern))?.firstMatch(in: text, range: NSRange(text.startIndex..., in: text))
     }
     if let list = first("\"verified\"\\s*:\\s*\\[([^\\]]*)\\]"), let whole = Range(list.range, in: text), let inside = Range(list.range(at: 1), in: text) {
-        let had = text[inside].trimmingCharacters(in: .whitespacesAndNewlines)
+        var had = text[inside].trimmingCharacters(in: .whitespacesAndNewlines)
+        // An entry for this version that a changed block has overtaken gives way to the new one.
+        let entries = ((try? JSONSerialization.jsonObject(with: Data("[\(had)]".utf8))) as? [Any]) ?? []
+        let kept = entries.filter { stillCounts($0, marks) || (($0 as? String) ?? ($0 as? [String: Any])?["app"] as? String).map(releaseNumber) != version }
+        if kept.count < entries.count {
+            had = kept.compactMap { (try? JSONSerialization.data(withJSONObject: $0, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])).flatMap { String(data: $0, encoding: .utf8) } }.joined(separator: ", ")
+        }
         text.replaceSubrange(whole, with: "\"verified\": [" + (had.isEmpty ? "" : had + ", ") + entry + "]")
     } else if let old = first("\"verified_on\"\\s*:\\s*\"([^\"]*)\""), let whole = Range(old.range, in: text), let was = Range(old.range(at: 1), in: text) {
         text.replaceSubrange(whole, with: "\"verified\": [{\"app\": \"\(text[was])\"}, " + entry + "]")
@@ -2266,7 +2374,7 @@ func record(_ file: String, _ version: String) -> String {
         let indent = String(text[..<steps.lowerBound].reversed().prefix { $0 == " " || $0 == "\t" })
         text.insert(contentsOf: "\"verified\": [" + entry + "],\n" + indent, at: steps.lowerBound)
     } else { return "not recorded: the file has no \"steps\"" }
-    guard let after = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any], verifiedVersions(after).contains(version) else {
+    guard let after = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any], verifiedVersions(after, marks).contains(version) else {
         return "not recorded: the file would no longer read (nothing was written)"
     }
     do { try text.write(toFile: file, atomically: true, encoding: .utf8) } catch { return "not recorded: \(file) could not be written" }
@@ -2282,9 +2390,12 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     }
     guard let data = FileManager.default.contents(atPath: file),
           let recipe = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-          let rawSteps = recipe["steps"] as? [[String: Any]], !rawSteps.isEmpty else { fail("\(file) is not a recipe (JSON with \"steps\")") }
+          let ownSteps = recipe["steps"] as? [[String: Any]], !ownSteps.isEmpty else { fail("\(file) is not a recipe (JSON with \"steps\")") }
     let name = (recipe["name"] as? String) ?? file
-    let verified = verifiedVersions(recipe)
+    let whole: Unfolded
+    do { whole = try unfold(ownSteps, of: file) } catch { fail("\(name): \((error as? Trouble)?.message ?? "\(error)")") }
+    let rawSteps = whole.steps
+    let verified = verifiedVersions(recipe, whole.marks)
     if let id = recipe["app"] as? String { target(id) }   // a recipe may name the app it is for
     let version = logicVersion()
     let endsInCheck = (rawSteps.last?["do"] as? String) == "expect"
@@ -2296,7 +2407,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     }
     // An argument the recipe never uses is a mistake (a misspelled name, or a belief that the recipe
     // looks at something it does not): said before any step, not passed over.
-    let text = String(data: data, encoding: .utf8) ?? ""
+    let text = (String(data: data, encoding: .utf8) ?? "") + plainText(rawSteps)
     let listed = recipe["needs"] as? [String] ?? []
     let builtIn = ["project", "home_folder", "next_track", "last_track"]
     let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !listed.contains(key) && !text.contains("{{\(key)}}") && !text.contains("{{\(key)_position}}") }
@@ -2350,6 +2461,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if !["reads", "changes", "final"].contains(risk) { fail("\(name): \"risk\" is reads, changes or final, not \"\(risk)\"") }
     if !run.dry {
         if risk == "final" && !allowFinal { fail("\(name) cannot be taken back (its risk is final). Run it with --allow-final.") }
+        if verified.isEmpty && !firstRun && !verifiedVersions(recipe, [:]).isEmpty { fail("\(name) was proven before a block it uses was changed (\(whole.marks.keys.sorted().joined(separator: ", "))). Run it with --first-run, watching \(appName).") }
         if verified.isEmpty && !firstRun { fail("\(name) has never been seen to work. Run it with --first-run, watching \(appName).") }
         if !verified.isEmpty && !verified.contains(version) && !firstRun { fail("\(name) was verified on \(appName) \(verified.joined(separator: ", ")); this is \(version). Run it with --first-run, watching \(appName).") }
     }
@@ -2369,7 +2481,8 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if reportFile != nil { reportLines.append("    recipe file \((file as NSString).lastPathComponent), AbleHands \(toolVersion), macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion), \(ISO8601DateFormatter().string(from: Date()))" + (arguments.isEmpty ? "" : ", arguments: " + arguments.keys.sorted().joined(separator: ", "))) }
     let started = Date()
     for (index, raw) in rawSteps.enumerated() {
-        let label = "\(index + 1)/\(rawSteps.count)"
+        let from = whole.from[index]
+        let label = "\(index + 1)/\(rawSteps.count)" + (from.block.map { "  [\($0)]" } ?? "")
         do {
             // swiftlint:disable:next force_cast
             let step = try fill(raw, arguments) as! [String: Any]
@@ -2385,11 +2498,11 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
             say("  \(label)  FAILED: \(trouble.message)")
             if let note = raw["note"] as? String { say("        the step was meant to: \(note)") }
             log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
-            tidyUp(recipe, failedAt: index + 1, run)
+            tidyUp(recipe, failedAt: from.step, run)
             if !trouble.message.contains("shows a "), let now = refusal(project: run.project, inDialog: false), now.contains("shows a ") {
                 say("        \(now) now: it may be asking something. Answer it before anything else is run.")
             }
-            say("stopped at step \(index + 1). Nothing after it was done. This is where to look again.")
+            say("stopped at step \(index + 1)\(whole.marks.isEmpty ? "" : " (step \(from.step) of the recipe's own file\(from.block.map { ", in the block \($0)" } ?? ""))"). Nothing after it was done. This is where to look again.")
             writeReport()
             return 2
         } catch { writeReport(); return 2 }
@@ -2399,7 +2512,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if !run.dry {
         log("recipe \(name) done in \(seconds) s")
         if recordRun {
-            let said = verified.contains(version) ? "already recorded as verified on \(appName) \(version)" : record(file, version)
+            let said = verified.contains(version) ? "already recorded as verified on \(appName) \(version)" : record(file, version, whole.marks)
             say(said); log("recipe \(name): " + said)
         }
     }
@@ -2676,6 +2789,9 @@ switch arguments.first {
 case "see": see(parse(Array(arguments.dropFirst())))
 case "menus": menus(Array(arguments.dropFirst()))
 case "where": whereIsLogic()
+case "steps":
+    guard let file = arguments.dropFirst().first else { fail("steps needs a recipe file") }
+    showSteps(file)
 case "find-for": findFor(Array(arguments.dropFirst()))
 case "doctor":
     // What stands between this Mac and a working tool: the script beside bin/ says it (it also runs unbuilt).
@@ -2733,6 +2849,7 @@ default:
     print("""
     hands where | see | menus                         look (see the top of hands.swift)
     hands doctor                                      what stands between this Mac and a working tool
+    hands steps RECIPE.json                           a recipe's steps in full, its shared blocks put in
     hands find-for PATH                               a find that names exactly that control
     hands press|ensure|set|pick|read|wait|look FIND   one control, found by kind and name
     hands menu "View > Show Browser"

@@ -12,6 +12,7 @@ project has not are listed as not tried. One line per recipe; exit 0 all passed,
 import glob, json, os, plistlib, subprocess, sys, time
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
 sys.path.insert(0, os.path.join(here, "../../..")); import busy
+sys.path.insert(0, os.path.join(here, "../../../checks")); import blocks
 if any(a not in ("--no-record",) for a in sys.argv[1:]): sys.exit(__doc__)
 other = busy.claim("logic", "qualifying the recipes")
 if other: sys.exit(busy.words(other))
@@ -22,11 +23,10 @@ mine = os.path.expanduser("~/Library/Application Support/AbleHands/recipes/logic
 results = {}
 
 def proven(recipe):
-    path = os.path.join(mine, recipe + ".json")
-    if not os.path.exists(path): path = os.path.join(here, "../recipes", recipe + ".json")
+    path = shipped = os.path.join(here, "../recipes", recipe + ".json")
+    if os.path.exists(os.path.join(mine, recipe + ".json")): path = os.path.join(mine, recipe + ".json")
     r = json.load(open(path))
-    seen = [e if isinstance(e, str) else e.get("app") for e in r.get("verified", [])] + [r.get("verified_on")]
-    return version in seen
+    return version in blocks.proven(r, blocks.unfold(r["steps"], blocks.folders(shipped, mine))[2])
 
 def run(recipe, project=NAME, final=False, **args):
     cmd = [H, "run", os.path.join(here, "../recipes", recipe + ".json"), "--project", project] + (["--allow-final"] if final else [])

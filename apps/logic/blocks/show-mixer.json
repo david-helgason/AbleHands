@@ -1,0 +1,36 @@
+{
+ "name": "Show the Mixer",
+ "what": "Opens the Mixer in the main window if it is closed, and waits for it.",
+ "needs": [],
+ "steps": [
+  {
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}

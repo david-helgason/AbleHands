@@ -8,7 +8,7 @@
   "number",
   "name"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3"}}],
  "steps": [
   {
    "do": "expect",
@@ -26,115 +26,7 @@
     ]
    }
   },
-  {
-   "do": "ensure",
-   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
-  {
-   "do": "select",
-   "number": "{{number}}",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "track N is selected (another may still be: a region selected elsewhere keeps its track selected through the first ask)",
-   "find": {
-    "kind": "LayoutItem",
-    "name": "Track {{number}} “{{track}}”",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "select",
-   "number": "{{number}}",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   },
-   "note": "asked a second time, Logic drops the other selection"
-  },
-  {
-   "do": "wait",
-   "note": "exactly one track may be selected",
-   "find": {
-    "kind": "LayoutItem",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "and it must be track N under the expected name",
-   "find": {
-    "kind": "LayoutItem",
-    "name": "Track {{number}} “{{track}}”",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "raise",
-   "find": {
-    "kind": "Window",
-    "name_has": "- Tracks"
-   }
-  },
+  {"do": "use", "block": "select-track"},
   {
    "do": "menu",
    "row": "Track > Other > New Track With Duplicate Settings"

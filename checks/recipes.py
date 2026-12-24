@@ -5,12 +5,22 @@ the tool knows; a recipe that says it was verified ends in a check ("expect"). T
 plugin and the changelog must name the same version. Seat plans and the
 plugin's manifests must parse. Exit 1 with the list of what is wrong."""
 import glob, json, os, re, sys
+import blocks
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); wrong = []
 source = open(os.path.join(root, "Sources", "hands.swift")).read()
 known = set()                                                   # every step word the tool's source names
 for line in source.splitlines():
     if re.search(r'\bverb\b|^\s*case "|\["do"\]', line): known |= set(re.findall(r'"([a-z][a-z-]*)"', line))
-files = sorted(glob.glob(os.path.join(root, "apps", "*", "recipes", "*.json")))
+files = sorted(glob.glob(os.path.join(root, "apps", "*", "recipes", "*.json"))); used_blocks = set(); stale = []
+shared = sorted(glob.glob(os.path.join(root, "apps", "*", "blocks", "*.json")))
+for f in shared:
+    name = os.path.relpath(f, root)
+    try: b = json.load(open(f))
+    except ValueError as e: wrong.append("%s: not JSON (%s)" % (name, e)); continue
+    if set(b) - {"name", "what", "needs", "steps", "unsettled"} or not b.get("name") or not b.get("what") or not b.get("steps"): wrong.append(name + ": a block has name, what, steps, and may have needs and unsettled"); continue
+    if any(s.get("do") == "use" for s in b["steps"]): wrong.append(name + ": a block cannot use another")
+    uses = {u[:-9] if u.endswith("_position") else u for u in re.findall(r"\{\{(\w+)\}\}", json.dumps(b["steps"]))} - {"project", "home_folder", "next_track", "last_track"}
+    if uses != set(b.get("needs", [])): wrong.append("%s: \"needs\" is %s but the steps use %s" % (name, sorted(b.get("needs", [])), sorted(uses)))
 for f in files:
     name = os.path.relpath(f, root)
     try: r = json.load(open(f))
@@ -19,6 +29,10 @@ for f in files:
     if r.get("risk") not in ("reads", "changes", "final"): wrong.append('%s: "risk" must be reads, changes or final' % name)
     steps = r.get("steps") or []
     if not steps: wrong.append(name + ": no steps"); continue
+    own = len(steps)
+    try: steps, _, marks = blocks.unfold(steps, blocks.folders(f))
+    except ValueError as e: wrong.append("%s: %s" % (name, e)); continue
+    used_blocks |= set(marks)
     for i, s in enumerate(steps, 1):
         if s.get("do") not in known: wrong.append('%s: step %d does "%s", which the tool does not know' % (name, i, s.get("do")))
     keyed = [i for i, s in enumerate(steps) if s.get("do") in ("type", "key")]
@@ -42,10 +56,11 @@ for f in files:
     tidy = r.get("if_it_fails")
     if tidy is not None:
         shapes(tidy)
-        if not (isinstance(tidy, dict) and set(tidy) == {"from", "to", "steps"} and 1 < tidy["from"] <= tidy["to"] <= len(steps)): wrong.append(name + ': "if_it_fails" needs "from" (after the step that opens the panel), "to" and "steps"')
+        if not (isinstance(tidy, dict) and set(tidy) == {"from", "to", "steps"} and 1 < tidy["from"] <= tidy["to"] <= own): wrong.append(name + ': "if_it_fails" needs "from" (after the step that opens the panel), "to" and "steps"')
         elif any(s.get("do") not in ("press", "close") or not (s.get("in_dialog") or (s.get("any_window") and any(p.get("kind") == "Window" and p.get("name") for p in s.get("find", {}).get("in", [])))) for s in tidy["steps"]): wrong.append(name + ': "if_it_fails" may only press or close, in a dialog or in a window it names')
     if any("find" not in steps[i] for i in keyed): wrong.append(name + ": a type or key step needs a find")
     seen = r.get("verified", [])
+    if (seen or r.get("verified_on")) and marks and not blocks.proven(r, marks): stale.append("%s (%s)" % (name, ", ".join(sorted(marks))))
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):
         wrong.append('%s: "verified" is a list of {"app": VERSION, "macos": ..., "date": ...}' % name); seen = []
     if (seen or r.get("verified_on")) and steps[-1].get("do") != "expect": wrong.append(name + ": verified, but does not end in a check (expect)")
@@ -61,6 +76,9 @@ for f in others:
 tool = re.search(r'let toolVersion = "([^"]+)"', source); plugin = json.load(open(os.path.join(root, ".claude-plugin", "plugin.json"))).get("version")
 if not tool or tool.group(1) != plugin: wrong.append("the tool says version %s and the plugin %s: they must agree" % (tool and tool.group(1), plugin))
 if ("## %s " % plugin) not in open(os.path.join(root, "CHANGELOG.md")).read(): wrong.append("CHANGELOG.md has no entry for %s" % plugin)
+for f in shared:
+    if os.path.basename(f)[:-5] not in used_blocks: wrong.append(os.path.relpath(f, root) + ": no recipe uses this block")
+for s in stale: print("to be run again, a block it uses was changed: " + s)
 for w in wrong: print("WRONG  " + w)
-print("%d recipes and %d other files checked, %d wrong" % (len(files), len(others), len(wrong)))
+print("%d recipes, %d blocks and %d other files checked, %d wrong" % (len(files), len(shared), len(others), len(wrong)))
 sys.exit(1 if wrong else 0)

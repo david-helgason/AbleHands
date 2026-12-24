@@ -7,47 +7,9 @@
   "track"
  ],
  "unsettled": "Seen on Logic 13.0.1. Proven 2026-12-23: three notes sent, with the transport stopped, from a port that had existed for 10 s became one region on the selected track, read back note for note with export-selection-midi (starts and lengths within 0.03 beat). Earlier runs with a port made seconds before the notes gave no region, so give a new port some seconds first. Not known: how far back the capture reaches, what happens on a track that already has a region there, or with nothing played.",
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-23"
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-regions": "6a4df3dd"}}],
  "steps": [
-  {
-   "do": "menu",
-   "row": "Mix > Show Automation",
-   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found. The row's check mark can be out of date; the pop-ups on the track headers are not",
-   "only_if": {
-    "kind": "PopUpButton",
-    "name": "Automation Parameter",
-    "in": [
-     {
-      "kind": "LayoutItem",
-      "name_has": "Track 1 “"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "no lane is listed, so no region can be found: close the Mixer and the editors or hide the global tracks (Track > Global Tracks), they can leave the lanes no room",
-   "find": {
-    "kind": "LayoutArea",
-    "name_has": "Track 1 “",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "show-regions"},
   {
    "do": "press",
    "find": {

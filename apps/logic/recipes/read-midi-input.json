@@ -5,38 +5,10 @@
  "needs": [
   "track"
  ],
- "verified": [{"app": "13.0.1"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
  "unsettled": "Seen on Logic 13.0.1. An audio track has no MIDI Input pop-ups, so the read fails there (reported as NOT READ by walk-inputs).",
  "steps": [
-  {
-   "do": "ensure",
-   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "show-mixer"},
   {
    "do": "select",
    "note": "select the track's strip in the Mixer (found by its name field: the strip's own description can lag behind a rename)",

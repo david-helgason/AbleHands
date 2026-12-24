@@ -4,6 +4,7 @@ What each thing does is said once, where it is made: in the recipe, at the top o
 question in Live's script. APP/abilities.json only groups them by what a person would ask for. Every recipe,
 command and question must be in it. --check writes nothing and fails when a page is out of date."""
 import glob, json, os, re, sys
+import blocks
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS = ("ableton", "logic", "whatsapp", "textedit"); wrong = []
 look = "--check" in sys.argv[1:]
@@ -52,7 +53,7 @@ def page(app, d, recipes, commands, asks):
     out = []; w = out.append
     w("<!-- Written by checks/abilities.py. Do not edit: change abilities.json, or the recipe, command or question itself. -->")
     w("# %s: what AbleHands can do\n\n%s\n" % (d["app"], d["intro"]))
-    proven = sum(1 for r in recipes.values() if r.get("verified"))
+    proven = sum(1 for r in recipes.values() if r["proven"])
     w("Seen on %s, on one Mac.%s What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).\n" % (d["seen"], " %s recipes were run and checked." % ("All %d" % proven if proven == len(recipes) else "%d of %d" % (proven, len(recipes))) if recipes else ""))
     if any(r.get("risk") == "final" for r in recipes.values()): w("⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.\n")
     w("## What you can ask for\n")
@@ -69,7 +70,7 @@ def page(app, d, recipes, commands, asks):
     if recipes:
         w('## Recipes\n\n`bin/hands run %s/recipes/NAME.json --project "text in the window title" --arg name=value`\n\n| Recipe | Arguments | Does | Proven on |\n|---|---|---|---|' % app)
         for n in sorted(recipes):
-            r = recipes[n]; seen = ", ".join(v if isinstance(v, str) else v["app"] for v in r.get("verified", [])) or "**never run as a whole**"
+            r = recipes[n]; seen = ", ".join(r["proven"]) or ("**to be run again: a block changed**" if r.get("verified") else "**never run as a whole**")
             w("| %s | %s | %s%s | %s |" % (link(n), " ".join("`%s`" % x for x in r.get("needs", [])), cell(re.sub(r"\{\{(\w+)\}\}", r"`\1`", r["what"])), " Changes nothing." if r["risk"] == "reads" and "hanges nothing" not in r["what"] else "", seen))
         w("")
     if asks:
@@ -85,6 +86,7 @@ def page(app, d, recipes, commands, asks):
 for app in APPS:
     folder = os.path.join(root, "apps", app); d = json.load(open(os.path.join(folder, "abilities.json")))
     recipes = {os.path.basename(p)[:-5]: json.load(open(p)) for p in glob.glob(os.path.join(folder, "recipes", "*.json"))}
+    for n, r in recipes.items(): r["proven"] = blocks.proven(r, blocks.unfold(r["steps"], [os.path.join(folder, "blocks")])[2])
     place = os.path.join(folder, "commands"); commands = {n for n in (os.listdir(place) if os.path.isdir(place) else []) if "." not in n and os.path.isfile(os.path.join(place, n)) and os.access(os.path.join(place, n), os.X_OK)}
     asks = questions(app); real = set(recipes) | commands | {"ask:" + a for a in asks}
     said = {r for g in d["abilities"] for i in g["items"] for r in i[1]}; also = set(re.findall(r"`([\w-]+)`", d.get("plumbing", "")))

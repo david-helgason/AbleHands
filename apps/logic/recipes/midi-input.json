@@ -7,38 +7,10 @@
   "port",
   "channel"
  ],
- "verified": [{"app": "13.0.1"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
  "unsettled": "Seen on Logic 13.0.1: the two pop-ups take an Accessibility press with Logic in front or behind; the open menu hangs nowhere in the tree, but Logic reports its rows when asked what is at the pop-up's place, and a row takes a press. A port is only in the menu while its source exists (an app's virtual port only while that app runs). If this route stops working, the tool falls back to holding the menu open with the mouse and reading it from the screen, which needs Logic in front and the Screen Recording permission.",
  "steps": [
-  {
-   "do": "ensure",
-   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "show-mixer"},
   {
    "do": "select",
    "note": "select the track's strip in the Mixer (found by its name field: the strip's own description can lag behind a rename)",

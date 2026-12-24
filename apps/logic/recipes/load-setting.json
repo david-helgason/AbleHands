@@ -10,81 +10,10 @@
   "sound"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3"}}],
  "unsettled": "Seen on Logic 13.0.1: the setting button on a strip (named after the current setting) opens a menu with submenus per category, including the legacy Orchestral sounds the Browser does not list. Logic reports the open menu at the button's place and a row inside a submenu takes a press. Takes about a second, against 30-80 s through the Browser. 'sound' is the last part of the path: the setting button carries that name afterwards. 'was' is the setting the strip shows now (its setting button is named after it; Deluxe Classic on a new default track). The setting button is only reachable when it is in sight: with the Inspector's Region and Track panels expanded it is pushed above the visible part of the strip, so both are collapsed first.",
  "steps": [
-  {
-   "do": "ensure",
-   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
-  {
-   "do": "select",
-   "number": "{{number}}",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "exactly one track may be selected",
-   "find": {
-    "kind": "LayoutItem",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "and it must be track N under the expected name",
-   "find": {
-    "kind": "LayoutItem",
-    "name": "Track {{number}} “{{track}}”",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "select-track"},
   {
    "do": "ensure",
    "find": {

@@ -7,36 +7,9 @@
   "number",
   "bus"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
  "steps": [
-  {
-   "do": "ensure",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/mixerButton",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
+  {"do": "use", "block": "show-mixer"},
   {
    "do": "select",
    "note": "Logic scrolls the Mixer to the strip",

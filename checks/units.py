@@ -151,6 +151,36 @@ for f in sorted(glob.glob(os.path.join(root, "apps", "*", "*", "*"))):
     lost = sorted({p for p in places if "/out" not in p and not p.endswith("seats.json") and not p.strip("./") == "" and not os.path.exists(os.path.join(at, p))})
     if places: check("places: %s finds its neighbours" % os.path.relpath(f, root), lost, [])
 
+# Shared blocks: the tool and the scripts put the same steps in, mark a block alike and count the same proofs.
+import blocks
+hands = os.path.join(root, "bin", "hands")
+def told(f):
+    o = subprocess.run([hands, "steps", f], capture_output=True, text=True, timeout=30, env=dict(os.environ, HANDS_SHIPPED_RECIPES="1"))
+    return o.stdout.splitlines() or [o.stderr.strip()]
+def expected(f):
+    r = json.load(open(f)); steps, source, marks = blocks.unfold(r["steps"], blocks.folders(f))
+    return ["%d/%d  %s%s" % (i, len(steps), "[%s] " % b if b else "", blocks.plain(s)) for i, (s, b) in enumerate(zip(steps, source), 1)] + ["block %s %s" % m for m in sorted(marks.items())] + ["proven on: " + (", ".join(blocks.proven(r, marks)) or "nothing yet")]
+if os.path.exists(hands):
+    for f in sorted(glob.glob(os.path.join(root, "apps", "*", "recipes", "*.json"))):
+        if told(f) != expected(f): wrong.append("blocks: %s reads differently in the tool and in checks/blocks.py" % os.path.relpath(f, root))
+    with tempfile.TemporaryDirectory() as d:
+        for n in ("recipes", "blocks"): os.makedirs(os.path.join(d, "app", n))
+        def lay(kind, name, x): p = os.path.join(d, "app", kind, name + ".json"); json.dump(x, open(p, "w")); return p
+        one = [{"do": "wait", "note": "a", "find": {"name": "{{n}}"}, "timeout": 0.5}]
+        lay("blocks", "b", {"name": "b", "what": "b", "needs": ["n"], "steps": one})
+        rec = lambda use, **more: lay("recipes", "r", {"name": "r", "steps": [use, {"do": "expect", "row": "x"}], **more})
+        f = rec({"do": "use", "block": "b", "with": {"n": "{{m}} {{n}}"}}, verified=[{"app": "1", "blocks": {"b": blocks.mark(one)}}])
+        check("blocks: put in, arguments renamed at once, proof counts", told(f), ['1/2  [b] {do:"wait",find:{name:"{{m}} {{n}}"},timeout:0.5}', '2/2  {do:"expect",row:"x"}', "block b " + blocks.mark(one), "proven on: 1"])
+        check("blocks: the scripts agree", expected(f), told(f))
+        check("blocks: a changed note leaves the proof", blocks.mark([dict(one[0], note="other")]), blocks.mark(one))
+        lay("blocks", "b", {"name": "b", "what": "b", "needs": ["n"], "steps": [dict(one[0], timeout=1)]})
+        check("blocks: a changed block ends the proof", (told(f)[-1], expected(f)[-1]), ("proven on: nothing yet",) * 2)
+        check("blocks: an old proof without blocks does not count", told(rec({"do": "use", "block": "b"}, verified=[{"app": "1"}]))[-1], "proven on: nothing yet")
+        for what, use, says in (("an unknown block", {"do": "use", "block": "c"}, "there is no block"), ("an unknown argument", {"do": "use", "block": "b", "with": {"z": "1"}}, "does not take z"), ("a condition on it", {"do": "use", "block": "b", "only_if": {}}, 'not "only_if"')):
+            check("blocks: %s is refused" % what, says in told(rec(use))[0], True)
+        lay("blocks", "d", {"name": "d", "what": "d", "steps": [{"do": "use", "block": "b"}]})
+        check("blocks: a block in a block is refused", "only a recipe can" in told(rec({"do": "use", "block": "d"}))[0], True)
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

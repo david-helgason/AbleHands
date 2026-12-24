@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.97 (2026-12-24)
+
+- Recipes can share blocks of steps (`"do": "use"`), kept once per app in `blocks/`. A changed block makes every recipe that uses it
+  unproven until it is run again. `bin/hands steps RECIPE.json` prints a recipe in full.
+- Logic: blocks `select-track`, `select-region`, `show-mixer` and `show-regions`; 29 recipes use them, each run again on Logic 13.0.1.
+
 ## 0.3.96 (2026-12-24)
 
 - Logic: new command `markers`: lists a project's markers, goes to one by its name, or deletes it. It uses three new recipes, `read-markers`,
