@@ -9,7 +9,11 @@
   "octave",
   "then"
  ],
- "verified": [{"app": "13.0.1"}],
+ "verified": [
+  {
+   "app": "13.0.1"
+  }
+ ],
  "unsettled": "Seen on Logic 13.0.1: Inspector > Track > More > pop-up \"Articulation Set\" has the command row \"Edit Articulation Set…\"; the editor is a window named \"<track> - <set>\" with tabs Switches / Articulations / Output. On Switches: CheckBox \"MIDI Remote\" (off as shipped, which is why key switches did nothing), \"MIDI Channel:\" pop-up, \"Octave Offset:\" pop-up (rows \"+10\" … \"+ 1\", \" 0\", \"-1\" … \"-10\": the single-digit positive rows and 0 carry a space). The change stays with the track in the project. Strings switches (factory, before offset): 24 Sustain, 25 Tremolo, 26 Accented Sustain, 27 Fortepiano Slow, 28 Fortepiano Fast, 29 Spiccato, 30 Staccato, 31 Pizzicato, 32 Trill Semi, 33 Trill Whole, 34-41 falls, scoops, crescendos, glissandos (not on basses). Trumpet/Trombone: 24 Sustain, 25 Growl, 26-28 Expressive Medium/Long/Short, 29 Staccato, 30 Marcato Short, 31 Fall Long, 32 Marcato Long, 33 Fall Medium, 34 Passionate, 35 Fall Short, 36 Doit, 37 Scoop, 38 Shake. Proven by recording live notes and bouncing: switch then note gives pizzicato, sustain, tremolo. The octave offset can show the new value in the editor and still be 0 when the editor is opened again (seen on Trombone and Double basses, 2026-12-21; the switch notes then sound as notes). The recipe therefore switches tabs after choosing and opens the editor a second time to read the offset back.",
  "steps": [
   {
@@ -99,6 +103,27 @@
     "name": "Track, {{track}}"
    },
    "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "note": "the Region panel above has a More button of its own: closed, only the track's is left",
+   "find": {
+    "kind": "Button",
+    "name_has": "Region",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "holds": [
+     {
+      "kind": "Button",
+      "name_has": "Region"
+     }
+    ]
+   },
+   "is": "Collapsed"
   },
   {
    "do": "ensure",

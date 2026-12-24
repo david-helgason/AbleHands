@@ -7,7 +7,11 @@
   "number",
   "set"
  ],
- "verified": [{"app": "13.0.1"}],
+ "verified": [
+  {
+   "app": "13.0.1"
+  }
+ ],
  "unsettled": "Seen on Logic 13.0.1: a sound loaded as a channel strip setting has Articulation Set None; only a full patch brings its set. Sets copied out of patches by tools/patch-articulation-set.py appear in the pop-up under a AbleHands submenu, but only after Logic is restarted. The pop-up is in Inspector > Track > More.",
  "steps": [
   {
@@ -97,6 +101,27 @@
     "name": "Track, {{track}}"
    },
    "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "note": "the Region panel above has a More button of its own: closed, only the track's is left",
+   "find": {
+    "kind": "Button",
+    "name_has": "Region",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "holds": [
+     {
+      "kind": "Button",
+      "name_has": "Region"
+     }
+    ]
+   },
+   "is": "Collapsed"
   },
   {
    "do": "ensure",

@@ -1126,12 +1126,12 @@ func openMenu(_ bounds: CGRect, start: CGPoint, _ what: String, choose wanted: S
 }
 
 /// The rows of whatever menu Logic has open now.
-func openMenuRows(near popup: AXUIElement) -> [AXUIElement] {
+func openMenuRows(near popup: AXUIElement, deep: Int = 3) -> [AXUIElement] {
     let (_, root) = logic()
     var out: [AXUIElement] = []
     func go(_ element: AXUIElement, _ depth: Int) {
         if (attribute(element, kAXRoleAttribute) as? String) == (kAXMenuItemRole as String) { out.append(element) }
-        if depth < 3 { children(element).forEach { go($0, depth + 1) } }
+        if depth < deep { children(element).forEach { go($0, depth + 1) } }
     }
     children(popup).forEach { go($0, 0) }
     if out.isEmpty {
@@ -1173,6 +1173,62 @@ func openMenuRows(near popup: AXUIElement) -> [AXUIElement] {
         }
     }
     return out
+}
+
+/// Scrolls a panel (Logic's inspectors) until a control in it can be seen: a pop-up below the visible
+/// part takes the press, but its menu opens where nothing can read it. Does nothing when the control
+/// is in sight or no scroll bar stands beside it. True when it scrolled.
+func bringIntoView(_ element: AXUIElement) -> Bool {
+    var here = element
+    for _ in 0..<4 {
+        guard let up = attribute(here, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { return false }
+        // swiftlint:disable:next force_cast
+        here = up as! AXUIElement
+        for bar in children(here) where (attribute(bar, kAXRoleAttribute) as? String) == (kAXScrollBarRole as String) {
+            guard let view = frame(bar), view.height > view.width else { continue }
+            func inSight() -> Bool { frame(element).map { $0.minY >= view.minY && $0.maxY <= view.maxY } ?? true }
+            if inSight() { return false }
+            for part in [1.0, 0.75, 0.5, 0.25, 0.0] {
+                guard AXUIElementSetAttributeValue(bar, kAXValueAttribute as CFString, part as CFNumber) == .success else { return false }
+                if waitFor(0.3, inSight) { log("did  scroll to a control  \(part)"); return true }
+            }
+            return true
+        }
+    }
+    return false
+}
+
+/// The menu of a pop-up that is on screen now, or nil. Logic keeps a copy of some pop-ups' menus in
+/// the tree for good, with no size: those rows can be read and pressed, but they are not an open menu.
+func shownMenu(near popup: AXUIElement) -> AXUIElement? {
+    func menu(of row: AXUIElement) -> AXUIElement? {
+        guard let up = attribute(row, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { return nil }
+        // swiftlint:disable:next force_cast
+        return (up as! AXUIElement)
+    }
+    if let row = openMenuRows(near: popup).first(where: { frame($0).map { $0.width > 0 || $0.height > 0 } ?? true }) { return menu(of: row) }
+    guard let box = frame(popup) else { return nil }
+    let (_, root) = logic()
+    for x in [box.midX, box.maxX - 26] {
+        var hit: AXUIElement?
+        if AXUIElementCopyElementAtPosition(root, Float(x), Float(box.midY), &hit) == .success, let hit,
+           (attribute(hit, kAXRoleAttribute) as? String) == (kAXMenuItemRole as String) { return menu(of: hit) }
+    }
+    return nil
+}
+
+/// Closes the open menu of a pop-up and says whether it is gone. Logic takes a cancel, and the menu
+/// then fades for a moment (a press meanwhile would open it anew). Live's menus take no cancel:
+/// there a second press on the pop-up closes them.
+func closeMenu(near popup: AXUIElement) -> Bool {
+    for _ in 0..<3 {
+        guard let menu = shownMenu(near: popup) else { return true }
+        guard AXUIElementPerformAction(menu, kAXCancelAction as CFString) == .success else { break }
+        if waitFor(0.8, { shownMenu(near: popup) == nil }) { return true }
+    }
+    guard shownMenu(near: popup) != nil else { return true }
+    _ = AXUIElementPerformAction(popup, kAXPressAction as CFString)
+    return waitFor(1, { shownMenu(near: popup) == nil })
 }
 
 // MARK: - Steps
@@ -1373,7 +1429,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             // next step must check what was meant to follow.
             do { row = try menuRow(trail, evenGreyed: (step["even_greyed"] as? Bool) ?? false); return true } catch let trouble as Trouble { last = trouble; return false } catch { return false }
         }
-        if row == nil, last.message.hasSuffix("is greyed"), !run.dry, logic().app.isActive {
+        // A submenu never opened since the app started can also have no rows at all (Project Alternatives).
+        let neverOpened = trail.components(separatedBy: " > ").count > 2 && last.message.hasSuffix("matched 0 rows")
+        if row == nil, last.message.hasSuffix("is greyed") || neverOpened, !run.dry, logic().app.isActive {
             // Logic refreshes a menu's rows only when the menu is opened, so a row can read greyed
             // though it is not. Open its top menu (a press that only answers once the menu closes,
             // so it is sent from the side), let the submenus above the row open too, and look again.
@@ -1798,7 +1856,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     case "choose":
         // A pop-up: open it, press the row with the wanted title, and see the value change.
         guard let wanted = step["to"] as? String else { throw Trouble(message: "choose needs \"to\"") }
-        let found = try resolve(find)
+        var found = try resolve(find)
         // "shows": "name": a pop-up with no value of its own, whose name is the value or ends in ", value".
         let byName = step["shows"] as? String == "name"
         func shown(_ element: AXUIElement) -> String {
@@ -1808,12 +1866,13 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         if shown(found.element).caseInsensitiveCompare(wanted) == .orderedSame { return "already \(wanted): \(oneLine(found))" }
         if run.dry { return "would open \(oneLine(found)) and choose \(wanted)" }
         func rows() -> [AXUIElement] { openMenuRows(near: found.element) }
+        if bringIntoView(found.element) { Thread.sleep(forTimeInterval: 0.4); found = try resolve(find) }   // scrolled: the panel is drawn anew
         try perform(found.element, kAXPressAction as String, find.words)
         log("did  open pop-up  \(oneLine(found))")
         if !waitFor(0.6, { !rows().isEmpty }) {
             // Not a menu Accessibility can see: hold it open, read it, release on the row.
             let was = shown(found.element)
-            _ = try heldMenu(found.element, find.words, choose: wanted)
+            do { _ = try heldMenu(found.element, find.words, choose: wanted) } catch { _ = closeMenu(near: found.element); throw error }
             let now = { ((try? resolve(find)).map { shown($0.element) } ?? "") }
             guard waitFor(timeout, { now().caseInsensitiveCompare(wanted) == .orderedSame }) else {
                 let got = now()
@@ -1829,17 +1888,22 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         // Live writes the chosen row with a check mark in its title ("✔ 44100").
         func title(_ row: AXUIElement) -> String { let t = text(attribute(row, kAXTitleAttribute)) ?? ""; return t.hasPrefix("✔ ") ? String(t.dropFirst(2)) : t }
-        let titles = rows().map(title)
-        let hits = rows().filter { title($0).caseInsensitiveCompare(wanted) == .orderedSame }
+        // A row that opens a submenu is no choice: pressing it only leaves the menu open.
+        func opensSubmenu(_ row: AXUIElement) -> Bool { children(row).contains { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) } }
+        var all = rows()
+        func matching() -> [AXUIElement] { all.filter { title($0).caseInsensitiveCompare(wanted) == .orderedSame } }
+        var hits = matching().filter { !opensSubmenu($0) }
+        // A menu that has just opened may not have all its rows yet.
+        if hits.isEmpty { _ = waitFor(0.5, { all = rows(); hits = matching().filter { !opensSubmenu($0) }; return !hits.isEmpty }) }
+        if hits.isEmpty {   // submenus inside submenus (Articulation Set: Logic > Studio Strings > Studio Violins)
+            all = openMenuRows(near: found.element, deep: 7)
+            hits = matching().filter { !opensSubmenu($0) }
+        }
+        let titles = all.map(title)
         guard hits.count == 1 else {
-            // Close the pop-up again before giving up: nothing is left open.
-            for row in rows().prefix(1) {
-                if let menu = attribute(row, kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
-                    // swiftlint:disable:next force_cast
-                    _ = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
-                }
-            }
-            if !waitFor(0.4, { rows().isEmpty }) { _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString) }   // Live: a second press closes
+            let inside = hits.isEmpty ? matching().first.map { row in children(row).flatMap(children).map(title).filter { !$0.isEmpty } } : nil
+            _ = closeMenu(near: found.element)   // nothing is left open
+            if let inside { throw Trouble(message: "\(wanted) in \(find.words) is a submenu, not a choice; name one of its rows: \(inside.joined(separator: ", "))") }
             throw Trouble(message: "\(find.words) has \(hits.count) rows called \"\(wanted)\" (rows: \(titles.filter { !$0.isEmpty }.joined(separator: ", ")))")
         }
         try perform(hits[0], kAXPressAction as String, "row \(wanted)")
@@ -1862,6 +1926,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             return "chose \(wanted) in the menu of \(find.words)"
         }
         guard waitFor(timeout, { ((try? resolve(find)).map { shown($0.element) } ?? "").caseInsensitiveCompare(wanted) == .orderedSame }) else {
+            _ = closeMenu(near: found.element)
             throw Trouble(message: "\(wanted) was chosen in \(find.words) but its value is \((try? resolve(find)).map { shown($0.element) } ?? "unreadable")")
         }
         // The pop-up shows the new value before the app has taken it: a window closed a few
@@ -1910,7 +1975,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         var level = menu
         let parts = wanted.components(separatedBy: " > ")
         for (index, part) in parts.enumerated() {
-            let rows = children(level).filter { (text(attribute($0, kAXTitleAttribute)) ?? "") == part }
+            func named() -> [AXUIElement] { children(level).filter { (text(attribute($0, kAXTitleAttribute)) ?? "") == part } }
+            _ = waitFor(0.5, { !named().isEmpty })   // a menu that has just opened may not have all its rows yet
+            let rows = named()
             guard rows.count == 1 else {
                 let titles = children(level).compactMap { text(attribute($0, kAXTitleAttribute)) }.filter { !$0.isEmpty }
                 throw giveUp("the menu of \(find.words) has \(rows.count) rows called \"\(part)\" (rows: \(titles.joined(separator: ", ")))")
@@ -1923,6 +1990,8 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             }
         }
         log("did  choose \(wanted)  \(oneLine(found))")
+        // Until this menu has faded, Logic ignores a press on the next one.
+        _ = waitFor(1.5, { openMenu() == nil })
         return "chose \(wanted) in the menu of \(find.words)"
     case "rows":
         // Opens a held menu, reads it, and lets go where it opened: the value stays as it was.
@@ -1934,16 +2003,8 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             var seen: [AXUIElement] = []
             if waitFor(0.6, { seen = openMenuRows(near: found.element); return !seen.isEmpty }) {
                 let titles = seen.map { text(attribute($0, kAXTitleAttribute)) ?? "—" }
-                if let menu = attribute(seen[0], kAXParentAttribute), CFGetTypeID(menu) == AXUIElementGetTypeID() {
-                    // swiftlint:disable:next force_cast
-                    var closed = AXUIElementPerformAction(menu as! AXUIElement, kAXCancelAction as CFString)
-                    if closed != .success || !waitFor(0.4, { openMenuRows(near: found.element).isEmpty }) {
-                        // Live's menus take no cancel: a second press on the pop-up closes them.
-                        closed = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
-                    }
-                    if closed != .success || !waitFor(1, { openMenuRows(near: found.element).isEmpty }) {
-                        throw Trouble(message: "the menu of \(find.words) was read (\(titles.joined(separator: " | "))) but did not close")
-                    }
+                guard closeMenu(near: found.element) else {
+                    throw Trouble(message: "the menu of \(find.words) was read (\(titles.joined(separator: " | "))) but did not close")
                 }
                 return "rows of \(find.words): " + titles.joined(separator: " | ")
             }
@@ -2020,7 +2081,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.64"
+let toolVersion = "0.3.65"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2158,6 +2219,9 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
             say("  \(label)  FAILED: \(trouble.message)")
             if let note = raw["note"] as? String { say("        the step was meant to: \(note)") }
             log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
+            if !trouble.message.contains("shows a "), let now = refusal(project: run.project, inDialog: false), now.contains("shows a ") {
+                say("        \(now) now: it may be asking something. Answer it before anything else is run.")
+            }
             say("stopped at step \(index + 1). Nothing after it was done. This is where to look again.")
             writeReport()
             return 2

@@ -1,5 +1,20 @@
 # Changes
 
+## 0.3.65 (2026-12-24)
+
+- `choose` closes the menu when a row is not found. In Logic it could cancel an invisible copy of the
+  menu and leave the real one open, and then no other menu opened until someone closed it.
+- `choose` says when the name given is a submenu, and lists its rows, instead of pressing it. It also
+  finds rows two submenus down (Articulation Set: Logic > Studio Strings > Studio Violins).
+- `articulation-set` and `articulation-remote` work with the Inspector's Region panel open.
+- `region-articulation` names Select > All by its full path; it could stop with "0 rows" or "2 rows".
+- `choose` first scrolls a pop-up into sight when it is out of view in its panel (the Piano Roll's
+  Articulation in a low window), and `choose-path` waits until its menu has faded: Logic ignores a
+  press on the next menu before that.
+- `menu` opens the menu once when a submenu has no rows yet, as after Logic has just started
+  (`new-alternative`).
+- A recipe that stops while the app shows a dialog now says so.
+
 ## 0.3.64 (2026-12-24)
 
 - Live's script (46): `edit` checks the loop and the grid before it changes any note. With a bad loop
