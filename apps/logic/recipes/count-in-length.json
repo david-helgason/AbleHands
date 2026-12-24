@@ -1,0 +1,29 @@
+{
+ "name": "Set how long the count-in before recording is",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Record > Count-in: 'length' is a row of that menu: None, 1 Bar, 2 Bars … 6 Bars, or beats such as 3/4.",
+ "needs": [
+  "length"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Record > Count-in > {{length}}"
+  },
+  {
+   "do": "expect",
+   "row": "Record > Count-in > {{length}}",
+   "is": "ticked"
+  }
+ ],
+ "unsettled": "The menu names are English."
+}

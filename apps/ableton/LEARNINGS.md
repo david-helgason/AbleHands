@@ -197,4 +197,4 @@ Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
 - What `render` does with automation that a Session clip brought into the Arrangement.
 - How clean the stems are on a song with voices, and a style change in the middle of a held note, by ear.
 - Whether notes placed early by each seat's delay sound better together.
-- Adding tracks, clips or devices by writing the set file.
+- Adding tracks or devices by writing the set file, or a clip not copied from another set.

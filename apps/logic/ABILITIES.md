@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 64 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 66 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -31,6 +31,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 64 recipes were run and checked. What 
 - **Make a set fader, pan or send hold on a track that has automation**<br>[`strip-automation`](recipes/strip-automation.json)
 - **Set pan and the amount sent to a reverb**<br>[`strip-pan`](recipes/strip-pan.json) · [`strip-send`](recipes/strip-send.json)
 - **Give a track a send to a bus**<br>[`add-send`](recipes/add-send.json)
+- **Delete a track's automation**<br>[`delete-automation`](recipes/delete-automation.json)
 - **Mute or solo a track; mute the main output**<br>[`strip-mute`](recipes/strip-mute.json) · [`strip-solo`](recipes/strip-solo.json) · [`output-mute`](recipes/output-mute.json) · [`solo-mode`](recipes/solo-mode.json)
 
 ### Regions
@@ -58,6 +59,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 64 recipes were run and checked. What 
 - **Record onto a track from a bar**<br>[`record-track`](recipes/record-track.json) · [`record`](recipes/record.json)
 - **Keep what was just played, though nobody pressed record**<br>[`flashback-capture`](recipes/flashback-capture.json)
 - **Switch metronome, count-in and replace on or off**<br>[`metronome`](recipes/metronome.json) · [`count-in`](recipes/count-in.json) · [`replace-mode`](recipes/replace-mode.json)
+- **Choose how long the count-in is**<br>[`count-in-length`](recipes/count-in-length.json)
 - **Follow another program's tempo, or its play and stop**<br>[`sync-mode`](recipes/sync-mode.json) · [`mmc-listen`](recipes/mmc-listen.json)
 
 ### In and out
@@ -100,8 +102,10 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`close-library`](recipes/close-library.json) |  | Closes the Library (Browser) pane if it is open. With it open, its list of about 2,000 patches makes every find take half a minute. | 13.0.1 |
 | [`close-project`](recipes/close-project.json)&nbsp;⚠️ | `changes` | Closes the open project. changes = Don’t Save or Save answers the Save question, which comes up only when the project has unsaved changes. | 13.0.1 |
 | [`count-in`](recipes/count-in.json) | `state` | The control bar's Count In button: state 1 (on) or 0 (off). With it on, Record waits a bar before recording starts. | 13.0.1 |
+| [`count-in-length`](recipes/count-in-length.json) | `length` | Record > Count-in: 'length' is a row of that menu: None, 1 Bar, 2 Bars … 6 Bars, or beats such as 3/4. | 13.0.1 |
 | [`cycle`](recipes/cycle.json) | `from_bar` `to_bar` `state` | Sets the left locator to the start of from_bar and the right locator to the start of to_bar, and turns Cycle on (state 1) or off (0). With Cycle on, Play loops that range. | 13.0.1 |
 | [`cycle-selection`](recipes/cycle-selection.json) |  | Navigate > Set Locators by Selection and Enable Cycle: the cycle range becomes the selected regions' span and Cycle is on. Select the regions first; the check is only that Cycle is on. | 13.0.1 |
+| [`delete-automation`](recipes/delete-automation.json) | `track` `number` | Deletes the volume, pan, send and other automation of track number 'number' called 'track' (Mix > Delete Automation > Delete All Automation on Selected Tracks). Faders and knobs stay where the automation had them at the playhead, and a value set afterwards holds. Logic does not ask. undo with what="Delete All Automation on Selected Tracks" brings it back. On a track without automation Logic does nothing, and the closing check then fails unless the same was undoable before. | 13.0.1 |
 | [`delete-region`](recipes/delete-region.json)&nbsp;⚠️ | `region` `number` `track` | Deletes the region of that name on track 'number' (named 'track'). Nothing else is touched. | 13.0.1 |
 | [`delete-track`](recipes/delete-track.json)&nbsp;⚠️ | `number` `track` | Selects track `number` (it must be named `track`) and deletes it with Track > Delete Track. Meant for empty tracks: if the track holds regions Logic may ask first, and the recipe then stops at its check. | 13.0.1 |
 | [`delete-tracks`](recipes/delete-tracks.json)&nbsp;⚠️ | `first` `last` `before` | Selects tracks `first` to `last` together and deletes them with one Track > Delete Track. `last` must be the project's last track (`last_track`). Meant for empty tracks, such as those a MIDI import leaves behind. | 13.0.1 |

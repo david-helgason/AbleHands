@@ -1482,13 +1482,20 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         return "check passed: \(url.lastPathComponent) was written within the last \(Int(within)) s"
     }
     if verb == "expect" || verb == "wait", let trail = step["row"] as? String {
-        // The state of a menu row: "is": "enabled" or "greyed" (File > Save is greyed when there is
+        // The state of a menu row: "is": "ticked" or "unticked", "enabled" or "greyed" (File > Save is greyed when there is
         // nothing to save). Logic greys rows wholesale while it is in the background, so this is
         // only true with Logic in front, and is refused otherwise.
-        guard let want = step["is"] as? String, ["enabled", "greyed"].contains(want) else { throw Trouble(message: "a menu row check needs \"is\": \"enabled\" or \"greyed\"") }
+        guard let want = step["is"] as? String, ["enabled", "greyed", "ticked", "unticked"].contains(want) else { throw Trouble(message: "a menu row check needs \"is\": \"enabled\", \"greyed\", \"ticked\" or \"unticked\"") }
         guard logic().app.isActive else { throw Trouble(message: "menu row \"\(trail)\" can only be judged with \(appName) in front") }
         var state = "not found"
         let ok = waitFor(run.dry ? 0 : ((step["timeout"] as? NSNumber)?.doubleValue ?? 3)) {
+            if want.hasSuffix("ticked") {
+                do {
+                    let row = try menuRow(trail, evenGreyed: true)
+                    state = (text(attribute(row, "AXMenuItemMarkChar")) ?? "").isEmpty ? "unticked" : "ticked"
+                } catch let trouble as Trouble { state = trouble.message } catch {}
+                return state == want
+            }
             do { _ = try menuRow(trail); state = "enabled" } catch let trouble as Trouble { state = trouble.message.hasSuffix("is greyed") ? "greyed" : trouble.message } catch {}
             return state == want
         }
@@ -2190,7 +2197,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.92"
+let toolVersion = "0.3.93"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

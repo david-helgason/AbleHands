@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.93 (2026-12-24)
+
+- Logic: new recipes `delete-automation` (all automation of one track, one undo step) and `count-in-length`.
+- Recipes can check that a menu row is `ticked` or `unticked`, beside `enabled` and `greyed`.
+- Live: the reference page on sets, settings and the set file is rewritten by subject.
+
 ## 0.3.92 (2026-12-24)
 
 - README: the same five tasks in Live measured with AbleHands and by screenshots and clicks.

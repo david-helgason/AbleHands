@@ -84,6 +84,7 @@ Longer measurements and how they were made are in `reference/`.
   old value returns as soon as the playhead moves, played or not. `strip-automation` with `state=0` makes the set values hold and
   keeps the automation for later. Sends do the same. **One point is the exception:** where a lane has a single automation point, a
   value set while automation is off replaces it, and switching automation on again does not bring the old one back.
+  To be rid of automation for good: `delete-automation`, one undo step, no question asked.
 - **Whether a track has automation cannot be read:** its "Read" is filled in on screen, but the text the tool reads is the same. To
   find out, set the fader, move the playhead (`go-to-bar`), read the level again.
 - **Fader 173 is 0 dB.** Pan hard left leaves the right side about 11 dB down, not silent: the reverb returns stay in the middle.
@@ -164,6 +165,8 @@ Longer measurements and how they were made are in `reference/`.
   `has-region` passes even if nothing new came in. Delete the old region first (`delete-region`), or switch Replace on
   (`replace-mode`), which leaves only the new notes.
 - **Harmless while recording:** Count In, Solo mode, and another track soloed.
+- **Count-in length and button hang together:** choosing a length (`count-in-length`) also switches Count In on, and None switches it
+  off. The button switches it off and on again with the length kept.
 - **Flashback Capture** gets notes into a region without recording: give a new MIDI port some seconds first.
 - **Play and stop from outside:** `mmc-listen`, then `apps/logic/tools/mmc.swift play|stop` on any virtual port.
 - **Shared tempo:** `sync-mode` with "Ableton Link" makes Logic a Link peer in 3.6 s; tempos go both ways, fractions
@@ -259,6 +262,6 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - How long after opening the first note sounds, while samples load.
 - Hold-only styles other than Fall Long.
 - `apps/logic/studies/` holds ready-to-run scripts for more, one question each.
-- Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Record > Count-in >
-  1 Bar … 6 Bars; Record > Overlapping MIDI Recordings (Merge is ticked here); Navigate > Go To > Marker Number…; Mix > Create
-  Track Automation and Delete Automation; Track > Other > New Track With Duplicate Settings (and Content).
+- Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Record > Overlapping
+  MIDI Recordings (Merge is ticked; "Create Track" would keep each take apart; several rows share a name, so a path does not name one); Navigate > Go To > Marker Number…; Mix > Create
+  Track Automation; Track > Other > New Track With Duplicate Settings (and Content).

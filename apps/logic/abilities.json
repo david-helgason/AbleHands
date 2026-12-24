@@ -22,6 +22,7 @@
    ["Make a set fader, pan or send hold on a track that has automation", ["strip-automation"]],
    ["Set pan and the amount sent to a reverb", ["strip-pan", "strip-send"]],
    ["Give a track a send to a bus", ["add-send"]],
+   ["Delete a track's automation", ["delete-automation"]],
    ["Mute or solo a track; mute the main output", ["strip-mute", "strip-solo", "output-mute", "solo-mode"]]
   ]},
   {"group": "Regions", "items": [
@@ -46,6 +47,7 @@
    ["Record onto a track from a bar", ["record-track", "record"]],
    ["Keep what was just played, though nobody pressed record", ["flashback-capture"]],
    ["Switch metronome, count-in and replace on or off", ["metronome", "count-in", "replace-mode"]],
+   ["Choose how long the count-in is", ["count-in-length"]],
    ["Follow another program's tempo, or its play and stop", ["sync-mode", "mmc-listen"]]
   ]},
   {"group": "In and out", "items": [
