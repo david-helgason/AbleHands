@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.67 (2026-12-24)
+
+- `move-region`, `import-midi` and `time-signature` refuse while Logic plays. They act at the playhead,
+  which had moved on by then: a region moved to bar 5 landed almost half a beat late, and it said done.
+- `choose-path` says when the row named is a submenu, and lists what is in it, as `choose` does.
+
 ## 0.3.66 (2026-12-24)
 
 - An argument that says which control or track by number must be a whole number, checked before step 1.

@@ -20,6 +20,23 @@
  "steps": [
   {
    "do": "expect",
+   "timeout": 0,
+   "note": "Logic must be stopped: Paste lands where the playhead is, and while it plays that is beside the bar asked for. Run stop first",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/playButton",
+    "name": "Play",
+    "value": "0",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
    "gone": true,
    "timeout": 0,
    "note": "the target must not already hold a region of this name",

@@ -1987,6 +1987,10 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 throw giveUp("the menu of \(find.words) has \(rows.count) rows called \"\(part)\" (rows: \(titles.joined(separator: ", ")))")
             }
             if index == parts.count - 1 {
+                if let sub = children(rows[0]).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) {
+                    let inside = children(sub).compactMap { text(attribute($0, kAXTitleAttribute)) }.filter { !$0.isEmpty }
+                    throw giveUp("\(wanted) in the menu of \(find.words) is a submenu, not a choice; name one of its rows: \(inside.joined(separator: ", "))")
+                }
                 guard AXUIElementPerformAction(rows[0], kAXPressAction as CFString) == .success else { throw giveUp("row \(part) did not take the press") }
             } else {
                 guard let sub = children(rows[0]).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) else { throw giveUp("row \(part) has no submenu") }
@@ -2085,7 +2089,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.66"
+let toolVersion = "0.3.67"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
