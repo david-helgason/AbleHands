@@ -1,5 +1,6 @@
 {
  "name": "Follow an outside clock (sync mode)",
+ "not_full_screen": true,
  "risk": "changes",
  "what": "Sets Project Settings > Synchronization > General > Sync Mode to {{mode}} (Ableton Link, MTC or Manual) and turns the control bar's Sync button on, then opens the settings again to read the mode back. With Ableton Link, Logic shares its tempo with every Link program on the network, both ways. The setting belongs to the project: save the project to keep it. To go back, press the control bar's Sync button off (the mode then reads Internal).",
  "needs": [
@@ -68,6 +69,7 @@
   },
   {
    "do": "ensure",
+   "note": "choosing a mode makes this button appear. Seen once, after the window had been in and out of full screen: it did not, until the project was closed and opened again",
    "find": {
     "kind": "CheckBox",
     "name": "Sync",

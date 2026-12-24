@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.71 (2026-12-24)
+
+- Logic in full screen: the recipes work while its desktop is on screen. From another desktop macOS shows no window
+  of it at all, and the message now says so. Three recipes that open the settings refuse in full screen
+  (`"not_full_screen": true` in a recipe): the Mac went to another desktop halfway and the settings stayed open.
+- A recipe step whose control is not there yet looks again for up to 1.5 s before it fails, and a field that does not
+  take a value yet is given the same. An app draws its panes anew when one opens or the window changes size.
+- `delete-tracks` and `delete-track` answer Logic's question about regions on the tracks with Cancel and stop, saying why.
+  The question used to stay open and block everything after it.
+- Live: `live-ready --fix` stops when somebody else is using Live and there is something to make. `live-setup` puts
+  the app that was in front back after it needed Live there.
+
 ## 0.3.70 (2026-12-24)
 
 - Logic in a small window: a toolbar hides the buttons that do not fit, and most recipes then found "0 controls".

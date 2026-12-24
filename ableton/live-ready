@@ -27,6 +27,10 @@ else:
         if len(p) > 2: seat["instrument"] = p[2]
         seats.append(seat)
     question = {"ask": "setup" if "--fix" in flags else "ready", "seats": seats}
+if question["ask"] == "setup" and not (ask({"ask": "ready", "seats": seats}) or {}).get("ready"):
+    # It is about to make or change tracks. With all in place there is nothing to do and nothing to claim.
+    other = busy.claim("live", "making the seats ready")
+    if other: finish(1, {"ready": False, "why": busy.words(other), "busy": other})
 answer = ask(question)
 if answer is None:
     running = subprocess.run(["pgrep", "-f", "Ableton Live"], capture_output=True).returncode == 0

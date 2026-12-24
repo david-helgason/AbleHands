@@ -142,7 +142,22 @@
    "row": "Track > Delete Track"
   },
   {
+   "do": "press",
+   "note": "a track that still holds regions makes Logic ask whether to delete them too: answered with Cancel, and the next step then stops the recipe. Delete the regions first",
+   "in_dialog": true,
+   "only_if": {
+    "kind": "Button",
+    "name": "Cancel"
+   },
+   "only_if_wait": 0.6,
+   "find": {
+    "kind": "Button",
+    "name": "Cancel"
+   }
+  },
+  {
    "do": "expect",
+   "note": "still there: Logic asked about the regions on them, and Cancel was pressed (clear-regions or delete-region first)",
    "gone": true,
    "find": {
     "kind": "LayoutItem",

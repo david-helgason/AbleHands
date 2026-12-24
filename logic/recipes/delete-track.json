@@ -124,9 +124,23 @@
    "row": "Track > Delete Track"
   },
   {
+   "do": "press",
+   "note": "a track that still holds regions makes Logic ask whether to delete them too: answered with Cancel, and the next step then stops the recipe. Delete the regions first",
+   "in_dialog": true,
+   "only_if": {
+    "kind": "Button",
+    "name": "Cancel"
+   },
+   "only_if_wait": 0.6,
+   "find": {
+    "kind": "Button",
+    "name": "Cancel"
+   }
+  },
+  {
    "do": "expect",
    "gone": true,
-   "note": "one track fewer: the highest track number of before is gone (the deleted track's own number and name can pass to the next track, when both share a Mixer strip)",
+   "note": "one track fewer: the highest track number of before is gone (the deleted track's own number and name can pass to the next track, when both share a Mixer strip). Still there: Logic asked about the regions on it, and Cancel was pressed (delete-region first)",
    "find": {
     "kind": "LayoutItem",
     "name_has": "Track {{last_track}} “",

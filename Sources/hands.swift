@@ -614,7 +614,7 @@ func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
 func resolve(_ find: Find) throws -> Found {
     var roots = windowsRead()
     if dialogOnly && roots.isEmpty { throw Trouble(message: "--in-dialog was given and \(appName) shows no dialog or sheet") }
-    if roots.isEmpty { throw Trouble(message: "no window of \(appName)'s has \"\(projectText ?? "")\" in its title") }
+    if roots.isEmpty { throw Trouble(message: "no window of \(appName)'s has \"\(projectText ?? "")\" in its title" + elsewhere(windowsOfLogic().isEmpty)) }
     for scope in find.scopes.reversed() {   // outermost is written last: "X in A in B"
         var plain = scope
         plain.scopes = []
@@ -727,6 +727,8 @@ func saveQuestionIsUp() -> Bool {
     }
     return false
 }
+/// macOS lists an app's windows only for the desktop on screen: a full-screen window left behind reads as no window.
+func elsewhere(_ none: Bool) -> String { none ? ". A window in full screen or on another desktop is seen only while that desktop is on screen" : "" }
 func refusal(project: String?, inDialog: Bool = false) -> String? {
     if lookOnly() { return "look-only is on" }      // no exceptions: look-only only looks (the user's ruling, 2026-12-22)
     if screenLocked() { return "the Mac's screen is locked (\(appName) shows no windows until it is unlocked)" }
@@ -767,7 +769,7 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
     }
     let titles = windows.compactMap { describe($0.element).name }
     guard titles.contains(where: { $0.lowercased().contains(project.lowercased()) }) else {
-        return "no window title contains \"\(project)\" (open: \(titles.joined(separator: ", ")))"
+        return "no window title contains \"\(project)\" (open: \(titles.joined(separator: ", ")))" + elsewhere(titles.isEmpty)
     }
     return nil
 }
@@ -1375,6 +1377,7 @@ func runStep(_ step: [String: Any], _ run: Run) throws -> String {
     }
 }
 
+var inRecipe = false     // a step of a recipe, not a single command: those answer at once
 func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
     currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
@@ -1510,6 +1513,13 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     guard let rawFind = step["find"] as? [String: Any] else { throw Trouble(message: "\(verb) needs \"find\"") }
     let find = try Find(rawFind)
     let timeout = (step["timeout"] as? NSNumber)?.doubleValue ?? 4
+    if acting && inRecipe && !run.dry {
+        // An app draws its panes anew when one opens, closes or changes size, and for a moment their controls
+        // are not there. Only looked at again, before anything is done; any other answer than "0" is not waited on.
+        _ = waitFor(1.5) {
+            do { _ = try resolve(find); return true } catch let trouble as Trouble { return !trouble.message.contains("matched 0 controls") } catch { return true }
+        }
+    }
     switch verb {
     case "read":
         let found = try resolve(find)
@@ -1668,8 +1678,14 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         return "pressed, now \(wanted): \(find.words)"
     case "set":
         guard let to = step["to"] else { throw Trouble(message: "set needs \"to\"") }
-        let found = try resolve(find)
+        var found = try resolve(find)
         var settable: DarwinBoolean = false
+        if inRecipe && !run.dry {        // just drawn anew, a field can be there and not take a value yet
+            _ = waitFor(1.5) {
+                if let again = try? resolve(find) { found = again }
+                return (AXUIElementIsAttributeSettable(found.element, kAXValueAttribute as CFString, &settable) == .success && settable.boolValue) || actions(found.element).contains(kAXIncrementAction as String)
+            }
+        }
         guard AXUIElementIsAttributeSettable(found.element, kAXValueAttribute as CFString, &settable) == .success, settable.boolValue else {
             // A number box that takes no value but steps up and down (Ableton Live's bar, beat and
             // tempo boxes): step it to the number, reading it back each time.
@@ -2100,7 +2116,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.70"
+let toolVersion = "0.3.71"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2228,6 +2244,12 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if (recipe["needs_front"] as? Bool) == true && !run.dry && !logic().app.isActive {
         fail("\(name) needs \(appName) in front (its menus are greyed otherwise). Bring \(appName) forward and run it again.")
     }
+    // A settings window opens on the ordinary desktop: from a project in full screen the Mac goes there, and the
+    // project's own window can then not be read, so the recipe could not finish and would leave the settings open.
+    if (recipe["not_full_screen"] as? Bool) == true && !run.dry,
+       windowsOfLogic().contains(where: { (attribute($0.element, "AXFullScreen") as? Bool) == true }) {
+        fail("\(name) cannot be done while \(appName) is in full screen: the window it opens is on another desktop. Leave full screen and run it again.")
+    }
     let os = ProcessInfo.processInfo.operatingSystemVersion
     say("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  \(appName) \(version), verified on \(verified.isEmpty ? "nothing yet" : verified.joined(separator: ", ")), \(risk)\(own)")
     if reportFile != nil { reportLines.append("    recipe file \((file as NSString).lastPathComponent), AbleHands \(toolVersion), macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion), \(ISO8601DateFormatter().string(from: Date()))" + (arguments.isEmpty ? "" : ", arguments: " + arguments.keys.sorted().joined(separator: ", "))) }
@@ -2238,6 +2260,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
             // swiftlint:disable:next force_cast
             let step = try fill(raw, arguments) as! [String: Any]
             let stepStarted = Date()
+            inRecipe = true; defer { inRecipe = false }
             let said = try runStep(step, run)
             say("  \(label)  " + said + (debugging ? "   [\(Int(Date().timeIntervalSince(stepStarted) * 1000)) ms]" : ""))
         } catch let trouble as Trouble {

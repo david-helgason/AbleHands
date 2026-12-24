@@ -89,7 +89,7 @@ for f, known in (("ableton/export", "--app"), ("logic/live-save", "--app")):
 # A command that changes something on screen, or the open set, stops when somebody else is using the app.
 other = dict(env, ABLEHANDS_BUSY_WHO="Somebody")
 for app in ("live", "logic"): subprocess.run([sys.executable, os.path.join(root, "busy.py"), "take", app, "a test hold", "--minutes", "2"], capture_output=True, env=other)
-for f, args in (("ableton/export", ["x.wav", "--beats", "4"]), ("ableton/live-audio", []), ("ableton/live-save", []), ("ableton/live-open", ["x.als"]),
+for f, args in (("ableton/export", ["x.wav", "--beats", "4"]), ("ableton/live-audio", []), ("ableton/live-save", []), ("ableton/live-open", ["x.als"]), ("ableton/live-ready", ["no such port", "x:1", "--fix"]),
                 ("logic/seat-add", ["x", "a", "1", "b", "All"]), ("logic/seat-import", ["x", "a", "b"]), ("logic/seat-ports", ["x", "All"])):
     r = subprocess.run([sys.executable, os.path.join(root, f), *args], capture_output=True, text=True, timeout=30, env=env)
     check("busy: %s stops when the app is in use" % f, (r.returncode, "is in use: a test hold (Somebody)" in r.stdout + r.stderr), (1, True))

@@ -1,5 +1,6 @@
 {
  "name": "Let play and stop come from outside (MMC)",
+ "not_full_screen": true,
  "risk": "changes",
  "what": "Sets the project's 'Listen to MIDI Machine Control (MMC) input' to {{state}} (1 or 0). With it on, Logic plays and stops when an MMC play or stop message arrives on any MIDI port (tools/mmc.swift sends them). The setting belongs to the project: save the project to keep it.",
  "needs": [

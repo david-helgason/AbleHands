@@ -88,6 +88,10 @@ A small Logic window hides control bar buttons behind "more toolbar items", and 
 at about 1,425 points wide every recipe ran, narrower hides more and more of them. The display in the control bar can also show
 two "Playhead Position" groups (bars and time); the bars one holds a slider named `bar`.
 
+In full screen the recipes work too, while Logic's own desktop is on screen: macOS lists an app's windows only for the
+desktop that shows, so from another desktop Logic reads as having no windows. `read-audio-settings`, `sync-mode` and
+`mmc-listen` refuse in full screen, since the settings open on the ordinary desktop and the project's window is then gone.
+
 ## Rendering a passage
 
 `logic/render "$(logic/setting project)" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
