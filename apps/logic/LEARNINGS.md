@@ -299,7 +299,9 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - **Never set a slider to the value it has:** the tempo field then falls to 5 bpm. The tool skips such sets.
 - Sliders move one step per set; the tool repeats.
 - **Knobs and faders whose numbers mean nothing are set by what they say:** `set` with `"by_description": true` looks for the
-  place that reads the wanted dB. `strip-volume-db` lands exactly, `strip-send` within 1 dB (a send knob has 127 places).
+  place that reads the wanted dB. A volume fader jumps to any place, so halving finds it
+  exactly (`strip-volume-db`; under -30 dB the places are up to 2 dB apart). A send knob moves one place for each set and stops one off when it comes
+  from the other side, so `strip-send` walks to the level place by place: exact, and twice as fast. Both take -∞.
 - The playhead's bar and beat leave division and tick alone: go to the beginning first, then set the bar.
 
 ## Permission

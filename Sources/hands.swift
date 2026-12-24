@@ -1950,7 +1950,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             }
             guard var lo = (attribute(found.element, kAXMinValueAttribute) as? NSNumber)?.doubleValue,
                   var hi = (attribute(found.element, kAXMaxValueAttribute) as? NSNumber)?.doubleValue else { throw Trouble(message: "\(find.words) has no range to search") }
-            if let now = says(), abs(now - goal) <= within { return "already says \(now): \(oneLine(found))" }
+            if let now = says(), now == goal || abs(now - goal) <= within { return "already says \(words() ?? "\(now)"): \(oneLine(found))" }
             // Such knobs are quantised (a send knob has 128 places): search the places, not the raw range,
             // and give Logic a moment after each set before reading what the knob says.
             if nearest {
@@ -2006,17 +2006,19 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
                 return last
             }
             var low = 0.0, high = places, best: (Double, Double)? = nil
-            while low <= high {
+            // Silence ("-∞") is no distance from anything: it is the lowest place or nowhere.
+            if goal == -.infinity { best = (0, put(0)) }
+            while low <= high, goal.isFinite {
                 let k = ((low + high) / 2).rounded(.down), said = put(k)
                 if best == nil || abs(said - goal) < abs(best!.1 - goal) { best = (k, said) }
-                if abs(said - goal) <= within / 4 { break }
+                if abs(said - goal) <= min(within / 4, 0.05) { break }     // the nearest place, not only a near one
                 if said < goal { low = k + 1 } else { high = k - 1 }
             }
             if let best = best, abs((says() ?? -Double.infinity) - best.1) > 0.01 { _ = put(best.0) }
             lo = 0; hi = 0
             let end = says() ?? -Double.infinity
             log("did  set to say \(to), says \(end)  \(oneLine(found))")
-            guard end == goal || end.isFinite, abs(end - goal) <= within else { throw Trouble(message: "\(find.words) should say \(to) but says \(words() ?? "\(end)")" + putBack(found.element, before)) }
+            guard end == goal || (end.isFinite && abs(end - goal) <= within) else { throw Trouble(message: "\(find.words) should say \(to) but says \(words() ?? "\(end)")" + putBack(found.element, before)) }
             return "set \(find.words) to say \(words() ?? "\(end)")"
         }
         // A control that already reads the value is left alone: Logic's tempo field, set to the tempo
@@ -2429,7 +2431,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.113"
+let toolVersion = "0.3.114"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

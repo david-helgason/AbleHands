@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.114 (2026-12-25)
+
+- Logic: `strip-send` lands on the knob's nearest place every time (0 gives 0.0, not 0.2) in about a second instead of two.
+- Logic: `strip-volume-db` and `strip-send` take -∞ (silence), and `strip-volume-db` takes the nearest place at low levels, where it used to refuse (-45).
+
 ## 0.3.113 (2026-12-25)
 
 - Logic: new recipe `save-patch` keeps a track's whole sound as a patch under a name of your own; `load-patch` puts it on any track.

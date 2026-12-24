@@ -1,7 +1,7 @@
 {
  "name": "Set how much of a track goes to a reverb (a send level)",
  "risk": "changes",
- "what": "Sets send number 'send' (1 = the upper knob on the strip, 2 = the one below) of the track's Mixer strip to 'db' decibels (0 is the knob's unity; about -12 is a normal amount; lower is drier). The knob has fixed places about 1 dB apart; the nearest one within 1 dB is taken and the result line says which. Afterwards track number 'then' is selected again.",
+ "what": "Sets send number 'send' (1 = the upper knob on the strip, 2 = the one below) of the track's Mixer strip to 'db' decibels (0 is the knob's unity; about -12 is a normal amount; lower is drier, -∞ sends nothing). The knob has fixed places about 1 dB apart; the nearest one is taken and the result line says which. Afterwards track number 'then' is selected again.",
  "needs": [
   "track",
   "number",
@@ -9,8 +9,8 @@
   "db",
   "then"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
- "unsettled": "Seen on Logic 13.0.1: a strip's sends are Groups named after their bus (\"Bus 4\") followed by Sliders \"send knob\"; the knobs come in the tree in a different order than on screen, so they are picked by place (nth from the top). A knob's raw value runs 0 to 127 x 2^24 and is quantised; what it says (AXValueDescription) is the level in dB, e.g. 90 x 2^24 says 0.0, 60 says -7.1, 45 says -12.1, 15 says -32.1. The level is set by searching for the raw value that makes the knob say it (within 0.5 dB). In the orchestra template the sampler seats send to two buses, the Studio seats to one.",
+ "unsettled": "Seen on Logic 13.0.1: a strip's sends are Groups named after their bus (\"Bus 4\") followed by Sliders \"send knob\"; the knobs come in the tree in a different order than on screen, so they are picked by place (nth from the top). A knob's raw value runs 0 to 127 x 2^24 and is quantised; what it says (AXValueDescription) is the level in dB, e.g. 90 x 2^24 says 0.0, 60 says -7.1, 45 says -12.1, 15 says -32.1. One set moves the knob one place, whatever the value, and where a jump lands depends on the side it comes from: so the level is walked to, place by place, reading what the knob says. In the orchestra template the sampler seats send to two buses, the Studio seats to one.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-strip": "a888cc13"}}],
  "steps": [
   {"do": "use", "block": "show-strip"},
   {
@@ -70,7 +70,7 @@
     ]
    },
    "to": "{{db}}",
-   "within": 1.0
+   "within": "nearest"
   },
   {
    "do": "select",
