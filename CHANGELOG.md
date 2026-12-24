@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.108 (2026-12-24)
+
+- Recipes can be made of recipes, to any depth: `"do": "run"` runs another recipe whole, `"do": "each"` repeats steps over a list, and lists may
+  hold lists. The whole tree is checked before the first step. README, "Actions made of actions".
+- New command `bin/hands plan RECIPE.json --arg …` prints everything a recipe would do, the recipes inside it too, without the app.
+- Logic: new recipes `plug-in-with-settings` (add a plug-in and make all its settings) and `plug-in-chains` (the same for several tracks and
+  plug-ins in one go: two tracks, three plug-ins and six settings took 73 seconds).
+- Logic: `plug-in-switch` takes `to` instead of `state`, like the other three recipes for a plug-in's settings. **If you run it yourself, change the argument.**
+
 ## 0.3.107 (2026-12-24)
 
 - Logic: new command `automate` writes automation without playing, for volume, pan or a plug-in's setting, and reads it back:

@@ -214,6 +214,40 @@ if os.path.exists(hands):
     for said, means in (("-12.1", "-12.1 "), ("+3.0 dB", "3.0 db"), ("−6 dB", "-6.0 db"), ("4.1:1", "4.1 :1"), ("1.2 kHz", "1200.0 hz"), ("2.30 s", "2300.0 ms"), ("50.0 ms", "50.0 ms"), ("-∞ dB", "-inf db"), ("1/4", "words"), ("Off", "words"), ("", "words")):
         check("a knob says %r" % said, subprocess.run([hands, "says", said], capture_output=True, text=True, timeout=30).stdout.rstrip("\n"), means)
 
+# ---------------------------------------------------------------- recipes made of recipes
+if os.path.exists(hands):
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "app", "recipes"))
+        def made(name, needs, *steps): json.dump({"name": name, "risk": "changes", "needs": needs, "steps": steps}, open(os.path.join(d, "app", "recipes", name + ".json"), "w"))
+        def plan(name, *given):
+            r = subprocess.run([hands, "plan", os.path.join(d, "app", "recipes", name + ".json")] + [w for g in given for w in ("--arg", g)],
+                               capture_output=True, text=True, timeout=30, env=dict(os.environ, HANDS_SHIPPED_RECIPES="1"))
+            return r.returncode, r.stdout.rstrip("\n") if r.returncode == 0 else r.stdout + r.stderr
+        look = {"do": "expect", "find": {"kind": "Button", "name": "{{to}}"}}
+        made("leaf-a", ["track", "to"], look); made("leaf-b", ["track", "to"], look, look)
+        made("mid", ["track", "settings"], dict(look, find={"kind": "Window"}), {"do": "each", "of": "{{settings}}", "gives": ["kind", "to"], "steps": [
+            {"do": "run", "recipe": "leaf-{{kind}}", "one_of": ["leaf-a", "leaf-b"]}]})
+        made("top", ["tracks"], {"do": "each", "of": "{{tracks}}", "gives": ["track", "settings"], "steps": [{"do": "run", "recipe": "mid"}]})
+        made("loop", [], {"do": "run", "recipe": "loop2"}); made("loop2", [], {"do": "run", "recipe": "loop"})
+        made("odd", ["track"], {"do": "run", "recipe": "leaf-a", "with": {"zz": "1"}}); made("miss", [], {"do": "run", "recipe": "leaf-a"})
+        made("open", ["kind", "track", "to"], {"do": "run", "recipe": "leaf-{{kind}}"})
+        tracks = lambda kind, **more: "tracks=" + json.dumps([{"track": "Bass", "settings": [{"kind": "a", "to": 1}, dict({"kind": kind, "to": True}, **more)]}])
+        code, text = plan("top", tracks("b"))
+        check("made of others: three levels, a list in a list", (code, [l.split("  ")[0] if l[0] != " " else l.strip().split("  ")[0] for l in text.split("\n") if not l.startswith("for settings=")]),
+              (0, ["run mid", "1 step", "for kind=a, to=1", "run leaf-a", "1 step", "for kind=b, to=1", "run leaf-b", "2 steps"]))
+        check("made of others: an empty list does nothing", plan("top", "tracks=[]"), (0, ""))
+        for what, words, says in (("runs itself", ("loop",), "ends up running itself"), ("an argument it does not take", ("odd", "track=x"), "does not take zz"),
+                                  ("an argument missing", ("miss",), "needs track, to"), ("an item with too much", ("top", tracks("b", more=1)), "item 2 gives"),
+                                  ("a list that is none", ("top", "tracks=Bass"), "not JSON"), ("a recipe not named", ("top", tracks("c")), "leaf-c is not one of leaf-a, leaf-b"),
+                                  ("a name from outside, nothing listed", ("open", "kind=a", "track=x", "to=1"), 'needs "one_of"')):
+            code, text = plan(*words); check("made of others: refused, " + what, (code != 0, says in text), (True, True))
+        at = lambda name: os.path.join(d, "app", "recipes", name + ".json")
+        check("made of others: what the scripts find is used", blocks.used(json.load(open(at("top")))["steps"], at("top")), {"tracks"})
+        def refused(name):
+            try: blocks.riskiest(at(name)); return ""
+            except ValueError as e: return str(e)
+        check("made of others: the scripts refuse a loop", "ends up running itself" in refused("loop"), True)
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

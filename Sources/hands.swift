@@ -2338,14 +2338,15 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.107"
+let toolVersion = "0.3.108"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
 /// Set by --report FILE: what each step found is also written there, as evidence for whoever reviews the recipe.
 var reportFile: String?
 var reportLines: [String] = []
-func say(_ line: String) { print(line); reportLines.append(line) }
+var sayDepth = 0       // a recipe run by another says its lines further in
+func say(_ line: String) { let line = String(repeating: "    ", count: sayDepth) + line; print(line); reportLines.append(line) }
 func writeReport() {
     guard let reportFile else { return }
     try? (reportLines.joined(separator: "\n") + "\n").write(toFile: reportFile, atomically: true, encoding: .utf8)
@@ -2407,6 +2408,11 @@ func putIn(_ thing: Any, _ with: [String: String]) -> Any {
 func unfold(_ own: [[String: Any]], of recipeFile: String, inside trail: [String] = []) throws -> Unfolded {
     var out = Unfolded()
     for (index, step) in own.enumerated() {
+        if (step["do"] as? String) == "each", let inner = step["steps"] as? [[String: Any]] {      // blocks inside a repetition
+            let whole = try unfold(inner, of: recipeFile, inside: trail)
+            var full = step; full["steps"] = whole.steps
+            out.marks.merge(whole.marks) { $1 }; out.steps.append(full); out.from.append((index + 1, nil)); continue
+        }
         guard (step["do"] as? String) == "use" else { out.steps.append(step); out.from.append((index + 1, nil)); continue }
         let at = (trail.isEmpty ? "" : "the block \(trail.joined(separator: " > ")), ") + "step \(index + 1)"
         if let odd = step.keys.sorted().first(where: { !["do", "block", "with", "note"].contains($0) }) { throw Trouble(message: "\(at): \"use\" takes a block and \"with\", not \"\(odd)\"") }
@@ -2434,6 +2440,117 @@ func unfold(_ own: [[String: Any]], of recipeFile: String, inside trail: [String
 func stillCounts(_ entry: Any, _ marks: [String: String]) -> Bool {
     let then = (entry as? [String: Any])?["blocks"] as? [String: String] ?? [:]
     return marks.allSatisfy { then[$0.key] == $0.value }
+}
+
+// MARK: - Actions made of actions
+
+/// Two steps make a recipe out of others, to any depth:
+/// {"do": "run", "recipe": "NAME", "with": {...}} runs another recipe of the app whole, with its own guards, proof and
+/// clean-up. The name may hold an {{argument}} when "one_of" lists the recipes it can be. As with a block, an argument that "with" does not name is this recipe's argument of the same name.
+/// {"do": "each", "of": LIST, "gives": ["bar", "value"], "steps": [...]} does its steps once for every item of a list. LIST
+/// stands in the recipe or is an argument holding JSON; every item gives exactly the named values, and a value may be a list again.
+/// All of it is worked out and checked before the first step is done.
+func recipeBeside(_ name: String, _ recipeFile: String) -> String? {
+    let parts = URL(fileURLWithPath: recipeFile).standardizedFileURL.pathComponents
+    guard parts.count >= 3, !name.isEmpty, !name.contains("/") else { return nil }
+    let folder = parts[parts.count - 2], app = folder == "recipes" ? parts[parts.count - 3] : folder
+    let root = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().path
+    let places = (ProcessInfo.processInfo.environment["HANDS_SHIPPED_RECIPES"] == "1" ? [] : [userRecipes + "/\(app)"])
+        + [folder == "recipes" ? NSString.path(withComponents: Array(parts.dropLast())) : root + "/apps/\(app)/recipes"]
+    return places.map { $0 + "/\(name).json" }.first { FileManager.default.fileExists(atPath: $0) }
+}
+
+/// What a "run" step stands for now: the recipe's file, what it holds, and its arguments.
+func called(_ step: [String: Any], _ arguments: [String: String], from recipeFile: String) throws -> (name: String, file: String, recipe: [String: Any], arguments: [String: String]) {
+    if let odd = step.keys.sorted().first(where: { !["do", "recipe", "one_of", "with", "note"].contains($0) }) { throw Trouble(message: "\"run\" takes a recipe, \"one_of\" and \"with\", not \"\(odd)\"") }
+    guard let raw = step["recipe"] as? String, let name = try fill(raw, arguments) as? String else { throw Trouble(message: "\"run\" needs a \"recipe\"") }
+    // A name put together from an argument reaches only the recipes the step names.
+    if raw.contains("{{") {
+        guard let allowed = step["one_of"] as? [String] else { throw Trouble(message: "\"run\" with a name from an argument needs \"one_of\", the recipes it can be") }
+        if !allowed.contains(name) { throw Trouble(message: "\(name) is not one of \(allowed.joined(separator: ", "))") }
+    }
+    guard let file = recipeBeside(name, recipeFile) else { throw Trouble(message: "there is no recipe \"\(name)\" for this app") }
+    guard let data = FileManager.default.contents(atPath: file), let recipe = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], recipe["steps"] is [[String: Any]] else { throw Trouble(message: "\(file) is not a recipe (JSON with \"steps\")") }
+    guard var given = try fill(step["with"] ?? [String: String](), arguments) as? [String: String] else { throw Trouble(message: "the values of \"with\" are texts") }
+    let needs = recipe["needs"] as? [String] ?? []
+    if let odd = given.keys.sorted().first(where: { !needs.contains($0) }) { throw Trouble(message: "the recipe \(name) does not take \(odd)") }
+    for need in needs where given[need] == nil { given[need] = arguments[need] }
+    let missing = needs.filter { given[$0] == nil }
+    if !missing.isEmpty { throw Trouble(message: "the recipe \(name) needs \(missing.joined(separator: ", "))") }
+    return (name, file, recipe, given)
+}
+
+/// The items of an "each" step, every value as text (a list inside an item as JSON, for an "each" further in).
+func itemsOf(_ step: [String: Any], _ arguments: [String: String]) throws -> [[String: String]] {
+    if let odd = step.keys.sorted().first(where: { !["do", "of", "gives", "steps", "note"].contains($0) }) { throw Trouble(message: "\"each\" takes of, gives and steps, not \"\(odd)\"") }
+    guard let gives = step["gives"] as? [String], !gives.isEmpty, let steps = step["steps"] as? [[String: Any]], !steps.isEmpty else { throw Trouble(message: "\"each\" needs \"gives\", the names of the values in an item, and \"steps\"") }
+    var list = step["of"]
+    if let text = list as? String { list = try JSONSerialization.jsonObject(with: Data((try fill(text, arguments) as? String ?? "").utf8), options: [.fragmentsAllowed]) }
+    guard let items = list as? [[String: Any]] else { throw Trouble(message: "\"each\" goes through a list of items, such as [{\"\(gives[0])\": \"…\"}]") }
+    return try items.enumerated().map { index, item in
+        if Set(item.keys) != Set(gives) { throw Trouble(message: "item \(index + 1) gives \(item.keys.sorted().joined(separator: ", ")) and not \(gives.sorted().joined(separator: ", "))") }
+        return try item.mapValues { value in
+            if let text = value as? String { return try fill(text, arguments) as? String ?? text }
+            if let number = value as? NSNumber { return CFGetTypeID(number) == CFBooleanGetTypeID() ? (number.boolValue ? "1" : "0") : number.stringValue }
+            guard value is [Any], let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .withoutEscapingSlashes]) else { throw Trouble(message: "item \(index + 1): a value is a text, a number, true or false, or a list") }
+            return String(data: data, encoding: .utf8) ?? ""
+        }
+    }
+}
+func shownItem(_ item: [String: String]) -> String { item.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.count > 40 ? String($0.value.prefix(40)) + "…" : $0.value)" }.joined(separator: ", ") }
+
+/// The whole tree of what would be done, as lines. Every recipe in it is handed to `visit` with its arguments. Needs no app.
+func outline(_ steps: [[String: Any]], _ arguments: [String: String], of file: String, inside trail: [String], visit: (String, [String: String]) throws -> Void = { _, _ in }) throws -> [String] {
+    var out: [String] = [], plain = 0
+    func told() { if plain > 0 { out.append("\(plain) step\(plain == 1 ? "" : "s")"); plain = 0 } }
+    for (index, step) in steps.enumerated() {
+        do {
+            switch step["do"] as? String {
+            case "run":
+                told()
+                let it = try called(step, arguments, from: file)
+                if trail.contains(it.name) { throw Trouble(message: "the recipe \(it.name) ends up running itself") }
+                // swiftlint:disable:next force_cast
+                let whole = try unfold(it.recipe["steps"] as! [[String: Any]], of: it.file)
+                out.append("run \(it.name)" + (it.arguments.isEmpty ? "" : "  " + shownItem(it.arguments)))
+                out += try outline(whole.steps, it.arguments, of: it.file, inside: trail + [it.name], visit: visit).map { "  " + $0 }
+                try visit(it.file, it.arguments)
+            case "each":
+                told()
+                for item in try itemsOf(step, arguments) {
+                    out.append("for \(shownItem(item))")
+                    // swiftlint:disable:next force_cast
+                    out += try outline(step["steps"] as! [[String: Any]], arguments.merging(item) { $1 }, of: file, inside: trail, visit: visit).map { "  " + $0 }
+                }
+            default: plain += 1
+            }
+        } catch let trouble as Trouble { throw Trouble(message: "step \(index + 1): \(trouble.message)") }
+        catch { throw Trouble(message: "step \(index + 1): the list is not JSON") }
+    }
+    told()
+    return out
+}
+func madeOfOthers(_ steps: [[String: Any]]) -> Bool { steps.contains { ["run", "each"].contains($0["do"] as? String ?? "") } }
+/// The steps with those inside every "each" in their place.
+func flat(_ steps: [[String: Any]]) -> [[String: Any]] { steps.flatMap { ($0["do"] as? String) == "each" ? flat($0["steps"] as? [[String: Any]] ?? []) : [$0] } }
+/// A recipe proves itself with an "expect" at its end, or with a recipe that does.
+func endsProven(_ steps: [[String: Any]]) -> Bool { ["expect", "run"].contains(flat(steps).last?["do"] as? String ?? "") }
+
+/// `hands plan RECIPE --arg …`: everything the recipe would do, the recipes inside it in full. Needs no app.
+func showPlan(_ words: [String]) {
+    guard let file = words.first else { fail("plan needs a recipe") }
+    guard let data = FileManager.default.contents(atPath: file), let recipe = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+          let own = recipe["steps"] as? [[String: Any]] else { fail("\(file) is not a recipe (JSON with \"steps\")") }
+    var given: [String: String] = [:], rest = words.dropFirst()
+    while let word = rest.popFirst() {
+        guard word == "--arg", let pair = rest.popFirst(), let cut = pair.firstIndex(of: "=") else { fail("plan takes a recipe and --arg key=value") }
+        given[String(pair[..<cut])] = String(pair[pair.index(after: cut)...])
+    }
+    let missing = (recipe["needs"] as? [String] ?? []).filter { given[$0] == nil }
+    if !missing.isEmpty { fail("give --arg for \(missing.joined(separator: ", "))") }
+    let name = URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent
+    do { print(try outline(try unfold(own, of: file).steps, given, of: file, inside: [name]).joined(separator: "\n")) }
+    catch { fail((error as? Trouble)?.message ?? "\(error)") }
 }
 
 /// `hands steps RECIPE`: the recipe's steps with its blocks put in, and whether its proof still counts. Needs no app.
@@ -2515,7 +2632,7 @@ func record(_ file: String, _ version: String, _ marks: [String: String]) -> Str
     return "recorded as verified on \(appName) \(version) in \(file)"
 }
 
-func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstRun: Bool, allowFinal: Bool = false) -> Int32 {
+func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstRun: Bool, allowFinal: Bool = false, onlyCheck: Bool = false) -> Int32 {
     var file = file
     var own = ""
     if let mine = usersCopy(of: file), mine != URL(fileURLWithPath: file).standardizedFileURL.path,
@@ -2532,11 +2649,12 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     let verified = verifiedVersions(recipe, whole.marks)
     if let id = recipe["app"] as? String { target(id) }   // a recipe may name the app it is for
     let version = logicVersion()
-    let endsInCheck = (rawSteps.last?["do"] as? String) == "expect"
+    let endsInCheck = endsProven(rawSteps)
     if !endsInCheck && !verified.isEmpty { fail("\(name): a verified recipe must end in a check (\"expect\")") }
     // Keys are only sent where the recipe goes on to read the app back.
-    if let last = rawSteps.lastIndex(where: { ["type", "key"].contains($0["do"] as? String ?? "") }),
-       !rawSteps.dropFirst(last + 1).contains(where: { ["expect", "wait"].contains($0["do"] as? String ?? "") }) {
+    let flatSteps = flat(rawSteps)
+    if let last = flatSteps.lastIndex(where: { ["type", "key"].contains($0["do"] as? String ?? "") }),
+       !flatSteps.dropFirst(last + 1).contains(where: { ["expect", "wait"].contains($0["do"] as? String ?? "") }) {
         fail("\(name): a recipe that sends keys must check the app after the last one (\"expect\" or \"wait\")")
     }
     // An argument the recipe never uses is a mistake (a misspelled name, or a belief that the recipe
@@ -2610,37 +2728,67 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
        windowsOfLogic().contains(where: { (attribute($0.element, "AXFullScreen") as? Bool) == true }) {
         fail("\(name) cannot be done while \(appName) is in full screen: the window it opens is on another desktop. Leave full screen and run it again.")
     }
+    if onlyCheck { return 0 }
+    // A recipe made of others: the whole tree is worked out, and every recipe in it checked, before anything is done.
+    if madeOfOthers(rawSteps) {
+        do {
+            _ = try outline(rawSteps, arguments, of: file, inside: [URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent]) { inner, given in
+                _ = runRecipe(inner, given, run, firstRun: firstRun, allowFinal: allowFinal, onlyCheck: true)
+            }
+        } catch { fail("\(name): \((error as? Trouble)?.message ?? "\(error)"). Nothing was done.") }
+    }
     let os = ProcessInfo.processInfo.operatingSystemVersion
     say("\(name)\(run.dry ? " (dry: nothing is done)" : "")  —  \(appName) \(version), verified on \(verified.isEmpty ? "nothing yet" : verified.joined(separator: ", ")), \(risk)\(own)")
     if reportFile != nil { reportLines.append("    recipe file \((file as NSString).lastPathComponent), AbleHands \(toolVersion), macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion), \(ISO8601DateFormatter().string(from: Date()))" + (arguments.isEmpty ? "" : ", arguments: " + arguments.keys.sorted().joined(separator: ", "))) }
     let started = Date()
-    for (index, raw) in rawSteps.enumerated() {
-        let from = whole.from[index]
-        let label = "\(index + 1)/\(rawSteps.count)" + (from.block.map { "  [\($0)]" } ?? "")
-        do {
-            // swiftlint:disable:next force_cast
-            let step = try fill(raw, arguments) as! [String: Any]
-            let stepStarted = Date()
-            inRecipe = true; defer { inRecipe = false }
-            let said = try runStep(step, run)
-            say("  \(label)  " + said + (debugging ? "   [\(Int(Date().timeIntervalSince(stepStarted) * 1000)) ms]" : ""))
-        } catch let trouble as Trouble {
-            if run.dry {
-                say("  \(label)  not findable now (it may only appear after earlier steps): \(trouble.message)")
-                continue
+    /// Does the steps in turn; false when one failed and the recipe is to stop.
+    func go(_ steps: [[String: Any]], _ arguments: [String: String], top: Int?, _ prefix: String) -> Bool {
+        for (index, raw) in steps.enumerated() {
+            let from = top == nil ? whole.from[index] : (step: top!, block: nil)
+            let label = prefix + "\(index + 1)/\(steps.count)" + (from.block.map { "  [\($0)]" } ?? "")
+            do {
+                switch raw["do"] as? String {
+                case "run":
+                    let it = try called(raw, arguments, from: file)
+                    say("  \(label)  run \(it.name)")
+                    sayDepth += 1; defer { sayDepth -= 1 }
+                    if runRecipe(it.file, it.arguments, run, firstRun: firstRun, allowFinal: allowFinal) != 0 { throw Trouble(message: "the recipe \(it.name) stopped") }
+                    continue
+                case "each":
+                    let items = try itemsOf(raw, arguments)
+                    for (n, item) in items.enumerated() {
+                        say("  \(label)  \(n + 1) of \(items.count): \(shownItem(item))")
+                        if !go(raw["steps"] as? [[String: Any]] ?? [], arguments.merging(item) { $1 }, top: from.step, label + " · ") { return false }
+                    }
+                    continue
+                default: break
+                }
+                // swiftlint:disable:next force_cast
+                let step = try fill(raw, arguments) as! [String: Any]
+                let stepStarted = Date()
+                inRecipe = true; defer { inRecipe = false }
+                let said = try runStep(step, run)
+                say("  \(label)  " + said + (debugging ? "   [\(Int(Date().timeIntervalSince(stepStarted) * 1000)) ms]" : ""))
+            } catch {
+                let trouble = error as? Trouble ?? Trouble(message: "\(error)")
+                if run.dry {
+                    say("  \(label)  not findable now (it may only appear after earlier steps): \(trouble.message)")
+                    continue
+                }
+                say("  \(label)  FAILED: \(trouble.message)")
+                if let note = raw["note"] as? String { say("        the step was meant to: \(note)") }
+                log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
+                tidyUp(recipe, failedAt: from.step, arguments, run)
+                if sayDepth == 0, !trouble.message.contains("shows a "), let now = refusal(project: run.project, inDialog: false), now.contains("shows a ") {
+                    say("        \(now) now: it may be asking something. Answer it before anything else is run.")
+                }
+                say("stopped at step \(top == nil ? "\(index + 1)" : label)\(whole.marks.isEmpty && top == nil ? "" : " (step \(from.step) of the recipe's own file\(from.block.map { ", in the block \($0)" } ?? ""))"). Nothing after it was done. This is where to look again.")
+                return false
             }
-            say("  \(label)  FAILED: \(trouble.message)")
-            if let note = raw["note"] as? String { say("        the step was meant to: \(note)") }
-            log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
-            tidyUp(recipe, failedAt: from.step, arguments, run)
-            if !trouble.message.contains("shows a "), let now = refusal(project: run.project, inDialog: false), now.contains("shows a ") {
-                say("        \(now) now: it may be asking something. Answer it before anything else is run.")
-            }
-            say("stopped at step \(index + 1)\(whole.marks.isEmpty ? "" : " (step \(from.step) of the recipe's own file\(from.block.map { ", in the block \($0)" } ?? ""))"). Nothing after it was done. This is where to look again.")
-            writeReport()
-            return 2
-        } catch { writeReport(); return 2 }
+        }
+        return true
     }
+    if !go(rawSteps, arguments, top: nil, "") { writeReport(); return 2 }
     let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
     say(run.dry ? "dry run over in \(seconds) s" : "done in \(seconds) s")
     if !run.dry {
@@ -2926,6 +3074,7 @@ case "where": whereIsLogic()
 case "steps":
     guard let file = arguments.dropFirst().first else { fail("steps needs a recipe file") }
     showSteps(file)
+case "plan": showPlan(Array(arguments.dropFirst()))
 case "find-for": findFor(Array(arguments.dropFirst()))
 case "doctor":
     // What stands between this Mac and a working tool: the script beside bin/ says it (it also runs unbuilt).
@@ -2987,6 +3136,7 @@ default:
     hands where | see | menus                         look (see the top of hands.swift)
     hands doctor                                      what stands between this Mac and a working tool
     hands steps RECIPE.json                           a recipe's steps in full, its shared blocks put in
+    hands plan RECIPE.json [--arg key=value]...       everything a recipe would do, the recipes inside it too
     hands find-for PATH                               a find that names exactly that control
     hands press|ensure|set|pick|read|wait|look FIND   one control, found by kind and name
     hands menu "View > Show Browser"

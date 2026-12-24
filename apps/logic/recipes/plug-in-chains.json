@@ -1,0 +1,39 @@
+{
+ "name": "Set up the plug-ins of several tracks",
+ "risk": "changes",
+ "what": "Gives every track in the list 'tracks' its plug-ins, each with its settings, in one go. An item is {\"track\": \"Bass\", \"number\": 2, \"plug_ins\": [...]}, and a plug-in is {\"path\": ..., \"plug_in\": ..., \"slot\": ..., \"settings\": [...]} as in plug-in-with-settings. The whole list is checked before the first plug-in is added.",
+ "needs": [
+  "tracks"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. When it stops half-way, the plug-ins already added stay: take them off or leave them out of the list before running it again. bin/hands plan shows all that a list would do, without Logic.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "each",
+   "of": "{{tracks}}",
+   "gives": [
+    "track",
+    "number",
+    "plug_ins"
+   ],
+   "steps": [
+    {
+     "do": "each",
+     "of": "{{plug_ins}}",
+     "gives": [
+      "path",
+      "plug_in",
+      "slot",
+      "settings"
+     ],
+     "steps": [
+      {
+       "do": "run",
+       "recipe": "plug-in-with-settings"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

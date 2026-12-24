@@ -57,6 +57,8 @@ A recipe marked `"risk": "final"` deletes, sends or closes without saving, and n
    When your steps start by selecting a track or a region, use the app's shared block for it (`apps/logic/blocks/`; README, "Shared
    blocks"). Make a new block only for steps that several recipes need. If you repair a block, run every recipe that uses it again
    with `--first-run --record`; the check lists them.
+   When your action is several recipes in a row, or one repeated, do not copy their steps: use `run` and `each` (README, "Actions made of
+   actions") and look at it with `bin/hands plan`.
 4. `checks/recipes.py` checks the form of every recipe; it must say `0 wrong`. If you touched a
    Python script, `checks/units.py` must say `0 wrong` too.
 

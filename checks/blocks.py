@@ -22,6 +22,9 @@ def unfold(steps, folders, trail=()):
     looked for in each folder in turn. A block may use others: "a > b" is b inside a. ValueError says what is wrong."""
     out, source, marks = [], [], {}
     for i, s in enumerate(steps, 1):
+        if s.get("do") == "each" and isinstance(s.get("steps"), list):      # blocks inside a repetition
+            inner, _, more = unfold(s["steps"], folders, trail)
+            out.append(dict(s, steps=inner)); source.append(None); marks.update(more); continue
         if s.get("do") != "use": out.append(s); source.append(None); continue
         at = ("the block %s, " % " > ".join(trail) if trail else "") + "step %d" % i
         odd = set(s) - {"do", "block", "with", "note"}
@@ -36,6 +39,50 @@ def unfold(steps, folders, trail=()):
         inner, within, _ = unfold(block["steps"], folders, trail + (name,))
         marks[name] = mark(inner); out += put(inner, given); source += [name + (" > " + w if w else "") for w in within]
     return out, source, marks
+
+def flat(steps):
+    """The steps with those inside every "each" in their place."""
+    return [x for s in steps for x in (flat(s.get("steps", [])) if s.get("do") == "each" else [s])]
+
+def called(step, recipe_file):
+    """The files of the recipes a "run" step can mean: one, or those in "one_of" when its name holds an {{argument}}."""
+    name, listed = step.get("recipe", ""), step.get("one_of")
+    if ("{{" in name) != bool(listed): raise ValueError('"run" takes "one_of" when its recipe\'s name holds an argument, and only then')
+    pattern = "(.+)".join(re.escape(p) for p in re.split(r"\{\{.*?\}\}", name))
+    out = []
+    for n in listed or [name]:
+        path = os.path.join(os.path.dirname(os.path.abspath(recipe_file)), n + ".json")
+        if not re.fullmatch(pattern, n): raise ValueError("%s can not come from %s" % (n, name))
+        if not os.path.exists(path): raise ValueError("there is no recipe %s" % n)
+        out.append(path)
+    return out
+
+BUILT_IN = {"project", "home_folder", "next_track", "last_track"}
+def used(steps, recipe_file):
+    """The arguments the steps ask for: their own, and those a recipe they run needs and is not given. ValueError says what is wrong."""
+    names = lambda x: {n[:-9] if n.endswith("_position") else n for n in re.findall(r"\{\{(\w+)\}\}", json.dumps(x))}
+    out = set()
+    for s in steps:
+        if s.get("do") == "each":
+            if set(s) - {"do", "of", "gives", "steps", "note"} or not s.get("gives") or not s.get("steps"): raise ValueError('"each" takes of, gives and steps')
+            if isinstance(s.get("of"), list) and any(set(i) != set(s["gives"]) for i in s["of"]): raise ValueError('an item of "each" does not give just what "gives" says')
+            out |= names(s.get("of")) | (used(s["steps"], recipe_file) - set(s["gives"]))
+        elif s.get("do") == "run":
+            files = called(s, recipe_file)
+            if set(s) - {"do", "recipe", "one_of", "with", "note"}: raise ValueError('"run" takes a recipe, "one_of" and "with"')
+            needs = [set(json.load(open(f)).get("needs", [])) for f in files]
+            if any(n != needs[0] for n in needs): raise ValueError("the recipes %s do not take the same arguments" % s["recipe"])
+            if set(s.get("with", {})) - needs[0]: raise ValueError("the recipe %s does not take %s" % (s["recipe"], ", ".join(sorted(set(s["with"]) - needs[0]))))
+            out |= names(s) | (needs[0] - set(s.get("with", {})))
+        else: out |= names(s)
+    return out - BUILT_IN
+
+def riskiest(recipe_file, trail=()):
+    """The highest risk among a recipe and all it runs. ValueError when one ends up running itself."""
+    order = ["reads", "changes", "final"]; me = os.path.basename(recipe_file)[:-5]
+    if me in trail: raise ValueError("the recipe %s ends up running itself" % me)
+    r = json.load(open(recipe_file))
+    return max([r.get("risk", "changes")] + [riskiest(f, trail + (me,)) for s in flat(r.get("steps", [])) if s.get("do") == "run" for f in called(s, recipe_file)], key=order.index)
 
 def folders(recipe_file, mine=None):
     """Where a recipe's blocks are: your own (mine = .../AbleHands/recipes/APP), then the shipped ones beside the recipes."""

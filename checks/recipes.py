@@ -35,13 +35,16 @@ for f in files:
     try: steps, _, marks = blocks.unfold(steps, blocks.folders(f))
     except ValueError as e: wrong.append("%s: %s" % (name, e)); continue
     used_blocks |= set(marks)
+    try:
+        used = blocks.used(steps, f)
+        if blocks.riskiest(f) != r.get("risk"): wrong.append('%s: its risk is %s but something it runs is %s' % (name, r.get("risk"), blocks.riskiest(f)))
+    except ValueError as e: wrong.append("%s: %s" % (name, e)); continue
+    top, steps = steps, blocks.flat(steps)
     for i, s in enumerate(steps, 1):
         if s.get("do") not in known: wrong.append('%s: step %d does "%s", which the tool does not know' % (name, i, s.get("do")))
     keyed = [i for i, s in enumerate(steps) if s.get("do") in ("type", "key")]
     if keyed and not any(s.get("do") in ("expect", "wait") for s in steps[keyed[-1] + 1:]): wrong.append(name + ": sends keys and does not check the app afterwards")
     # "needs" is what the tool asks for before the first step: it must be what the steps use.
-    used = {u[:-9] if u.endswith("_position") else u for u in re.findall(r"\{\{(\w+)\}\}", json.dumps(steps))}
-    used -= {"project", "home_folder", "next_track", "last_track"}
     listed = set(r.get("needs", [])) - {"project"}
     if used != listed: wrong.append(name + ": \"needs\" is %s but the steps use %s" % (sorted(listed), sorted(used)))
     def shapes(x):
@@ -65,7 +68,7 @@ for f in files:
     if (seen or r.get("verified_on")) and marks and not blocks.proven(r, marks): stale.append("%s (%s)" % (name, ", ".join(sorted(marks))))
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):
         wrong.append('%s: "verified" is a list of {"app": VERSION, "macos": ..., "date": ...}' % name); seen = []
-    if (seen or r.get("verified_on")) and steps[-1].get("do") != "expect": wrong.append(name + ": verified, but does not end in a check (expect)")
+    if (seen or r.get("verified_on")) and steps[-1].get("do") not in ("expect", "run"): wrong.append(name + ": verified, but does not end in a check (expect)")
 others = glob.glob(os.path.join(root, "apps", "ableton", "examples", "*seats*.json")) + glob.glob(os.path.join(root, ".claude-plugin", "*.json")) + glob.glob(os.path.join(root, "hooks", "*.json")) + [os.path.join(root, "apps", "logic", "settings.json")]
 for f in others:
     try: d = json.load(open(f))

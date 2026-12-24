@@ -24,6 +24,8 @@ the result. This file is how to work. The rest is in two places; read them when 
 1. **Run a recipe** when there is one; no model is in the loop:
    `bin/hands run apps/logic/recipes/NAME.json --project "text in window title" --arg key=value`. A step `"do": "use"` stands for a shared block
    in `apps/logic/blocks/`; `bin/hands steps FILE` prints the recipe in full.
+   A recipe can also run others (`run`) and repeat steps over a list (`each`); `bin/hands plan FILE --arg key=value` prints all it would do, without Logic.
+   For plug-ins on several tracks use one `plug-in-chains` with the whole list instead of many single runs.
 2. **Chain recipes with the commands** in `apps/logic/commands/` (`render`, `seat-add`, `live-ready` …).
 3. **Repair** only when a recipe step fails: look at Logic (`bin/hands see`, `where`, `attrs`, `rows`) and rewrite the
    recipe. Each carries `verified` (the versions it was proven on) and `unsettled` (what was seen there): read it before a

@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 94 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 96 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -36,6 +36,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 94 recipes were run and checked. What 
 - **List a track's plug-ins; add one, take one off, switch one off or on**<br>[`plug-ins`](commands/plug-ins) · [`add-plug-in`](recipes/add-plug-in.json) · [`remove-plug-in`](recipes/remove-plug-in.json) · [`plug-in-bypass`](recipes/plug-in-bypass.json)
 - **Put a plug-in between two others; put a MIDI plug-in (arpeggiator, transposer) before the instrument**<br>[`plug-ins`](commands/plug-ins) · [`insert-plug-in`](recipes/insert-plug-in.json) · [`add-midi-plug-in`](recipes/add-midi-plug-in.json)
 - **Read all of a plug-in's own settings, and set any of them: numbers, lists, boxes**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-open`](recipes/plug-in-open.json) · [`plug-in-number`](recipes/plug-in-number.json) · [`plug-in-choice`](recipes/plug-in-choice.json) · [`plug-in-switch`](recipes/plug-in-switch.json) · [`plug-in-either-or`](recipes/plug-in-either-or.json) · [`plug-in-close`](recipes/plug-in-close.json)
+- **Set up the plug-ins of several tracks with all their settings in one go**<br>[`plug-in-chains`](recipes/plug-in-chains.json) · [`plug-in-with-settings`](recipes/plug-in-with-settings.json)
 - **Load a plug-in's preset; choose what its side chain listens to**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-preset`](recipes/plug-in-preset.json) · [`plug-in-side-chain`](recipes/plug-in-side-chain.json)
 - **Give an aux strip a track of its own, so that it can be renamed and automated**<br>[`aux-track`](recipes/aux-track.json)
 - **Send a whole track to a bus, to the main output or nowhere**<br>[`track-output`](recipes/track-output.json)
@@ -160,6 +161,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`play`](recipes/play.json) |  | Presses Play unless Logic is already playing. | 13.0.1 |
 | [`playhead`](recipes/playhead.json) | `bar` `beat` | Sets the control bar's playhead position to bar `bar`, beat `beat` and reads both back. | 13.0.1 |
 | [`plug-in-bypass`](recipes/plug-in-bypass.json) | `track` `number` `plug_in` `state` | Bypasses (state 1) or lets work again (state 0) the plug-in 'plug_in' on track 'track', strip number 'number'. 'plug_in' is the name its slot shows; the instrument's slot counts too. | 13.0.1 |
+| [`plug-in-chains`](recipes/plug-in-chains.json) | `tracks` | Gives every track in the list 'tracks' its plug-ins, each with its settings, in one go. An item is {"track": "Bass", "number": 2, "plug_ins": [...]}, and a plug-in is {"path": ..., "plug_in": ..., "slot": ..., "settings": [...]} as in plug-in-with-settings. The whole list is checked before the first plug-in is added. | 13.0.1 |
 | [`plug-in-choice`](recipes/plug-in-choice.json) | `track` `setting` `nth` `to` | Sets a setting of a plug-in that is a pop-up list, such as a Compressor's Circuit Type, to its row 'to'. | 13.0.1 |
 | [`plug-in-close`](recipes/plug-in-close.json) | `track` | Turns the open plug-in window of track 'track' back to the plug-in's own picture and closes it. | 13.0.1 |
 | [`plug-in-either-or`](recipes/plug-in-either-or.json) | `track` `setting` `nth` `to` | Sets a setting of a plug-in that is a row of buttons of which one is on, such as a Compressor's Peak/RMS, to the button 'to'. | 13.0.1 |
@@ -167,7 +169,8 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`plug-in-open`](recipes/plug-in-open.json) | `track` `number` `plug_in` | Opens plug-in 'plug_in' of track 'track', strip number 'number', in the view where every setting is a row with its name, and leaves it open to be read (hands see --under w0). Close it with plug-in-close: while it is open Logic counts it as a dialog and nothing else can be done. | 13.0.1 |
 | [`plug-in-preset`](recipes/plug-in-preset.json) | `track` `path` `preset` | Loads a preset into the open plug-in on track 'track'. 'path' is its place in the preset menu (02 Keyboards > Electric Piano), 'preset' its last part, which the menu button then shows. A wrong path is refused with the rows there are. | 13.0.1 |
 | [`plug-in-side-chain`](recipes/plug-in-side-chain.json) | `track` `path` `shows` | Chooses what an open plug-in on track 'track' listens to: 'path' is the place in its Side Chain menu (Internal, or Inst > the track), 'shows' its last part, which is then ticked in the menu itself. A wrong path is refused with the rows there are. | 13.0.1 |
-| [`plug-in-switch`](recipes/plug-in-switch.json) | `track` `setting` `nth` `state` | Sets a setting of a plug-in that is a box, such as a Compressor's Limiter On, to 'state' (1 or 0). | 13.0.1 |
+| [`plug-in-switch`](recipes/plug-in-switch.json) | `track` `setting` `nth` `to` | Sets a setting of a plug-in that is a box, such as a Compressor's Limiter On, to 'to' (1 or 0). | 13.0.1 |
+| [`plug-in-with-settings`](recipes/plug-in-with-settings.json) | `track` `number` `path` `plug_in` `slot` `settings` | Adds a plug-in to track 'track' (strip number 'number'), opens it, makes every setting in the list 'settings' and closes it. 'path' and 'plug_in' are as in add-plug-in, 'slot' is what its slot shows then (Space D for Space Designer). A setting is {"kind": "number", "setting": "Threshold", "nth": 1, "to": -20}; kind is number, choice, switch or either-or. | 13.0.1 |
 | [`read-audio-settings`](recipes/read-audio-settings.json) |  | Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing. | 13.0.1 |
 | [`read-list`](recipes/read-list.json) | `list` | Opens the List Editors, chooses `list` (Marker, Tempo, Signature or Event) and prints the table's controls: each row's cells and values. Changes nothing in the project; the list editor stays open on that tab. | 13.0.1 |
 | [`read-markers`](recipes/read-markers.json) |  | Opens the Marker List in a window of its own, prints it (each marker's position as bar beat division tick, and its name, in order) and closes it again. The command `markers` prints it readably. Changes nothing. | 13.0.1 |

@@ -23,7 +23,7 @@ and Live are trademarks of Ableton AG.
 - [What it can do today](#what-it-can-do-today)
 - [How it works](#how-it-works) and [why it is built this way](#why-it-is-built-this-way)
 - [Guards](#guards)
-- [Recipes](#recipes): finds, verified versions, risk, shared blocks, your own copies
+- [Recipes](#recipes): finds, verified versions, risk, shared blocks, actions made of actions, your own copies
 - [Seat plans](#seat-plans-ableton-live) for Ableton Live
 - [Sending something back](#sending-something-back)
 - [Layout](#layout)
@@ -352,6 +352,29 @@ Steps that many recipes need, and that break first when an app changes, are kept
 Logic has seven: `select-track`, `select-region`, `show-strip`, `show-mixer`, `show-regions`, `open-plug-in` and `close-plug-in`, used by 43 of its recipes.
 Your own copy of a block goes to `~/Library/Application Support/AbleHands/recipes/APP/blocks/`.
 
+### Actions made of actions
+
+A block is a piece of a recipe. A whole recipe can be used too, and repeated over a list, to any depth. This is all of `plug-in-chains`,
+which sets up the plug-ins of several tracks:
+
+```json
+{"do": "each", "of": "{{tracks}}", "gives": ["track", "number", "plug_ins"], "steps": [
+  {"do": "each", "of": "{{plug_ins}}", "gives": ["path", "plug_in", "slot", "settings"], "steps": [
+    {"do": "run", "recipe": "plug-in-with-settings"}]}]}
+```
+
+and `plug-in-with-settings` runs `add-plug-in`, `plug-in-open`, one recipe for every setting, and `plug-in-close`.
+
+- **`run`** runs another recipe of the same app whole, with its own guards, checks and clean-up. `with` works as for a block. The name may hold an
+  argument (`"plug-in-{{kind}}"`) when `one_of` lists the recipes it can be; any other is refused.
+- **`each`** does its steps once for every item of a list, written in the recipe or given as an argument in JSON. Every item gives
+  exactly the values named in `gives`, and a value may be a list again.
+- **All of it is checked before the first step.** A missing argument, an odd item, an unknown recipe, one that runs itself, one that is not
+  proven or needs `--allow-final`: nothing is done.
+- **A failure stops every level.** Each recipe on the way up runs its own `if_it_fails`. What was finished before stays done.
+- **`bin/hands plan RECIPE.json --arg key=value`** prints everything it would do, without the app.
+- A recipe's risk is at least the highest of those it runs (`checks/recipes.py` sees to it), and each keeps its own proof.
+
 ### Your own copies
 
 A recipe at `~/Library/Application Support/AbleHands/recipes/APP/NAME.json` is used in place of
@@ -404,7 +427,7 @@ by the report.
 - **Logic-only, and harmless elsewhere:** `select` (a Mixer strip), `--each-track`, the check
   that a project was saved, and two audio-device alerts the tool answers by itself.
 - **Live-only:** `download-pack`, and the way the tool reads Live's pop-up menus.
-- **How far it is tested:** Logic has 94 recipes, each run live at least once. Live is
+- **How far it is tested:** Logic has 96 recipes, each run live at least once. Live is
   driven mostly by its script, checked by renders and meter readings. WhatsApp has three
   recipes. On other apps only looking has been tried. Nobody but the author has yet installed the
   plugin, sent a recipe back, or proven a recipe on a second version of an app.

@@ -1,12 +1,12 @@
 {
  "name": "Switch a plug-in's setting on or off",
  "risk": "changes",
- "what": "Sets a setting of a plug-in that is a box, such as a Compressor's Limiter On, to 'state' (1 or 0).",
+ "what": "Sets a setting of a plug-in that is a box, such as a Compressor's Limiter On, to 'to' (1 or 0).",
  "needs": [
   "track",
   "setting",
   "nth",
-  "state"
+  "to"
  ],
  "unsettled": "Seen on Logic 13.0.1 with Logic's own plug-ins. Works in the window that plug-in-open opened, and leaves it open for the next setting; plug-in-close closes it. 'setting' is the row's name in the Controls view without its colon; 'nth' counts from the top when several rows have that name, and is 1 otherwise.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
@@ -28,7 +28,7 @@
      }
     ]
    },
-   "is": "{{state}}"
+   "is": "{{to}}"
   },
   {
    "do": "expect",
@@ -46,7 +46,7 @@
       "name": "{{track}}"
      }
     ],
-    "value": "{{state}}"
+    "value": "{{to}}"
    }
   }
  ]

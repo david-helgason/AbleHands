@@ -85,7 +85,7 @@ if __name__ == "__main__":
                 if len(hits) != 1: sys.exit(f"{len(hits)} settings are called {wanted}. There are: " + ", ".join(s[0] for s in every))
                 _, name, nth, kind, _, _ = hits[0]
                 if kind == "switch": value = {"on": "1", "off": "0"}.get(value.lower(), value)
-                recipe("plug-in-" + kind, track=track, setting=name, nth=nth, **{"state" if kind == "switch" else "to": value})
+                recipe("plug-in-" + kind, track=track, setting=name, nth=nth, to=value)
                 every = table()      # one choice can bring other settings with it
             if sys.argv[3] == "set": every = [s for s in every if s[0].lower() in [" ".join(w.lower().split()) for w in sys.argv[5::2]]]
         finally: recipe("plug-in-close", track=track)

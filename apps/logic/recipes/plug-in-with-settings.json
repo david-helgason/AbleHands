@@ -1,0 +1,63 @@
+{
+ "name": "Put a plug-in on a track and set it up",
+ "risk": "changes",
+ "what": "Adds a plug-in to track 'track' (strip number 'number'), opens it, makes every setting in the list 'settings' and closes it. 'path' and 'plug_in' are as in add-plug-in, 'slot' is what its slot shows then (Space D for Space Designer). A setting is {\"kind\": \"number\", \"setting\": \"Threshold\", \"nth\": 1, \"to\": -20}; kind is number, choice, switch or either-or.",
+ "needs": [
+  "track",
+  "number",
+  "path",
+  "plug_in",
+  "slot",
+  "settings"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. When it stops half-way, the plug-ins already added stay: take them off or leave them out of the list before running it again. Made only of other recipes: what can go wrong is said in theirs.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 4,
+  "steps": [
+   {
+    "do": "close",
+    "in_dialog": true,
+    "find": {
+     "kind": "Window",
+     "name": "{{track}}"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "add-plug-in"
+  },
+  {
+   "do": "run",
+   "recipe": "plug-in-open",
+   "with": {
+    "plug_in": "{{slot}}"
+   }
+  },
+  {
+   "do": "each",
+   "of": "{{settings}}",
+   "gives": [
+    "kind",
+    "setting",
+    "nth",
+    "to"
+   ],
+   "steps": [
+    {
+     "do": "run",
+     "recipe": "plug-in-{{kind}}",
+     "one_of": ["plug-in-number", "plug-in-choice", "plug-in-switch", "plug-in-either-or"]
+    }
+   ]
+  },
+  {
+   "do": "run",
+   "recipe": "plug-in-close"
+  }
+ ]
+}
