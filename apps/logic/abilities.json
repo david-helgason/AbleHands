@@ -7,6 +7,7 @@
    ["Make a new project with software instrument tracks", ["new-project"]],
    ["Open a recent project, save it, close it", ["open-recent", "save-project", "live-save", "close-project"]],
    ["Keep a version of the project before changing it", ["new-alternative"]],
+   ["Say how worn a long-running Logic is and whether it needs a restart", ["wear"]],
    ["Say whether Logic is ready to play live notes, and put it right", ["live-ready"]],
    ["Read the output device, buffer size and latency", ["read-audio-settings"]]
   ]},
@@ -31,7 +32,7 @@
    ["Load a plug-in's preset; choose what its side chain listens to", ["plug-ins", "plug-in-preset", "plug-in-side-chain"]],
    ["Give an aux strip a track of its own, so that it can be renamed and automated", ["aux-track"]],
    ["Send a whole track to a bus, to the main output or nowhere", ["track-output"]],
-   ["Automate a track's volume or pan, or a plug-in's setting, bar by bar and without playing", ["automate", "automation-show", "automation-point", "automation-hide"]],
+   ["Automate a track's volume or pan, or a plug-in's setting, bar by bar and without playing", ["automate", "automate-plug-in", "plug-in-touch", "automation-show", "automation-point", "automation-read", "automation-hide"]],
    ["Delete a track's automation", ["delete-automation"]],
    ["Fade the whole piece out at its end", ["main-fade-out"]],
    ["Mute or solo a track; mute the main output", ["strip-mute", "strip-solo", "output-mute", "solo-mode"]]

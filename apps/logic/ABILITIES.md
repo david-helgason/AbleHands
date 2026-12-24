@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 96 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 99 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -14,6 +14,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 96 recipes were run and checked. What 
 - **Make a new project with software instrument tracks**<br>[`new-project`](recipes/new-project.json)
 - **Open a recent project, save it, close it**<br>[`open-recent`](recipes/open-recent.json) · [`save-project`](recipes/save-project.json) · [`live-save`](commands/live-save) · [`close-project`](recipes/close-project.json)&nbsp;⚠️
 - **Keep a version of the project before changing it**<br>[`new-alternative`](recipes/new-alternative.json)
+- **Say how worn a long-running Logic is and whether it needs a restart**<br>[`wear`](commands/wear)
 - **Say whether Logic is ready to play live notes, and put it right**<br>[`live-ready`](commands/live-ready)
 - **Read the output device, buffer size and latency**<br>[`read-audio-settings`](recipes/read-audio-settings.json)
 
@@ -40,7 +41,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 96 recipes were run and checked. What 
 - **Load a plug-in's preset; choose what its side chain listens to**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-preset`](recipes/plug-in-preset.json) · [`plug-in-side-chain`](recipes/plug-in-side-chain.json)
 - **Give an aux strip a track of its own, so that it can be renamed and automated**<br>[`aux-track`](recipes/aux-track.json)
 - **Send a whole track to a bus, to the main output or nowhere**<br>[`track-output`](recipes/track-output.json)
-- **Automate a track's volume or pan, or a plug-in's setting, bar by bar and without playing**<br>[`automate`](commands/automate) · [`automation-show`](recipes/automation-show.json) · [`automation-point`](recipes/automation-point.json) · [`automation-hide`](recipes/automation-hide.json)
+- **Automate a track's volume or pan, or a plug-in's setting, bar by bar and without playing**<br>[`automate`](commands/automate) · [`automate-plug-in`](recipes/automate-plug-in.json) · [`plug-in-touch`](recipes/plug-in-touch.json) · [`automation-show`](recipes/automation-show.json) · [`automation-point`](recipes/automation-point.json) · [`automation-read`](recipes/automation-read.json) · [`automation-hide`](recipes/automation-hide.json)
 - **Delete a track's automation**<br>[`delete-automation`](recipes/delete-automation.json)
 - **Fade the whole piece out at its end**<br>[`main-fade-out`](recipes/main-fade-out.json)
 - **Mute or solo a track; mute the main output**<br>[`strip-mute`](recipes/strip-mute.json) · [`strip-solo`](recipes/strip-solo.json) · [`output-mute`](recipes/output-mute.json) · [`solo-mode`](recipes/solo-mode.json)
@@ -103,6 +104,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/logic/commands/seat-ports`](commands/seat-ports) | Points every seat of the open project at the MIDI port called PORT, keeping each seat's channel | `seat-ports "text in window title" PORT [--save]` |
 | [`apps/logic/commands/setting`](commands/setting) | Prints one setting | `setting KEY` |
 | [`apps/logic/commands/walk-inputs`](commands/walk-inputs) | Walks the tracks of the open project and prints each one's MIDI input port and channel. apps/logic/commands/walk-inputs "text in the window title" It changes nothing but which track is selected (the last track stays selected) | `walk-inputs` |
+| [`apps/logic/commands/wear`](commands/wear) | Wear Says how worn the running Logic is: how long it has run, the memory it holds, and the drawing objects it has kept | `wear` |
 
 ## Recipes
 
@@ -115,8 +117,10 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`add-send`](recipes/add-send.json) | `track` `number` `bus` | Adds a send from track 'track' (its strip is number 'number', counted from 1 in the Mixer) to bus 'bus' (a number). The new send stands at its lowest level until strip-send sets it. Refuses when the strip has a send to that bus already. | 13.0.1 |
 | [`articulation-remote`](recipes/articulation-remote.json) | `track` `number` `state` `octave` `then` | Turns 'MIDI Remote' on or off (state 1 or 0) in the articulation set of a Studio Strings or Studio Horns track, and sets the octave offset of its switch notes. With it on, a low note sent live on the track's channel switches the articulation for the notes that follow (and is not played). Factory switch notes start at 24 (C0); octave -2 moves them to 0-17, below every instrument's range. Afterwards track number 'then' is selected again (the Orchestra stack). | 13.0.1 |
 | [`articulation-set`](recipes/articulation-set.json) | `track` `number` `set` | Selects track number `number` (named `track`) and picks `set` in the Inspector's Articulation Set pop-up, so the track's notes can be given the playing styles of that set. | 13.0.1 |
+| [`automate-plug-in`](recipes/automate-plug-in.json) | `track` `number` `plug_in` `kind` `setting` `nth` `parameter` `points` | Writes the setting 'setting' of a plug-in on track 'track' (strip 'number') as automation points, without playing. 'points' is a list such as [{"bar": 1, "beat": 1, "to": -30}, {"bar": 5, "beat": 1, "to": -10}]. 'kind' is number or switch, 'parameter' what the track header must read (2 Compressor: Threshold). Every point is read when written and again at the end. | 13.0.1 |
 | [`automation-hide`](recipes/automation-hide.json) |  | Puts the automation lanes away, so that the regions can be found again. | 13.0.1 |
 | [`automation-point`](recipes/automation-point.json) | `track` `parameter` | Writes the value that the visible automation parameter of the selected track 'track' has now as a point at the playhead. 'parameter' is what the pop-up on the track header must read (Volume, Pan, 2 Compressor: Threshold): anything else is refused. The lanes must show (automation-show). Nothing is played. | 13.0.1 |
+| [`automation-read`](recipes/automation-read.json) | `track` `bar` `beat` | Puts the playhead at bar 'bar', beat 'beat' and reads the value that the lane on the selected track 'track' has there. It is the knob's own place as a number, not decibels: good for comparing two places. | 13.0.1 |
 | [`automation-show`](recipes/automation-show.json) |  | Shows the automation lanes on the tracks. While they show no region can be found; automation-hide puts them away. | 13.0.1 |
 | [`aux-track`](recipes/aux-track.json) | `strip` | Makes a track for the Mixer strip 'strip' that has none, such as an aux made by a send (Aux 1). It can then be renamed with rename-track and carry automation. | 13.0.1 |
 | [`bounce`](recipes/bounce.json) | `from_bar` `to_bar` `name` `if_exists` | Opens File > Bounce > Project or Section, sets Start to the beginning of bar `from_bar` and End to the beginning of bar `to_bar`, chooses an uncompressed WAVE file, and saves it as `name`.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are. | 13.0.1 |
@@ -170,6 +174,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`plug-in-preset`](recipes/plug-in-preset.json) | `track` `path` `preset` | Loads a preset into the open plug-in on track 'track'. 'path' is its place in the preset menu (02 Keyboards > Electric Piano), 'preset' its last part, which the menu button then shows. A wrong path is refused with the rows there are. | 13.0.1 |
 | [`plug-in-side-chain`](recipes/plug-in-side-chain.json) | `track` `path` `shows` | Chooses what an open plug-in on track 'track' listens to: 'path' is the place in its Side Chain menu (Internal, or Inst > the track), 'shows' its last part, which is then ticked in the menu itself. A wrong path is refused with the rows there are. | 13.0.1 |
 | [`plug-in-switch`](recipes/plug-in-switch.json) | `track` `setting` `nth` `to` | Sets a setting of a plug-in that is a box, such as a Compressor's Limiter On, to 'to' (1 or 0). | 13.0.1 |
+| [`plug-in-touch`](recipes/plug-in-touch.json) | `track` `number` `plug_in` `kind` `setting` `nth` `to` | Opens the plug-in whose slot shows 'plug_in' on strip 'number', called 'track', sets 'setting' to 'to' and closes the window again. 'kind' is number or switch; 'setting' and 'nth' are as in plug-in-number. | 13.0.1 |
 | [`plug-in-with-settings`](recipes/plug-in-with-settings.json) | `track` `number` `path` `plug_in` `slot` `settings` | Adds a plug-in to track 'track' (strip number 'number'), opens it, makes every setting in the list 'settings' and closes it. 'path' and 'plug_in' are as in add-plug-in, 'slot' is what its slot shows then (Space D for Space Designer). A setting is {"kind": "number", "setting": "Threshold", "nth": 1, "to": -20}; kind is number, choice, switch or either-or. | 13.0.1 |
 | [`read-audio-settings`](recipes/read-audio-settings.json) |  | Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing. | 13.0.1 |
 | [`read-list`](recipes/read-list.json) | `list` | Opens the List Editors, chooses `list` (Marker, Tempo, Signature or Event) and prints the table's controls: each row's cells and values. Changes nothing in the project; the list editor stays open on that tab. | 13.0.1 |

@@ -106,6 +106,8 @@ Longer measurements and how they were made are in `reference/`.
 - **A send removed from between two others leaves an empty slot,** and the next one goes there. `strip-send` counts the knobs from the top.
 - **Automation can be written without playing** (`automate`): show the lanes, put the playhead at a bar, set the fader or knob, and choose Mix > Create
   Track Automation > Create 1 Automation Point for Visible Parameter. The point takes the value there is now, and Logic draws a straight line between two points.
+- **The value under the playhead can be read on the track's header** while the lanes show: "Automation Value", for a knob its own place as a number, for a box On or
+  Off (`automation-read`). No plug-in has to be opened for it.
 - **The lane follows the last thing moved.** The pop-up "Automation Parameter" on a track header takes no press from outside. With Mix > Autoselect
   Automation Parameter in Read Mode on, moving a fader, knob or box brings its lane up; a list (Circuit Type) does not. The tick of that menu row
   cannot be read: move something and look at what the pop-up says.
@@ -240,6 +242,10 @@ Longer measurements and how they were made are in `reference/`.
 - **The selected track is the one saved in the file.** Save a project with the stack selected and it reopens ready.
 - **After a crash Logic asks "Auto-saved" or "Saved".** The auto-saved one held everything up to seconds before. The tool
   does not answer it. Never kill Logic while a project has changes.
+- **Logic wears out.** It never gives back what it draws a plug-in's Controls view with: some 50,000 objects and up to 100 MB each time the view opens
+  (the plug-in's own picture: about 500). Measured in one run: after some 70 openings memory went from 0.35 to 6.6 GB and opening a plug-in from 1.0 to 1.7 s; in a
+  Logic eight hours old it took 5 to 11 s, and then Logic crashed ("AttributeGraph … grow_region"). Closing the project gives nothing back, a restart
+  does. `wear` says when it is due. Open a plug-in once for many settings, not once for each.
 - **File > Save never greys out.** Proof of a save is the date of the project's data file (`saved_within`).
 - After a start, File > Project Alternatives has no rows until File has been opened once.
 

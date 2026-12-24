@@ -1,0 +1,54 @@
+{
+ "name": "Read a track's automation at a bar",
+ "risk": "changes",
+ "what": "Puts the playhead at bar 'bar', beat 'beat' and reads the value that the lane on the selected track 'track' has there. It is the knob's own place as a number, not decibels: good for comparing two places.",
+ "needs": [
+  "track",
+  "bar",
+  "beat"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The lanes must show (automation-show).",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "playhead"
+  },
+  {
+   "do": "read",
+   "note": "the knob's own place as a number, the same whenever the knob stands there",
+   "find": {
+    "name": "Automation Value",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "“{{track}}”",
+      "selected": true
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "the knob's own place as a number, the same whenever the knob stands there",
+   "find": {
+    "name": "Automation Value",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "“{{track}}”",
+      "selected": true
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

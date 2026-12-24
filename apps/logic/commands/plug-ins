@@ -16,7 +16,9 @@ if does == "set" and not (len(sys.argv) >= 7 and len(sys.argv) % 2) or does != "
 project, track = sys.argv[1:3]
 def run(*words):
     out = subprocess.run([hands, "--app", "com.apple.logic10", *words], capture_output=True, text=True)
-    if out.returncode != 0: sys.exit("stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-6:]))
+    if out.returncode != 0:                                       # the first thing that failed is the reason; what follows is every level saying it stopped
+        lines = (out.stdout + out.stderr).splitlines(); why = [re.sub(r"^.*?FAILED: ", "", l) for l in lines if "FAILED: " in l]
+        raise SystemExit("stopped: " + (why[0] if why else "\n".join(lines[-6:])))
     return out.stdout
 def recipe(name, **args): run("run", f"{here}/../recipes/{name}.json", "--project", project, *[w for k, v in args.items() for w in ("--arg", f"{k}={v}")])
 def strips(text):

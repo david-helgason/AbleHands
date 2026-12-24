@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.111 (2026-12-25)
+
+- Logic: `automate` on a plug-in's setting is four times as fast: three points took 20 seconds instead of 90, part of it because Logic was fresh. It opens the plug-in
+  once for each point and reads the points back from the track's header. New recipes `automate-plug-in`, `plug-in-touch` and `automation-read`.
+- Logic: new command `wear` says how worn a long-running Logic is and when a restart is due. Logic keeps everything it draws a plug-in's settings
+  with; after a day of that it gets slow and crashes.
+- `automate` and `plug-ins` say why something stopped, not only that it did.
+
 ## 0.3.110 (2026-12-25)
 
 - `checks/recipes.py` runs again: 0.3.109 went out with a typing error in it. The tool and the recipes are the same.

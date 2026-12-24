@@ -248,6 +248,13 @@ if os.path.exists(hands):
             except ValueError as e: return str(e)
         check("made of others: the scripts refuse a loop", "ends up running itself" in refused("loop"), True)
 
+vm = """Physical footprint:         1.0G
+AttributeGraph Data (old mapping)               3072K      2112K      2112K         0K         0K         0K         0K        3
+AttributeGraph_0x74d1347800                     64.0M       9.9M      9984K         0K     452937      16.8M         0K       0%        4
+AttributeGraph graph data_0x10eafc000           4656K      4560K      4560K         0K      17453      4268K       292K       7%      236
+"""
+counted = function("apps/logic/commands/wear", "objects"); counted.__globals__["re"] = re; check("wear: the drawing objects", counted(vm), 452937)
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

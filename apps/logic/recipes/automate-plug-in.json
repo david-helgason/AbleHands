@@ -1,0 +1,62 @@
+{
+ "name": "Automate a plug-in's setting",
+ "risk": "changes",
+ "what": "Writes the setting 'setting' of a plug-in on track 'track' (strip 'number') as automation points, without playing. 'points' is a list such as [{\"bar\": 1, \"beat\": 1, \"to\": -30}, {\"bar\": 5, \"beat\": 1, \"to\": -10}]. 'kind' is number or switch, 'parameter' what the track header must read (2 Compressor: Threshold). Every point is read when written and again at the end.",
+ "needs": [
+  "track",
+  "number",
+  "plug_in",
+  "kind",
+  "setting",
+  "nth",
+  "parameter",
+  "points"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. The lanes must show (automation-show) and the setting's own must be the one that shows (plug-in-touch, with Autoselect Automation Parameter in Read Mode on); the command automate sees to both and compares the readings. An open plug-in window stops everything else in Logic, so it is opened and closed for each point. Between two points Logic draws a straight line.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "steps": [
+  {
+   "do": "each",
+   "of": "{{points}}",
+   "gives": [
+    "bar",
+    "beat",
+    "to"
+   ],
+   "steps": [
+    {
+     "do": "run",
+     "recipe": "playhead"
+    },
+    {
+     "do": "run",
+     "recipe": "plug-in-touch"
+    },
+    {
+     "do": "run",
+     "recipe": "automation-point"
+    },
+    {
+     "do": "run",
+     "recipe": "automation-read"
+    }
+   ]
+  },
+  {
+   "do": "each",
+   "of": "{{points}}",
+   "gives": [
+    "bar",
+    "beat",
+    "to"
+   ],
+   "steps": [
+    {
+     "do": "run",
+     "recipe": "automation-read"
+    }
+   ]
+  }
+ ]
+}

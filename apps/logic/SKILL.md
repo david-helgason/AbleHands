@@ -31,6 +31,8 @@ the result. This file is how to work. The rest is in two places; read them when 
    recipe. Each carries `verified` (the versions it was proven on) and `unsettled` (what was seen there): read it before a
    change, update it after.
 
+Before a long stretch of work with plug-ins in a Logic that has run for hours: `apps/logic/commands/wear`.
+
 Before a live step:
 
 - `bin/hands where`. If it lists only `Application "Logic Pro"` and no window, the display is off or the screen is

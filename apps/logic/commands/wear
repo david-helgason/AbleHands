@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""wear
+Says how worn the running Logic is: how long it has run, the memory it holds, and the drawing objects it has kept. Exit 1 when a restart is due.
+Logic 13.0.1 never gives back what it draws a plug-in's Controls view with: some 50,000 objects and up to 100 MB for every opening. It gets
+slower, and after a day of that it crashed ("AttributeGraph ... grow_region"). A restart takes half a minute and clears it.
+Only looks, but holds Logic still for a few seconds: not while it plays or records."""
+import os, re, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__)
+DUE = 3_000_000                                                   # opening a plug-in then takes half as long again as in a fresh Logic
+
+def objects(report):
+    """The drawing objects in what vmmap --summary prints: the count column of the AttributeGraph zone."""
+    return sum(int(m) for m in re.findall(r"^AttributeGraph_0x\w+\s+(?:\S+\s+){4}(\d+)\s", report, re.M))
+
+if __name__ == "__main__":
+    pid = subprocess.run(["pgrep", "-x", "Logic Pro"], capture_output=True, text=True).stdout.split()
+    if not pid: sys.exit("Logic Pro is not running")
+    other = busy.claim("logic", "wear")
+    if other: sys.exit(busy.words(other))
+    age = subprocess.run(["ps", "-o", "etime=", "-p", pid[0]], capture_output=True, text=True).stdout.strip()
+    report = subprocess.run(["vmmap", "--summary", pid[0]], capture_output=True, text=True).stdout
+    held = re.search(r"^Physical footprint:\s+(\S+)", report, re.M)
+    if not held: sys.exit("the system did not say (vmmap gave nothing)")
+    n = objects(report)
+    print(f"Logic has run {age} (days-hours:minutes:seconds), holds {held[1]}B and has kept {n / 1e6:.1f} million drawing objects")
+    if n > DUE: sys.exit("a restart is due: save or close the project, quit Logic and open it again")

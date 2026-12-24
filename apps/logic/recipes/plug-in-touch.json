@@ -1,0 +1,48 @@
+{
+ "name": "Move one setting of a plug-in",
+ "risk": "changes",
+ "what": "Opens the plug-in whose slot shows 'plug_in' on strip 'number', called 'track', sets 'setting' to 'to' and closes the window again. 'kind' is number or switch; 'setting' and 'nth' are as in plug-in-number.",
+ "needs": [
+  "track",
+  "number",
+  "plug_in",
+  "kind",
+  "setting",
+  "nth",
+  "to"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. With Mix > Autoselect Automation Parameter in Read Mode on, the lane of the setting then shows on the track, if the knob really moved.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 3,
+  "steps": [
+   {
+    "do": "close",
+    "in_dialog": true,
+    "find": {
+     "kind": "Window",
+     "name": "{{track}}"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "plug-in-open"
+  },
+  {
+   "do": "run",
+   "recipe": "plug-in-{{kind}}",
+   "one_of": [
+    "plug-in-number",
+    "plug-in-switch"
+   ]
+  },
+  {
+   "do": "run",
+   "recipe": "plug-in-close"
+  }
+ ]
+}
