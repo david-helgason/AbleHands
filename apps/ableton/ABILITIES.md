@@ -113,7 +113,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `bus` | one audio track NAME (default "Mix") that every seat plays into, itself playing to Main |
 | `bypass` | switches a device on or off: track=NAME [device=N\|NAME, default 0] [on=true\|false] (on=false is bypassed). Lists the track's devices and which are on |
 | `capture` | Live's Capture MIDI: the notes just played into armed or monitored tracks become a clip. Without do=true only says whether Live has any |
-| `clip` | writes notes into a Session clip: track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]. delete=true empties the slot, or with at=BEAT removes the Arrangement clip that starts there |
+| `clip` | writes notes into a Session clip: track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]. delete=true empties the slot ("deleted" is false when it was empty), or with at=BEAT removes the Arrangement clip that starts there |
 | `clipset` | how a Session clip starts and looks: track=NAME [slot=N] set={color 0..69, launch_mode (Trigger, Gate, Toggle, Repeat), launch_quantization (Global, None, "8 Bars" to "1/32"), legato, muted, looping, velocity_amount 0..1, groove: NAME from the groove pool}; checks all before changing any. Without slot, only color, on the track. A groove can be changed, not removed; follow actions are not offered to scripts |
 | `companion` | a further track for a seat, for short notes or another sound, muted when made: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]; used by live- seats and render |
 | `delete` | deletes a track: track=NAME (a return track too, by its full name, "C-NAME") |

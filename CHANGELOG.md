@@ -1,5 +1,10 @@
 # Changes
 
+## Next
+
+- Live: a slot number a track does not have is answered with the slots it has, for every question, not with a Python error.
+  `clip` with `delete` says in `deleted` whether there was a clip. Script version 52.
+
 ## 0.3.88 (2026-12-24)
 
 - `collect` and `loop-take` (Live) and `qualify` (Logic) start again: the move in 0.3.87 left them looking for `busy.py` in the

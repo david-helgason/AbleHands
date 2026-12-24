@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 51
+VERSION = 52
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -410,6 +410,9 @@ class AbleHands(ControlSurface):
                     elif word in ("false", "off", "no", "0", ""): place[key] = False
                     else: return "%s is true or false, not %s" % (key, place[key])
         if q.get("slot") is not None and (not isinstance(q["slot"], (int, float)) or isinstance(q["slot"], bool) or int(q["slot"]) != q["slot"] or q["slot"] < 0): return "slot is a whole number, counted from 0"
+        if q.get("slot") is not None and isinstance(q.get("track"), str):
+            t = self._find({"name": q["track"]})
+            if t is not None and q["slot"] >= len(t.clip_slots): return "%s has slots 0 to %d" % (t.name, len(t.clip_slots) - 1)
         if q.get("ask") in ("clip", "arrange") and q.get("notes"):
             if float(q["length"]) <= 0: return "length is a number of beats above 0"
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
@@ -422,7 +425,7 @@ class AbleHands(ControlSurface):
         if ask == "state": return self._state()   # tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter
         if ask == "ready": return self._ready(q["seats"])   # how the set measures against a seat plan: seats=[...]. Changes nothing; used by live-ready
         if ask == "setup": return self._setup(q["seats"])   # makes the tracks of a seat plan and sets their input, channel, monitoring and instrument: seats=[...]; used by live-ready --fix and live-seats
-        if ask == "clip":         # writes notes into a Session clip: track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]. delete=true empties the slot, or
+        if ask == "clip":         # writes notes into a Session clip: track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]. delete=true empties the slot ("deleted" is false when it was empty), or
             # with at=BEAT removes the Arrangement clip that starts there
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
@@ -433,8 +436,9 @@ class AbleHands(ControlSurface):
                 return {"ok": True}
             slot = t.clip_slots[int(q.get("slot", 0))]
             if q.get("delete"):                              # delete=true: only empty the slot
-                if slot.has_clip: slot.delete_clip()
-                return {"ok": True}
+                had = slot.has_clip
+                if had: slot.delete_clip()
+                return {"ok": True, "deleted": had}
             import Live
             # Everything is read before the old clip goes: an ask with something missing changes nothing.
             length = float(q["length"]); notes = tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"])
