@@ -3,5 +3,5 @@ bin/
 out/
 settings.local.json
 .sign-identity
-ableton/seats.json
+apps/ableton/seats.json
 __pycache__/

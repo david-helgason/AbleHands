@@ -6,7 +6,7 @@ runs on GitHub can only look at a recipe's form.
 
 Start with `./doctor`. It only looks, and says what this Mac has.
 
-New to the tool? [`textedit/`](textedit/) is the starter: seven small recipes on an app every Mac
+New to the tool? [`apps/textedit/`](apps/textedit/) is the starter: seven small recipes on an app every Mac
 has, with how each was made, step by step.
 
 ## 1. A verification: "this recipe works on my version"
@@ -15,14 +15,14 @@ The smallest useful contribution. A recipe refuses to run on an app version nobo
 on. If it works on yours, say so:
 
 ```bash
-bin/hands run logic/recipes/strip-mute.json --project "text in the window title" --arg track=Flute --arg state=on --dry
+bin/hands run apps/logic/recipes/strip-mute.json --project "text in the window title" --arg track=Flute --arg state=on --dry
 ```
 
 `--dry` finds every control and does nothing. If every step is found, run it for real on a
 scratch document, watching the app:
 
 ```bash
-bin/hands run logic/recipes/strip-mute.json --project "text in the window title" --arg track=Flute --arg state=on --first-run --record --report report.txt
+bin/hands run apps/logic/recipes/strip-mute.json --project "text in the window title" --arg track=Flute --arg state=on --first-run --record --report report.txt
 ```
 
 `--record` adds your app version to the recipe's `verified` list, and only after the run got
@@ -43,7 +43,7 @@ A recipe marked `"risk": "final"` deletes, sends or closes without saving, and n
    ```
 
    It prints a find that names exactly that control, by its identifier where it has one.
-2. Write the steps. A recipe from `logic/recipes/` is the best model. Every recipe needs:
+2. Write the steps. A recipe from `apps/logic/recipes/` is the best model. Every recipe needs:
    - `name`, and `what` in a sentence;
    - `risk`: `reads`, `changes` or `final`, honestly;
    - `steps` that **end in an `expect`**: a check that proves the thing happened, by a value read
@@ -52,7 +52,7 @@ A recipe marked `"risk": "final"` deletes, sends or closes without saving, and n
 3. Run it with `--dry`, then with `--first-run --record --report report.txt` as above.
    A recipe that opens a panel should close it again when it fails, or the panel blocks everything after it:
    `"if_it_fails": {"from": 4, "to": 13, "steps": [...]}` runs its steps (only `press` or `close`, in the dialog or in a window the step names)
-   when step 4 to 13 fails. `logic/recipes/import-midi.json` has one. `"check": ["from_bar < to_bar"]` compares
+   when step 4 to 13 fails. `apps/logic/recipes/import-midi.json` has one. `"check": ["from_bar < to_bar"]` compares
    two whole-number arguments (also `last_track`) before the first step.
 4. `checks/recipes.py` checks the form of every recipe; it must say `0 wrong`. If you touched a
    Python script, `checks/units.py` must say `0 wrong` too.
@@ -70,8 +70,8 @@ the app's `LEARNINGS.md`, under the subject they belong to, with the app version
 the file names. If an entry is wrong, correct it instead of adding a second one. Long measurements go to
 `reference/`: say what you measured and how, and say plainly what you did not test.
 
-A new app gets a folder like [`textedit/`](textedit/): its recipes, a `SKILL.md` with a `name` and `description` at the
-top, a `LEARNINGS.md`, and an `abilities.json` that groups the recipes. Add its name to `APPS` in `checks/abilities.py`.
+A new app gets a folder in `apps/` like [`apps/textedit/`](apps/textedit/): its recipes, a `SKILL.md` with a `name` and `description` at the
+top, a `LEARNINGS.md`, and an `abilities.json` that groups the recipes. Add its name to `APPS` in `checks/abilities.py` and its folder to `skills` in `.claude-plugin/plugin.json`.
 
 `ABILITIES.md` is written for you: say what a recipe does in its `what`, name it in the app's `abilities.json`, and run
 `checks/abilities.py`. Do not edit the file itself.

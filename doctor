@@ -58,7 +58,7 @@ def recipes(folder, name, bundle):
     path, version = app(bundle)
     if not path: note("%s is not installed (only matters if you want to drive it)" % name); return None
     proven = {}
-    for f in glob.glob(os.path.join(root, folder, "recipes", "*.json")):
+    for f in glob.glob(os.path.join(root, "apps", folder, "recipes", "*.json")):
         r = json.load(open(f))
         seen = [e if isinstance(e, str) else e.get("app") for e in r.get("verified", [])] + ([r["verified_on"]] if r.get("verified_on") else [])
         v = "never" if not seen else version if (version in seen or version.split(" ")[0] in seen) else ", ".join(seen)
@@ -68,7 +68,7 @@ def recipes(folder, name, bundle):
     other = sum(n for v, n in proven.items() if v != version)
     mine = os.path.join(support, "recipes", folder)
     for f in sorted(glob.glob(os.path.join(mine, "*.json"))):
-        shipped = os.path.join(root, folder, "recipes", os.path.basename(f))
+        shipped = os.path.join(root, "apps", folder, "recipes", os.path.basename(f))
         if not os.path.exists(shipped): note("your own recipe: %s" % f)
         elif not filecmp.cmp(f, shipped, shallow=False): note("your copy of %s is used in place of the shipped one (%s). If it is a repair, send it back: see CONTRIBUTING.md" % (os.path.basename(f), f))
     if not total: ok("%s %s is installed" % (name, version))
@@ -84,28 +84,28 @@ else:
     short = (live_version or "?").split(" ")[0]
     if short == "12.4.17": ok("Ableton Live %s, the version the script and notes were made on" % short)
     else: note("Ableton Live is %s; the script and notes were made on 12.4.17. Most asks should work on Live 12; the Settings and export dialogs may differ." % short)
-    ours = os.path.join(root, "ableton", "remote-script", "AbleHands", "__init__.py")
+    ours = os.path.join(root, "apps", "ableton", "remote-script", "AbleHands", "__init__.py")
     theirs = os.path.expanduser("~/Music/Ableton/User Library/Remote Scripts/AbleHands/__init__.py")
     if not os.path.exists(ours):
         if not os.path.exists(theirs): note("the control script is not installed in Live")
-    elif not os.path.exists(theirs): note("the control script is not installed in Live yet: ableton/live-setup does it")
-    elif not filecmp.cmp(ours, theirs, shallow=False): note("the control script installed in Live differs from this copy: ableton/live-setup installs it, ableton/reload loads it")
+    elif not os.path.exists(theirs): note("the control script is not installed in Live yet: apps/ableton/live-setup does it")
+    elif not filecmp.cmp(ours, theirs, shallow=False): note("the control script installed in Live differs from this copy: apps/ableton/live-setup installs it, apps/ableton/reload loads it")
     else: ok("the control script is installed in Live's User Library")
     if run(["pgrep", "-x", "Live"])[0] == 0:
-        code, said = run([os.path.join(root, "ableton", "ask"), "version", "3"])
+        code, said = run([os.path.join(root, "apps", "ableton", "ask"), "version", "3"])
         if code == 0: ok("the script inside Live answers (%s)" % said.strip())
-        else: problem("Live is running but the script inside it does not answer", "run ableton/live-setup (it switches the script on in Live's Settings)")
+        else: problem("Live is running but the script inside it does not answer", "run apps/ableton/live-setup (it switches the script on in Live's Settings)")
     else: note("Live is not running, so the script inside it was not asked")
-    sys.path.insert(0, os.path.join(root, "ableton"))
+    sys.path.insert(0, os.path.join(root, "apps", "ableton"))
     try:
         from plan import default_plan
         found = default_plan(quiet=True)
         if found: ok("seat plan: " + found)
-        else: note("no seat plan yet: copy ableton/examples/simple-seats.json to ~/Library/Application Support/AbleHands/seats.json and make it yours")
+        else: note("no seat plan yet: copy apps/ableton/examples/simple-seats.json to ~/Library/Application Support/AbleHands/seats.json and make it yours")
     except ImportError: found = None
     # the open set against the seat plan, as the script sees it
     def live(question):
-        try: return json.loads(run([os.path.join(root, "ableton", "ask"), json.dumps(question), "8"])[1])
+        try: return json.loads(run([os.path.join(root, "apps", "ableton", "ask"), json.dumps(question), "8"])[1])
         except ValueError: return {}
     state = live({"ask": "state"})
     if state.get("ok"):
@@ -122,7 +122,7 @@ else:
             for reason, names in why.items():
                 who = "%d seat%s (%s%s): " % (len(names), "" if len(names) == 1 else "s", ", ".join(names[:4]), ", ..." if len(names) > 4 else "")
                 if "does not exist" in reason: note(who + reason + ". Start the app that sends the notes, then run doctor again")
-                else: problem(who + reason, "ableton/live-seats makes the set match the plan")
+                else: problem(who + reason, "apps/ableton/live-seats makes the set match the plan")
 try:
     import busy
     for held in filter(None, (busy.holder(a) for a in busy.APPS)): note(busy.words(held))

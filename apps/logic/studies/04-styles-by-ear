@@ -1,0 +1,20 @@
+#!/bin/sh
+# Question: do the rarer live playing styles really sound, and can the listening model
+# (studies/listen.py, sends audio to Gemini) tell them apart? Each seat plays five notes, each after
+# its own key switch; the last is plain sustain. Known answers, in order:
+#   Violins I: tremolo, trill (semitone), fortepiano slow, spiccato, sustain
+#   Trumpet:   growl, marcato short, shake, passionate, sustain
+#   Cellos:    tremolo, trill (whole tone), accented sustain, staccato, sustain
+# Yes looks like: the model names the style of most notes without being told.
+cd "$(dirname "$0")/.." || exit 1
+P=$(./setting project)
+while IFS=: read track number file; do
+  echo "=== $track"
+  studies/record-seat "$track" "$number" "studies/data/styles-$file.json" "study styles $file" | tail -1
+  ../../bin/hands run recipes/delete-region.json --allow-final --arg region="$track" --arg number="$number" --arg track="$track" --project "$P" | tail -1
+  python3 studies/listen.py "$HOME/Music/Logic/Bounces/study styles $file.wav"
+done <<EOF
+Violins I:12:violins-i
+Trumpet:7:trumpet
+Cellos:15:cellos
+EOF

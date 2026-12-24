@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.86 (2026-12-24)
+
+- The app folders moved one folder down, into `apps/`: `apps/ableton`, `apps/logic`, `apps/textedit`, `apps/whatsapp`.
+  A command that was `ableton/render` is now `apps/ableton/render`. If you have scripts that call the old paths, change them.
+  Your own recipe copies and seat plan in `~/Library/Application Support/AbleHands` stay where they are.
+- Live: `take` sets the loop, punch in and out and record quantization aside while it records, and puts them back. Each of them
+  doubled, dropped or moved notes. The answer names them in `set_aside`. Script version 51: `apps/ableton/live-setup` installs it.
+- Logic: recording with Cycle on folds the notes into the cycle; the learnings say so.
+
 ## 0.3.85 (2026-12-24)
 
 - The notes are laid out anew, each fact in one place. Every app has `ABILITIES.md` (what can be done, written by `checks/abilities.py`

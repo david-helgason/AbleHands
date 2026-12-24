@@ -107,7 +107,7 @@ bin/hands --app com.apple.TextEdit menu "Format > Make Plain Text" --project not
 ```
 
 The top of [`Sources/hands.swift`](Sources/hands.swift) lists every command and option. For Live
-start at [`ableton/SKILL.md`](ableton/SKILL.md), for Logic at [`logic/SKILL.md`](logic/SKILL.md).
+start at [`apps/ableton/SKILL.md`](apps/ableton/SKILL.md), for Logic at [`apps/logic/SKILL.md`](apps/logic/SKILL.md).
 
 ## What it can do today
 
@@ -115,10 +115,10 @@ Each app has a list of what can be done with it, and a file with what was learne
 
 | App | What can be done | What was learned | In short |
 |---|---|---|---|
-| **Ableton Live** | [abilities](ableton/ABILITIES.md) | [learnings](ableton/LEARNINGS.md) | set it up from nothing, make a set match a [seat plan](#seat-plans-ableton-live), change sounds and playing styles while it plays, turn notes into audio |
-| **Logic Pro** | [abilities](logic/ABILITIES.md) | [learnings](logic/LEARNINGS.md) | build a project, mix, edit regions, turn notes into audio with playing styles, get ready for live MIDI |
-| **WhatsApp** | [abilities](whatsapp/ABILITIES.md) | [learnings](whatsapp/LEARNINGS.md) | export a chat as text, send a note to yourself |
-| **TextEdit** | [abilities](textedit/ABILITIES.md) | [learnings](textedit/LEARNINGS.md) | the starter: seven small recipes on an app every Mac has. Try the tool here first, and copy the pattern for a new app |
+| **Ableton Live** | [abilities](apps/ableton/ABILITIES.md) | [learnings](apps/ableton/LEARNINGS.md) | set it up from nothing, make a set match a [seat plan](#seat-plans-ableton-live), change sounds and playing styles while it plays, turn notes into audio |
+| **Logic Pro** | [abilities](apps/logic/ABILITIES.md) | [learnings](apps/logic/LEARNINGS.md) | build a project, mix, edit regions, turn notes into audio with playing styles, get ready for live MIDI |
+| **WhatsApp** | [abilities](apps/whatsapp/ABILITIES.md) | [learnings](apps/whatsapp/LEARNINGS.md) | export a chat as text, send a note to yourself |
+| **TextEdit** | [abilities](apps/textedit/ABILITIES.md) | [learnings](apps/textedit/LEARNINGS.md) | the starter: seven small recipes on an app every Mac has. Try the tool here first, and copy the pattern for a new app |
 
 ## How it works
 
@@ -136,7 +136,7 @@ cheaper and more predictable than the next:
 
 **From inside the app, where the app has a door.** Ableton Live loads control scripts, so most
 of the Live work is done by a small script of our own inside Live
-([`ableton/remote-script/`](ableton/remote-script/)). It answers JSON questions on a local port,
+([`apps/ableton/remote-script/`](apps/ableton/remote-script/)). It answers JSON questions on a local port,
 needs no Accessibility permission and works with Live in the background. `bin/hands` is used in
 Live only for what a script cannot reach: the Settings window, start-up notices, the export
 dialog and pack downloads.
@@ -264,9 +264,9 @@ in every language; `hands menus` shows it for each row. The row is pressed throu
 like any other: no key is sent. One row must carry the shortcut, or the step fails.
 
 **What this buys in another language.** Proven by switching Live to German and back: with
-identifiers and shortcuts, `ableton/export` and `ableton/live-setup` found every control. What
+identifiers and shortcuts, `apps/ableton/export` and `apps/ableton/live-setup` found every control. What
 stays in the app's language is what a control *shows*: a switch reads "Aus" where it read "Off".
-A check on such a value needs the word in that language; `ableton/export` carries the words of all
+A check on such a value needs the word in that language; `apps/ableton/export` carries the words of all
 seven languages Live offers.
 
 **Let the tool write the find.** Pick a control from `hands see` and ask:
@@ -315,17 +315,17 @@ them for one run.
 
 A seat plan is a JSON file that says which seats there are: name, MIDI channel, sound and fader
 each, the MIDI port the notes arrive on, and optionally knobs, playing styles and a reverb bus.
-`ableton/live-seats` makes the open set match it.
+`apps/ableton/live-seats` makes the open set match it.
 
-- **Start from** [`ableton/examples/simple-seats.json`](ableton/examples/simple-seats.json):
+- **Start from** [`apps/ableton/examples/simple-seats.json`](apps/ableton/examples/simple-seats.json):
   three seats on Drift, an instrument that comes with Live 12.
 - **A full orchestra** is in
-  [`ableton/examples/orchestra-seats.json`](ableton/examples/orchestra-seats.json). It needs Live
+  [`apps/ableton/examples/orchestra-seats.json`](apps/ableton/examples/orchestra-seats.json). It needs Live
   Suite's orchestral packs and the Spitfire quartet racks.
 - **Where yours is looked for,** in this order: the file named on the command line; the file
   named by `HANDS_SEATS`; `~/Library/Application Support/AbleHands/seats.json`;
-  `ableton/seats.json` (not shipped). With none, the scripts stop and say how to start.
-- **A sound this Live does not have** is named in the answer; `ableton/live-sound` finds what is
+  `apps/ableton/seats.json` (not shipped). With none, the scripts stop and say how to start.
+- **A sound this Live does not have** is named in the answer; `apps/ableton/live-sound` finds what is
   there.
 
 ## Sending something back
@@ -339,7 +339,7 @@ commands. From small to large:
   `--record`) and `unsettled` (what you saw).
 - **Learnings**: quirks, dead ends and things that only look like they work are as useful as
   recipes. They go into the app's `LEARNINGS.md`.
-- **A new app**: a folder like `textedit/`, with its recipes, `SKILL.md`, `LEARNINGS.md` and `abilities.json`.
+- **A new app**: a folder like `apps/textedit/`, with its recipes, `SKILL.md`, `LEARNINGS.md` and `abilities.json`.
 - **The tool itself**: keep the guards. A change that makes it guess, or act where it used to
   refuse, needs a very good reason.
 
@@ -373,15 +373,15 @@ by the report.
 | `checks/units.py` | the parts that can be tested with no app: every Python script compiles; pedal, note reading, claims |
 | `.claude-plugin/`, `hooks/` | the Claude Code plugin: manifest, marketplace entry, and the session-start build |
 | `CHANGELOG.md` | what changed in each version |
-| `ableton/`, `logic/`, `whatsapp/`, `textedit/` | one folder per app, each with `SKILL.md` (how to work), `ABILITIES.md` (what can be done, generated), `LEARNINGS.md` (what the app does); `abilities.json` groups the abilities |
-| `ableton/reference/`, `logic/reference/` | the longer measurements behind the learnings |
-| `ableton/remote-script/` | the control script that runs inside Live |
+| `apps/` | one folder per app (`ableton`, `logic`, `whatsapp`, `textedit`), each with `SKILL.md` (how to work), `ABILITIES.md` (what can be done, generated), `LEARNINGS.md` (what the app does); `abilities.json` groups the abilities |
+| `apps/ableton/reference/`, `apps/logic/reference/` | the longer measurements behind the learnings |
+| `apps/ableton/remote-script/` | the control script that runs inside Live |
 | `busy.py` | who is using Live or Logic now, so a long job is not walked into |
-| `ableton/examples/*seats*.json`, `ableton/plan.py` | seat plans to start from, and where your own plan is looked for |
-| `logic/tools/` | small helpers: notes to MIDI file, test MIDI senders, play and stop by MMC, level meter, patch readers |
-| `logic/studies/` | testing only: open questions about Logic as ready-to-run experiments, and the aids they use. Not needed to use the tool. |
-| `logic/examples/`, `ableton/examples/showpiece.json` | note files to render |
-| `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
+| `apps/ableton/examples/*seats*.json`, `apps/ableton/plan.py` | seat plans to start from, and where your own plan is looked for |
+| `apps/logic/tools/` | small helpers: notes to MIDI file, test MIDI senders, play and stop by MMC, level meter, patch readers |
+| `apps/logic/studies/` | testing only: open questions about Logic as ready-to-run experiments, and the aids they use. Not needed to use the tool. |
+| `apps/logic/examples/`, `apps/ableton/examples/showpiece.json` | note files to render |
+| `apps/logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
 
 ## Thanks
 

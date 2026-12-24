@@ -1,0 +1,9 @@
+{
+  "about": "A small seat plan to start from: three seats, each on its own MIDI channel of one port. The sound is Drift, an instrument every edition of Live 12 has; change \"sound\" to any instrument or preset name from Live's browser (apps/ableton/live-sound finds names). \"port\" is the MIDI port your notes arrive on, as Live's settings name it. \"volume\" is the fader: 0.85 is 0 dB. A fuller plan with playing styles, knobs and a reverb bus is orchestra-seats.json beside this file.",
+  "port": "AbleHands",
+  "seats": [
+    {"name": "Keys", "channel": 1, "sound": "Drift", "volume": 0.85},
+    {"name": "Bass", "channel": 2, "sound": "Drift", "volume": 0.85},
+    {"name": "Pad", "channel": 3, "sound": "Drift", "volume": 0.85}
+  ]
+}

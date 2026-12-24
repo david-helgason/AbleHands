@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""After Live crashed: is it asking whether to recover, and answer it.
+
+    apps/ableton/live-recover [--no|--yes]
+
+    without options                 says what Live asks (one JSON line); changes nothing
+    apps/ableton/live-recover --no       answers No: Live starts with an empty set; open your set from its file
+    apps/ableton/live-recover --yes      answers Yes: Live replays what it has of the lost set
+
+When Live starts after it was killed or crashed with unsaved changes it shows, before anything
+else: 'Live unexpectedly quit while you were working on the Live Set "NAME." Would you like to
+recover your work?' with two buttons. Until that is answered the script inside Live does not
+answer and no set is open. The buttons are found by their place (first No, second Yes), so this
+works in every language of Live. Exit 0: no question, or answered; 1: Live is not running or
+shows something else; 2: a question is up and no answer was asked for.
+Seen on Live 12.4.17: Yes did not bring back changes made through the script (a renamed track);
+so --no and opening the set again is the dependable way."""
+import json, os, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../..")); import busy
+busy.options(__doc__, "--yes", "--no")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../bin/hands"); APP = ["--app", "com.ableton.live"]
+def hands(*a):
+    r = subprocess.run([H, *a, *APP], capture_output=True, text=True, timeout=30); return (r.stdout + r.stderr).strip()
+def finish(code, **a): print(json.dumps(a, ensure_ascii=False)); sys.exit(code)
+if subprocess.run(["pgrep", "-f", "MacOS/Live"], capture_output=True).returncode != 0: finish(1, question=None, why="Live is not running")
+where = hands("where")
+if "AXStandardWindow" in where or "  file " in where or "AXDialog" not in where:       # a minimized set calls itself a dialog, and has a file
+    finish(0, question=None)
+seen = hands("see", "--max", "40").splitlines()
+buttons = [l for l in seen if l.startswith("w0/0/") and "  Button " in l]
+if len(buttons) != 2 or not any(l.startswith("w0/0/0  StaticText") for l in seen): finish(1, question=None, why="Live shows a dialog that is not the recovery question")
+text = hands("read", "--kind", "StaticText", "--nth", "2", "--in-dialog", "--no-project").split(" =", 1)[-1]
+names = [b.split('"')[1] for b in buttons]
+if "--no" not in sys.argv and "--yes" not in sys.argv: finish(2, question=text, buttons=names)
+pick = 2 if "--yes" in sys.argv else 1
+out = hands("press", "--kind", "Button", "--nth", str(pick), "--in-dialog", "--no-project")
+if "pressed" not in out: finish(1, question=text, why=out.splitlines()[-1] if out else "the press did nothing")
+for _ in range(30):
+    time.sleep(1)
+    if "AXStandardWindow" in hands("where"): finish(0, question=text, answered=names[pick - 1])
+finish(1, question=text, answered=names[pick - 1], why="no set window came within 30 s")

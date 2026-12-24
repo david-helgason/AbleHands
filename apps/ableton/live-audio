@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Live's audio settings: read them, or change the output device or the buffer size.
+
+    apps/ableton/live-audio [--output TEXT] [--buffer N]
+
+    without options                    prints output and input device, sample rate, buffer size and latency
+    apps/ableton/live-audio --output TEXT   picks the output device whose name contains TEXT first
+                                       ("system": whatever the Mac uses)
+    apps/ableton/live-audio --buffer 256    picks that buffer size (in samples) first
+
+A smaller buffer means less delay between a note arriving and its sound (512 samples at 48 kHz
+read 12.9 ms on a MacBook's speakers) and more work for the Mac; too small and the sound crackles.
+Opens Live's Settings by the shortcut of its menu row, finds the controls by Live's own
+identifiers, and closes Settings again. Reading works with Live behind other apps; --buffer and --output bring
+Live to the front for a moment, because Live's pop-up lists close when it is not in front;
+the app that was in front is put back.
+Needs the screen unlocked. Exit 0 done, 1 failed, 2 Live shows no set window."""
+import json, os, re, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../..")); import busy
+busy.options(__doc__, "--output", "--buffer")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../bin/hands"); APP = "com.ableton.live"
+def finish(code, **a): print(json.dumps(a, ensure_ascii=False)); sys.exit(code)
+def hands(*a, limit=15):
+    try: r = subprocess.run([H, *a, "--app", APP], capture_output=True, text=True, timeout=limit)
+    except subprocess.TimeoutExpired: return ""
+    return r.stdout + r.stderr
+def settings_window():
+    for line in hands("see", "--ids", "--max", "80").splitlines():
+        if "#midiTabButton" in line:
+            w = line.split("/")[0]
+            for row in hands("where").splitlines():
+                if row.startswith(w + " ") and 'Window "' in row: return row.split('"')[1]
+    return None
+def title():
+    settings = settings_window()
+    for line in hands("where").splitlines():
+        if 'Window "' in line and ("AXStandardWindow" in line or "  file " in line) and 'Window ""' not in line and line.split('"')[1] != settings: return line.split('"')[1]
+    return None
+def read():
+    lines = hands("see", "--ids", "--max", "3000").splitlines(); out = {}
+    for l in lines:
+        for key, label in (("output", "Audio Output Device"), ("input", "Audio Input Device")):
+            m = re.search(r'PopUpButton "%s" =(.*?) \[' % label, l)
+            if m: out[key] = m.group(1)
+        if "#audio.SampleRate" in l: out["sample_rate"] = int(re.search(r"=(\d+)", l).group(1))
+        if "#audio.BufferSize" in l: out["buffer"] = int(re.search(r"=(\d+)", l).group(1)); out["buffer_shown"] = re.search(r"=(.*?) #audio", l).group(1)
+    w = next((l.split("/")[0] for l in lines if "#audio.BufferSize" in l), None)
+    ms = [float(m.group(1)) for l in lines if w and l.startswith(w + "/") and "StaticText" in l for m in [re.search(r"=([\d.]+) ms", l)] if m]
+    if len(ms) == 3: out["input_ms"], out["output_ms"], out["overall_ms"] = ms      # the three latency lines, in the window's order
+    return out
+other = busy.claim("live", "its audio settings")
+if other: finish(1, done=False, why=busy.words(other), busy=other)
+project = title()
+if not project: finish(2, why="Live shows no set window (one in full screen is seen only while its desktop is on screen)")
+opened = not settings_window()
+if opened: hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
+hands("press", "--kind", "RadioButton", "--id", "audioTabButton", "--project", project, "--any-window"); time.sleep(1)
+was_front = busy.front(); came = [False]
+def pick(popup, *item):
+    """Opens one of Live's pop-ups and presses a row; Live closes its lists when it is not in front."""
+    came[0] = True
+    for _ in range(3):
+        subprocess.run(["open", "-b", APP]); time.sleep(1)
+        hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)
+        if "pressed" in hands("press", "--kind", "MenuItem", *item, "--project", project, "--any-window"): time.sleep(2.5); return True
+        hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)
+    return False
+before = read(); answer = dict(before); code = 0
+if "buffer" not in before: code = 1; answer["why"] = "Live's Audio settings did not show a buffer size"
+else:
+    if "--output" in sys.argv:
+        want = sys.argv[sys.argv.index("--output") + 1]
+        # "Use System: X" follows the Mac's choice: asking for X by name still picks X itself.
+        now = before.get("output", "").lower()
+        if want.lower() not in now or (now.startswith("use system") and "system" not in want.lower()):
+            picked = pick(("--name", "Audio Output Device"), "--name-has", want)
+            answer = read(); answer["was_output"] = before.get("output")
+            if not picked or want.lower() not in answer.get("output", "").lower(): code = 1; answer["why"] = "Live offers no single output device with %r in its name" % want
+    if "--buffer" in sys.argv and code == 0:
+        want = int(sys.argv[sys.argv.index("--buffer") + 1]); now = read()
+        if want != now["buffer"]:
+            unit = now["buffer_shown"].split(" ", 1)[1] if " " in now["buffer_shown"] else "Samples"    # the row's word, in Live's language
+            picked = pick(("--id", "audio.BufferSize"), "--name", "%d %s" % (want, unit))
+            answer.update(read()); answer["was"] = before["buffer"]
+            if not picked or answer.get("buffer") != want: code = 1; answer["why"] = "Live offers no buffer size of %d samples" % want
+answer.pop("buffer_shown", None)
+if opened: hands("close", "--kind", "Window", "--name", settings_window() or "Settings", "--project", project, "--any-window")
+if came[0] and was_front and was_front != APP: subprocess.run(["open", "-b", was_front])      # put back what was in front
+finish(code, done=code == 0, **answer)

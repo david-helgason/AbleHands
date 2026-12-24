@@ -10,7 +10,7 @@ source = open(os.path.join(root, "Sources", "hands.swift")).read()
 known = set()                                                   # every step word the tool's source names
 for line in source.splitlines():
     if re.search(r'\bverb\b|^\s*case "|\["do"\]', line): known |= set(re.findall(r'"([a-z][a-z-]*)"', line))
-files = sorted(glob.glob(os.path.join(root, "*", "recipes", "*.json")))
+files = sorted(glob.glob(os.path.join(root, "apps", "*", "recipes", "*.json")))
 for f in files:
     name = os.path.relpath(f, root)
     try: r = json.load(open(f))
@@ -49,7 +49,7 @@ for f in files:
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):
         wrong.append('%s: "verified" is a list of {"app": VERSION, "macos": ..., "date": ...}' % name); seen = []
     if (seen or r.get("verified_on")) and steps[-1].get("do") != "expect": wrong.append(name + ": verified, but does not end in a check (expect)")
-others = glob.glob(os.path.join(root, "ableton", "examples", "*seats*.json")) + glob.glob(os.path.join(root, ".claude-plugin", "*.json")) + glob.glob(os.path.join(root, "hooks", "*.json")) + [os.path.join(root, "logic", "settings.json")]
+others = glob.glob(os.path.join(root, "apps", "ableton", "examples", "*seats*.json")) + glob.glob(os.path.join(root, ".claude-plugin", "*.json")) + glob.glob(os.path.join(root, "hooks", "*.json")) + [os.path.join(root, "apps", "logic", "settings.json")]
 for f in others:
     try: d = json.load(open(f))
     except ValueError as e: wrong.append("%s: not JSON (%s)" % (os.path.relpath(f, root), e)); continue

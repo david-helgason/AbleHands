@@ -1,0 +1,61 @@
+{
+ "name": "Send what is on the clipboard to yourself",
+ "risk": "final",
+ "app": "net.whatsapp.WhatsApp",
+ "what": "USES THE CLIPBOARD (the caller must save and restore it; it may hold a secret, so never print or store it). With the chat with yourself open (recipe open-own-notes) and WhatsApp in front: pastes the clipboard into the message field through the Edit menu, presses Send, and checks that a sent message containing {{text}} is in the chat. The script apps/whatsapp/note-to-self puts the text on the clipboard, runs both recipes and puts the clipboard back.",
+ "needs": [
+  "text"
+ ],
+ "unsettled": "Seen on WhatsApp 26.49.75, steps done one by one on 2026-12-21, this recipe as a whole not yet run (hence no verified_on). Setting the field's value by Accessibility puts text in but WhatsApp does not notice (no Send button). Edit > Paste does make it notice, and is greyed until the field has the cursor: one guarded real click gives it that (needs WhatsApp in front). The button right of the field is 'Voice message' while the field is empty and becomes 'Send' (name with a leading U+200E) when it holds text. A sent message is a StaticText named 'Your message, <text>, <time>, Sent to You, …'. The first step refuses to go on unless the open chat is the one with yourself.",
+ "steps": [
+  {
+   "do": "wait",
+   "note": "only ever in the chat with yourself",
+   "find": {
+    "kind": "Button",
+    "name_has": "My notes (You)"
+   }
+  },
+  {
+   "do": "click",
+   "find": {
+    "kind": "TextArea",
+    "name_has": "Compose message"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Edit > Paste"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "TextArea",
+    "name_has": "Compose message",
+    "value": "{{text}}"
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Button",
+    "name_has": "My notes (You)"
+   }
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "‎Send"
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "StaticText",
+    "name_has": "Your message, {{text}}",
+    "nth": 1
+   }
+  }
+ ]
+}

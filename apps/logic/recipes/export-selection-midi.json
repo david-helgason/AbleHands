@@ -1,0 +1,79 @@
+{
+ "name": "Export the selected regions as a MIDI file",
+ "risk": "changes",
+ "what": "File > Export > Selection as MIDI File: saves what is selected in the Tracks area as {{name}}.mid in ~/Music/Logic (the panel must show that folder; it stops if not). if_exists = Replace overwrites a file of that name. Read the notes with apps/logic/tools/mid2notes.py. Select the regions first: an import leaves its own selected.",
+ "needs": [
+  "name",
+  "if_exists"
+ ],
+ "needs_front": true,
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "if_it_fails": {"from": 2, "to": 4, "steps": [
+  {"do": "press", "in_dialog": true, "find": {"kind": "Button", "name": "Cancel"}}
+ ]},
+ "steps": [
+  {
+   "do": "menu",
+   "row": "File > Export > Selection as MIDI File…",
+   "timeout": 2
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "id": "saveAsNameTextField"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 3,
+   "note": "the panel opens where something was last saved; it must be ~/Music/Logic",
+   "find": {
+    "kind": "PopUpButton",
+    "id": "where popup",
+    "value": "Logic"
+   }
+  },
+  {
+   "do": "fill",
+   "in_dialog": true,
+   "to": "{{name}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "find": {
+    "kind": "Button",
+    "id": "OKButton"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "a file of this name is already there",
+   "only_if": {
+    "kind": "Button",
+    "name": "Replace"
+   },
+   "only_if_wait": 1.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{if_exists}}"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 20,
+   "find": {
+    "kind": "Window",
+    "name_has": "Save MIDI File"
+   }
+  }
+ ]
+}

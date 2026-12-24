@@ -29,7 +29,7 @@ def command_says(path):
 
 def questions(app):
     """The questions Live's script answers, each with the comment beside it."""
-    f, said = os.path.join(root, app, "remote-script", "AbleHands", "__init__.py"), {}
+    f, said = os.path.join(root, "apps", app, "remote-script", "AbleHands", "__init__.py"), {}
     if not os.path.exists(f): return said
     lines = open(f).read().split("\n")
     for i, line in enumerate(lines):
@@ -64,7 +64,7 @@ def page(app, d, recipes, commands, asks):
     if commands:
         w("## Commands\n\nRun from the repository's root. The rest of what each one takes and answers is at the top of its file.\n\n| Command | Does | Call |\n|---|---|---|")
         for c in sorted(commands):
-            call, does = command_says(os.path.join(root, app, c)); w("| [`%s/%s`](%s) | %s | `%s` |" % (app, c, c, cell(does), call.replace("|", "\\|")))
+            call, does = command_says(os.path.join(root, "apps", app, c)); w("| [`apps/%s/%s`](%s) | %s | `%s` |" % (app, c, c, cell(does), call.replace("|", "\\|")))
         w("")
     if recipes:
         w('## Recipes\n\n`bin/hands run %s/recipes/NAME.json --project "text in the window title" --arg name=value`\n\n| Recipe | Arguments | Does | Proven on |\n|---|---|---|---|' % app)
@@ -83,21 +83,21 @@ def page(app, d, recipes, commands, asks):
     return "\n".join(out)
 
 for app in APPS:
-    folder = os.path.join(root, app); d = json.load(open(os.path.join(folder, "abilities.json")))
+    folder = os.path.join(root, "apps", app); d = json.load(open(os.path.join(folder, "abilities.json")))
     recipes = {os.path.basename(p)[:-5]: json.load(open(p)) for p in glob.glob(os.path.join(folder, "recipes", "*.json"))}
     commands = {n for n in os.listdir(folder) if "." not in n and os.path.isfile(os.path.join(folder, n)) and os.access(os.path.join(folder, n), os.X_OK)}
     asks = questions(app); real = set(recipes) | commands | {"ask:" + a for a in asks}
     said = {r for g in d["abilities"] for i in g["items"] for r in i[1]}; also = set(re.findall(r"`([\w-]+)`", d.get("plumbing", "")))
-    for r in sorted(said - real): wrong.append("%s/abilities.json names %s, which does not exist" % (app, r))
-    for r in sorted(real - said - also - {"ask:" + x for x in also}): wrong.append("%s/abilities.json says nothing about %s" % (app, r))
+    for r in sorted(said - real): wrong.append("apps/%s/abilities.json names %s, which does not exist" % (app, r))
+    for r in sorted(real - said - also - {"ask:" + x for x in also}): wrong.append("apps/%s/abilities.json says nothing about %s" % (app, r))
     for a, (_, words) in asks.items():
         if not words: wrong.append("%s: the question %s has no description beside it in the script" % (app, a))
     for c in commands:
-        if not command_says(os.path.join(folder, c))[1]: wrong.append("%s/%s does not say at its top what it does" % (app, c))
+        if not command_says(os.path.join(folder, c))[1]: wrong.append("apps/%s/%s does not say at its top what it does" % (app, c))
     new, f = page(app, d, recipes, commands, asks), os.path.join(folder, "ABILITIES.md")
     old = open(f).read() if os.path.exists(f) else ""
-    if look and old != new: wrong.append("%s/ABILITIES.md is out of date: run checks/abilities.py" % app)
-    elif not look and old != new: open(f, "w").write(new); print("wrote %s/ABILITIES.md" % app)
+    if look and old != new: wrong.append("apps/%s/ABILITIES.md is out of date: run checks/abilities.py" % app)
+    elif not look and old != new: open(f, "w").write(new); print("wrote apps/%s/ABILITIES.md" % app)
 for x in wrong: print(x)
 print("%d pages, %d wrong" % (len(APPS), len(wrong)))
 sys.exit(1 if wrong else 0)

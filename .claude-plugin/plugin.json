@@ -1,6 +1,6 @@
 {
   "name": "ablehands",
-  "version": "0.3.85",
+  "version": "0.3.86",
   "description": "Operate Mac apps that have no real scripting interface, through Accessibility: guarded primitives, verified recipes, and written skills for Ableton Live, Logic Pro, WhatsApp and TextEdit.",
   "author": {
     "name": "David Helgason"
@@ -16,9 +16,9 @@
     "logic-pro"
   ],
   "skills": [
-    "./ableton",
-    "./logic",
-    "./whatsapp",
-    "./textedit"
+    "./apps/ableton",
+    "./apps/logic",
+    "./apps/whatsapp",
+    "./apps/textedit"
   ]
 }

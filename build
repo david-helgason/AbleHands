@@ -3,7 +3,7 @@
 #                     ./build --if-needed  build only when bin/hands is missing or older than its
 #                                          source; says nothing when there is nothing to do
 #                     ./build --ship DIR   for another Mac: DIR/hands and DIR/midi-sources (what
-#                                          logic/live-ready wants as logic/out/midi-sources),
+#                                          apps/logic/live-ready wants as apps/logic/out/midi-sources),
 #                                          Apple silicon and Intel, macOS 14.0 and later, unsigned
 #                                          beyond ad hoc: whoever ships them signs them
 # If a signing identity is named (env HANDS_SIGN_IDENTITY, or the first line of the git-ignored
@@ -20,7 +20,7 @@ if [ "$1" = "--ship" ]; then
   mkdir -p "$2" || exit 1
   parts=$(mktemp -d) || exit 1
   trap 'rm -rf "$parts"' EXIT
-  for name in hands:Sources/hands.swift midi-sources:logic/tools/midi-sources.swift; do
+  for name in hands:Sources/hands.swift midi-sources:apps/logic/tools/midi-sources.swift; do
     out=${name%%:*}; source=${name#*:}
     for arch in arm64 x86_64; do
       swiftc -O -swift-version 5 -target "$arch-apple-macos14.0" "$source" -o "$parts/$out-$arch" || exit 1

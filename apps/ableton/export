@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Live's own export (File > Export Audio/Video...), driven through bin/hands: many times faster
+than real time, and Live need not be in front. The screen must be unlocked and look-only off.
+
+    apps/ableton/export OUT.wav --beats N [--track NAME] [--start-bar N]
+    apps/ableton/export OUT.wav --beats N --stems DIR [--mix NAME]
+    options: --rate 44100|48000|96000...  --bits 16|24|32  --type WAV|AIFF|FLAC  --mono  --normalize
+
+Writes what the Arrangement plays from bar --start-bar (1) for N beats (the set's own tempo and
+4/4 bars) as WAV, 48 kHz, 24 bit, stereo, not normalized, unless the options say otherwise (give
+OUT the ending of the type: .wav, .aif, .flac). --track is a row of the dialog's track chooser ("Main" by
+default; "Mix" is the seats after their shared reverb, before the main volume). Live writes the
+file into the folder its save panel points at: the set's project folder, or the folder of the
+last export when that was another project. This command finds it in either (and in ~/Music/Ableton,
+two folders deep) and moves it to OUT.wav. One JSON line; exit 0 done, 1 failed.
+--stems DIR exports "All Individual Tracks" in one go instead: the file of the track --mix ("Mix")
+becomes OUT.wav, the file of every track called "NAME ~export" (a render's copies of the seats)
+goes to DIR/NAME.wav, the files of all other tracks are removed.
+
+"all_silent" in the answer is true when a WAVE file holds no sound, and "perhaps" then names what is on solo or muted
+(an export respects both); null for other types.
+
+With look-only on it does nothing and says so (--app is accepted and means nothing)."""
+import json, os, shutil, subprocess, sys, time
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../..")); import busy
+busy.options(__doc__, "--beats", "--track", "--start-bar", "--stems", "--mix", "--rate", "--bits", "--type", "--mono", "--normalize", "--app")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../bin/hands"); APP = ["--app", "com.ableton.live"]
+def opt(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+if len(sys.argv) < 2 or sys.argv[1].startswith("--") or opt("--beats") is None: sys.exit(__doc__)
+out = os.path.abspath(sys.argv[1]); beats = busy.number("--beats", 0); track = opt("--track", "Main"); start = int(busy.number("--start-bar", 1))
+stems = opt("--stems"); mix = opt("--mix", "Mix")
+rate = opt("--rate", "48000"); bits = opt("--bits", "24"); kind = opt("--type", "WAV").upper()
+ENDING = {"WAV": ".wav", "AIFF": ".aif", "FLAC": ".flac"}
+if kind not in ENDING: sys.exit("--type is WAV, AIFF or FLAC")
+ending = ENDING[kind]
+if beats <= 0: finish(1, why="--beats is a number above 0")
+if start < 1: finish(1, why="--start-bar is 1 or more")
+if os.path.splitext(out)[1].lower() not in (ending, ending + "f" if kind == "AIFF" else ending): finish(1, why="a %s file ends in %s" % (kind, ending))
+busy.folder_for(out)
+if stems: track = "All Individual Tracks"
+other = busy.claim("live", "an export")
+if other: finish(1, why=busy.words(other), busy=other)
+state = json.loads(subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True).stdout or "{}")
+if not state.get("ok"): finish(1, why="the AbleHands script in Live does not answer")
+if state.get("playing"): finish(1, why="Live is playing or recording: export when it has stopped")
+title, folder = state["set"], os.path.dirname(state["file"])
+def hands(*a, dialog=True, ok_codes=()):
+    r = subprocess.run([H, *a, "--project", title, *(["--in-dialog"] if dialog else []), *APP], capture_output=True, text=True, timeout=30)
+    said = [l for l in (r.stderr + r.stdout).strip().splitlines() if not l.startswith("note:")][-1:] or [""]    # a note says a control was found by its identifier under another label
+    if r.returncode != 0 and not any(c in said[0] for c in ok_codes): cancel(); finish(1, why=said[0], step=" ".join(a))
+    return said[0]
+def windows(): return subprocess.run([H, "where", *APP], capture_output=True, text=True).stdout
+def asking():
+    """Is a dialog or panel up? The set's own window, known by its file, calls itself a dialog while it is minimized."""
+    return any("AXDialog" in l and "  file " not in l for l in windows().splitlines())
+def wait(test, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if test(): return True
+        time.sleep(0.1)
+    return False
+def cancel():      # leave no dialog behind: the save panel first (the system's, button "Cancel"), then the export dialog (by identifier)
+    for find in (["--name", "Cancel"], ["--id", "Base.FinalButtonsBox.CancelButton"], ["--name", "Cancel"]):
+        if asking(): subprocess.run([H, "press", "--kind", "Button", *find, "--project", title, "--in-dialog", *APP], capture_output=True)
+        time.sleep(0.4)
+began = time.time()
+hands("menu", "key:⇧⌘R", dialog=False)        # File > Export Audio/Video..., named by its shortcut: the same row in every language
+if not wait(asking, 5): finish(1, why="the export dialog did not open")
+# Every control of the dialog is found by Live's own identifier (hands see --ids shows them), which
+# stays the same when Live's language or a label changes; the name is given too, for the log.
+B = "Base."
+IDS = {"Rendered Track Chooser": "RenderedTrack", "Render as Loop": "RenderAsLoopBox.RenderAsLoop", "Convert to Mono": "ConvertToMonoBox.ConvertToMono",
+       "Normalize": "NormalizeBox.Normalize", "Create Analysis File": "AnalysisFileBox.CreateAnalysisFile", "Encode PCM": "EncodePcmBox.EncodePcm",
+       "Encode MP3": "EncodeMp3Box.EncodeMp3", "Create Video with Rendered Audio": "VideoOptionsCardView.CreateVideoBox.CreateVideo",
+       "Sample Rate": "SampleRateBox.SampleRate", "File Type": "FileTypeBox.FileType",
+       "Recording Bit Depth": "FileTypeOptionsBox.FileTypeOptionsCardView.BitDepthBox.BitDepth", "Export": "FinalButtonsBox.ExportButton"}
+PARTS = {"Bar": "Bars", "Beat": "Beats", "Sixteenths": "Subdivisions"}
+def box(which, part, value): hands("set", "--kind", "Slider", "--id", B + "Render%sBox.Render%s.%s" % (which, which, PARTS[part]), "--name", "%s of Rendered Audio File (%s)" % (which, part), "--to", str(value))
+def menu(name, row): hands("choose", "--kind", "PopUpButton", "--id", B + IDS[name], "--name", name, "--to", row)
+# What a switch shows is a word in Live's language. These are the words of all seven languages Live 12.4.17
+# offers, each read from the dialog itself (French and Spanish show the English words; then German, Italian,
+# Japanese, Chinese). A word that is not here stops the command, which names it.
+WORDS = {"Off": ("Off", "Aus", "No", "オフ", "关"), "On": ("On", "An", "Sì", "オン", "开")}
+def switch(name, value):
+    find = ["--kind", "Button", "--id", B + IDS[name], "--name", name]
+    shows = hands("read", *find).rsplit("=", 1)[-1].strip()
+    if shows in WORDS[value]: return
+    other = WORDS["On" if value == "Off" else "Off"]
+    if shows not in other: cancel(); finish(1, why="the switch %s shows “%s”, a word this command does not know: add it to WORDS in apps/ableton/export" % (name, shows))
+    hands("press", *find)
+    if hands("read", *find).rsplit("=", 1)[-1].strip() not in WORDS[value]: cancel(); finish(1, why="the switch %s did not turn %s" % (name, value))
+if stems:      # "All Individual Tracks" is the second row in every language; its name is not
+    r = subprocess.run([H, "choose", "--kind", "PopUpButton", "--id", B + IDS["Rendered Track Chooser"], "--to", "(no such row)", "--project", title, "--in-dialog", *APP], capture_output=True, text=True, timeout=30)
+    rows = (r.stdout + r.stderr).split("(rows: ", 1)[-1].rsplit(")", 1)[0].split(", ")
+    if len(rows) < 2: cancel(); finish(1, why="the track chooser's rows did not read")
+    track = rows[1]
+menu("Rendered Track Chooser", track)
+sixteenths = round(beats * 4)
+for part, value in (("Bar", start), ("Beat", 1), ("Sixteenths", 1)): box("Start", part, value)
+for part, value in (("Bar", sixteenths // 16), ("Beat", sixteenths % 16 // 4), ("Sixteenths", sixteenths % 4)): box("Length", part, value)
+for name, value in (("Render as Loop", "Off"), ("Convert to Mono", "On" if "--mono" in sys.argv else "Off"), ("Normalize", "On" if "--normalize" in sys.argv else "Off"), ("Create Analysis File", "Off"),
+                    ("Encode PCM", "On"), ("Encode MP3", "Off"), ("Create Video with Rendered Audio", "Off")): switch(name, value)
+menu("Sample Rate", rate); menu("File Type", kind); menu("Recording Bit Depth", bits)
+hands("press", "--kind", "Button", "--id", B + IDS["Export"], "--name", "Export", ok_codes=("-25204",))     # the save panel opens before Live answers the press
+if not wait(lambda: 'Window "Save"' in windows(), 5): cancel(); finish(1, why="no save panel after Export")
+name = "ablehands-export-%d" % time.time()
+hands("set", "--in", "Window:Save", "--kind", "TextField", "--id", "saveAsNameTextField", "--to", name)      # the system's save panel has identifiers too
+pressed = time.time()
+hands("press", "--in", "Window:Save", "--kind", "Button", "--id", "OKButton", "--name", "Save")
+remembered = os.path.expanduser("~/Library/Application Support/AbleHands/export-folders")
+def elsewhere():    # the save panel points at the folder of the last export, which may be another project's: look there too
+    places = [l.strip() for l in open(remembered)] if os.path.exists(remembered) else []
+    base = os.path.expanduser("~/Music/Ableton")
+    for root, dirs, files in os.walk(base):
+        if root[len(base):].count(os.sep) >= 2: dirs[:] = []
+        places.append(root)
+    for place in places:
+        try:
+            if any(f.startswith(name) for f in os.listdir(place)): return place
+        except OSError: pass
+gone_since = [None]
+def written():
+    global folder
+    found = [os.path.join(folder, f) for f in os.listdir(folder) if f.startswith(name) and f.endswith(ending)]
+    if not found and not asking():
+        gone_since[0] = gone_since[0] or time.time()
+        if time.time() - gone_since[0] > 2:
+            other = elsewhere()
+            if other: folder = other; return written()
+    return found
+if not wait(lambda: not asking() and written(), max(60, beats) * (20 if stems else 1)): cancel(); finish(1, why="no file after Save: not in the set's folder, nor in a folder of an earlier export, nor in ~/Music/Ableton (the save panel points somewhere else)", looked_in=folder)
+took = time.time() - pressed
+try:
+    known = [l.strip() for l in open(remembered)] if os.path.exists(remembered) else []
+    if folder not in known: os.makedirs(os.path.dirname(remembered), exist_ok=True); open(remembered, "a").write(folder + "\n")
+except OSError: pass
+seat_files = {}
+if stems:
+    os.makedirs(stems, exist_ok=True); found_mix = False
+    for path in written():
+        of = os.path.basename(path)[len(name) + 1:-len(ending)]                # Live names each file "NAME TRACK.wav"
+        if of == mix: shutil.move(path, out); found_mix = True
+        elif of.endswith(" ~export"): seat_files[of[:-8]] = os.path.join(os.path.abspath(stems), of[:-8] + ending); shutil.move(path, seat_files[of[:-8]])
+    if not found_mix: finish(1, why="the export wrote no file for the track %s" % mix, looked_in=folder)
+else:
+    shutil.move(written()[0], out)
+for f in os.listdir(folder):
+    if f.startswith(name): os.remove(os.path.join(folder, f))        # the other tracks' files, and an analysis file if Live wrote one
+# An export writes what the set plays, so a solo or a mute is respected; but a file without sound is not passed over in silence.
+hushed = {"all_silent": busy.silent(out)}
+if hushed["all_silent"]:
+    def ask(q):
+        r = subprocess.run([os.path.join(here, "ask"), json.dumps(q)], capture_output=True, text=True)
+        return json.loads(r.stdout) if r.returncode == 0 else {}
+    soloed = ask({"ask": "solo", "track": state["tracks"][0]["name"]}).get("soloed", []) if state.get("tracks") else []
+    of = mix if stems else track
+    hushed["perhaps"] = ["solo on " + n for n in soloed if n != of] + ([of + " is muted"] if ask({"ask": "mute", "track": of}).get("mute") else [])
+finish(0, **hushed, file=out, track=track, beats=beats, export_seconds=round(took, 1), all_seconds=round(time.time() - began, 1), **({"seat_files": seat_files} if stems else {}))

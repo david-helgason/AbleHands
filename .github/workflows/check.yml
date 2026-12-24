@@ -21,4 +21,4 @@ jobs:
       - name: Scripts compile, and the parts that need no app
         run: checks/units.py
       - name: Swift tools parse
-        run: for f in logic/tools/*.swift; do swiftc -parse "$f" || exit 1; done
+        run: for f in apps/logic/tools/*.swift; do swiftc -parse "$f" || exit 1; done

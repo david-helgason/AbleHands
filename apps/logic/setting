@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""setting KEY   prints one setting. Looked up, first hit wins: the environment (HANDS_PROJECT,
+HANDS_MIDI_PORT), apps/logic/settings.local.json (yours, not in the repository), apps/logic/settings.json.
+  project    text contained in the title of the Logic project window the scripts work on
+  midi_port  the virtual MIDI port the seats listen to and the test senders play on"""
+import json, os, sys
+here = os.path.dirname(os.path.realpath(__file__))
+def setting(key):
+    env = os.environ.get("HANDS_" + key.upper())
+    if env: return env
+    for name in ("settings.local.json", "settings.json"):
+        try:
+            value = json.load(open(os.path.join(here, name))).get(key)
+            if value: return value
+        except FileNotFoundError: pass
+    sys.exit(f"no setting called {key}")
+if __name__ == "__main__":
+    if len(sys.argv) != 2: sys.exit(__doc__)
+    print(setting(sys.argv[1]))

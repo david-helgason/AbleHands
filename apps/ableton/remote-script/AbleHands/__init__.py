@@ -1,0 +1,1211 @@
+"""AbleHands for Ableton Live: a small control surface script of our own.
+
+Live loads it when the user picks "AbleHands" under Settings > Link, Tempo & MIDI > Control Surface.
+It listens on 127.0.0.1 (UDP, port below) and answers one JSON question per packet with one JSON
+answer. Nothing leaves this Mac; nothing is pressed on screen; no Accessibility permission is used.
+
+Questions ("ask"):
+  state                       what is open: tempo, playing, every track with its MIDI input, channel,
+                              monitoring and devices
+  ready   seats=[...]         are these seats listening?  seat = {"name", "port", "channel"}
+  setup   seats=[...]         make what is missing: one MIDI track per seat, input = port and channel,
+                              monitoring In, and seat["instrument"] loaded when the track has none
+  clip    track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] [slot=0] [fire=true]
+                              write notes into a Session clip (and start it)
+  arrange track=NAME start=BEAT length=BEATS notes=[...] [replace=true]   the same into the Arrangement
+                              (replace: first remove the track's clips; with no notes, only that)
+  monitor track=NAME state=In|Auto|Off
+  sound   track=NAME name=TEXT [in=sounds|instruments|packs]  replace the track's devices by a browser sound
+  browse  in=packs [path=[...]]                               list names in Live's browser
+  dialog  [press=N]            what Live is asking; press its button N (counted from 0)
+  delete  track=NAME
+  bus     seats=[NAMES] [name=Mix] [reverb=true]             all seats play into one audio track
+  record  on=true|false [from=Mix] [into=Render] [start=BEAT]  record that track to a file, in real time
+  macro   track=NAME [name=TEXT [value=N]]   read or set a knob of the track's first device
+  volume  track=NAME [value=0..1]            a track's fader (0.85 is 0 dB)
+  main    [volume=0..1]        Live's main volume (0.85 is 0 dB)
+  version
+  explore code=PYTHON          learning only, and only while a marker file exists (see below)
+  play / stop / tempo bpm=N
+"""
+import json, socket
+
+from _Framework.ControlSurface import ControlSurface
+
+PORT = 19741
+VERSION = 51
+MONITOR = {0: "In", 1: "Auto", 2: "Off"}
+KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
+
+
+def create_instance(c_instance):
+    return AbleHands(c_instance)
+
+
+class AbleHands(ControlSurface):
+    def __init__(self, c_instance):
+        super(AbleHands, self).__init__(c_instance)
+        self._sock = None
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("127.0.0.1", PORT))
+            s.setblocking(False)
+            self._sock = s
+            self.log_message("AbleHands: listening on 127.0.0.1:%d" % PORT)
+        except Exception as e:  # the port is taken: say so in Live's log and stay silent
+            self.log_message("AbleHands: could not listen on port %d: %r" % (PORT, e))
+
+    def disconnect(self):
+        if self._sock:
+            self._sock.close()
+            self._sock = None
+        super(AbleHands, self).disconnect()
+
+    def build_midi_map(self, midi_map_handle):
+        """Controllers from the port chosen as this control surface's Input (Settings > Link, Tempo & MIDI) turn
+        the seats' knobs, with no message to this script: on a seat's own MIDI channel, controller 1 turns
+        "Dynamics" and controller 16 turns "Technique" of the seat's first device (KNOB_CONTROLLERS).
+        Live asks for this map at start and after request_rebuild_midi_map (the `remap` ask)."""
+        super(AbleHands, self).build_midi_map(midi_map_handle)
+        import Live
+        self._mapped = []
+        for t in self.song().tracks:
+            try:
+                if not t.has_midi_input or not len(t.devices): continue
+                n = self._seat_channels().get(t.name)
+                if n is None: continue
+                for controller, knob in KNOB_CONTROLLERS.items():
+                    p = next((p for p in t.devices[0].parameters if p.name == knob), None)
+                    if p is not None and Live.MidiMap.map_midi_cc(midi_map_handle, p, n, controller, Live.MidiMap.MapMode.absolute, True):
+                        self._mapped.append([t.name, n + 1, controller, knob])
+            except Exception as e:
+                self.log_message("AbleHands: midi map, %s: %r" % (t.name, e))
+
+    def _seat_channels(self):
+        """Track name -> MIDI channel (0-15). A track whose port is away shows no channel: the last one seen is kept."""
+        known = getattr(self, "_channels", None)
+        if known is None: known = self._channels = {}
+        for t in self.song().tracks:
+            try:
+                if not t.has_midi_input: continue
+                name = t.input_routing_channel.display_name
+                if name.startswith("Ch. "): known[t.name] = int(name[4:]) - 1
+            except Exception:
+                pass
+        return known
+
+    def update_display(self):  # Live calls this about ten times a second
+        super(AbleHands, self).update_display()
+        self._ticks = getattr(self, "_ticks", 0) + 1
+        if self._ticks % 30 == 0:              # every three seconds: when seats or their sounds changed, map the controllers again
+            try:
+                now = sorted((name, n, len(self._named(name).devices) if self._named(name) is not None else 0) for name, n in self._seat_channels().items())
+                if now != getattr(self, "_map_basis", None):
+                    self._map_basis = now; self.request_rebuild_midi_map()
+            except Exception as e:
+                self.log_message("AbleHands: map check: %r" % e)
+        todo = getattr(self, "_todo", None)
+        if todo:                               # one queued step per tick: Live moves the playhead only between ticks (see the marks ask)
+            step = todo.pop(0)
+            try: step()
+            except Exception as e:
+                self.log_message("AbleHands: queued step: %r" % e); del todo[:]
+        if not self._sock:
+            return
+        for _ in range(8):
+            try:
+                data, sender = self._sock.recvfrom(65535)
+            except (BlockingIOError, socket.error):
+                return
+            try:
+                question = json.loads(data.decode("utf-8"))
+                if "question_in_file" in question:        # a question too long for one message
+                    with open(question["question_in_file"]) as f: question = json.load(f)
+                if question.get("ask") in ("style", "knobs", "macro", "sound", "mute"):   # remembered for the `heard` ask
+                    import time
+                    log = getattr(self, "_heard", None)
+                    if log is None: log = self._heard = []
+                    log.append([round(time.time(), 2), question]); del log[:-400]
+                answer = self._answer(question)
+                if question.get("ask") in ("style", "knobs") and getattr(self, "_heard", None): self._heard[-1].append(answer.get("ok") and answer.get("ready", True))
+            except Exception as e:
+                missing = isinstance(e, KeyError) and len(e.args) == 1 and isinstance(question, dict) and isinstance(e.args[0], str) and e.args[0] not in question
+                answer = {"ok": False, "why": "%s needs \"%s\"" % (question.get("ask"), e.args[0]) if missing else repr(e)}
+            try:
+                text = json.dumps(answer).encode("utf-8")
+                if len(text) > 8000:                       # too long for one message: the answer goes into a file
+                    import os, tempfile
+                    folder = os.path.expanduser("~/Library/Application Support/AbleHands/long"); os.makedirs(folder, exist_ok=True)
+                    fd, path = tempfile.mkstemp(suffix=".json", dir=folder)
+                    with os.fdopen(fd, "wb") as f: f.write(text)
+                    text = json.dumps({"answer_in_file": path}).encode("utf-8")
+                self._sock.sendto(text, sender)
+            except Exception as e:
+                self.log_message("AbleHands: could not answer: %r" % e)
+
+    # --- looking ---
+
+    def _track(self, t):
+        d = {"name": t.name, "midi": bool(t.has_midi_input), "devices": [x.name for x in t.devices]}
+        if t.has_midi_input:
+            d["input"] = t.input_routing_type.display_name
+            d["channel"] = t.input_routing_channel.display_name
+            d["monitoring"] = MONITOR.get(t.current_monitoring_state, "?")
+            d["mute"] = bool(t.mute)
+            d["arm"] = bool(t.arm) if t.can_be_armed else None
+        if t.has_audio_output:
+            d["meter"] = round(max(t.output_meter_left, t.output_meter_right), 3)   # 0 silent .. 1 full
+        return d
+
+    def _state(self):
+        song = self.song()
+        return {"ok": True, "tempo": song.tempo, "playing": bool(song.is_playing), "main": str(song.master_track.mixer_device.volume),
+                "set": getattr(song, "name", None), "file": getattr(song, "file_path", None),
+                "tracks": [self._track(t) for t in song.tracks]}
+
+    @staticmethod
+    def _channel_name(n):
+        return "Ch. %d" % int(n)
+
+    def _find(self, seat):
+        for t in self.song().tracks:
+            if t.name == seat["name"]:
+                return t
+        return None
+
+    def _seat_report(self, seat):
+        t = self._find(seat)
+        if t is None:
+            return {"name": seat["name"], "ready": False, "why": "no track with this name"}
+        r = self._track(t)
+        wrong = []
+        if not r.get("input"): wrong.append("its MIDI input is not there now (Live shows none: the sending app's port %s does not exist)" % seat["port"])
+        elif r.get("input") != seat["port"]: wrong.append("input is %s" % r.get("input"))
+        if r.get("input") and r.get("channel") != self._channel_name(seat["channel"]): wrong.append("channel is %s" % r.get("channel"))
+        if r.get("monitoring") != "In": wrong.append("monitoring is %s" % r.get("monitoring"))
+        if not any(x.can_have_chains or x.type == 1 for x in t.devices): wrong.append("no instrument")
+        r.update({"ready": not wrong, "why": "; ".join(wrong)})
+        return r
+
+    def _ready(self, seats):
+        reports = [self._seat_report(s) for s in seats]
+        return {"ok": True, "ready": all(r["ready"] for r in reports), "seats": reports}
+
+    # --- changing ---
+
+    def _load(self, track, wanted):
+        """Loads a built-in instrument by name ("Drift", "Analog" ...) onto the track."""
+        try:                                   # Track.insert_device: Live 12.3 and later, built-in devices by name
+            track.insert_device(wanted)
+            return ""
+        except Exception:
+            pass
+        browser = self.application().browser    # older Live: through the browser
+        found = None
+        stack = [(browser.instruments, 0)]
+        while stack and found is None:
+            item, depth = stack.pop()
+            for child in item.children:
+                base = child.name.rsplit(".", 1)[0]
+                if child.is_loadable and (child.name == wanted or base == wanted):
+                    found = child
+                    break
+                if depth < 1 and child.is_folder:
+                    stack.append((child, depth + 1))
+        if found is None:
+            return "no instrument called %s in Live's browser" % wanted
+        self.song().view.selected_track = track
+        browser.load_item(found)
+        return ""
+
+    def _search(self, item, wanted, depth, seen):
+        """The first loadable browser item whose name (with or without its ending) is `wanted`; at most 4 levels and 20000 items."""
+        for child in item.children:
+            seen[0] += 1
+            if seen[0] > 20000: return None
+            if child.is_loadable and (child.name == wanted or child.name.rsplit(".", 1)[0] == wanted): return child
+            if child.is_folder and depth < 4:
+                found = self._search(child, wanted, depth + 1, seen)
+                if found is not None: return found
+        return None
+
+    def _named(self, name):
+        return next((t for t in self.song().tracks if t.name == name), None)
+
+    @staticmethod
+    def _amount(text):
+        """A shown value as a number in base units ("800 ms" -> 0.8, "2.5 kHz" -> 2500), with its unit; None if it is not one."""
+        import re
+        m = re.match(r"\s*([-+\u2212]?(?:inf|\d+(?:[.,]\d+)?))\s*([^\d\s]*)", str(text))
+        if not m: return None
+        n = float(m.group(1).replace(",", ".").replace("\u2212", "-"))
+        unit = m.group(2)
+        scale, base = {"ms": (0.001, "s"), "s": (1.0, "s"), "kHz": (1000.0, "Hz"), "Hz": (1.0, "Hz")}.get(unit, (1.0, unit))
+        return n * scale, base
+
+    def _to_shown(self, p, text):
+        """The value at which Live shows `text` for this control, found by halving the range; (value, None) or (None, why)."""
+        want = self._amount(text)
+        lo, hi = p.min, p.max
+        a, b = self._amount(p.str_for_value(lo)), self._amount(p.str_for_value(hi))
+        if want is None or a is None or b is None or a[0] == b[0]: return None, "%s is not set by a shown number; give set=" % p.name
+        if want[1] and want[1] not in (a[1], b[1]): return None, "%s runs from %s to %s" % (p.name, p.str_for_value(lo), p.str_for_value(hi))
+        if not min(a[0], b[0]) <= want[0] <= max(a[0], b[0]): return None, "%s runs from %s to %s" % (p.name, p.str_for_value(lo), p.str_for_value(hi))
+        rising = b[0] > a[0]
+        for _ in range(40):
+            mid = (lo + hi) / 2.0
+            shown = self._amount(p.str_for_value(mid))
+            if shown is None: return None, "%s shows %s partway, which is no number" % (p.name, p.str_for_value(mid))
+            if shown[0] == want[0]: return mid, None
+            if (shown[0] < want[0]) == rising: lo = mid
+            else: hi = mid
+        return (lo + hi) / 2.0, None
+
+    def _companion(self, q):
+        """The track NAME beside a seat, with the sound for short notes, the seat's fader and (when given) its MIDI
+        input; muted when made, so that it never doubles the seat. Renders and the `style` ask unmute it."""
+        seat = self._named(q["seat"])
+        if seat is None: return {"ok": False, "why": "no track called %s" % q["seat"]}
+        t = self._named(q["name"]); did = []
+        if t is None:
+            t = self.song().create_midi_track(-1); t.name = q["name"]; t.mute = True; did.append("made track %s" % q["name"])
+        if q.get("port"):
+            if t.input_routing_type.display_name != q["port"]:
+                did.append("input %s" % q["port"] if self._route(t, "input_routing_type", q["port"]) else "Live offers no MIDI input called %s" % q["port"])
+            elif t.input_routing_channel.display_name != "Ch. %d" % q["channel"]:
+                self._route(t, "input_routing_channel", "Ch. %d" % q["channel"]); did.append("channel %d" % q["channel"])
+            if t.current_monitoring_state != 0: t.current_monitoring_state = 0
+        t.mixer_device.volume.value = float(q["volume"]) if q.get("volume") is not None else seat.mixer_device.volume.value
+        t.mixer_device.panning.value = seat.mixer_device.panning.value
+        if t.output_routing_type.display_name != seat.output_routing_type.display_name:
+            self._route(t, "output_routing_type", seat.output_routing_type.display_name)
+        if not len(t.devices) or t.devices[0].name != q["sound"]:
+            found = self._search(self.application().browser.sounds, q["sound"], 0, [0])
+            if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["sound"]}
+            for i in reversed(range(len(t.devices))): t.delete_device(i)
+            self.song().view.selected_track = t
+            self.application().browser.load_item(found); did.append("loaded %s" % found.name)
+        return {"ok": True, "did": did, "ready": not [d for d in did if not d.startswith("Live offers")]}
+
+    @staticmethod
+    def _route(track, what, wanted):
+        """Sets track.input_routing_type / output_routing_type / ..._channel to the offered entry called `wanted`."""
+        if getattr(track, what).display_name == wanted: return True
+        for entry in getattr(track, "available_" + what + "s"):
+            if entry.display_name == wanted:
+                setattr(track, what, entry)
+                return True
+        return False
+
+    FADER = "Track Volume"      # as a knob's name: the track's own fader (0..1, 0.85 is 0 dB). A rack can have a knob called "Volume", which is another thing.
+
+    def _knob(self, t, name):
+        """The knob of that name on the track's first device, or the track's fader."""
+        if name == self.FADER: return t.mixer_device.volume
+        return next((p for p in t.devices[0].parameters if p.name == name), None) if len(t.devices) else None
+
+    def _bus(self, name, seats, reverb):
+        song = self.song(); did = []
+        bus = self._named(name)
+        if bus is None:
+            bus = song.create_audio_track(-1); bus.name = name; did.append("made track %s" % name)
+            return {"ok": True, "ready": False, "did": did, "why": "made the track; ask again to route the seats into it"}
+        if bus.current_monitoring_state != 0: bus.current_monitoring_state = 0; did.append("%s: monitoring In" % name)
+        if reverb and not len(bus.devices):
+            bus.insert_device("Reverb"); did.append("%s: Reverb" % name)
+        missing = []
+        for seat in seats:
+            t = self._named(seat)
+            if t is None: missing.append(seat); continue
+            if t.output_routing_type.display_name != name:
+                if self._route(t, "output_routing_type", name): did.append("%s plays into %s" % (seat, name))
+                else: missing.append(seat)
+        return {"ok": True, "ready": not missing, "did": did, "why": ("not routed: " + ", ".join(missing)) if missing else ""}
+
+    def _record(self, q):
+        song = self.song()
+        into = self._named(q.get("into", "Render"))
+        if q.get("clear"):   # remake the recording track, so its takes leave the set (a script cannot remove single takes)
+            if into is None: return {"ok": True, "cleared": False}
+            if into.has_midi_input or len(into.devices) or any(s.has_clip for s in into.clip_slots) or song.is_playing:
+                return {"ok": False, "why": "%s is not a bare recording track, or Live is playing" % into.name}
+            at = list(song.tracks).index(into)
+            name, color = into.name, into.color_index
+            song.delete_track(at)
+            new = song.create_audio_track(at); new.name = name
+            if color is not None: new.color_index = color
+            return {"ok": True, "cleared": True}
+        if q.get("on"):
+            if into is None:
+                into = song.create_audio_track(-1); into.name = q.get("into", "Render")
+                return {"ok": True, "ready": False, "why": "made the track %s; ask again to start" % into.name}
+            if not self._route(into, "input_routing_type", q.get("from", "Mix")): return {"ok": False, "why": "%s cannot listen to %s" % (into.name, q.get("from", "Mix"))}
+            self._route(into, "input_routing_channel", "Post Mixer")
+            into.current_monitoring_state = 2          # Off: the recording track itself stays silent
+            for clip in list(into.arrangement_clips): into.delete_clip(clip)
+            for t in song.tracks:                    # an armed seat would record over its own notes instead of playing them
+                if t is not into and t.can_be_armed and t.arm: t.arm = False
+            into.arm = True
+            song.session_automation_record = False   # Automation Arm off: otherwise every knob turned while recording is written into the set and replayed by later renders
+            song.back_to_arranger = False
+            song.start_time = song.current_song_time = float(q.get("start", 0))
+            song.record_mode = True
+            song.start_playing()
+            return {"ok": True, "ready": True}
+        song.stop_playing(); song.record_mode = False
+        if into is None: return {"ok": False, "why": "no track to record into"}
+        into.arm = False
+        return {"ok": True, "files": [c.file_path for c in into.arrangement_clips], "position": song.current_song_time}
+
+    def _setup(self, seats):
+        song = self.song()
+        did = []
+        for seat in seats:       # all looked at before a track is made
+            for key in ("name", "port", "channel"):
+                if key not in seat: return {"ok": False, "why": "a seat needs \"%s\": %s" % (key, seat)}
+        for seat in seats:
+            t = self._find(seat)
+            if t is None:
+                t = song.create_midi_track(-1)
+                t.name = seat["name"]
+                did.append("made track %s" % seat["name"])
+            if t.input_routing_type.display_name != seat["port"]:
+                for kind in t.available_input_routing_types:
+                    if kind.display_name == seat["port"]:
+                        t.input_routing_type = kind
+                        did.append("%s: input %s" % (seat["name"], seat["port"]))
+                        break
+                else:
+                    did.append("%s: Live offers no MIDI input called %s" % (seat["name"], seat["port"]))
+            wanted_channel = self._channel_name(seat["channel"])
+            if t.input_routing_channel.display_name != wanted_channel:
+                for ch in t.available_input_routing_channels:
+                    if ch.display_name == wanted_channel:
+                        t.input_routing_channel = ch
+                        did.append("%s: %s" % (seat["name"], wanted_channel))
+                        break
+            if t.current_monitoring_state != 0:
+                t.current_monitoring_state = 0
+                did.append("%s: monitoring In" % seat["name"])
+            if seat.get("instrument") and not len(t.devices):
+                problem = self._load(t, seat["instrument"])
+                did.append(problem or "%s: loaded %s" % (seat["name"], seat["instrument"]))
+        answer = self._ready(seats)   # a freshly loaded instrument may show up only on the next look
+        answer["did"] = did
+        return answer
+
+    YESNO = ("on", "off", "do", "loop", "metronome", "punch_in", "punch_out", "overdub", "reenable", "delete", "clear", "stop", "all", "fire", "replace", "over",
+             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted")
+
+    def _wrong(self, q):
+        """What is wrong with the form of a question, or None. Text like "off" counts as yes in Python: it becomes what it says, anything else is refused."""
+        inner = q["set"] if isinstance(q.get("set"), dict) and q.get("ask") == "clipset" else {}
+        for place in (q, inner):
+            for key in self.YESNO:
+                if key == "fire" and q.get("ask") == "scenes": continue      # there it is a scene's name
+                if isinstance(place.get(key), str):
+                    word = place[key].strip().lower()
+                    if word in ("true", "on", "yes", "1"): place[key] = True
+                    elif word in ("false", "off", "no", "0", ""): place[key] = False
+                    else: return "%s is true or false, not %s" % (key, place[key])
+        if q.get("slot") is not None and (not isinstance(q["slot"], (int, float)) or isinstance(q["slot"], bool) or int(q["slot"]) != q["slot"] or q["slot"] < 0): return "slot is a whole number, counted from 0"
+        if q.get("ask") in ("clip", "arrange") and q.get("notes"):
+            if float(q["length"]) <= 0: return "length is a number of beats above 0"
+            if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
+        return None
+
+    def _answer(self, q):
+        ask = q.get("ask")
+        wrong = self._wrong(q)
+        if wrong: return {"ok": False, "why": wrong}
+        if ask == "state": return self._state()   # tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter
+        if ask == "ready": return self._ready(q["seats"])   # how the set measures against a seat plan: seats=[...]. Changes nothing; used by live-ready
+        if ask == "setup": return self._setup(q["seats"])   # makes the tracks of a seat plan and sets their input, channel, monitoring and instrument: seats=[...]; used by live-ready --fix and live-seats
+        if ask == "clip":         # writes notes into a Session clip: track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]. delete=true empties the slot, or
+            # with at=BEAT removes the Arrangement clip that starts there
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if q.get("delete") and "at" in q:     # an Arrangement clip, by the beat it starts at
+                found = [c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001]
+                if len(found) != 1: return {"ok": False, "why": "%d clips start at beat %s" % (len(found), q["at"])}
+                t.delete_clip(found[0])
+                return {"ok": True}
+            slot = t.clip_slots[int(q.get("slot", 0))]
+            if q.get("delete"):                              # delete=true: only empty the slot
+                if slot.has_clip: slot.delete_clip()
+                return {"ok": True}
+            import Live
+            # Everything is read before the old clip goes: an ask with something missing changes nothing.
+            length = float(q["length"]); notes = tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"])
+            if slot.has_clip: slot.delete_clip()
+            slot.create_clip(length)
+            slot.clip.add_new_notes(notes)
+            if q.get("fire"): slot.fire()
+            return {"ok": True}
+        if ask == "dialog":    # what Live is asking, and (press=N) pressing its button number N, counted from 0
+            app = self.application()
+            if "press" in q and app.open_dialog_count:
+                app.press_current_dialog_button(int(q["press"]))
+            return {"ok": True, "open": app.open_dialog_count, "message": app.current_dialog_message}
+        if ask == "monitor":      # a track's monitoring: track=NAME state=In|Auto|Off (a track on In does not play its own clips)
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if q["state"] not in ("In", "Auto", "Off"): return {"ok": False, "why": "state is In, Auto or Off"}
+            t.current_monitoring_state = {"In": 0, "Auto": 1, "Off": 2}[q["state"]]
+            return {"ok": True}
+        if ask == "arrange":   # notes into the Arrangement: track=NAME start=BEAT length=BEATS notes=[[pitch, start, duration, velocity], ...]
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            import Live
+            if q.get("notes"):    # read before anything is removed: an ask with something missing changes nothing
+                start = float(q.get("start", 0)); length = float(q["length"]); notes = tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q["notes"])
+            if q.get("replace"):
+                for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)
+                for slot in t.clip_slots:          # a Session clip would play instead of the Arrangement
+                    if slot.has_clip: slot.delete_clip()
+            if not q.get("notes"): return {"ok": True}
+            clip = t.create_midi_clip(start, length)
+            clip.add_new_notes(notes)
+            return {"ok": True}
+        if ask == "stage":     # for an export: a copy of a seat's track ("NAME ~export") that carries notes and knob moves in the Arrangement.
+            # track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] moves=[[beat, KNOB, value], ...]
+            # The seat itself is left alone: Arrangement automation cannot be deleted by a script, but a track can.
+            import Live
+            song = self.song(); names = [x.name for x in song.tracks]
+            if q["track"] not in names: return {"ok": False, "why": "no track called %s" % q["track"]}
+            # Read before the copy is made: an ask with something missing leaves no half-made copy.
+            float(q["length"]); [(int(n[0]), float(n[1]), float(n[2])) for n in q["notes"]]
+            i = names.index(q["track"]); stood = dict((m[1], getattr(self._knob(song.tracks[i], m[1]), "value", None)) for m in q.get("moves", []))
+            song.duplicate_track(i); t = song.tracks[i + 1]
+            t.name = q["track"] + " ~export"; t.mute = False; t.current_monitoring_state = 1      # Auto: plays its clips, not the live notes
+            for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)
+            for slot in t.clip_slots:
+                if slot.has_clip: slot.delete_clip()
+            length = max(float(q["length"]), 1.0); slot = t.clip_slots[0]; slot.create_clip(length); clip = slot.clip
+            clip.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=int(n[0]), start_time=float(n[1]), duration=float(n[2]), velocity=float(n[3]) if len(n) > 3 else 100.0) for n in q.get("notes", [])))
+            by_knob = {}; missing = []
+            for beat, knob, value in sorted(q.get("moves", [])): by_knob.setdefault(knob, []).append((max(0.0, float(beat)), float(value)))
+            for knob, steps in by_knob.items():
+                p = self._knob(t, knob)
+                if p is None: missing.append(knob); continue
+                env = clip.automation_envelope(p) or clip.create_automation_envelope(p)
+                if steps[0][0] > 0: steps.insert(0, (0.0, stood[knob]))      # until the first move: where the seat's knob stands (the copy's fader still read 0 dB here)
+                for k, (beat, value) in enumerate(steps):
+                    until = steps[k + 1][0] if k + 1 < len(steps) else length
+                    if until > beat: env.insert_step(beat, until - beat, max(p.min, min(p.max, value)))
+            t.duplicate_clip_to_arrangement(clip, 0.0); slot.delete_clip()
+            return {"ok": True, "staged": t.name, "knobs_not_there": missing}
+        if ask == "unstage":   # remove every "~export" copy again
+            song = self.song(); gone = []
+            for i in reversed(range(len(song.tracks))):
+                if song.tracks[i].name.endswith(" ~export"): gone.append(song.tracks[i].name); song.delete_track(i)
+            return {"ok": True, "removed": gone}
+        if ask == "sound":     # put a sound from Live's browser on a track in place of its devices: track=NAME and name=TEXT [in=sounds|instruments|...] or path=[PLACE, FOLDER, ..., NAME]
+            t = self._find({"name": q["track"]})
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            browser = self.application().browser
+            if "path" in q:
+                found = getattr(browser, q["path"][0], None)
+                for step in q["path"][1:]:
+                    found = next((c for c in found.children if c.name == step), None) if found is not None else None
+                if found is None or not found.is_loadable: return {"ok": False, "why": "Live's browser has nothing loadable at %s" % "/".join(q["path"])}
+            else:
+                found = None
+                for place in ([q["in"]] if "in" in q else ["sounds", "instruments", "drums"]):
+                    found = self._search(getattr(browser, place), q["name"], 0, [0])
+                    if found is not None: break
+                if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["name"]}
+            plain = found.name.rsplit(".", 1)[0] if found.name.endswith((".adg", ".adv", ".amxd")) else found.name
+            if len(t.devices) and t.devices[0].name == plain: return {"ok": True, "loaded": found.name, "was_there": True}
+            for i in reversed(range(len(t.devices))): t.delete_device(i)
+            self.song().view.selected_track = t
+            browser.load_item(found)
+            return {"ok": True, "loaded": found.name}
+        if ask == "find":         # instruments, instrument presets and drum kits in the browser whose name holds every word: words=[...] [max=40]
+            words = q.get("words", []); words = [w.lower() for w in (words.split() if isinstance(words, str) else words)]; out = []; seen = [0]; top = int(q.get("max", 40))
+            def walk(item, path, depth):
+                for c in item.children:
+                    seen[0] += 1
+                    if seen[0] > 60000 or len(out) >= top: return
+                    if c.is_loadable and not c.name.lower().endswith((".wav", ".aif", ".aiff", ".flac", ".mp3", ".alc", ".mid", ".als")) and all(w in c.name.lower() for w in words):
+                        out.append({"name": c.name.rsplit(".", 1)[0] if c.name.endswith((".adg", ".adv", ".amxd")) else c.name, "path": path + [c.name]})
+                    if c.is_folder and depth < 5: walk(c, path + [c.name], depth + 1)
+            browser = self.application().browser
+            for place in ("sounds", "instruments", "drums"): walk(getattr(browser, place), [place], 0)
+            return {"ok": True, "sounds": out, "looked_at": seen[0], "more": len(out) >= top}
+        if ask == "companion":    # a further track for a seat, for short notes or another sound, muted when made: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]; used by live-
+            # seats and render
+            return self._companion(q)
+        if ask == "automated":  # which knobs carry automation (written by recording with Automation Arm on); the script cannot delete it
+            found = []
+            for t in list(self.song().tracks) + [self.song().master_track]:
+                params = [t.mixer_device.volume, t.mixer_device.panning] + ([t.mixer_device.track_activator] if hasattr(t.mixer_device, "track_activator") else [])
+                for d in t.devices: params += list(d.parameters)
+                names = [p.name for p in params if int(p.automation_state) != 0]
+                if names: found.append([t.name, names])
+            return {"ok": True, "automated": found, "automation_arm": bool(self.song().session_automation_record)}
+        if ask == "knobs":        # several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume")
+            missing = []
+            for track, name, value in q["set"]:
+                t = self._named(track)
+                p = self._knob(t, name) if t is not None else None
+                if p is None: missing.append("%s/%s" % (track, name))
+                else: p.value = max(p.min, min(p.max, float(value)))
+            return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else ""}
+        if ask == "meters":    # how loud each track is right now (0..1), by name
+            return {"ok": True, "meters": {t.name: round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
+        if ask == "remap":     # build the controller map again (after tracks or sounds changed) and say what the last map held
+            self.request_rebuild_midi_map()
+            return {"ok": True, "was_mapped": getattr(self, "_mapped", None)}
+        if ask == "device":    # any device's knobs: track=NAME [device=N|NAME] -> all knobs; with set={KNOB: VALUE, ...} sets them first
+            t = self._named(q["track"])       # (values are Live's own numbers between each knob's min and max; "shown" is what Live displays)
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            which = q.get("device", 0)
+            d = next((x for i, x in enumerate(t.devices) if i == which or x.name == which), None)
+            if d is None: return {"ok": False, "why": "no such device on %s: %s" % (t.name, [x.name for x in t.devices])}
+            missing = []
+            for name, value in q.get("set", {}).items():
+                p = next((p for p in d.parameters if p.name == name), None)
+                if p is None: missing.append(name)
+                else: p.value = max(p.min, min(p.max, float(value)))
+            return {"ok": not missing, "why": "no knob called " + ", ".join(missing) if missing else "", "device": d.name,
+                    "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in d.parameters]}
+        if ask == "pan":       # a track's place between left (-1) and right (1): track=NAME [value=N]
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if "value" in q:
+                if not -1 <= float(q["value"]) <= 1: return {"ok": False, "why": "pan goes from -1 (left) to 1 (right)"}
+                t.mixer_device.panning.value = float(q["value"])
+            return {"ok": True, "value": t.mixer_device.panning.value, "shown": str(t.mixer_device.panning)}
+        if ask == "heard":     # the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list
+            log = list(getattr(self, "_heard", []))
+            if q.get("clear"): self._heard = []
+            return {"ok": True, "heard": log[-int(q.get("last", 400)):]}
+        if ask == "mute":         # mutes or unmutes a track: track=NAME [on=true|false]; without on, reads
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if "on" in q: t.mute = bool(q["on"])
+            return {"ok": True, "mute": bool(t.mute)}
+        if ask == "style":     # which of a seat's tracks plays, and its style knob: seat=NAME position=N [knob=NAME, default Technique]
+            # [track={name, sound, port, channel[, volume]}]: a second (third ...) track of the seat, named "SEAT something", made when first asked for.
+            # ("short" is the older name of "track".) Every other track of the seat is muted; they all keep receiving the notes, so a held note goes on.
+            seat = self._named(q["seat"])
+            if seat is None: return {"ok": False, "why": "no track called %s" % q["seat"]}
+            play = seat; beside = q.get("track") or q.get("short")
+            if beside:
+                made = self._companion(dict(beside, seat=q["seat"]))
+                if not made.get("ready"): return dict(made, ready=False, why="the seat's other track was just made or changed; ask again")
+                play = self._named(beside["name"])
+            if not len(play.devices): return {"ok": False, "why": "no sound on %s" % play.name}
+            knob = q.get("knob", "Technique")   # the Spitfire quartets call it Technique, Orchestral Brass "Articulation"
+            p = next((p for p in play.devices[0].parameters if p.name == knob), None)
+            if p is None: return {"ok": False, "why": "%s has no %s knob" % (play.devices[0].name, knob)}
+            p.value = max(p.min, min(p.max, float(q["position"])))
+            for t in self.song().tracks:
+                if t.name.startswith(q["seat"] + " ") and not t.name.endswith(" ~export") and t.has_midi_input: t.mute = t is not play
+            seat.mute = seat is not play
+            return {"ok": True, "ready": True, "plays": play.name, "technique": p.value, "knob": knob}
+        if ask == "browse":    # names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]]
+            item = getattr(self.application().browser, q.get("in", "packs"), None)
+            if item is None: return {"ok": False, "why": "Live's browser has no place called %s" % q.get("in")}
+            for step in q.get("path", []):
+                item = next((c for c in item.children if c.name == step), None)
+                if item is None: return {"ok": False, "why": "nothing called %s there" % step}
+            return {"ok": True, "names": [c.name + ("/" if c.is_folder else "") for c in item.children][:400]}
+        if ask == "delete":       # deletes a track: track=NAME (a return track too, by its full name, "C-NAME")
+            for i, t in enumerate(self.song().tracks):
+                if t.name == q["track"]: self.song().delete_track(i); return {"ok": True}
+            for i, t in enumerate(self.song().return_tracks):
+                if t.name == q["track"]: self.song().delete_return_track(i); return {"ok": True}
+            return {"ok": False, "why": "no track called %s" % q["track"]}
+        if ask == "bus":       # one audio track NAME (default "Mix") that every seat plays into, itself playing to Main
+            return self._bus(q.get("name", "Mix"), q["seats"], q.get("reverb"))
+        if ask == "record":    # on=true: record what track "from" plays into track "into" (Arrangement, from beat "start"); on=false: stop and name the file
+            return self._record(q)
+        if ask == "macro":        # a knob of the track's first device (a rack's macro, e.g. "Technique", "Dynamics"): track=NAME [name=TEXT value=N]; without name, lists the knobs.
+            # "Track Volume" is any track's own fader; variation=N recalls a rack's stored settings
+            t = self._named(q["track"])
+            if t is not None and q.get("name") == self.FADER:      # name="Track Volume": the track's fader, on any track
+                p = self._knob(t, q["name"])
+                if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
+                return {"ok": True, "value": p.value, "shown": str(p)}
+            if t is None or not len(t.devices): return {"ok": False, "why": "no such track, or no device on it"}
+            params = t.devices[0].parameters
+            stored = getattr(t.devices[0], "variation_count", None)   # a rack's stored knob settings; Live's script gives them no names
+            if "variation" in q:
+                if stored is None or not 0 <= int(q["variation"]) < stored: return {"ok": False, "why": "%s has %s variations (0 up)" % (t.devices[0].name, stored or 0)}
+                t.devices[0].selected_variation_index = int(q["variation"]); t.devices[0].recall_selected_variation()
+            if "name" not in q: return {"ok": True, "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in params[1:17]], "variations": stored}
+            p = next((p for p in params if p.name == q["name"]), None)
+            if p is None: return {"ok": False, "why": "no knob called %s on %s" % (q["name"], t.devices[0].name)}
+            if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
+            return {"ok": True, "value": p.value, "shown": str(p)}
+        if ask == "volume":    # a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB)
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            v = t.mixer_device.volume
+            if "value" in q: v.value = float(q["value"])
+            return {"ok": True, "value": v.value, "shown": str(v)}
+        if ask == "main":      # Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence)
+            v = self.song().master_track.mixer_device.volume
+            if "volume" in q: v.value = float(q["volume"])
+            return {"ok": True, "volume": v.value, "shown": str(v)}
+        if ask == "version": return {"ok": True, "version": VERSION}   # the version of this script that is running
+        if ask == "explore":   # for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result).
+            # Off unless the file below exists (make it by hand while exploring, remove it afterwards).
+            import os
+            if not os.path.exists(os.path.expanduser("~/Library/Application Support/AbleHands/ableton-explore")):
+                return {"ok": False, "why": "exploring is off (no ableton-explore marker file)"}
+            import Live
+            space = {"self": self, "song": self.song(), "app": self.application(), "Live": Live, "result": None}
+            exec(q["code"], space)
+            return {"ok": True, "result": repr(space["result"])[:60000]}
+        if ask in ("solo", "arm"):   # solo or record arm: track=NAME [on=true|false]; solo with only=true takes every other track's solo off
+            every = list(self.song().tracks) + (list(self.song().return_tracks) if ask == "solo" else [])     # a solo on a return silences the tracks too
+            t = next((x for x in every if x.name == q["track"]), None)
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if ask == "arm" and not t.can_be_armed: return {"ok": False, "why": "%s cannot be armed" % t.name}
+            if "on" in q:
+                if ask == "solo" and q.get("only"):
+                    for other in every:
+                        if other != t and other.solo: other.solo = False
+                setattr(t, ask, bool(q["on"]))
+            return {"ok": True, ask: bool(getattr(t, ask)), "soloed": [x.name for x in every if x.solo]}
+        if ask == "where":        # the transport: playhead (beats), playing, loop, song length, last event, time signature, metronome, tempo, count-in. Sets what is given first: beat=N
+            # (playhead) loop=true|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true|false launch="1 bar" (Session launch grid, "none" to
+            # "1/32") record_quantize="1/16" scale=["D", "Minor"] swing=0.3 punch_in= punch_out= overdub= (Arrangement MIDI overdub) reenable=true (automation that
+            # was overridden by hand takes over again). The answer shows the playhead and loop as they were before this call: Live moves them after it returns, so
+            # ask again to see the result
+            song = self.song()
+            if not isinstance(q.get("loop", True), (bool, int)): return {"ok": False, "why": "loop is true or false; loop_start and loop_length say where"}
+            if "signature" in q:
+                sig = q["signature"].split("/") if isinstance(q["signature"], str) else q["signature"]
+                if len(sig) != 2 or int(sig[1]) not in (1, 2, 4, 8, 16) or not 1 <= int(sig[0]) <= 99: return {"ok": False, "why": "signature is two numbers like [3, 4]; the second is 1, 2, 4, 8 or 16"}
+                q["signature"] = sig
+            if "signature" in q: song.signature_numerator, song.signature_denominator = int(q["signature"][0]), int(q["signature"][1])
+            if "loop_length" in q and float(q["loop_length"]) > 0:      # start before length could ask for a loop past the end Live allows: length first when it shrinks
+                if float(q["loop_length"]) < song.loop_length: song.loop_length = float(q["loop_length"])
+            if "loop_start" in q: song.loop_start = float(q["loop_start"])
+            if "loop_length" in q: song.loop_length = float(q["loop_length"])
+            if "loop" in q: song.loop = bool(q["loop"])
+            if "metronome" in q: song.metronome = bool(q["metronome"])
+            for key, attr in (("punch_in", "punch_in"), ("punch_out", "punch_out"), ("overdub", "arrangement_overdub")):
+                if key in q: setattr(song, attr, bool(q[key]))
+            if q.get("reenable"): song.re_enable_automation()
+            if "beat" in q: song.current_song_time = float(q["beat"])
+            if "beat" in q and not song.is_playing: song.start_time = float(q["beat"])   # so that play starts there
+            launches = ["none", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]
+            records = ["none", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"]
+            keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+            if "launch" in q: song.clip_trigger_quantization = launches.index(q["launch"])
+            if "record_quantize" in q: song.midi_recording_quantization = records.index(q["record_quantize"])
+            if "scale" in q: song.root_note, song.scale_name = keys.index(q["scale"][0]), str(q["scale"][1])
+            if "swing" in q: song.swing_amount = float(q["swing"])
+            return {"ok": True, "beat": song.current_song_time, "playing": bool(song.is_playing), "loop": bool(song.loop),
+                    "launch": launches[int(song.clip_trigger_quantization)], "record_quantize": records[int(song.midi_recording_quantization)],
+                    "scale": [keys[int(song.root_note)], str(song.scale_name)], "swing": song.swing_amount,
+                    "loop_start": song.loop_start, "loop_length": song.loop_length, "length": song.song_length,
+                    "last_event": getattr(song, "last_event_time", None),
+                    "signature": [song.signature_numerator, song.signature_denominator], "metronome": bool(song.metronome), "tempo": song.tempo,
+                    "punch_in": bool(song.punch_in), "punch_out": bool(song.punch_out), "overdub": bool(song.arrangement_overdub),
+                    "count_in": int(song.count_in_duration), "automation_overridden": bool(song.re_enable_automation_enabled)}
+        if ask in ("undo", "redo"):   # one step of Live's own undo history; without do=true only says whether there is one.
+            # A step is what Live makes of it: several changes asked close together came back as one step (seen: two locators and a clip).
+            song = self.song(); can = bool(song.can_undo if ask == "undo" else song.can_redo)
+            if q.get("do") and can: (song.undo if ask == "undo" else song.redo)()
+            return {"ok": True, "could": can, "did": bool(q.get("do") and can), "can_undo": bool(song.can_undo), "can_redo": bool(song.can_redo)}
+        if ask == "capture":      # Live's Capture MIDI: the notes just played into armed or monitored tracks become a clip. Without do=true only says whether Live has any
+            song = self.song(); can = bool(getattr(song, "can_capture_midi", False))
+            if q.get("do") and can: song.capture_midi()
+            return {"ok": True, "could": can, "did": bool(q.get("do") and can)}
+        if ask == "marks":     # Arrangement locators: list them; add={"beat": N, "name": TEXT}; remove=NAME; go=NAME moves the playhead there
+            song = self.song()
+            def marks(): return sorted([[c.time, c.name] for c in song.cue_points])
+            def at(beat): return [c for c in song.cue_points if abs(c.time - beat) < 0.001]
+            if "add" in q or "remove" in q:
+                # A locator is set or removed where the playhead is, and the playhead moves only after this call returns:
+                # the steps are queued, one per tick (a tenth of a second). The answer says "queued"; ask marks again after half a second.
+                if song.is_playing: return {"ok": False, "why": "stop first: a locator is set or removed where the playhead is"}
+                if getattr(self, "_todo", None): return {"ok": False, "why": "still busy with the last locator; ask again in a moment"}
+                was = song.current_song_time
+                if "add" in q:
+                    beat = float(q["add"]["beat"]); name = q["add"].get("name")
+                    if beat < 0: return {"ok": False, "why": "a locator stands at beat 0 or later"}
+                else:
+                    found = [c for c in song.cue_points if c.name == q["remove"]]
+                    if len(found) != 1: return {"ok": False, "why": "%d locators are called %s" % (len(found), q["remove"]), "marks": marks()}
+                    beat = found[0].time; name = None
+                def go(): song.current_song_time = beat
+                def toggle():
+                    if ("remove" in q) == bool(at(beat)): song.set_or_delete_cue()
+                def finish():
+                    if name is not None:
+                        for c in at(beat): c.name = name
+                    song.current_song_time = was
+                self._todo = [go, toggle, finish]
+                return {"ok": True, "queued": True, "marks": marks()}
+            if "go" in q:
+                found = [c for c in song.cue_points if c.name == q["go"]]
+                if len(found) != 1: return {"ok": False, "why": "%d locators are called %s" % (len(found), q["go"]), "marks": marks()}
+                found[0].jump()
+            return {"ok": True, "marks": marks(), "beat": song.current_song_time}
+        if ask == "zoom":         # the Arrangement's or Session's view: direction=up|down|left|right [steps=N] [view=Arranger] [scroll=true: move instead of zooming]. Live accepts it;
+            # the effect has not been looked at
+            view = self.application().view
+            ways = ["up", "down", "left", "right"]
+            if q.get("direction") not in ways: return {"ok": False, "why": "direction is up, down, left or right"}
+            name = q.get("view", "Arranger")
+            if name not in list(view.available_main_views()): return {"ok": False, "why": "no view called %s" % name}
+            move = view.scroll_view if q.get("scroll") else view.zoom_view
+            for _ in range(max(1, min(50, int(q.get("steps", 1))))): move(ways.index(q["direction"]), name, False)
+            return {"ok": True}
+        if ask == "show":         # what the window shows: track=NAME selects a track (with slot=N or at=BEAT also opens that clip in the clip editor);
+            # view=Arranger|Session|Detail|Detail/Clip|Detail/DeviceChain|Browser shows a part, hide=NAME hides one, focus="Session" puts Live's keyboard there
+            # (menu rows for a clip are greyed while it is elsewhere). Lists the views and which are showing. Does not bring Live forward
+            song = self.song(); view = self.application().view
+            if "track" in q:
+                t = self._named(q["track"])
+                if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+                song.view.selected_track = t
+            clip = None
+            if "slot" in q or "at" in q:
+                if "track" not in q: return {"ok": False, "why": "a clip needs track="}
+                if "slot" in q:
+                    slot = t.clip_slots[int(q["slot"])]
+                    clip = slot.clip if slot.has_clip else None
+                else:
+                    clip = next((c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001), None)
+                if clip is None: return {"ok": False, "why": "no clip there on %s" % t.name}
+                song.view.detail_clip = clip
+                view.show_view("Detail"); view.show_view("Detail/Clip")
+            names = list(view.available_main_views())
+            for key in ("view", "hide"):
+                if key in q and q[key] not in names: return {"ok": False, "why": "no view called %s" % q[key], "views": names}
+            if "view" in q: view.show_view(q["view"])
+            if "hide" in q: view.hide_view(q["hide"])
+            # focus=Session|Arranger|...: puts Live's keyboard there, which decides what its menu rows act on (greyed otherwise).
+            # After a start the keyboard can be nowhere although Live says Session, and asking for Session then does
+            # nothing: by way of the browser it lands. A hidden browser is hidden again.
+            if "focus" in q:
+                if q["focus"] not in names: return {"ok": False, "why": "no view called %s" % q["focus"], "views": names}
+                if q["focus"] != "Browser":
+                    shown = view.is_view_visible("Browser"); view.focus_view("Browser")
+                    view.focus_view(q["focus"])
+                    if not shown: view.hide_view("Browser")
+                else: view.focus_view("Browser")
+            return {"ok": True, "focused": q.get("focus"), "selected": song.view.selected_track.name, "clip": clip.name if clip is not None else None, "showing": [n for n in names if view.is_view_visible(n)], "views": names}
+        if ask == "launch":       # Session clips: track=NAME slot=N starts that clip (it loops if the clip loops); stop=true stops the track's clip; all=true with stop stops every clip.
+            # playing_slot in the answer: -2 stopped by a stop, -1 none
+            song = self.song()
+            if q.get("stop") and q.get("all"): song.stop_all_clips(); return {"ok": True}
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if q.get("stop"): t.stop_all_clips()
+            elif "slot" in q:
+                slot = t.clip_slots[int(q["slot"])]
+                if not slot.has_clip: return {"ok": False, "why": "slot %d of %s holds no clip" % (int(q["slot"]), t.name)}
+                slot.fire()
+            return {"ok": True, "playing_slot": t.playing_slot_index, "fired_slot": t.fired_slot_index,
+                    "clips": [i for i, s in enumerate(t.clip_slots) if s.has_clip]}
+        if ask == "clipset":      # how a Session clip starts and looks: track=NAME [slot=N] set={color 0..69, launch_mode (Trigger, Gate, Toggle, Repeat), launch_quantization (Global,
+            # None, "8 Bars" to "1/32"), legato, muted, looping, velocity_amount 0..1, groove: NAME from the groove pool}; checks all before changing any. Without
+            # slot, only color, on the track. A groove can be changed, not removed; follow actions are not offered to scripts
+            song = self.song()
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            modes = ["Trigger", "Gate", "Toggle", "Repeat"]
+            quants = ["Global", "None", "8 Bars", "4 Bars", "2 Bars", "1 Bar", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]
+            wanted = q.get("set") or {}; clip = None
+            if "slot" in q:
+                if not 0 <= int(q["slot"]) < len(t.clip_slots): return {"ok": False, "why": "%s has slots 0 to %d" % (t.name, len(t.clip_slots) - 1)}
+                slot = t.clip_slots[int(q["slot"])]
+                if not slot.has_clip: return {"ok": False, "why": "slot %d of %s holds no clip" % (int(q["slot"]), t.name)}
+                clip = slot.clip
+            known = ["color", "launch_mode", "launch_quantization", "legato", "muted", "looping", "velocity_amount", "groove"] if clip else ["color"]
+            values = []          # everything is checked before anything is changed
+            for key, value in wanted.items():
+                if key not in known: return {"ok": False, "why": "%s is not one of %s" % (key, ", ".join(known))}
+                if key == "color":
+                    if not 0 <= int(value) <= 69: return {"ok": False, "why": "color takes 0 to 69"}
+                    values.append(("color_index", int(value)))
+                elif key in ("launch_mode", "launch_quantization"):
+                    names = modes if key == "launch_mode" else quants
+                    if value not in names: return {"ok": False, "why": "%s is one of %s" % (key, ", ".join(names))}
+                    values.append((key, names.index(value)))
+                elif key == "velocity_amount":
+                    if not 0 <= float(value) <= 1: return {"ok": False, "why": "velocity_amount takes 0 to 1"}
+                    values.append((key, float(value)))
+                elif key == "groove":
+                    pool = list(song.groove_pool.grooves); found = [g for g in pool if g.name == value]
+                    if len(found) != 1: return {"ok": False, "why": "%d grooves in the pool are called %s" % (len(found), value), "grooves": [g.name for g in pool]}
+                    values.append((key, found[0]))
+                else: values.append((key, bool(value)))
+            target = clip or t
+            for key, value in values: setattr(target, key, value)
+            answer = {"ok": True, "track": t.name, "color": target.color_index}
+            if clip:
+                answer.update({"clip": clip.name, "launch_mode": modes[clip.launch_mode], "launch_quantization": quants[clip.launch_quantization],
+                               "legato": bool(clip.legato), "muted": bool(clip.muted), "looping": bool(clip.looping), "velocity_amount": round(clip.velocity_amount, 3),
+                               "groove": clip.groove.name if clip.has_groove else None, "grooves": [g.name for g in song.groove_pool.grooves]})
+            return answer
+        if ask == "sends":        # a track's sends to the return tracks: track=NAME -> {return name: [value 0..1, what Live shows]}; set={RETURN NAME: VALUE} sets first (0.5 shows -20.0
+            # dB)
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            names = [r.name for r in self.song().return_tracks]; sends = list(t.mixer_device.sends)
+            for name, value in (q.get("set") or {}).items():      # all looked at before any is set
+                if names.count(name) != 1: return {"ok": False, "why": "%d return tracks are called %s" % (names.count(name), name), "returns": names}
+                if not 0 <= float(value) <= 1: return {"ok": False, "why": "a send goes from 0 to 1"}
+            for name, value in (q.get("set") or {}).items(): sends[names.index(name)].value = float(value)
+            return {"ok": True, "sends": dict((names[i], [sends[i].value, str(sends[i])]) for i in range(min(len(names), len(sends))))}
+        if ask == "bypass":       # switches a device on or off: track=NAME [device=N|NAME, default 0] [on=true|false] (on=false is bypassed). Lists the track's devices and which are on
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            which = q.get("device", 0); devices = list(t.devices)
+            found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+            if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+            switch = found[0].parameters[0]           # every device's first knob is "Device On"
+            if "on" in q: switch.value = 1.0 if q["on"] else 0.0
+            return {"ok": True, "device": found[0].name, "on": bool(switch.value), "devices": [[d.name, bool(d.parameters[0].value)] for d in devices]}
+        if ask == "params":       # any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N|NAME] [match=TEXT]
+            # [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]
+            song = self.song(); name = q["track"]
+            t = song.master_track if name == "Main" else self._named(name) or next((r for r in song.return_tracks if r.name == name), None)
+            if t is None: return {"ok": False, "why": "no track called %s" % name}
+            which = q.get("device", 0); devices = list(t.devices)
+            found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+            if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+            controls = list(found[0].parameters); changes = []
+            for how in ("set", "to"):               # check every name and value before changing anything
+                for key, value in q.get(how, {}).items():
+                    hit = [p for p in controls if p.name == key]
+                    if len(hit) != 1: return {"ok": False, "why": "%d controls of %s are called %s" % (len(hit), found[0].name, key)}
+                    p = hit[0]
+                    if not p.is_enabled: return {"ok": False, "why": "%s cannot be set now (held by a macro or a mapping)" % key}
+                    if p.is_quantized and isinstance(value, str):
+                        items = [str(i) for i in p.value_items]
+                        if value not in items: return {"ok": False, "why": "%s is one of %s" % (key, ", ".join(items))}
+                        value = p.min + items.index(value)
+                    elif how == "to":
+                        value, why = self._to_shown(p, value)
+                        if why: return {"ok": False, "why": why}
+                    elif not p.min <= float(value) <= p.max:
+                        return {"ok": False, "why": "%s takes %s to %s" % (key, p.min, p.max)}
+                    changes.append((p, float(value)))
+            for p, value in changes: p.value = value
+            def describe(p):
+                d = {"name": p.name, "value": round(p.value, 4), "min": p.min, "max": p.max, "shown": p.str_for_value(p.value)}
+                if p.is_quantized: d["choices"] = [str(i) for i in p.value_items]
+                return d
+            wanted = [p for p, _ in changes] if changes else [p for p in controls if q.get("match", "").lower() in p.name.lower()]
+            return {"ok": True, "device": found[0].name, "devices": [d.name for d in devices], "controls": [describe(p) for p in wanted]}
+        if ask == "automate":     # a control's changes over a Session clip: track=NAME slot=N [device=N|NAME|"mixer", the default: Volume, Pan, a return's name for its send]
+            # control=NAME points=[[beat, value or "-24 dB"], ...] (ramps; step=true holds each until the next); clear=true removes; at=[beats] reads
+            song = self.song(); t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            slot = int(q.get("slot", 0))
+            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip: return {"ok": False, "why": "no Session clip in slot %d (Live's script reaches automation in Session clips only)" % slot}
+            c = t.clip_slots[slot].clip; which = q.get("device", "mixer"); key = q.get("control", "")
+            if which == "mixer":
+                m = t.mixer_device; named = {"Volume": m.volume, "Pan": m.panning}
+                named.update(dict((r.name, m.sends[i]) for i, r in enumerate(song.return_tracks)))
+                p = named.get(key); names = sorted(named)
+            else:
+                devices = list(t.devices); found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+                if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+                hit = [x for x in found[0].parameters if x.name == key]
+                p = hit[0] if len(hit) == 1 else None; names = [x.name for x in found[0].parameters]
+            if p is None: return {"ok": False, "why": "no control called %r" % key, "controls": names}
+            if q.get("clear"):
+                c.clear_envelope(p); return {"ok": True, "cleared": key}
+            points = []
+            for beat, value in q.get("points", []):
+                if isinstance(value, str):
+                    value, why = self._to_shown(p, value)
+                    if why: return {"ok": False, "why": why}
+                elif not p.min <= value <= p.max: return {"ok": False, "why": "%s takes %s to %s" % (key, p.min, p.max)}
+                points.append((float(beat), float(value)))
+            points.sort()
+            envelope = c.automation_envelope(p)
+            if points:
+                if envelope is None: envelope = c.create_automation_envelope(p)
+                if q.get("step"):
+                    ends = [b for b, _ in points[1:]] + [max(c.length, points[-1][0])]
+                    for (beat, value), end in zip(points, ends): envelope.insert_step(beat, end - beat, value)
+                else:
+                    import Live
+                    envelope.delete_events_in_range(points[0][0], points[-1][0] + 0.001)
+                    for beat, value in points: envelope.create_event(Live.Envelope.EnvelopeEvent(beat, value))
+            if envelope is None: return {"ok": True, "control": key, "automated": False}
+            def shown(beat):
+                v = envelope.value_at_time(float(beat)); return [beat, round(v, 4), p.str_for_value(v)]
+            return {"ok": True, "control": key, "automated": True, "values": [shown(b) for b in q.get("at", [b for b, _ in points] or [0])]}
+        if ask == "place":        # a Session clip copied into the Arrangement, end to end: track=NAME [slot=0] at=BEAT [times=1]. Refused over clips already there unless over=true, and
+            # for a clip with automation unless automation=true
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            slot = int(q.get("slot", 0))
+            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip: return {"ok": False, "why": "no Session clip in slot %d" % slot}
+            c = t.clip_slots[slot].clip
+            step = c.loop_end - c.loop_start if c.looping else c.end_marker - c.start_marker
+            if c.has_envelopes and not q.get("automation"):
+                return {"ok": False, "why": "this clip changes controls over time, and in the Arrangement that stays on the track after the copy is deleted; give automation=true"}
+            at = float(q["at"]); times = int(q.get("times", 1)); end = at + step * times
+            if times < 1: return {"ok": False, "why": "times is 1 or more"}
+            if not q.get("over") and any(x.start_time < end and x.end_time > at for x in t.arrangement_clips):
+                return {"ok": False, "why": "%s already has Arrangement clips between beats %g and %g; give over=true" % (t.name, at, end)}
+            for i in range(times): t.duplicate_clip_to_arrangement(c, at + i * step)
+            return {"ok": True, "from": at, "to": end, "clips": [[x.start_time, x.end_time] for x in t.arrangement_clips]}
+        if ask == "warp":         # pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first
+            # beat, unlooped
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            slot = int(q.get("slot", 0))
+            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip or not t.clip_slots[slot].clip.is_audio_clip:
+                return {"ok": False, "why": "no audio clip in slot %d" % slot}
+            c = t.clip_slots[slot].clip
+            length = c.sample_length / float(c.sample_rate)
+            def real(): return [(m.sample_time, m.beat_time) for m in c.warp_markers][:-1]     # the last one only carries the tempo after
+            def shown():
+                return {"ok": True, "warping": bool(c.warping), "seconds": round(length, 3), "from_beat": c.loop_start, "to_beat": c.loop_end,
+                        "points": [[round(a, 4), round(b, 4)] for a, b in real()]}
+            points = [(float(a), float(b)) for a, b in q.get("points", [])]
+            if not points: return shown()
+            if len(points) < 2 or any(y[0] <= x[0] or y[1] <= x[1] for x, y in zip(points, points[1:])):
+                return {"ok": False, "why": "give two points or more, seconds and beats both rising"}
+            if points[0][0] < 0 or points[-1][0] > length: return {"ok": False, "why": "the file is %.3f s long" % length}
+            for (a, b), (x, y) in zip(points, points[1:]):
+                bpm = (y - b) / (x - a) * 60.0
+                if not 20 <= bpm <= 999: return {"ok": False, "why": "between %g and %g s that is %.0f beats a minute; Live warps from 20 to 999" % (a, x, bpm)}
+            import Live
+            c.warping = True
+            def add(a, b): c.add_warp_marker(Live.Clip.WarpMarker(a, b))
+            # Live refuses a marker out of order with its neighbours and always keeps one. So: take all old ones but one
+            # away, slide that one (at 120 beats a minute) to where the first new one can stand beside it, then drop it.
+            for _ in range(len(real())):
+                if len(real()) > 1: c.remove_warp_marker(real()[0][1])
+            if len(real()) != 1: return dict(shown(), ok=False, why="Live would not give up its old markers")
+            (ks, kb), (a, b) = real()[0], points[0]
+            if abs(ks - a) < 0.05:                     # too near the first new one to stand beside it: stand a helper a second off
+                off = 1.0 if ks + 1.0 <= length else -1.0
+                add(ks + off, kb + 2.0 * off); c.remove_warp_marker(kb); ks, kb = real()[0]
+            aside = b + 2.0 * (ks - a)
+            if abs(aside - kb) > 1e-6: c.move_warp_marker(kb, aside - kb)
+            add(a, b); c.remove_warp_marker(aside)
+            for a, b in points[1:]: add(a, b)
+            got = real()
+            if len(got) != len(points) or any(abs(g[0] - a) > 1e-3 or abs(g[1] - b) > 1e-3 for g, (a, b) in zip(got, points)):
+                return dict(shown(), ok=False, why="Live kept other markers than the ones asked for")
+            (a, b), (x, y) = points[-2], points[-1]
+            end = y + (length - x) * (y - b) / (x - a)
+            c.looping = False
+            first = points[0][1]                        # without a loop, the loop's ends are the clip's own
+            if end > c.loop_start: c.loop_end = end; c.loop_start = first
+            else: c.loop_start = first; c.loop_end = end
+            c.end_marker = max(end, c.start_marker + 0.001); c.start_marker = first; c.end_marker = end
+            return shown()
+        if ask == "rename":       # renames a track: track=NAME to=NEW NAME; refused when a track of the new name exists
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if not str(q["to"]).strip(): return {"ok": False, "why": "to is the new name"}
+            if self._named(q["to"]) is not None: return {"ok": False, "why": "a track called %s is already there" % q["to"]}
+            t.name = q["to"]; return {"ok": True, "name": t.name}
+        if ask == "duplicate": # track=NAME [name=NEW NAME]: a copy right after it, with its devices, clips and settings
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            tracks = list(self.song().tracks); i = tracks.index(t)
+            self.song().duplicate_track(i)
+            copy = self.song().tracks[i + 1]
+            if q.get("name"): copy.name = q["name"]
+            return {"ok": True, "name": copy.name, "tracks": len(self.song().tracks)}
+        if ask == "scenes":    # Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME|N starts every clip of a row; remove=NAME|N deletes one; keep=NAME makes a new scene of the clips that are playing now
+            song = self.song()
+            def pick(which):
+                rows = [i for i, sc in enumerate(song.scenes) if (i == which if isinstance(which, int) else sc.name == which)]
+                return rows[0] if len(rows) == 1 else None
+            if "add" in q:
+                sc = song.create_scene(-1); sc.name = q["add"]
+            if "keep" in q:   # Live puts the new scene under the selected one and copies every playing clip into it
+                before = list(song.scenes)
+                song.capture_and_insert_scene()
+                new = next((sc for sc in song.scenes if sc not in before), None)
+                if new is None: return {"ok": False, "why": "Live made no scene"}
+                new.name = q["keep"]
+            for key in ("fire", "remove"):
+                if key in q:
+                    i = pick(q[key])
+                    if i is None: return {"ok": False, "why": "no single scene %r" % (q[key],), "scenes": [sc.name for sc in song.scenes]}
+                    if key == "fire": song.scenes[i].fire()
+                    elif len(song.scenes) < 2: return {"ok": False, "why": "Live keeps at least one scene"}
+                    else: song.delete_scene(i)
+            return {"ok": True, "scenes": [[sc.name, sum(1 for slot in sc.clip_slots if slot.has_clip)] for sc in song.scenes]}
+        if ask == "new":          # a new track at the end: kind=midi|audio|return [name=TEXT]. Live puts a letter before a return's name ("C-NAME"). Seats are made by setup
+            song = self.song(); kind = q.get("kind", "midi")
+            if q.get("name") and self._named(q["name"]) is not None: return {"ok": False, "why": "a track called %s is already there" % q["name"]}
+            if kind == "midi": t = song.create_midi_track(-1)
+            elif kind == "audio": t = song.create_audio_track(-1)
+            elif kind == "return": t = song.create_return_track()
+            else: return {"ok": False, "why": "kind is midi, audio or return"}
+            if q.get("name"): t.name = q["name"]
+            return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
+        if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
+            # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes.
+            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR, name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Notes keep their probability, velocity spread and release velocity
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            clips = [("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips]
+            clips = [x for x in clips if x[2].is_midi_clip]
+            for key in ("slot", "at"):
+                if key in q: clips = [x for x in clips if x[0] == key and abs(x[1] - float(q[key])) < 0.001]
+            def read(c): return c.get_notes_extended(0, 128, 0.0, max(c.length, c.end_marker, c.loop_end) + 1)
+            def describe(x):
+                c = x[2]
+                more = {} if x[0] == "slot" else {"end": c.end_time, "start_marker": c.start_marker, "clip_muted": bool(c.muted),
+                        "muted_notes": [[n.pitch, round(n.start_time, 4)] for n in read(c) if n.mute]}
+                return {**more, x[0]: x[1], "name": c.name, "length": c.length, "looping": bool(c.looping), "loop": [c.loop_start, c.loop_end],
+                        "notes": sorted([[n.pitch, round(n.start_time, 4), round(n.duration, 4), int(n.velocity)] for n in read(c)], key=lambda n: (n[1], n[0])),
+                        "chance": sorted([[n.pitch, round(n.start_time, 4), round(n.probability, 3)] for n in read(c) if getattr(n, "probability", 1.0) < 0.999])}
+            if ask == "notes": return {"ok": True, "clips": [describe(x) for x in clips]}
+            if len(clips) != 1: return {"ok": False, "why": "%d clips match; name one by slot= or at=" % len(clips)}
+            c = clips[0][2]
+            if "loop" in q:      # looked at before the notes are changed: "failed" must mean that nothing was
+                start, end = float(q["loop"][0]), float(q["loop"][1])
+                if end <= start: return {"ok": False, "why": "the loop's end must be after its start"}
+            if "quantize" in q and float(q["quantize"]) <= 0: return {"ok": False, "why": "quantize is a grid in beats, above 0"}
+            if any(k in q for k in ("transpose", "quantize", "velocity")):
+                found = read(c)
+                for n in found:
+                    if "transpose" in q: n.pitch = max(0, min(127, n.pitch + int(q["transpose"])))
+                    if "velocity" in q: n.velocity = max(1.0, min(127.0, n.velocity * float(q["velocity"])))
+                    if "quantize" in q:
+                        grid = float(q["quantize"]); target = round(n.start_time / grid) * grid
+                        n.start_time = max(0.0, n.start_time + (target - n.start_time) * float(q.get("amount", 1.0)))
+                c.apply_note_modifications(found)
+            if q.get("double"): c.duplicate_loop()
+            if "name" in q: c.name = q["name"]
+            if "loop" in q:
+                if end > c.loop_start: c.loop_end = end; c.loop_start = start
+                else: c.loop_start = start; c.loop_end = end
+            if q.get("crop"): c.crop()   # after loop=, so that both in one ask cut to the new loop
+            return {"ok": True, "clip": describe(clips[0])}
+        if ask in ("insert", "remove"):   # a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later)
+            # insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N|NAME
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            names = [d.name for d in t.devices]
+            if ask == "insert":
+                if not hasattr(t, "insert_device"): return {"ok": False, "why": "this Live has no insert_device (needs 12.3)"}
+                if "at" in q: t.insert_device(q["device"], int(q["at"]))
+                else: t.insert_device(q["device"])
+            else:
+                which = q["device"]
+                found = [i for i, n in enumerate(names) if (i == which if isinstance(which, int) else n == which)]
+                if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": names}
+                t.delete_device(found[0])
+            return {"ok": True, "devices": [d.name for d in t.devices]}
+        if ask == "route":        # where a track's signal comes from and goes: track=NAME; sets input=, input_channel=, output=, output_channel= by their names in Live; offered=true
+            # lists the choices
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            kinds = (("input", "input_routing_type", "available_input_routing_types"), ("input_channel", "input_routing_channel", "available_input_routing_channels"),
+                     ("output", "output_routing_type", "available_output_routing_types"), ("output_channel", "output_routing_channel", "available_output_routing_channels"))
+            for key, now, offered in kinds:
+                if key in q:
+                    found = [x for x in getattr(t, offered) if x.display_name == q[key]]
+                    if len(found) != 1: return {"ok": False, "why": "%s offers no %s called %s" % (t.name, key, q[key]), "offered": [x.display_name for x in getattr(t, offered)]}
+                    setattr(t, now, found[0])
+            out = {"ok": True}
+            for key, now, offered in kinds:
+                out[key] = getattr(t, now).display_name
+                if q.get("offered"): out[key + "_offered"] = [x.display_name for x in getattr(t, offered)]
+            return out
+        if ask == "audio":     # an audio file on an audio track: track=NAME path=/full/path and slot=N (Session) or at=BEAT (Arrangement).
+            # [warp=true|false] [gain=0..1] [name=TEXT]. Without path: lists the track's audio clips. delete=true with slot= or at= removes one.
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if not t.has_audio_input: return {"ok": False, "why": "%s is not an audio track" % t.name}
+            def describe(where, at, c):
+                return {where: at, "name": c.name, "file": c.file_path, "warping": bool(c.warping), "gain": c.gain, "gain_shown": c.gain_display_string,
+                        "length_beats": c.length, "looping": bool(c.looping)}
+            def every():
+                return ([("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips])
+            if q.get("delete"):
+                if "slot" in q: t.clip_slots[int(q["slot"])].delete_clip()
+                else:
+                    found = [c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001]
+                    if len(found) != 1: return {"ok": False, "why": "%d clips start at beat %s" % (len(found), q.get("at"))}
+                    t.delete_clip(found[0])
+            elif "path" in q:
+                import os
+                if not os.path.isfile(q["path"]): return {"ok": False, "why": "no file at %s" % q["path"]}
+                if "at" in q:
+                    if not hasattr(t, "create_audio_clip"): return {"ok": False, "why": "this Live cannot put a file into the Arrangement by script"}
+                    t.create_audio_clip(q["path"], float(q["at"]))
+                    clip = next(c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001)
+                else:
+                    slot = t.clip_slots[int(q.get("slot", 0))]
+                    if not hasattr(slot, "create_audio_clip"): return {"ok": False, "why": "this Live cannot put a file into a Session slot by script"}
+                    if slot.has_clip: return {"ok": False, "why": "slot %d already holds a clip" % int(q.get("slot", 0))}
+                    slot.create_audio_clip(q["path"]); clip = slot.clip
+                if "warp" in q: clip.warping = bool(q["warp"])
+                if "gain" in q: clip.gain = float(q["gain"])
+                if "name" in q: clip.name = q["name"]
+            return {"ok": True, "clips": [describe(*x) for x in every()]}
+        if ask == "take":      # record what is played into one MIDI track, in the Arrangement: track=NAME on=true [beat=N] starts; on=false stops; without "on" (a moment later) gives the notes
+            # Only that track is armed while the take runs, and Automation Arm is off, so no knob move is written. The loop, punch in and out and record quantization are off meanwhile ("set_aside") and put back. Notes are [pitch, beat in the Arrangement, length, velocity].
+            song = self.song(); t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if not (t.can_be_armed and t.has_midi_input): return {"ok": False, "why": "%s is not a MIDI track that can be armed" % t.name}
+            running = getattr(self, "_take", None)
+            if q.get("on"):
+                if running or song.is_playing: return {"ok": False, "why": "Live is already playing or recording"}
+                beat = float(q.get("beat", 0))
+                if any(c.end_time > beat for c in t.arrangement_clips) and not q.get("over"):
+                    return {"ok": False, "why": "%s has clips at or after beat %s; give over=true to record over them" % (t.name, beat)}
+                self._take = {"track": t.name, "armed": [x.name for x in song.tracks if x.can_be_armed and x.arm], "automation": bool(song.session_automation_record), "beat": beat, "aside": {}}
+                for key, plain in (("loop", False), ("punch_in", False), ("punch_out", False), ("midi_recording_quantization", 0)):      # each one cuts, doubles or moves the notes of a take
+                    now = getattr(song, key)
+                    if now != plain: self._take["aside"][key] = now; setattr(song, key, plain)
+                for x in song.tracks:
+                    if x.can_be_armed and x.arm: x.arm = False
+                t.arm = True; song.session_automation_record = False; song.start_time = song.current_song_time = beat
+                self._todo = [lambda: setattr(song, "record_mode", True), song.start_playing]      # a tick apart: the playhead moves only between calls
+                return {"ok": True, "recording": t.name, "from_beat": beat, "set_aside": sorted(self._take["aside"])}
+            if "on" not in q:            # the last take's notes (Live finishes the clip a moment after stopping)
+                last = getattr(self, "_last_take", None)
+                if not last or last["track"] != t.name: return {"ok": False, "why": "no take has been made on %s" % t.name}
+                notes = []
+                for c in t.arrangement_clips:
+                    if c.end_time <= last["beat"] or not c.is_midi_clip: continue
+                    for n in c.get_notes_extended(0, 128, 0.0, max(c.end_marker, c.loop_end) + 1):
+                        at = c.start_time + n.start_time - c.start_marker      # measured exact against a track playing into this one
+                        if at + n.duration <= last["beat"] + 0.001: continue     # over before the take began: Live's lead-in copy
+                        notes.append([n.pitch, round(at, 4), round(n.duration, 4), int(n.velocity)])
+                return {"ok": True, "track": t.name, "tempo": song.tempo, "notes": sorted(notes, key=lambda n: (n[1], n[0]))}
+            if not running or running["track"] != t.name: return {"ok": False, "why": "no take is running on %s" % t.name}
+            song.record_mode = False; song.stop_playing(); self._take = None
+            t.arm = False
+            for name in running["armed"]:
+                x = self._named(name)
+                if x is not None: x.arm = True
+            song.session_automation_record = running["automation"]
+            for key, was in running.get("aside", {}).items(): setattr(song, key, was)
+            self._last_take = running
+            return {"ok": True, "stopped": t.name, "then": "ask take without on, a moment later, for the notes"}
+        if ask == "load":         # how hard Live's audio engine works: average and peak, in percent of the time it has; tracks=true adds each track's share, heaviest first
+            app = self.application()
+            r = {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
+            if q.get("tracks"):   # each track's share, heaviest first (Live's own measure of it; near 0 while stopped)
+                r["tracks"] = sorted(([t.name, round(getattr(t, "performance_impact", 0.0), 4)] for t in self.song().tracks), key=lambda x: -x[1])
+            return r
+        if ask == "play":      # [beat=N]: from that beat; [arrangement=true]: first give the Arrangement back the tracks that Session clips took over
+            song = self.song()
+            if q.get("arrangement") and song.back_to_arranger: song.back_to_arranger = False
+            if "beat" not in q: song.start_playing(); return {"ok": True, "beat": song.current_song_time}
+            song.start_time = song.current_song_time = float(q["beat"])  # Live starts from start_time; it moves only
+            self._todo = [song.start_playing]                           # after this call returns, so play a tick later
+            return {"ok": True, "beat": float(q["beat"])}
+        if ask == "stop": self.song().stop_playing(); return {"ok": True}   # stops playback
+        if ask == "tempo": self.song().tempo = float(q["bpm"]); return {"ok": True, "tempo": self.song().tempo}   # sets the tempo: bpm=N
+        return {"ok": False, "why": "unknown question %r" % ask}
