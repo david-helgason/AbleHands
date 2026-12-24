@@ -16,6 +16,8 @@ def run(rname, **kw):
     cmd = [hands, "run", f"{here}/recipes/{rname}.json", "--project", project]
     for k, v in kw.items(): cmd += ["--arg", f"{k}={v}"]
     return subprocess.run(cmd, capture_output=True, text=True)
+other = busy.claim("logic", "pointing the seats at a port")
+if other: sys.exit(busy.words(other))
 text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
 tracks = sorted({(int(n), t) for n, t in re.findall(r'LayoutItem "Track (\d+) “(.*?)”"', text)})
 if not tracks: sys.exit("found no tracks (is the project window showing?)")

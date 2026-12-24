@@ -17,6 +17,8 @@ def finish(code, why=""): print(json.dumps({"saved": code == 0, "why": why}, ens
 def ask(q, wait="6"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
     return json.loads(r.stdout) if r.returncode == 0 else None
+other = busy.claim("live", "saving the set")
+if other: finish(1, busy.words(other))      # a render keeps its own copies of tracks in the set while it runs: they would be saved too
 state = ask({"ask": "state"})
 if state is None: finish(2, "the AbleHands script in Live does not answer")
 if state.get("playing"): finish(1, "Live is playing or recording (a render?): save when it has stopped")   # Live refuses to save while recording

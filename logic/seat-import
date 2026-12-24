@@ -23,6 +23,8 @@ def look():
     regions = {}   # lane index (track number - 1) -> region names
     for lane, name in re.findall(r'/8/1/0/1/1/0/(\d+)/\d+ +LayoutItem "(.*?)"', text): regions.setdefault(int(lane) + 1, []).append(name)
     return tracks, regions
+other = busy.claim("logic", "importing onto the seats")
+if other: sys.exit(busy.words(other))
 before, _ = look()
 recipe("go-to-bar", bar=1)
 recipe("import-midi", folder=folder, file=file, tempo=tempo)

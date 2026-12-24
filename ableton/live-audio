@@ -45,6 +45,8 @@ def read():
     ms = [float(m.group(1)) for l in lines if w and l.startswith(w + "/") and "StaticText" in l for m in [re.search(r"=([\d.]+) ms", l)] if m]
     if len(ms) == 3: out["input_ms"], out["output_ms"], out["overall_ms"] = ms      # the three latency lines, in the window's order
     return out
+other = busy.claim("live", "its audio settings")
+if other: finish(1, done=False, why=busy.words(other), busy=other)
 project = title()
 if not project: finish(2, why="Live shows no set window")
 opened = not settings_window()

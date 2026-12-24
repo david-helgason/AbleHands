@@ -23,6 +23,8 @@ def recipe(rname, **args):
 def tracks():
     text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
     return {int(n): t for n, t in re.findall(r'LayoutItem "Track (\d+) “(.*?)”"', text)}
+other = busy.claim("logic", "adding a seat")
+if other: sys.exit(busy.words(other))
 before = tracks()
 if name in before.values(): sys.exit(f"there already is a track called {name}")
 last = max(before)

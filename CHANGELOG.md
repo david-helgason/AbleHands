@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.69 (2026-12-24)
+
+- Nine more commands stop when somebody else is using the app (`busy.py`): `ableton/export`, `live-audio`,
+  `live-save`, `live-open`, `live-setup`, and `logic/live-save`, `seat-add`, `seat-import`, `seat-ports`.
+  Opening a set in the middle of another program's render would have ended it, and a save would have kept
+  the render's own copies of tracks in the set. `checks/units.py` holds them to it.
+
 ## 0.3.68 (2026-12-24)
 
 - A file in an open panel that does not take the selection is reported as probably greyed, with what

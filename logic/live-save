@@ -50,6 +50,8 @@ def front_app():
         out = subprocess.run("lsappinfo info -only bundleid $(lsappinfo front)", shell=True, capture_output=True, text=True, timeout=4).stdout
         m = re.search(r'bundleID="([^"]+)"', out); return m.group(1) if m else None
     except subprocess.TimeoutExpired: return None
+other = busy.claim("logic", "saving the project")
+if other: finish(1, busy.words(other))
 before = front_app()
 def give_back():
     if before and before != "com.apple.logic10": subprocess.run(["open", "-b", before]); answer["did"].append("gave the front back")

@@ -9,7 +9,7 @@ One file per app, ~/Library/Application Support/AbleHands/busy/<app>.json:
 {"app": "live", "who": "AbleHands", "what": "render", "pid": 123, "since": 0.0, "until": 0.0}
 A claim holds while its pid runs; a claim without a pid holds until "until". Any program may read
 the files, and may write its own claim the same way (create the file only if it is not there).
-The long commands (both renders, live-seats, audio-to-notes, loop-take) claim the app themselves
+The commands that change the set or the project, or press things on screen, claim the app themselves
 and refuse when somebody else holds it. A program that already holds a claim passes its name in
 ABLEHANDS_BUSY_WHO and, when the claim has a pid, that pid in ABLEHANDS_BUSY_PID: its commands then
 go ahead."""

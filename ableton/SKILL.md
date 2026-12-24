@@ -94,7 +94,7 @@ user unless asked: say what is missing.
 - `ableton/live-save-as FOLDER/NAME.als` puts the open set, also a never-saved one, at that path.
 - `ableton/live-port PORT [--enable]` reads or turns on the port's "Track" switch in Live's settings.
 - Before work that takes several commands, claim the app: `./busy.py take live "what" --minutes 10`,
-  and `./busy.py release live` after. Both renders, `live-seats`, `audio-to-notes` and `loop-take`
+  and `./busy.py release live` after. The commands that change the set or press things on screen
   claim it themselves and refuse while another program holds it (`logic` likewise).
 - `ableton/loop-take FROM TO [--knob Technique=127] [--quantize 0.5] [--play] [--render OUT.wav]` loops what was just
   recorded on track FROM on track TO ("record what I play, loop it, try it on tremolo strings").

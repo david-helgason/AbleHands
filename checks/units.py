@@ -86,6 +86,15 @@ for f, known in (("ableton/export", "--app"), ("logic/live-save", "--app")):
     line = next(l for l in open(os.path.join(root, f)) if l.startswith("busy.options("))
     check("options: %s still takes %s" % (f, known), '"%s"' % known in line, True)
 
+# A command that changes something on screen, or the open set, stops when somebody else is using the app.
+other = dict(env, ABLEHANDS_BUSY_WHO="Somebody")
+for app in ("live", "logic"): subprocess.run([sys.executable, os.path.join(root, "busy.py"), "take", app, "a test hold", "--minutes", "2"], capture_output=True, env=other)
+for f, args in (("ableton/export", ["x.wav", "--beats", "4"]), ("ableton/live-audio", []), ("ableton/live-save", []), ("ableton/live-open", ["x.als"]),
+                ("logic/seat-add", ["x", "a", "1", "b"]), ("logic/seat-import", ["x", "a", "b"]), ("logic/seat-ports", ["x", "y"])):
+    r = subprocess.run([sys.executable, os.path.join(root, f), *args], capture_output=True, text=True, timeout=30, env=env)
+    check("busy: %s stops when the app is in use" % f, (r.returncode, "is in use: a test hold (Somebody)" in r.stdout + r.stderr), (1, True))
+for app in ("live", "logic"): subprocess.run([sys.executable, os.path.join(root, "busy.py"), "release", app], capture_output=True, env=other)
+
 # A misspelled option stops a command before it does anything.
 takes = [f for f in glob.glob(os.path.join(root, "*", "*")) + [os.path.join(root, "doctor")] if os.path.isfile(f) and "\nbusy.options(" in open(f, errors="replace").read()]
 for f in takes:

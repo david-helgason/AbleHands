@@ -67,7 +67,11 @@ if len(seats_args) < 2: sys.exit(__doc__)
 # 1. the script
 source = os.path.join(here, "remote-script/AbleHands/__init__.py")
 target = os.path.expanduser("~/Music/Ableton/User Library/Remote Scripts/AbleHands/__init__.py")
+def claim(what):        # before anything that shows on screen or switches the script off; a set-up that finds all in place needs no claim
+    other = busy.claim("live", what)
+    if other: finish(1, {"ready": False, "why": busy.words(other), "busy": other})
 if not os.path.exists(target) or not filecmp.cmp(source, target, shallow=False):
+    if running(): claim("setting Live up")        # first of all: once the new script is in place, no later run would see that it must be loaded
     os.makedirs(os.path.dirname(target), exist_ok=True); shutil.copyfile(source, target); did.append("installed the script"); reload_script = reload_script or running()
 
 # 2. Live
@@ -86,6 +90,7 @@ if not running():
 # 3. the script answers?
 code, answer = ready()
 if code == 2 or reload_script:
+    claim("setting Live up")
     project = title()
     if not project: finish(2, {"ready": False, "why": "Live shows no set window"})
     if not settings_window(): hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
