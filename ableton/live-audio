@@ -10,7 +10,8 @@ A smaller buffer means less delay between a note arriving and its sound (512 sam
 read 12.9 ms on a MacBook's speakers) and more work for the Mac; too small and the sound crackles.
 Opens Live's Settings by the shortcut of its menu row, finds the controls by Live's own
 identifiers, and closes Settings again. Reading works with Live behind other apps; --buffer and --output bring
-Live to the front for a moment, because Live's pop-up lists close when it is not in front.
+Live to the front for a moment, because Live's pop-up lists close when it is not in front;
+the app that was in front is put back.
 Needs the screen unlocked. Exit 0 done, 1 failed, 2 Live shows no set window."""
 import json, os, re, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
@@ -31,7 +32,7 @@ def settings_window():
 def title():
     settings = settings_window()
     for line in hands("where").splitlines():
-        if 'Window "' in line and "AXStandardWindow" in line and 'Window ""' not in line and line.split('"')[1] != settings: return line.split('"')[1]
+        if 'Window "' in line and ("AXStandardWindow" in line or "  file " in line) and 'Window ""' not in line and line.split('"')[1] != settings: return line.split('"')[1]
     return None
 def read():
     lines = hands("see", "--ids", "--max", "3000").splitlines(); out = {}
@@ -48,12 +49,14 @@ def read():
 other = busy.claim("live", "its audio settings")
 if other: finish(1, done=False, why=busy.words(other), busy=other)
 project = title()
-if not project: finish(2, why="Live shows no set window")
+if not project: finish(2, why="Live shows no set window (one in full screen is seen only while its desktop is on screen)")
 opened = not settings_window()
 if opened: hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
 hands("press", "--kind", "RadioButton", "--id", "audioTabButton", "--project", project, "--any-window"); time.sleep(1)
+was_front = busy.front(); came = [False]
 def pick(popup, *item):
     """Opens one of Live's pop-ups and presses a row; Live closes its lists when it is not in front."""
+    came[0] = True
     for _ in range(3):
         subprocess.run(["open", "-b", APP]); time.sleep(1)
         hands("press", "--kind", "PopUpButton", *popup, "--project", project, "--any-window"); time.sleep(0.5)
@@ -80,4 +83,5 @@ else:
             if not picked or answer.get("buffer") != want: code = 1; answer["why"] = "Live offers no buffer size of %d samples" % want
 answer.pop("buffer_shown", None)
 if opened: hands("close", "--kind", "Window", "--name", settings_window() or "Settings", "--project", project, "--any-window")
+if came[0] and was_front and was_front != APP: subprocess.run(["open", "-b", was_front])      # put back what was in front
 finish(code, done=code == 0, **answer)

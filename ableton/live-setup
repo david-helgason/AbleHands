@@ -13,7 +13,7 @@ Steps 2 and 3 press things on screen through bin/hands (Accessibility) and bring
 for a moment, because Live's pop-up lists close when it is not in front; the app that was in front is put back. Once the script is on,
 Live remembers it, and later runs need no screen control at all. --reload switches the script off
 and on again (after it was changed). One JSON line; exit 0 ready, 1 not ready, 2 could not tell."""
-import filecmp, json, os, re, shutil, subprocess, sys, time
+import filecmp, json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
 busy.options(__doc__, "--reload")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
@@ -27,11 +27,6 @@ def hands(*a, limit=12):
 def ready(*extra):
     r = subprocess.run([os.path.join(here, "live-ready"), *seats_args, *extra], capture_output=True, text=True)
     return r.returncode, json.loads(r.stdout)
-def front():
-    """The bundle id of the app in front, or None."""
-    text = subprocess.run("lsappinfo info -only bundleid $(lsappinfo front)", shell=True, capture_output=True, text=True).stdout
-    found = re.search(r'"?(?:bundleID|CFBundleIdentifier)"?\s*=\s*"([^"]+)"', text)
-    return found.group(1) if found else None
 def running(): return subprocess.run(["pgrep", "-f", "Ableton Live.*/Contents/MacOS/Live"], capture_output=True).returncode == 0
 # Live's Settings are found by Live's own identifiers and opened by the shortcut of their menu row, so this
 # works whatever language Live shows (proven in English and German). Words that are values, not labels
@@ -49,7 +44,7 @@ def settings_window():
 def title():
     settings = settings_window()
     for line in hands("where").splitlines():
-        if 'Window "' in line and "AXStandardWindow" in line and 'Window ""' not in line and line.split('"')[1] != settings: return line.split('"')[1]
+        if 'Window "' in line and ("AXStandardWindow" in line or "  file " in line) and 'Window ""' not in line and line.split('"')[1] != settings: return line.split('"')[1]
     return None
 def pick(popup, items, project):
     """Live's pop-up lists are windows of their own that close when Live loses the front: open and pick in one breath.
@@ -95,8 +90,8 @@ if not running():
 code, answer = ready()
 if code == 2 or reload_script:
     claim("setting Live up")
-    project = title(); was_front = front()
-    if not project: finish(2, {"ready": False, "why": "Live shows no set window"})
+    project = title(); was_front = busy.front()
+    if not project: finish(2, {"ready": False, "why": "Live shows no set window (one in full screen is seen only while its desktop is on screen)"})
     if not settings_window(): hands("menu", "key:⌘,", "--project", project); time.sleep(1.5)
     hands("press", "--kind", "RadioButton", "--id", TAB["midi"], "--project", project, "--any-window"); time.sleep(1)
     if reload_script and code != 2: pick(["--id", SCRIPT_TYPE], "#1", project)

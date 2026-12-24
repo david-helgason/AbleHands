@@ -123,7 +123,10 @@ user unless asked: say what is missing.
   (select a track, show a view), `launch` (Session clips), `capture`, `undo`, `load`, `sends`, `bypass`, `rename`, `duplicate`, `scenes`, `new`, `notes` and `edit` (read, quantize, transpose a clip), `insert`, `remove` (Live's devices), `route`, `audio` (put a recording in a set), `take` (record what is played), `params` (any control of any device), `automate` (changes over a Session clip), `place` (copy a clip into the Arrangement), `warp` (pin a recording to the grid).
 - `ableton/ask '{"ask": ...}'` one question to the script; `ableton/reload` loads the script's
   code again into the running Live.
-All but `live-setup` work with Live behind other apps and with the screen locked.
+All work with Live behind other apps; `live-setup` and changing something with `live-audio` bring Live forward for a moment
+and then put back the app that was in front. Those that press things in Live's window (`export`, `audio-to-notes`, `live-audio`,
+`live-setup`, `collect`, `bounce-track`, `stems`, `live-save-as` on a set never saved) need the screen unlocked. The first three were tried with the window small, minimized, hidden or in
+full screen, and work; only a full-screen Live on a desktop that is not showing cannot be reached, and they then stop and say so.
 
 ## Learned the hard way
 

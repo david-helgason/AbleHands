@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.72 (2026-12-24)
+
+- `ableton/export` with Live minimized: it exported, waited over a minute, then said there was no file and left it in the
+  project folder. A minimized Live calls its set's window a dialog; the window is now known by its file. `live-audio`,
+  `live-setup` and `live-recover` had the same mistake.
+- `live-audio` puts the app that was in front back after a change, as `live-setup` does.
+- Tried and right with Live's window small, minimized, hidden and in full screen: `export`, `live-audio`, `audio-to-notes`.
+
 ## 0.3.71 (2026-12-24)
 
 - Logic in full screen: the recipes work while its desktop is on screen. From another desktop macOS shows no window

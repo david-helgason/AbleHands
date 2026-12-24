@@ -13,7 +13,7 @@ The commands that change the set or the project, or press things on screen, clai
 and refuse when somebody else holds it. A program that already holds a claim passes its name in
 ABLEHANDS_BUSY_WHO and, when the claim has a pid, that pid in ABLEHANDS_BUSY_PID: its commands then
 go ahead."""
-import atexit, contextlib, fcntl, json, os, sys, time
+import atexit, contextlib, fcntl, json, os, re, subprocess, sys, time
 
 FOLDER = os.path.expanduser("~/Library/Application Support/AbleHands/busy")
 APPS = ("live", "logic")
@@ -35,6 +35,12 @@ def options(doc, *known):
     "--look" used to be passed over, and the command then acted."""
     wrong = [a for a in sys.argv[1:] if a.startswith("--") and a not in known]
     if wrong: sys.exit("unknown option %s\n\n%s" % (" ".join(wrong), doc))
+
+def front():
+    """The bundle id of the app in front, or None: for a command that must bring its app forward and puts the other one back."""
+    text = subprocess.run("lsappinfo info -only bundleid $(lsappinfo front)", shell=True, capture_output=True, text=True).stdout
+    found = re.search(r'"?(?:bundleID|CFBundleIdentifier)"?\s*=\s*"([^"]+)"', text)
+    return found.group(1) if found else None
 
 def holder(app):
     """The claim that holds the app now, or None. A claim that has lapsed is removed."""

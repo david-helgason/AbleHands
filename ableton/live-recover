@@ -22,7 +22,8 @@ def hands(*a):
 def finish(code, **a): print(json.dumps(a, ensure_ascii=False)); sys.exit(code)
 if subprocess.run(["pgrep", "-f", "MacOS/Live"], capture_output=True).returncode != 0: finish(1, question=None, why="Live is not running")
 where = hands("where")
-if "AXStandardWindow" in where or "AXDialog" not in where: finish(0, question=None)
+if "AXStandardWindow" in where or "  file " in where or "AXDialog" not in where:       # a minimized set calls itself a dialog, and has a file
+    finish(0, question=None)
 seen = hands("see", "--max", "40").splitlines()
 buttons = [l for l in seen if l.startswith("w0/0/") and "  Button " in l]
 if len(buttons) != 2 or not any(l.startswith("w0/0/0  StaticText") for l in seen): finish(1, question=None, why="Live shows a dialog that is not the recovery question")
