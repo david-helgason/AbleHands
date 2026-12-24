@@ -77,9 +77,16 @@ for _ in range(15):
     worst = max(worst, sum(int(p.communicate()[0].strip() or 0) for p in ps))
 check("busy: one winner among six that start together", worst, 1)
 
+# a claim taken again by hand is extended, and a documented option is one the command takes
+cli = lambda *a: subprocess.run([sys.executable, os.path.join(root, "busy.py"), *a], capture_output=True, text=True, env=env)
+first = json.loads(cli("take", "live", "a", "--minutes", "1").stdout); again = json.loads(cli("take", "live", "b", "--minutes", "5").stdout)
+check("busy: taken again by hand, it is extended", (first["ok"], again["ok"], again["held"]["what"], again["held"]["until"] > first["held"]["until"] + 200), (True, True, "b", True))
+cli("release", "live")
+for f, known in (("ableton/export", "--app"), ("logic/live-save", "--app")):
+    line = next(l for l in open(os.path.join(root, f)) if l.startswith("busy.options("))
+    check("options: %s still takes %s" % (f, known), '"%s"' % known in line, True)
+
 # A misspelled option stops a command before it does anything.
-import glob
-root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 takes = [f for f in glob.glob(os.path.join(root, "*", "*")) + [os.path.join(root, "doctor")] if os.path.isfile(f) and "\nbusy.options(" in open(f, errors="replace").read()]
 for f in takes:
     r = subprocess.run([sys.executable, f, "--no-such-option"], capture_output=True, text=True, timeout=30)

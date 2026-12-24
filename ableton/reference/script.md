@@ -70,7 +70,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "play", "beat": 32}` | plays from a beat; `"arrangement": true` first gives the Arrangement back the tracks that Session clips took over |
 | `{"ask": "marks"}` | lists the Arrangement's locators; `"add": {"beat": 32, "name": "passage B"}`, `"remove": NAME`, `"go": NAME` |
 | `{"ask": "solo", "track": T, "on": true}` | solo; `"only": true` takes every other solo off. `arm` is the same for record arm |
-| `{"ask": "show", "track": T}` | selects a track; with `slot` or `at` also opens that clip in the clip editor (script version 38). `"view": "Arranger"` shows a part of the window, `"hide": "Browser"` hides one. The answer lists the views and which are showing `"focus": "Session"` puts Live's keyboard there (version 44): menu rows are greyed by where it is, and it moves only if sent to another part first |
+| `{"ask": "show", "track": T}` | selects a track; with `slot` or `at` also opens that clip in the clip editor (script version 38). `"view": "Arranger"` shows a part of the window, `"hide": "Browser"` hides one. The answer lists the views and which are showing `"focus": "Session"` puts Live's keyboard there (version 45): menu rows for a clip are greyed while it is elsewhere |
 | `{"ask": "launch", "track": T, "slot": 0}` | starts a Session clip; `"stop": true` stops the track's clip, with `"all": true` every clip. The answer gives `playing_slot` (-2: stopped by a stop, -1: none) |
 | `{"ask": "clip", …, "delete": true}` | empties a Session slot |
 | `{"ask": "clip", "track": T, "at": 8, "delete": true}` | removes the Arrangement clip that starts at that beat |

@@ -20,7 +20,7 @@ goes to DIR/NAME.wav, the files of all other tracks are removed.
 With look-only on it does nothing and says so (--app is accepted and means nothing)."""
 import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
-busy.options(__doc__, "--beats", "--track", "--start-bar", "--stems", "--mix", "--rate", "--bits", "--type", "--mono", "--normalize")
+busy.options(__doc__, "--beats", "--track", "--start-bar", "--stems", "--mix", "--rate", "--bits", "--type", "--mono", "--normalize", "--app")
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands"); APP = ["--app", "com.ableton.live"]
 def opt(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)

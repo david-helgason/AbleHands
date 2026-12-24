@@ -101,8 +101,8 @@ if __name__ == "__main__":
         print(json.dumps({"ok": done or holder(a[1]) is None, "held": holder(a[1])})); sys.exit(0 if holder(a[1]) is None else 1)
     minutes = float(a[a.index("--minutes") + 1]) if "--minutes" in a else 10
     what = a[2] if len(a) > 2 and not a[2].startswith("--") else "in use"
-    c = holder(a[1])
-    if c and c.get("who") == _me() and not c.get("pid"): release(a[1])                # taking it again extends it
     with _alone():
+        c = _holder(a[1])
+        if c and c.get("who") == _me() and not c.get("pid"): os.remove(_path(a[1]))   # taking it again extends it
         ok = _holder(a[1]) is None and _write(a[1], {"app": a[1], "who": _me(), "what": what, "pid": None, "since": time.time(), "until": time.time() + minutes * 60})
     print(json.dumps({"ok": ok, "held": holder(a[1])})); sys.exit(0 if ok else 1)

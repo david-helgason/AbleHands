@@ -51,12 +51,11 @@ def clean():
 def fail(why):
     if "Separate Stems" in hands("where"): hands("press", "--kind", "Button", "--id", "CancelButton", "--project", "Separate Stems", "--in-dialog")
     clean(); finish(1, why=why)
-# The menu row is greyed unless Live's keyboard is on the clip. It can be on the browser, or (after a start) nowhere
-# at all, though Live says Session: sent to the browser and back, it lands. Live stays behind.
-for q in ({"ask": "audio", "track": SOURCE, "slot": 0, "path": path}, {"ask": "show", "view": "Session", "focus": "Browser"},
-          {"ask": "show", "focus": "Session"}, {"ask": "show", "track": SOURCE, "slot": 0}):
+# The menu row is greyed unless Live's keyboard is on the clip: hence the focus.
+for q in ({"ask": "audio", "track": SOURCE, "slot": 0, "path": path}, {"ask": "show", "track": SOURCE, "slot": 0, "focus": "Session"}):
     r = ask(q)
     if not r.get("ok"): fail(r.get("why"))
+if not r.get("focused"): fail("the AbleHands script in Live is older than this command: install it with ableton/live-setup, then restart Live")
 time.sleep(0.5)
 began = time.time()
 said = hands("menu", "Create > Separate Stems to New Audio Tracks", "--project", title)

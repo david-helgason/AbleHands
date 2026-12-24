@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.63 (2026-12-24)
+
+After a review of the versions since 0.3.54:
+
+- `ableton/audio-to-notes` presses a row for a clip, as `stems` does, and now puts Live's keyboard on
+  it first too.
+- Live's script (45): `show` with `focus` goes by way of the browser by itself, and hides a browser
+  that was hidden. `stems` and `audio-to-notes` say so when the script in Live is too old for them.
+- `ableton/export` takes the documented `--app` again (0.3.58 refused it).
+- `busy.py take` extends a claim in one step, so nobody can slip in between.
+- Only arguments called `bar` or ending in `_bar` must be whole numbers, not any name ending in "bar".
+
 ## 0.3.62 (2026-12-24)
 
 - `ableton/stems` failed with "Separate Stems ... is greyed" when Live's keyboard was on the browser

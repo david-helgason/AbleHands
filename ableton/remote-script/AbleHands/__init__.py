@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 44
+VERSION = 45
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -728,12 +728,17 @@ class AbleHands(ControlSurface):
                 if key in q and q[key] not in names: return {"ok": False, "why": "no view called %s" % q[key], "views": names}
             if "view" in q: view.show_view(q["view"])
             if "hide" in q: view.hide_view(q["hide"])
-            # focus=Browser|Session|...: where Live's keyboard is. Its menu rows are greyed by that, and on the move:
-            # after a start the keyboard can be nowhere until it has been to the browser and back.
+            # focus=Session|Arranger|...: puts Live's keyboard there, which decides what its menu rows act on (greyed otherwise).
+            # After a start the keyboard can be nowhere although Live says Session, and asking for Session then does
+            # nothing: by way of the browser it lands. A hidden browser is hidden again.
             if "focus" in q:
-                if q["focus"] not in list(view.available_main_views()): return {"ok": False, "why": "no view called %s" % q["focus"], "views": names}
-                view.focus_view(q["focus"])
-            return {"ok": True, "selected": song.view.selected_track.name, "clip": clip.name if clip is not None else None, "showing": [n for n in names if view.is_view_visible(n)], "views": names}
+                if q["focus"] not in names: return {"ok": False, "why": "no view called %s" % q["focus"], "views": names}
+                if q["focus"] != "Browser":
+                    shown = view.is_view_visible("Browser"); view.focus_view("Browser")
+                    view.focus_view(q["focus"])
+                    if not shown: view.hide_view("Browser")
+                else: view.focus_view("Browser")
+            return {"ok": True, "focused": q.get("focus"), "selected": song.view.selected_track.name, "clip": clip.name if clip is not None else None, "showing": [n for n in names if view.is_view_visible(n)], "views": names}
         if ask == "launch":    # Session clips: track=NAME slot=N starts that clip (it loops if the clip loops); stop=true stops the track's clip; all=true with stop stops every clip
             song = self.song()
             if q.get("stop") and q.get("all"): song.stop_all_clips(); return {"ok": True}
