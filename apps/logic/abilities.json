@@ -45,6 +45,7 @@
   {"group": "Play and record", "items": [
    ["Play and stop", ["play", "stop"]],
    ["Record onto a track from a bar", ["record-track", "record"]],
+   ["Keep each take on a track of its own, or let it merge", ["overlapping-takes"]],
    ["Keep what was just played, though nobody pressed record", ["flashback-capture"]],
    ["Switch metronome, count-in and replace on or off", ["metronome", "count-in", "replace-mode"]],
    ["Choose how long the count-in is", ["count-in-length"]],

@@ -1,7 +1,7 @@
 {
  "name": "Start recording at a bar",
  "risk": "changes",
- "what": "Moves the playhead to bar {{bar}} and starts recording into the selected track (Logic records what arrives on that track's MIDI input, after its count-in). End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it).",
+ "what": "Moves the playhead to bar {{bar}} and starts recording into the selected track (Logic records what arrives on that track's MIDI input, after its count-in). End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it, unless overlapping-takes says otherwise).",
  "needs": [
   "bar"
  ],

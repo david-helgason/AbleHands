@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.94 (2026-12-24)
+
+- Logic: new recipe `overlapping-takes`: a second take over an old one goes to a track of its own, into a take folder, or merges.
+- A menu row whose name stands twice in its menu can be named by the heading above it: "… > Cycle Off: Merge".
+- Live: the reference page on rendering is rewritten by subject.
+
 ## 0.3.93 (2026-12-24)
 
 - Logic: new recipes `delete-automation` (all automation of one track, one undo step) and `count-in-length`.

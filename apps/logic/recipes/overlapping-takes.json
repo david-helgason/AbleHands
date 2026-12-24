@@ -1,0 +1,29 @@
+{
+ "name": "Choose what a second take over an old one becomes",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Record > Overlapping MIDI Recordings, for recording with Cycle off. 'into' is a row of that menu: Merge (into the old region; Logic's usual), Create Track (the new take on a track of its own), Create Take Folder, Overlap, Overlap/Merge Selected Regions or Create Track Alternative.",
+ "needs": [
+  "into"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Record > Overlapping MIDI Recordings > Cycle Off: {{into}}"
+  },
+  {
+   "do": "expect",
+   "row": "Record > Overlapping MIDI Recordings > Cycle Off: {{into}}",
+   "is": "ticked"
+  }
+ ],
+ "unsettled": "The menu names are English."
+}

@@ -1,7 +1,7 @@
 {
  "name": "Record onto one track from a bar",
  "risk": "changes",
- "what": "Checks that track number {{number}}, named {{track}}, has the focus (select its Mixer strip first), moves the playhead to bar {{bar}} and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it).",
+ "what": "Checks that track number {{number}}, named {{track}}, has the focus (select its Mixer strip first), moves the playhead to bar {{bar}} and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it, unless overlapping-takes says otherwise).",
  "needs": [
   "number",
   "track",

@@ -1376,7 +1376,14 @@ func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
     let parts = trail.components(separatedBy: " > ")
     for (depth, part) in parts.enumerated() {
         let rows = depth == 0 ? children(current) : children(current).flatMap(children)
-        let hits = rows.filter { (text(attribute($0, kAXTitleAttribute)) ?? "").caseInsensitiveCompare(part) == .orderedSame }
+        func called(_ row: AXUIElement, _ name: String) -> Bool { (text(attribute(row, kAXTitleAttribute)) ?? "").caseInsensitiveCompare(name) == .orderedSame }
+        var hits = rows.filter { called($0, part) }
+        // "Cycle Off: Merge": the row Merge under the greyed heading Cycle Off, up to the next heading or line. For menus that hold a name twice.
+        if hits.isEmpty, let colon = part.range(of: ": "), rows.filter({ called($0, String(part[..<colon.lowerBound])) }).count == 1,
+           let heading = rows.firstIndex(where: { called($0, String(part[..<colon.lowerBound])) }), (attribute(rows[heading], kAXEnabledAttribute) as? Bool) == false {
+            hits = rows[(heading + 1)...].prefix { !(text(attribute($0, kAXTitleAttribute)) ?? "").isEmpty && (attribute($0, kAXEnabledAttribute) as? Bool) ?? true }
+                .filter { called($0, String(part[colon.upperBound...])) }
+        }
         guard hits.count == 1 else { throw Trouble(message: "menu row \"\(part)\" of \"\(trail)\" matched \(hits.count) rows") }
         current = hits[0]
     }
@@ -2197,7 +2204,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.93"
+let toolVersion = "0.3.94"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 66 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 67 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -57,6 +57,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 66 recipes were run and checked. What 
 
 - **Play and stop**<br>[`play`](recipes/play.json) · [`stop`](recipes/stop.json)
 - **Record onto a track from a bar**<br>[`record-track`](recipes/record-track.json) · [`record`](recipes/record.json)
+- **Keep each take on a track of its own, or let it merge**<br>[`overlapping-takes`](recipes/overlapping-takes.json)
 - **Keep what was just played, though nobody pressed record**<br>[`flashback-capture`](recipes/flashback-capture.json)
 - **Switch metronome, count-in and replace on or off**<br>[`metronome`](recipes/metronome.json) · [`count-in`](recipes/count-in.json) · [`replace-mode`](recipes/replace-mode.json)
 - **Choose how long the count-in is**<br>[`count-in-length`](recipes/count-in-length.json)
@@ -130,13 +131,14 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`new-track`](recipes/new-track.json) | `name` | Creates a new software instrument track from the Track menu and gives it a name. The new track ends up selected. | 13.0.1 |
 | [`open-recent`](recipes/open-recent.json) | `name` | Only while Logic has no project open: File > Open Recent > `name`, then waits for its window. Run with --project `name`. | 13.0.1 |
 | [`output-mute`](recipes/output-mute.json) | `state` | Presses mute on the Stereo Out strip the Inspector shows beside the selected track's strip. That second strip is the selected track's output: it is Stereo Out only when the selected track plays straight to Stereo Out (a stack's main track does; a seat inside a stack shows the stack instead, and the recipe then fails at its find, changing nothing). | 13.0.1 |
+| [`overlapping-takes`](recipes/overlapping-takes.json) | `into` | Record > Overlapping MIDI Recordings, for recording with Cycle off. 'into' is a row of that menu: Merge (into the old region; Logic's usual), Create Track (the new take on a track of its own), Create Take Folder, Overlap, Overlap/Merge Selected Regions or Create Track Alternative. | 13.0.1 |
 | [`play`](recipes/play.json) |  | Presses Play unless Logic is already playing. | 13.0.1 |
 | [`playhead`](recipes/playhead.json) | `bar` `beat` | Sets the control bar's playhead position to bar `bar`, beat `beat` and reads both back. | 13.0.1 |
 | [`read-audio-settings`](recipes/read-audio-settings.json) |  | Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing. | 13.0.1 |
 | [`read-list`](recipes/read-list.json) | `list` | Opens the List Editors, chooses `list` (Marker, Tempo, Signature or Event) and prints the table's controls: each row's cells and values. Changes nothing in the project; the list editor stays open on that tab. | 13.0.1 |
 | [`read-midi-input`](recipes/read-midi-input.json) | `track` | Selects the track, opens the Track part of the Inspector and prints MIDI Input and MIDI In Channel. Changes nothing but which track is selected and which panels are open. | 13.0.1 |
-| [`record`](recipes/record.json) | `bar` | Moves the playhead to bar `bar` and starts recording into the selected track (Logic records what arrives on that track's MIDI input, after its count-in). End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it). | 13.0.1 |
-| [`record-track`](recipes/record-track.json) | `number` `track` `bar` | Checks that track number `number`, named `track`, has the focus (select its Mixer strip first), moves the playhead to bar `bar` and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it). | 13.0.1 |
+| [`record`](recipes/record.json) | `bar` | Moves the playhead to bar `bar` and starts recording into the selected track (Logic records what arrives on that track's MIDI input, after its count-in). End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it, unless overlapping-takes says otherwise). | 13.0.1 |
+| [`record-track`](recipes/record-track.json) | `number` `track` `bar` | Checks that track number `number`, named `track`, has the focus (select its Mixer strip first), moves the playhead to bar `bar` and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it, unless overlapping-takes says otherwise). | 13.0.1 |
 | [`redo`](recipes/redo.json) | `what` | Edit > Redo `what`: only if that is what Logic would redo now. `what` is the word the menu shows after Redo (Renaming, Set Mute...); any other word stops it, with nothing done. | 13.0.1 |
 | [`region-articulation`](recipes/region-articulation.json) | `region` `number` `track` `articulation` | Gives all notes of one region a playing style (Sustain, Staccato, Spiccato, Pizzicato, Tremolo...; the names the track's instrument offers). Selects the region, opens the Piano Roll, selects all its notes and picks the articulation in the Piano Roll's inspector. Works for Studio Strings and Studio Horns tracks. This is what bounces and playback follow; the pop-up in the instrument's own window is not kept. | 13.0.1 |
 | [`region-loop`](recipes/region-loop.json) | `number` `track` `region` `loop` `mute` | Selects the region `region` on track `number` “`track`” alone and sets Loop to `loop` and Mute to `mute` (1 or 0 each). | 13.0.1 |

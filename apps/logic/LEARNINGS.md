@@ -161,9 +161,11 @@ Longer measurements and how they were made are in `reference/`.
   nothing, for no reason found.
 - **Switch Cycle off before recording** (`cycle` with `state=0`): `record-track` and `record` stop at it. With Cycle on the notes are
   folded into the cycle: eight notes over four bars came out on top of each other in one bar.
-- **A second take joins the old one.** Record > Overlapping MIDI Recordings is on Merge: the region then holds both takes, and
-  `has-region` passes even if nothing new came in. Delete the old region first (`delete-region`), or switch Replace on
-  (`replace-mode`), which leaves only the new notes.
+- **A second take joins the old one** unless told otherwise: the region then holds both takes, and `has-region` passes even if nothing
+  new came in. `delete-region` first, or `replace-mode` on, which leaves only the new notes, or `overlapping-takes`:
+- **`overlapping-takes` with "Create Track" gives every take its own track,** just below, with the same name and sound. The first track
+  keeps the focus, so the next take is recorded the same way. The tracks after it are numbered one higher. One undo ("MIDI Recording")
+  removes the take and its track. "Create Take Folder" puts the takes into one folder on the track, the newest on top.
 - **Harmless while recording:** Count In, Solo mode, and another track soloed.
 - **Count-in length and button hang together:** choosing a length (`count-in-length`) also switches Count In on, and None switches it
   off. The button switches it off and on again with the length kept.
@@ -262,6 +264,5 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - How long after opening the first note sounds, while samples load.
 - Hold-only styles other than Fall Long.
 - `apps/logic/studies/` holds ready-to-run scripts for more, one question each.
-- Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Record > Overlapping
-  MIDI Recordings (Merge is ticked; "Create Track" would keep each take apart; several rows share a name, so a path does not name one); Navigate > Go To > Marker Number…; Mix > Create
-  Track Automation; Track > Other > New Track With Duplicate Settings (and Content).
+- Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Navigate >
+  Go To > Marker Number…; Mix > Create Track Automation; Track > Other > New Track With Duplicate Settings (and Content).
