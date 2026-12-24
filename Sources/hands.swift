@@ -408,7 +408,10 @@ struct Find {
         holds = try ((raw["holds"] as? [[String: Any]]) ?? []).map(Find.init)
         if let label = raw["right_of"] as? [String: Any] { rightOf = [try Find(label)] }
         if let label = raw["below"] as? [String: Any] { below = [try Find(label)] }
-        if let n = raw["nth"] as? NSNumber { nth = n.intValue } else if let t = raw["nth"] as? String, let n = Int(t) { nth = n }
+        if let given = raw["nth"] {   // never dropped: without it a find could match another control
+            guard let n = Int("\(given)"), n >= 1 else { throw Trouble(message: "nth is a whole number from 1, not \"\(given)\"") }
+            nth = n
+        }
         if kind == nil && name == nil && nameHas == nil && value == nil && id == nil { throw Trouble(message: "a find needs a kind, a name, an id or a value") }
     }
 
@@ -1797,7 +1800,8 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // "number": the find is then the Mixer's list of strips, and the strip is its Nth one
         // (for tracks that share a name). Strips stand in track order, but nothing here proves
         // it: the next step must check that header "Track N" became the selected one.
-        if let raw = step["number"], let number = Int("\(raw)") {
+        if let raw = step["number"] {
+            guard let number = Int("\(raw)") else { throw Trouble(message: "number is a whole number, not \"\(raw)\"") }
             let strips = children(found.element).filter { (attribute($0, kAXRoleAttribute) as? String) == "AXLayoutItem" }
             guard number >= 1, number <= strips.count else { throw Trouble(message: "\(find.words) has \(strips.count) strips, no number \(number)") }
             found = (found.path + "/\(number - 1)", strips[number - 1])
@@ -2081,7 +2085,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.65"
+let toolVersion = "0.3.66"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2183,6 +2187,16 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     if !missing.isEmpty { fail("\(name): give --arg for \(missing.joined(separator: ", "))") }
     // Nor a bar that is no whole number: move-region would find that out with the region already cut.
     if let bad = arguments.keys.sorted().first(where: { ($0 == "bar" || $0.hasSuffix("_bar")) && Int(arguments[$0] ?? "") == nil }) { fail("\(name): \(bad) is a whole number, not \"\(arguments[bad] ?? "")\"") }
+    // So is every argument that says which one, by place ("nth") or by track number.
+    func places(_ part: Any) -> [String] {
+        if let list = part as? [Any] { return list.flatMap(places) }
+        guard let fields = part as? [String: Any] else { return [] }
+        return fields.flatMap { key, value -> [String] in
+            if ["nth", "number"].contains(key), let text = value as? String, text.hasPrefix("{{"), text.hasSuffix("}}") { return [String(text.dropFirst(2).dropLast(2))] }
+            return places(value)
+        }
+    }
+    if let bad = Set(places(rawSteps)).sorted().first(where: { !builtIn.contains($0) && arguments[$0] != nil && (Int(arguments[$0]!) ?? 0) < 1 }) { fail("\(name): \(bad) is a whole number from 1, not \"\(arguments[bad]!)\"") }
     if recordRun && !endsInCheck { fail("\(name): --record needs a recipe that ends in a check (\"expect\"): only a check proves it worked") }
     // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is
     // said) alters the document in a way that can be put back, "final" cannot be taken back (it

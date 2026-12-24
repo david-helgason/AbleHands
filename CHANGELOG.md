@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.66 (2026-12-24)
+
+- An argument that says which control or track by number must be a whole number, checked before step 1.
+  Other text was dropped without a word: `strip-send` with `send="Bus 4"` would have set the strip's
+  only send, whatever its bus.
+
 ## 0.3.65 (2026-12-24)
 
 - `choose` closes the menu when a row is not found. In Logic it could cancel an invisible copy of the
