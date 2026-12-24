@@ -12,8 +12,7 @@ its own menu (`hands showmenu`) holds only "Refresh". So:
     hands download-pack --kind Row --name-has "Orchestral Strings" --project Untitled --app com.ableton.live
 
 gives that row the keyboard focus (Live lets the focus be set directly, and it need not be in
-front), checks it, and sends Enter to Live's process only. This is the tool's one keystroke, by
-the user's ruling of 2026-12-22. The row then reads "press Enter to pause downloading".
+front), checks it, and sends Enter to Live's process only. The row then reads "press Enter to pause downloading".
 Sizes seen: Orchestral Brass 3.1 GB, Mallets 2.9 GB, Strings 4.4 GB, Woodwinds 7.6 GB, Brass
 Quartet by Spitfire Audio 729.3 MB, String Quartet by Spitfire Audio 1 GB.
 
@@ -33,9 +32,6 @@ half the shown size is therefore finished, not stalled. Orchestral Mallets holds
 Glockenspiel, Marimba, Xylophone, Vibraphone, Tubular Bells, Crotales, Suspended Cymbal (hits and
 rolls); the Timpani seat now uses "Timpani". A pack installed while a render was recording did
 the render no harm (levels unbroken).
-
-The script remembers the last 400 `style`, `knobs`, `macro`, `sound` and `mute` asks with their
-arrival time (`heard` ask; `clear` empties it): for checking what another program really sent.
 
 ## Reaching a pack row (2026-12-22)
 

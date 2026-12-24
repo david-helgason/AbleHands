@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.85 (2026-12-24)
+
+- The notes are laid out anew, each fact in one place. Every app has `ABILITIES.md` (what can be done, written by `checks/abilities.py`
+  from the recipes, commands and Live's script themselves), `LEARNINGS.md` (what is true about the app, by subject) and a much
+  shorter `SKILL.md` (how to work). `reference/` keeps the longer measurements. The `abilities.html` pages of 0.3.84 are gone.
+- Outdated notes were dropped, among them those on the exceptions to look-only that were removed on 2026-12-22.
+- Each question to Live's script is now described in full beside its code. The code is unchanged.
+
 ## 0.3.84 (2026-12-24)
 
 - A page for each app, `abilities.html` in its folder: what it can do, where it stops and what was learned. `checks/abilities.py`

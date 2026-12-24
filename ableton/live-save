@@ -23,7 +23,7 @@ state = ask({"ask": "state"})
 if state is None: finish(2, "the AbleHands script in Live does not answer")
 if state.get("playing"): finish(1, "Live is playing or recording (a render?): save when it has stopped")   # Live refuses to save while recording
 path = state.get("file") or ""
-if not path: finish(1, "the open set has never been saved: it needs one Save As by hand or by ableton/SKILL.md's steps")
+if not path: finish(1, "the open set has never been saved: ableton/live-save-as FOLDER/NAME.als gives it a file")
 before = os.path.getmtime(path) if os.path.exists(path) else 0
 d = ask({"ask": "dialog"})
 if d and d.get("open"): finish(1, "Live is already asking something: " + str(d.get("message")))

@@ -34,7 +34,6 @@ Measured with the orchestra project (43 MB on disk) and a copy of it, opened wit
   template as it was then), so `live-ready --fix` was needed each time (about 3 s). On 2026-12-22
   the orchestra project was saved with the stack selected (the user's word), and it now reopens
   ready: closed, reopened, read back. Save any per-song project the same way.
-- `live-ready` now names a dialog that is in the way, with its text.
 Not measured: how long until the first note sounds after opening (samples loading), and projects
 with more or different instruments.
 
@@ -78,11 +77,3 @@ was refused, and `live-ready` used to turn that into "the project is not open". 
   drops the grant: sign the build with a stable identity, or grant again after each build.
   `./build` signs when `.sign-identity` (git-ignored) or `HANDS_SIGN_IDENTITY` names an identity;
   on this Mac it does, with a Developer ID identity.
-
-## After look-only lost its exceptions (2026-12-22)
-
-Run again with look-only off: `live-ready ... --file F --fix --user-pressed` from Logic not
-running to ready in 21 s (project opened, start-up alert answered); `live-save ... --app` saved;
-with `HANDS_LOOK_ONLY=1` the save is refused (exit 3) and a plain `live-ready` look still works.
-`clear-regions` needs Logic in front: one `open -a "Logic Pro"` before it and `open -b` of the
-app that was in front after it.

@@ -1,0 +1,193 @@
+# Ableton Live: what was learned
+
+What is true about Ableton Live as far as this project knows, by subject. Everything was seen on Live 12.4.17 Suite,
+on one Mac, in December 2026, unless an entry says otherwise. When something turns out different, change the entry; do not
+add a second one. What each command and question does is in [ABILITIES.md](ABILITIES.md). Longer measurements and how they
+were made are in `reference/`.
+
+- [Where it stops](#where-it-stops)
+- [Why something is silent](#why-something-is-silent)
+- [Rendering and export](#rendering-and-export)
+- [Loudness and timing](#loudness-and-timing)
+- [Automation and knobs](#automation-and-knobs)
+- [Tracks, clips and recording](#tracks-clips-and-recording)
+- [Audio files and warping](#audio-files-and-warping)
+- [MIDI ports and senders](#midi-ports-and-senders)
+- [Sets: opening and saving](#sets-opening-and-saving)
+- [Sounds, seats and packs](#sounds-seats-and-packs)
+- [The script inside Live](#the-script-inside-live)
+- [Pressing things in Live's window](#pressing-things-in-lives-window)
+- [Not known yet](#not-known-yet)
+
+## Where it stops
+
+- **With the screen locked** everything done by the script still works: `render` in real time, `live-open`, `live-save`,
+  `live-seats`, `live-style`, `live-sound`. What presses Live's window does not: `export`, `render --fast`, `bounce-track`, `stems`,
+  `collect`, `audio-to-notes`, `live-port`, `live-audio`, `live-setup`, and `live-save-as` on a set never saved.
+- **Live need not be in front.** Only `live-setup` and changing something with `live-audio` bring it forward for a moment
+  and then put back the app that was there. `export`, `audio-to-notes` and `live-audio` also work with the window small, minimized,
+  hidden or in full screen; a full-screen Live on a desktop that is not showing cannot be reached, and they stop and say so.
+- **A script cannot** save a set, export audio, open a given set, or delete Arrangement automation. It loads Live's own devices
+  and presets, no plug-ins and no Max devices.
+- **Language:** the script works in any language. `export`, `render --fast` and `live-setup` work in all seven of Live's.
+  Device controls set by what Live shows were tried in English only.
+- **Downloads** need the user's yes for each pack. Loading a sound never installs or downloads.
+
+## Why something is silent
+
+- **A solo anywhere silences a render, an export and playing,** also a solo on a return track. A muted "Mix" does the same.
+  `render` sets both aside while it works, puts them back and names them in `"set_aside"`. `export` respects them and
+  names them under `"perhaps"`. `bounce-track` gives the track's full sound whatever is soloed or muted.
+- **The Arrangement loop silences a real-time render,** not an export. `render` takes it off.
+- **An armed track plays nothing while the Arrangement records.** Live arms the track selected last, and loading a sound
+  selects its track, so a freshly made seat gave silence in render after render with no error. The `record` question
+  disarms every other track first, and `render` names seats that never sounded under `"silent_seats"`.
+- **A track with monitoring on In does not play its own clips in real time.** It plays what arrives live. An export plays
+  the clips all the same, so notes left from an earlier render sound in it.
+- **A Session clip on a track plays instead of its Arrangement** until the track is given back (`play` with `"arrangement": true`).
+- **"Resampling" records after the main volume:** with that down, the file is silent. Recording from a track ("Mix", "Post
+  Mixer") does not depend on it, so a render runs with the room silent.
+- **A crossfader fully to the other side** silences a seat. It is left alone, since it is part of the mix.
+- **A freshly loaded sound can stay silent for a minute or two.** `sounds-ready` waits for it.
+- **The Spitfire quartet racks are silent below key 36.** The Double basses seat plays "Double Bass Section" for that reason.
+
+## Rendering and export
+
+- **Live's own export is far faster than real time:** 41 s on sixteen tracks in 4.5 s; a 7-minute song on 8 tracks with
+  341 knob moves and a file per seat in 74 s. Copying the tracks is a fixed cost, so `--fast` pays off on long songs, not on short
+  tests. The fast and the recorded file agree within 1 dB, second by second.
+- **The export lands where the last export went,** which may be another project's folder. `export` looks there and moves the file.
+- **The export dialog's start and length follow nothing** and go back to their own default each time: all six boxes are set every
+  time. File type, rate and bit depth are remembered, so those are set too.
+- **What does no harm when left on:** punch in and out, metronome, overdub, groove amount, another tempo or metre, Follow.
+- **Stop a render with SIGTERM or SIGINT, never SIGKILL.** It then puts everything back, writes no file and exits 3. SIGKILL
+  leaves Live recording. One render at a time: two would share the tracks.
+- **A render leaves** its notes in the Arrangement on the seats, and any "SEAT short" track it had to make. None is heard
+  live. Nothing breaks if the set is not saved.
+- **A track without an instrument cannot play into Mix.** `render` leaves such tracks alone; Live's empty set starts with two.
+- **Do not run `live-seats` or `live-save` while someone's render runs:** `./busy.py` says so. Live cannot save while recording.
+- **Stems and audio to notes are estimates.** Stems took 18 s for 36 s of audio and were tried on an orchestral render only.
+  A clean solo flute came out right in pitch and onset with long notes split; harp chords gave one note each; drums finds hits,
+  named kick, snare and hat.
+
+How both ways of rendering work, with their measurements: [rendering.md](reference/rendering.md).
+
+## Loudness and timing
+
+- **Faders:** 0.85 is 0 dB and 1.0 is +6 dB. From 0.85 down to 0.4 each 0.15 is 6 dB. The full table is in [rendering.md](reference/rendering.md).
+- **The quartet racks ignore velocity.** Their loudness is the knob "Dynamics", so `render` turns velocity into it. The orchestral
+  packs' own racks follow velocity and have no such knob.
+- **Short notes are far louder than long ones at the same velocity:** pizzicato at 100 peaked 15 dB over a full tremolo section.
+- **Sounds bloom late.** Every sampled seat starts within 25 ms of its note, but violins need 0.15 to 0.2 s and violas a
+  third of a second to reach half their level. "Warm Analog Pad" is almost half a second late.
+- **An unwarped recording at beat 0 and notes placed by real time stay together,** within 0.4 ms, also over five minutes
+  and at another sample rate.
+- **Stepping a volume knob is heard** as faint clicks at 1.5 dB a step. Keep a step at 0.6 dB or less.
+- **Buffer and delay:** 512 samples at 48 kHz read 12.9 ms, 256 read 7.58 ms on a MacBook's speakers.
+
+## Automation and knobs
+
+- **Recording writes automation unless Automation Arm is off,** and it is on by default. Every knob or mute changed while
+  recording then replays forever. The `record` and `take` questions switch it off first.
+- **Automation in the Arrangement cannot be deleted by a script.** Deleting the clip leaves it, and so does a clip without
+  automation put over it. The cure for a track that has it: delete the track and make it again. So `render --fast` writes
+  into copies of the seats ("NAME ~export") and deletes the copies.
+- **A script can write automation only into a Session clip.** Copying the clip into the Arrangement (`place`) takes it along.
+- New points replace what lay between the first and last of them; the rest stays, so `clear` first to start over. A ramp is straight
+  in the control's raw value, not in dB or Hz.
+- **A knob set by hand while the Arrangement plays holds against automation** until Re-Enable Automation (`where` with `reenable`).
+- **There is no call from a shown value back to the number,** so `params` with `to` halves the range until Live shows what was
+  asked. Controls shown as something else than a number, such as Balance ("25L"), need `set`.
+
+## Tracks, clips and recording
+
+- **Undo is Live's, not the script's.** Several changes come back as one step, and undo can reach past things asked for
+  minutes before. To take back one thing, remove it by its own question.
+- **Capture with Live stopped changes the set's tempo:** 120 became 100.5. Read the tempo first if it matters. "could" stays
+  true after music has been played, so it does not say that anything new is waiting.
+- **A new track offers its list of inputs a moment later,** so setting one up takes two passes.
+- **A take's notes need a second question** a moment after stopping: Live finishes the clip only then. The clip's start marker is
+  not at 0, so a note's beat is clip start + note start - start marker. A note sounding at the take's first beat gets a short copy,
+  which `take` leaves out.
+- **Live moves the playhead between calls, not inside one.** `where` answers with the old place, `marks` works over several
+  ticks (ask again half a second later), and `Song.loop` reads old in the call that set it.
+- **Live starts from its own start time, not from the playhead.** `play` with a beat and `where` with `beat` set both.
+- **Routing one track into another:** set the source's `output` to the target's name and the target's monitoring to In. A Utility after an
+  instrument gives a track its own Output, Mute and width.
+- **All tracks take live notes at once.** None has to be selected, unlike Logic's stack.
+
+## Audio files and warping
+
+- An audio file comes into Session warped, looping and at gain 0.4, which is 0 dB. Live writes a `FILE.asd` beside the source file.
+- **Warping pins a recording to the grid:** six clicks at uneven times came out exactly 2 s apart. Between two points the tempo must be 20 to
+  999. Finding the beats is not part of it.
+
+## MIDI ports and senders
+
+- **Live drops notes stamped with time zero.** The sender's port can stay unheard afterwards until it is made anew. It does not happen on every start of
+  Live, and why was not found. Always stamp the real time.
+- **A sender that makes its own port waits 2 s before it plays:** a track hears a new source 1.6 to 1.7 s after it appears, and
+  earlier notes are lost with no error.
+- **An absent port reads as no input and comes back by itself.** Live offers a port only while its source exists and remembers
+  a track's choice by name, channel kept.
+- **Two sources with one name:** only the first is heard. Never make a stand-in named like an app's port while that app runs.
+- Live's "MIDI Track In Indicator" moves also for notes it then drops.
+- **Controllers reach the script only from the port chosen as its Input** in Live's settings, which has not been tried. Until then
+  whoever plays sends `knobs` questions, which arrive within a tenth of a second.
+
+Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
+
+## Sets: opening and saving
+
+- **Saving with no screen:** Live is asked to open the set it has open, asks whether to save, and the script answers. It then
+  loads the set again: about 11 s, and playing stops.
+- **A set that has a file saves with one menu row** and no question. A copy of an `.als` inside its project folder opens as a normal set
+  of that name, which is how `live-open --new` makes one.
+- **A set saved while its main volume stood at silence opens silent.** The main volume is part of the set.
+- **After a crash Live asks whether to recover** before anything else, and the script does not answer until that is settled.
+  Yes did not bring changes back, and once brought another set. Answer No (`live-recover --no`) and open the set again.
+- **Quitting** a saved set asks nothing, even with downloads running. A never-saved one asks to save "Untitled".
+- **A set file is XML packed with gzip** and can be read without Live (`set-info`). Writing into a copy worked once; do not
+  trust an edit until Live has reported it. The tempo stands in two places, and only its automation envelope counts.
+- **Live's output on "Use System Device"** follows the Mac's output, so no alert like Logic's when headphones come and go is
+  expected. That has not been watched.
+
+## Sounds, seats and packs
+
+- **A seat can have several tracks** on the same port and channel ("SEAT", "SEAT quartet", "SEAT short"). One is unmuted at a
+  time, and all keep receiving the notes, so nothing is re-sent when the style changes. A note that sounds while its track is muted is cut.
+- **Section racks switch style with the knob "Articulation", quartet racks crossfade with "Technique".** Positions, levels and
+  ranges: [orchestra-sounds.md](reference/orchestra-sounds.md).
+- **The quartet racks choose the instrument by pitch,** not by seat: a trumpet at B flat 4 was heard as a horn.
+- **Live's Reverb filters out most of an orchestra as it comes:** 1.2 s, with an input filter around 830 Hz.
+- **A pack's shown size is its size unpacked;** the download is about half. Finished downloads install with the screen locked.
+  Finding and fetching a pack: [packs.md](reference/packs.md).
+
+## The script inside Live
+
+- **Live reads a script only when it starts.** Choosing it again in the settings starts the old code. `ableton/reload` loads new code
+  into the running Live.
+- It is asked over UDP at 127.0.0.1:19741, about ten times a second. A message carries at most 9216 bytes on this Mac, so
+  anything over 8000 goes through a file.
+- `heard` keeps the last 400 style, knob, sound and mute questions with their times: for checking what another program really sent.
+- What is official and what only works, and how a whole request runs: [script.md](reference/script.md).
+
+## Pressing things in Live's window
+
+- **Nearly every control has an identifier that does not change with its label** (`see --ids`: `#Transport.TapTempo`). Prefer
+  `"id"` to the name. The audio device and language pop-ups have none.
+- **Pop-up lists are windows of their own.** In Settings they close as soon as Live is not in front: bring it forward, press the pop-up and
+  the row in one breath. Elsewhere they open with Live behind. They take no cancel: a second press closes them. The chosen row starts with "✔ ".
+- **Number boxes take no value,** only steps up and down. `hands set` steps them and reads back.
+- **"Export" answers a press with an error** because the save panel is already up. The tool takes that as done.
+- **Live calls its main window a dialog while it starts.** The tool's guard knows.
+- `Live > Settings...` has three dots, not "…". Its shortcut works in every language.
+- Each track in the Session mixer is a Group named after it (`--in "Group:Flute"`), also when scrolled out of view.
+- **Menu rows for a clip are greyed** while Live's keyboard is elsewhere: `show` with `"focus": "Session"` first.
+
+## Not known yet
+
+- What `render` does with automation that a Session clip brought into the Arrangement.
+- How clean the stems are on a song with voices, and a style change in the middle of a held note, by ear.
+- Whether notes placed early by each seat's delay sound better together.
+- Adding tracks, clips or devices by writing the set file.

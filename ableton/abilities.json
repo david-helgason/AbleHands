@@ -1,8 +1,7 @@
 {
  "app": "Ableton Live",
  "seen": "Live 12.4.17 Suite",
- "accent": ["#0b6e6e", "#5cc8c4"],
- "intro": "Most of this goes through a small script that runs inside Live, so it works with Live behind other windows. The few things a script cannot reach are done by pressing Live's own controls.",
+ "intro": "Most of this goes through a control script that runs inside Live, so it works with Live behind other windows. What a script cannot reach is done by pressing Live's own controls.",
  "abilities": [
   {"group": "Set Live up", "items": [
    ["Get Live from nothing to tracks that are ready to play, in one command", ["live-setup"]],
@@ -58,33 +57,5 @@
    ["Put a recording into the set, and pin it to the grid", ["ask:audio", "ask:warp"]]
   ]}
  ],
- "plumbing": "For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off.",
- "limits": [
-  "Loading a sound never installs or downloads anything. Each pack download needs your yes.",
-  "With the screen locked, `render` in real time, `live-open` and `live-save` still work. Anything that presses Live's window does not: `export`, `render --fast`, `bounce-track`, `stems`, `collect`, `audio-to-notes`, `live-port`, `live-audio`, `live-setup`.",
-  "A script cannot write automation straight into the Arrangement. It goes through a Session clip.",
-  "Turning a recording into notes is an estimate. A clean solo flute came out right in pitch and onset. Harp chords gave one note each.",
-  "A full-screen Live on a desktop that is not showing cannot be reached. The commands stop and say so."
- ],
- "learnings": [
-  {"group": "Why a render is silent", "items": [
-   ["One solo anywhere silences everything", "Also a solo on a return track. A muted Mix track does the same, and so does the loop when recording in real time. `render` takes them off while it works, puts them back and tells you."],
-   ["An armed track plays nothing while the Arrangement records", "Live arms the track selected last, and loading a sound selects its track. So a freshly made seat was silent render after render with no error."],
-   ["Monitoring on In mutes a track's own clips", "In real time, that is. Live's own export plays them all the same."],
-   ["Resampling records after the main volume", "With the main volume down, the file is silent. Recording from a track does not depend on it, so a render can run in a quiet room."]
-  ]},
-  {"group": "Time", "items": [
-   ["Live's export is far faster than real time", "A 41-second piece on sixteen tracks was written in 4.5 seconds."],
-   ["Recordings and notes stay together without warping", "Clicks in a five-minute recording at another sample rate came out where they belonged at the start, the middle and the end."],
-   ["Sounds take time to bloom", "Every sampled seat starts within 25 ms of its note, but violas need a third of a second to reach half their level. The pad is almost half a second late."],
-   ["Live drops notes stamped with time zero", "A sender that leaves the time out can go unheard, and may stay unheard afterwards. Stamp each note with the real time."]
-  ]},
-  {"group": "Live's habits", "items": [
-   ["Capture changes the tempo when Live is stopped", "Live guesses a tempo from what was played: a set at 120 became 100.5. Read the tempo first if it matters."],
-   ["Undo is not for taking back one thing", "Live joins separate steps into one, and undo can reach back minutes. Remove a thing by its own command."],
-   ["Recording can write automation nobody asked for", "With Automation Arm on, which it is from the start, every knob moved during a recording replays forever after."],
-   ["The export lands where the last export went", "The save panel does not follow the open set. `export` looks for its file and moves it."],
-   ["A port that went away comes back by itself", "Tracks remember their input by name. While the port is absent they read as having none."]
-  ]}
- ]
+ "plumbing": "For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off."
 }

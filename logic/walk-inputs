@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Walks the tracks of the open project and prints each one's MIDI input port and channel.
-#   ./walk-inputs "text in the window title"
+#   logic/walk-inputs "text in the window title"
 # It changes nothing but which track is selected (the last track stays selected).
 # Look-only must be off: that is your call.
 cd "$(dirname "$0")" || exit 1

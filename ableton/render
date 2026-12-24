@@ -5,7 +5,7 @@
     ableton/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE] [--plain-velocity]
     add --fast for Live's own export instead of a real-time recording (several times faster; with
     --seat-files also one file per seat in the folder "OUT seats" and "silent_seats" in the answer; needs
-    the screen unlocked and look-only off; see "Export" in SKILL.md)
+    the screen unlocked and look-only off; see "Rendering and export" in LEARNINGS.md)
 
 NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...},
              "moves": [[beat, "Violins I", "Technique", 127], ...]}          ("moves" is optional)

@@ -66,11 +66,15 @@ your fork, and open the pull request from there.
 ## 3. What you learned
 
 Quirks, dead ends and things that only look like they work are as useful as recipes. Add them to
-the app's `SKILL.md`, or to the fitting file in its `reference/` folder, with the app version and
-the date. Say what you measured and how, and say plainly what you did not test.
+the app's `LEARNINGS.md`, under the subject they belong to, with the app version if it is not the one
+the file names. If an entry is wrong, correct it instead of adding a second one. Long measurements go to
+`reference/`: say what you measured and how, and say plainly what you did not test.
 
-A new app gets a folder beside `logic/`: its recipes, and a `SKILL.md` with a `name` and
-`description` at the top.
+A new app gets a folder like [`textedit/`](textedit/): its recipes, a `SKILL.md` with a `name` and `description` at the
+top, a `LEARNINGS.md`, and an `abilities.json` that groups the recipes. Add its name to `APPS` in `checks/abilities.py`.
+
+`ABILITIES.md` is written for you: say what a recipe does in its `what`, name it in the app's `abilities.json`, and run
+`checks/abilities.py`. Do not edit the file itself.
 
 ## The tool itself
 
@@ -80,7 +84,7 @@ good reason, stated in the pull request. `./build` builds it; there are no packa
 ## Before you push
 
 - No names of people, chats, projects or paths from your Mac in recipes, notes or reports.
-- `checks/recipes.py` says `0 wrong`, and `./build` builds.
+- `checks/recipes.py` and `checks/abilities.py` say `0 wrong`, and `./build` builds.
 
 ## Recipes that send keys
 

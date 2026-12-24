@@ -142,27 +142,6 @@ The Spitfire String Quartet racks are silent below key 36 (Musicologist's measur
 2026-12-22: keys 28 to 35 gave nothing on Double basses and Cellos). The Double basses seat plays
 "Double Bass Section" since.
 
-## An armed seat is silent in a render
-
-Live arms the track that was selected last (loading a sound selects its track). While the
-Arrangement records, an armed MIDI track records a new, empty clip over its own notes and plays
-nothing: a freshly made seat gave pure silence in render after render, with no error, until
-another track happened to be selected. First taken for slow sample loading; it was not (a test
-track stayed silent for five minutes and sounded at once when disarmed). Now the `record` ask
-disarms every other track first, and `ableton/render` names every seat that had notes and never
-sounded under `silent_seats` (it watches the meters with the `meters` ask).
-
-## Recording writes automation unless Automation Arm is off
-
-With Live's Automation Arm on (`Song.session_automation_record`, on by default), every knob or
-mute changed while the Arrangement records is written into the set as automation and replayed by
-every later playback: renders after a "moves" test had whole notes missing, and a seat muted
-itself at the same bar each time. The script has no call that deletes Arrangement automation.
-Now: the `record` ask switches Automation Arm off first; `{"ask": "automated"}` lists knobs that
-carry automation. The only cure found for a track that has it: delete the track and let
-`ableton/live-seats` make it again (the MIDI port must exist at that moment, or the new track's
-input cannot be chosen; a stand-in source of the same name does).
-
 ## An example that uses everything
 
 `ableton/examples/showpiece.json` (Logic notes format, 296 notes, 38 s): pizzicato strings with

@@ -1,8 +1,7 @@
 {
  "app": "WhatsApp",
  "seen": "WhatsApp for Mac 26.49.75",
- "accent": ["#1c7440", "#6fd394"],
- "intro": "Early days. It finds its way around, exports a chat as text, and can write to one person only: yourself.",
+ "intro": "Early days. It finds its way around, exports a chat as text, and can write to one person only: the owner of the Mac.",
  "abilities": [
   {"group": "Find your way", "items": [
    ["Open the chat with yourself", ["open-own-notes"]]
@@ -12,29 +11,6 @@
   ]},
   {"group": "Write", "items": [
    ["Send a note to yourself", ["note-to-self", "paste-and-send-to-self"], "Worked by hand once. The recipe has not been run as a whole. It uses the clipboard."]
-  ]}
- ],
- "limits": [
-  "Nothing is sent to anyone else. There is no recipe for it, on purpose.",
-  "A message goes out only on your word, for that message.",
-  "It never opens chats to look around, since opening one marks it as read.",
-  "It leaves calls and voice messages alone.",
-  "What it reads is private. Names, numbers and messages are not kept in files or notes.",
-  "Export with media said it was done and wrote no file, three times out of three."
- ],
- "learnings": [
-  {"group": "Getting a chat's history", "items": [
-   ["Reading it off the screen is a dead end", "Only the six or so messages in view can be read, and nothing can be scrolled. The app's own Export chat is the way."],
-   ["The Mac has only what the phone gave it", "One export reached back 16 months. Whether that was the start of the chat or the limit of the sync is not known."],
-   ["A text export still counts the media", "Each picture, voice note and document is a line that says it was left out, with date and sender. Links are kept as text."],
-   ["The iCloud backup is half open", "Small archives of pictures, voice notes and documents were ordinary files. The messages themselves are encrypted."]
-  ]},
-  {"group": "Working the window", "items": [
-   ["Text put into the message field is not noticed", "It shows, but no Send button appears. A real click and a paste work, which is why a note to yourself uses the clipboard."],
-   ["The clipboard may hold a secret", "So that route is never used unasked, and what was on the clipboard is never shown or stored. Text is put back. Anything else is lost."],
-   ["Names start with an invisible mark", "Looking for the exact name finds nothing. Search for what the name contains."],
-   ["Menus work where buttons do not", "With WhatsApp behind another window, the New Chat button did nothing and the menu row did."],
-   ["A press right after a search is swallowed", "Wait until the heading of the results shows."]
   ]}
  ]
 }

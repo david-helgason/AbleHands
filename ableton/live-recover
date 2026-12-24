@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """After Live crashed: is it asking whether to recover, and answer it.
 
-    ableton/live-recover            says what Live asks (one JSON line); changes nothing
+    ableton/live-recover [--no|--yes]
+
+    without options                 says what Live asks (one JSON line); changes nothing
     ableton/live-recover --no       answers No: Live starts with an empty set; open your set from its file
     ableton/live-recover --yes      answers Yes: Live replays what it has of the lost set
 

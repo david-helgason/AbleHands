@@ -111,44 +111,14 @@ start at [`ableton/SKILL.md`](ableton/SKILL.md), for Logic at [`logic/SKILL.md`]
 
 ## What it can do today
 
-Each app has a page that lists everything it can do, where it stops and what was learned:
-[Ableton Live](ableton/abilities.html), [Logic Pro](logic/abilities.html), [WhatsApp](whatsapp/abilities.html) and
-[TextEdit](textedit/abilities.html). Open them in a browser from your copy of the folder. The words are in each app's
-`abilities.json`; `checks/abilities.py` writes the pages. In short:
+Each app has a list of what can be done with it, and a file with what was learned about it, including where it stops:
 
-**Ableton Live** ([`ableton/`](ableton/))
-
-- Set Live up from nothing: install and switch on the control script, pick the audio device.
-- Make a set match a [seat plan](#seat-plans-ableton-live): one track per seat with its sound,
-  MIDI port and channel, fader and knobs; several tracks for a seat that needs more than one
-  sound.
-- Render a notes file to audio, in real time or many times faster through Live's own export,
-  with one file per seat if wanted.
-- While playing live: change a seat's sound or playing style, read meters, start and stop.
-- Open and save sets with no screen at all.
-
-**Logic Pro** ([`logic/`](logic/))
-
-- Build a project: tracks, sounds, MIDI input port and channel per track, articulation sets.
-- Render: a notes file in, a bounced audio file out, with tempo, time signature and playing
-  styles per note.
-- Get ready for live playing from another program over MIDI: one track per channel, loudness by
-  controller, playing styles by key-switch notes, play and stop by MIDI Machine Control, shared
-  tempo by Ableton Link (Logic's own setting; no Link code is in this repository).
-- Mix: volume, pan, sends, mute, solo; read each strip's peak meter.
-- Open, save and close projects, and answer the alerts Logic shows on the way.
-
-**WhatsApp** ([`whatsapp/`](whatsapp/))
-
-- Three recipes: open your own notes chat, export the open chat, and send a note to yourself
-  (that one goes through the clipboard).
-
-**TextEdit** ([`textedit/`](textedit/))
-
-- The starter: seven small recipes (new document, put text in, read it, bold, save under a name,
-  close saving, close without saving)
-  on an app every Mac has, with how each was made. Try the tool here first, and copy the pattern
-  for a new app.
+| App | What can be done | What was learned | In short |
+|---|---|---|---|
+| **Ableton Live** | [abilities](ableton/ABILITIES.md) | [learnings](ableton/LEARNINGS.md) | set it up from nothing, make a set match a [seat plan](#seat-plans-ableton-live), change sounds and playing styles while it plays, turn notes into audio |
+| **Logic Pro** | [abilities](logic/ABILITIES.md) | [learnings](logic/LEARNINGS.md) | build a project, mix, edit regions, turn notes into audio with playing styles, get ready for live MIDI |
+| **WhatsApp** | [abilities](whatsapp/ABILITIES.md) | [learnings](whatsapp/LEARNINGS.md) | export a chat as text, send a note to yourself |
+| **TextEdit** | [abilities](textedit/ABILITIES.md) | [learnings](textedit/LEARNINGS.md) | the starter: seven small recipes on an app every Mac has. Try the tool here first, and copy the pattern for a new app |
 
 ## How it works
 
@@ -171,10 +141,14 @@ needs no Accessibility permission and works with Live in the background. `bin/ha
 Live only for what a script cannot reach: the Settings window, start-up notices, the export
 dialog and pack downloads.
 
-**What was learned is kept as skills.** Each app's folder has a `SKILL.md`, written so that an AI
-assistant can read it as a skill: the rules and the way in. Beside it, `reference/` holds what
-was measured or learned the hard way, by subject, including the dead ends and the things that
-only look like they work.
+**Each fact has one home.** Every app's folder is laid out the same way:
+
+- `SKILL.md`: how to work with the app and the rules. Short, because an AI assistant reads it whole, as a skill.
+- `ABILITIES.md`: everything that can be done. Written by [`checks/abilities.py`](checks/abilities.py) from what each recipe,
+  command and script says about itself, so it cannot fall behind.
+- `LEARNINGS.md`: what is true about the app, by subject, including the dead ends and the things that only look like they
+  work. Written by hand, one entry per fact, corrected in place.
+- `reference/`, where there is one: longer measurements and how they were made.
 
 ## Why it is built this way
 
@@ -200,7 +174,7 @@ Four more choices follow from the same idea:
   whoever repairs the recipe starts from a fact.
 - **Proof is recorded, not claimed.** The tool itself writes "verified on this version" into a
   recipe, and only after a run that reached its closing check.
-- **What was learned is written down.** The skills and their reference files record the quirks
+- **What was learned is written down.** Each app's `LEARNINGS.md` records the quirks
   and the dead ends. The next person or model does not pay for them again.
 - **Small and plain.** One Swift file, no packages, JSON recipes, shell and Python scripts
   around them. Everything it does is in a log.
@@ -364,8 +338,8 @@ commands. From small to large:
 - **A repaired or new recipe**: it ends in a check, and carries `risk`, `verified` (written by
   `--record`) and `unsettled` (what you saw).
 - **Learnings**: quirks, dead ends and things that only look like they work are as useful as
-  recipes. Add them to the app's `SKILL.md` or its `reference/` files.
-- **A new app**: a folder beside `logic/`, with its recipes and a `SKILL.md`.
+  recipes. They go into the app's `LEARNINGS.md`.
+- **A new app**: a folder like `textedit/`, with its recipes, `SKILL.md`, `LEARNINGS.md` and `abilities.json`.
 - **The tool itself**: keep the guards. A change that makes it guess, or act where it used to
   refuse, needs a very good reason.
 
@@ -381,7 +355,7 @@ by the report.
 - **Logic-only, and harmless elsewhere:** `select` (a Mixer strip), `--each-track`, the check
   that a project was saved, and two audio-device alerts the tool answers by itself.
 - **Live-only:** `download-pack`, and the way the tool reads Live's pop-up menus.
-- **How far it is tested:** Logic has 61 recipes, each run live at least once. Live is
+- **How far it is tested:** Logic has 62 recipes, each run live at least once. Live is
   driven mostly by its script, checked by renders and meter readings. WhatsApp has three
   recipes. On other apps only looking has been tried. Nobody but the author has yet installed the
   plugin, sent a recipe back, or proven a recipe on a second version of an app.
@@ -395,33 +369,19 @@ by the report.
 | `doctor` | checks this Mac: permission, apps and versions, language, your recipe copies, Live's script (looks only) |
 | `CONTRIBUTING.md`, `.github/pull_request_template.md` | how to send recipes, verifications and notes back |
 | `checks/recipes.py`, `.github/workflows/` | the form of every recipe, seat plan and manifest, checked on each push together with a build |
+| `checks/abilities.py` | writes every `ABILITIES.md`, and fails when one is out of date |
 | `checks/units.py` | the parts that can be tested with no app: every Python script compiles; pedal, note reading, claims |
 | `.claude-plugin/`, `hooks/` | the Claude Code plugin: manifest, marketplace entry, and the session-start build |
 | `CHANGELOG.md` | what changed in each version |
-| `ableton/SKILL.md`, `ableton/reference/` | driving Ableton Live: the commands and the seat plan, then what was learned, by subject |
+| `ableton/`, `logic/`, `whatsapp/`, `textedit/` | one folder per app, each with `SKILL.md` (how to work), `ABILITIES.md` (what can be done, generated), `LEARNINGS.md` (what the app does); `abilities.json` groups the abilities |
+| `ableton/reference/`, `logic/reference/` | the longer measurements behind the learnings |
 | `ableton/remote-script/` | the control script that runs inside Live |
-| `ableton/ask`, `reload` | one question to that script; load its new code without restarting Live |
-| `ableton/live-setup`, `live-seats`, `live-ready`, `live-open`, `live-save`, `live-recover`, `live-audio`, `set-info` | set Live up, make the set match the seat plan, check it is listening, open and save sets, answer the recovery question after a crash, read and set the output device and audio buffer |
-| `ableton/live-sound`, `live-style` | change a seat's sound or playing style while it is played |
-| `ableton/bounce-track`, `collect` | one track as an audio file; gather a set's files into its project folder |
-| `ableton/stems` | a recording in, vocals, drums, bass and other out, by Live's own separation |
-| `ableton/read-notes` | the notes as edited in Live, per seat, ready to render or take back |
-| `ableton/sounds-ready`, `live-save-as`, `live-port` | wait until sounds sound; put a set at a path; check the port's Track switch |
-| `logic/qualify` | prove the recipes on a new Logic version, on a throwaway project |
 | `busy.py` | who is using Live or Logic now, so a long job is not walked into |
-| `ableton/loop-take` | what was just played in, looped on another sound, and as an audio file |
-| `ableton/audio-to-notes` | a recording in, notes out, by Live's own audio-to-MIDI conversion |
-| `ableton/render`, `export` | notes in, audio file out; Live's own export dialog, driven by the tool |
 | `ableton/examples/*seats*.json`, `ableton/plan.py` | seat plans to start from, and where your own plan is looked for |
-| `logic/SKILL.md`, `logic/reference/` | driving Logic Pro: the rules and the way in, then what was learned, by subject |
-| `logic/recipes/` | recipes for Logic |
-| `logic/render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs`, `live-ready`, `live-save` | scripts that chain recipes: notes in, audio file out; set up and re-point tracks; check Logic is ready for live notes; save the project |
 | `logic/tools/` | small helpers: notes to MIDI file, test MIDI senders, play and stop by MMC, level meter, patch readers |
 | `logic/studies/` | testing only: open questions about Logic as ready-to-run experiments, and the aids they use. Not needed to use the tool. |
 | `logic/examples/`, `ableton/examples/showpiece.json` | note files to render |
 | `logic/settings.json` | names that differ per setup (project, MIDI port); override in `settings.local.json` |
-| `whatsapp/` | three recipes and what was learned |
-| `textedit/` | the starter: seven recipes on an app every Mac has, and how each was made |
 
 ## Thanks
 

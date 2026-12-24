@@ -1,7 +1,6 @@
 {
  "app": "TextEdit",
  "seen": "TextEdit 1.21",
- "accent": ["#6b4a9c", "#c0a3ee"],
  "intro": "The practice app. Every Mac has it and nothing in it matters, so it is the place to try the tool and the pattern for teaching it a new app. TextEdit can stay behind other windows throughout.",
  "abilities": [
   {"group": "Documents", "items": [
@@ -14,25 +13,6 @@
    ["Put text into the document, in place of what is there", ["set-text"]],
    ["Read the document's text", ["read-text"]],
    ["Turn bold on or off", ["bold"]]
-  ]}
- ],
- "limits": [
-  "It does not choose the folder when saving. The file lands where the last save went, and the recipe says where that is.",
-  "Plain text documents were not tried. They have no formatting bar, so bold finds nothing there.",
-  "Bold is found by its English name.",
-  "No key is sent and the clipboard is not touched."
- ],
- "learnings": [
-  {"group": "Saving", "items": [
-   ["Text put in this way does not count as a change", "Close the document and it is gone, with no question asked. The save recipe turns bold on and off first, and that does count."],
-   ["A document that has a file saves itself on closing", "Also with TextEdit behind other windows, where File > Save is greyed."],
-   ["An untitled document lives in iCloud until you delete it", "Closing it with Delete leaves nothing behind."]
-  ]},
-  {"group": "Useful in every app", "items": [
-   ["The system's save sheet is the same everywhere", "Its buttons have fixed identifiers in every app and every language. Live's export uses two of them."],
-   ["A menu row can be named by its shortcut", "Command-N is File > New in every language. The row is pressed, and no key is sent."],
-   ["Close is greyed in the menu when the app is behind", "The window's own close button still works."],
-   ["Opening a file needs no recipe", "The Mac's `open` command does it behind the other windows."]
   ]}
  ]
 }

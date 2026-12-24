@@ -4,7 +4,7 @@
     ableton/loop-take FROM TO [--knob Technique=127] [--bar 4] [--render OUT.wav] [--times 4] [--play]
                       [--quantize 0.5]
 
-FROM holds the take (`take` in ableton/reference/script.md), TO is the track that should play it.
+FROM holds the take (the `take` question, ableton/ABILITIES.md), TO is the track that should play it.
 The notes of FROM's Arrangement clip (--at BEAT picks one of several) are moved so that the first
 starts at beat 0, the length is rounded up to whole bars of --bar beats, and they are written into
 the first empty Session slot of TO. --knob turns a knob of TO's first device first and leaves it

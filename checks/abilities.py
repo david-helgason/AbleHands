@@ -1,111 +1,103 @@
 #!/usr/bin/env python3
-"""Writes each app's abilities.html from its abilities.json and its recipes:   checks/abilities.py [--check]
-The words are in APP/abilities.json. Which recipes exist, whether they were proven and whether they need
-your yes comes from the recipes themselves. Every recipe, command and question to Live's script must be
-on its page. --check writes nothing and fails when a page is out of date."""
-import glob, html, json, os, re, sys
+"""Writes each app's ABILITIES.md:   checks/abilities.py [--check]
+What each thing does is said once, where it is made: in the recipe, at the top of the command, or beside the
+question in Live's script. APP/abilities.json only groups them by what a person would ask for. Every recipe,
+command and question must be in it. --check writes nothing and fails when a page is out of date."""
+import glob, json, os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APPS = ("ableton", "logic", "whatsapp", "textedit"); wrong = []
 look = "--check" in sys.argv[1:]
 
-def text(s): return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(s, quote=False))
+def command_says(path):
+    """From the top of a command: how it is called, and what it does in a sentence."""
+    t, name = open(path, errors="replace").read(), os.path.basename(path)
+    m = None if t.startswith("#!/bin") else re.search(r'^"""(.*?)"""', t, re.S | re.M)
+    lines = m.group(1).split("\n") if m else [x[1:] for x in re.match(r"#!.*\n((?:#.*\n)*)", t).group(1).split("\n")]
+    app = os.path.basename(os.path.dirname(path)); call, para, over = "", [], False
+    for x in lines:
+        u = re.search(r"\b%s/%s(?=\s|$)(.*)" % (app, re.escape(name)), x) or re.match(r"%s(?=\s+[\"A-Z])(.*)" % re.escape(name), x)
+        if u:
+            parts = re.split(r"\s{3,}", u.group(1).strip()); before = x[:u.start()].strip()
+            if not call: call = (name + " " + parts[0]).strip()
+            if before or para: over = True
+            x = before or " ".join(parts[1:])
+        if over and para: continue
+        if x.strip(): para.append(x.strip())
+        elif para: over = True
+    said = re.split(r"(?<=[.?])\s+(?=[A-Z-])", re.sub(r"\s+", " ", " ".join(para)))[0].rstrip(":.")
+    return call or name, said[:1].upper() + said[1:]
 
-def there(app):
-    """What the folder really holds: recipes by file name, commands, and the questions Live's script answers."""
-    d = os.path.join(root, app)
-    recipes = {os.path.basename(p)[:-5]: json.load(open(p)) for p in glob.glob(os.path.join(d, "recipes", "*.json"))}
-    commands = {n for n in os.listdir(d) if "." not in n and os.path.isfile(os.path.join(d, n)) and os.access(os.path.join(d, n), os.X_OK)}
-    asks, script = set(), os.path.join(d, "remote-script", "AbleHands", "__init__.py")
-    if os.path.exists(script):
-        for line in open(script):
-            m = re.match(r'\s+if ask (?:==|in) (\("[^)]*\)|"\w+")', line)
-            if m: asks |= {"ask:" + w for w in re.findall(r'"(\w+)"', m.group(1))}
-    return recipes, commands, asks
+def questions(app):
+    """The questions Live's script answers, each with the comment beside it."""
+    f, said = os.path.join(root, app, "remote-script", "AbleHands", "__init__.py"), {}
+    if not os.path.exists(f): return said
+    lines = open(f).read().split("\n")
+    for i, line in enumerate(lines):
+        m = re.match(r'\s+if ask (?:==|in) (\("[^)]*\)|"\w+")', line)
+        if not m: continue
+        words = [line.split("#", 1)[1].strip()] if "#" in line else []
+        while words and re.match(r"\s*#", lines[i + 1]): i += 1; words.append(lines[i].strip(" #"))
+        names = re.findall(r'"(\w+)"', m.group(1))
+        if not words and all(n in said for n in names): continue          # a branch inside one already described
+        for n in names: said[n] = (names, " ".join(words))
+    return said
 
-STYLE = """
-:root{--bg:#f6f7f7;--sheet:#fff;--ink:#1b2022;--soft:#5b6568;--line:#d9dedf;--accent:ACC1;--warn:#9a4a12}
-@media (prefers-color-scheme:dark){:root{--bg:#14181a;--sheet:#1b2022;--ink:#e8ecec;--soft:#a2adaf;--line:#333b3e;--accent:ACC2;--warn:#eda56c}}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.page{max-width:1080px;margin:0 auto;padding:40px 24px 80px}
-nav.apps{display:flex;flex-wrap:wrap;gap:4px 20px;font-size:15px;margin-bottom:36px}
-a{color:var(--accent);text-underline-offset:3px}
-nav.apps [aria-current]{color:var(--ink);font-weight:600;text-decoration:none}
-h1{font-size:clamp(34px,6vw,50px);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
-.intro{font-size:19px;line-height:1.5;max-width:62ch;margin:0 0 12px}
-.seen{color:var(--soft);margin:0;max-width:68ch}
-h2{font-size:26px;letter-spacing:-.01em;line-height:1.2;margin:64px 0 6px;padding-top:20px;border-top:3px solid var(--accent)}
-.key{color:var(--soft);font-size:15px;margin:0 0 8px;max-width:68ch}
-.group{display:grid;grid-template-columns:210px minmax(0,1fr);gap:8px 32px;padding:22px 0;border-bottom:1px solid var(--line)}
-.group:last-child{border-bottom:0}
-h3{font-size:17px;line-height:1.4;margin:0}
-ul,dl{margin:0;padding:0;list-style:none}
-.can li{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:2px 24px;padding:5px 0}
-.by{color:var(--soft);font-size:13.5px;line-height:1.75;display:flex;flex-wrap:wrap;gap:0 14px;align-content:start}
-code{font:.88em/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
-.by code{font-size:13px}
-.by span{white-space:nowrap}
-.final{color:var(--warn)}
-.note{grid-column:1/-1;color:var(--warn);font-size:14.5px}
-.plain{max-width:68ch;margin:18px 0 0;color:var(--soft)}
-.limits{max-width:72ch;margin-top:14px}
-.limits li{padding:7px 0 7px 20px;position:relative}
-.limits li:before{content:"";position:absolute;left:0;top:1.15em;width:9px;height:2px;background:var(--accent)}
-dt{font-weight:600}
-dd{margin:0 0 16px;max-width:66ch}
-dd:last-child{margin-bottom:0}
-footer{margin-top:64px;color:var(--soft);font-size:14.5px;max-width:68ch}
-@media (max-width:760px){.page{padding:24px 18px 56px}.group{grid-template-columns:minmax(0,1fr)}.can li{grid-template-columns:minmax(0,1fr);padding:7px 0}h2{margin-top:48px}nav.apps{margin-bottom:26px}}
-"""
+def cell(s): return s.replace("|", "\\|").replace("<", "&lt;").replace("*", "\\*")
 
-def page(app, d, recipes, names):
-    def by(ref):
-        if ref.startswith("ask:"): return "<span><code>%s</code></span>" % ref[4:]
-        r = recipes.get(ref)
-        return "<span%s><code>%s</code></span>" % (' class="final"' if r and r.get("risk") == "final" else "", ref)
+def page(app, d, recipes, commands, asks):
+    kinds = [k for k, x in (("recipe", recipes), ("command", commands), ("question to Live's script", asks)) if x]
+    def link(ref):
+        if ref.startswith("ask:"): return "`ask %s`" % ref[4:]
+        return "[`%s`](%s)" % (ref, "recipes/%s.json" % ref if ref in recipes else ref) + ("&nbsp;⚠️" if recipes.get(ref, {}).get("risk") == "final" else "")
     out = []; w = out.append
-    w("<!DOCTYPE html>\n<!-- Written by checks/abilities.py from %s/abilities.json and the recipes. Change those, not this. -->" % app)
-    w('<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">')
-    w("<title>%s: what AbleHands can do</title>\n<style>%s</style>\n</head>\n<body>\n<div class=\"page\">" % (d["app"], STYLE.replace("ACC1", d["accent"][0]).replace("ACC2", d["accent"][1])))
-    w('<nav class="apps" aria-label="Apps">' + "".join('<a href="../%s/abilities.html"%s>%s</a>' % (a, ' aria-current="page"' if a == app else "", n) for a, n in names) + "</nav>")
+    w("<!-- Written by checks/abilities.py. Do not edit: change abilities.json, or the recipe, command or question itself. -->")
+    w("# %s: what AbleHands can do\n\n%s\n" % (d["app"], d["intro"]))
     proven = sum(1 for r in recipes.values() if r.get("verified"))
-    w("<header>\n<h1>%s</h1>\n<p class=\"intro\">%s</p>" % (d["app"], text(d["intro"])))
-    count = "" if not recipes else (" All %d recipes were run and checked on it." % proven if proven == len(recipes) else " %d of %d recipes %s run and checked on it." % (proven, len(recipes), "was" if proven == 1 else "were"))
-    w('<p class="seen">Tried on %s, on one Mac.%s</p>\n</header>\n<main>' % (d["seen"], count))
-    w("<section>\n<h2>What it can do</h2>")
-    key = "Beside each line is the name of the recipe, command or question that does it."
-    if any(r.get("risk") == "final" for r in recipes.values()): key += ' The ones <span class="final">in this color</span> delete, send, or close a document, and run only when you allow it.'
-    w('<p class="key">%s</p>' % key)
+    w("Seen on %s, on one Mac.%s What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).\n" % (d["seen"], " %s recipes were run and checked." % ("All %d" % proven if proven == len(recipes) else "%d of %d" % (proven, len(recipes))) if recipes else ""))
+    if any(r.get("risk") == "final" for r in recipes.values()): w("⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.\n")
+    w("## What you can ask for\n")
     for g in d["abilities"]:
-        w('<div class="group"><h3>%s</h3>\n<ul class="can">' % text(g["group"]))
-        for item in g["items"]:
-            w('<li><div>%s</div><div class="by">%s</div>%s</li>' % (text(item[0]), " ".join(map(by, item[1])), '<div class="note">%s</div>' % text(item[2]) if len(item) > 2 else ""))
-        w("</ul></div>")
-    if d.get("plumbing"): w('<p class="plain">%s</p>' % text(d["plumbing"]))
-    w('</section>\n<section>\n<h2>Where it stops</h2>\n<ul class="limits">' + "\n".join("<li>%s</li>" % text(x) for x in d["limits"]) + "</ul>\n</section>")
-    w("<section>\n<h2>What we learned</h2>")
-    for g in d["learnings"]:
-        w('<div class="group"><h3>%s</h3>\n<dl>' % text(g["group"]) + "\n".join("<dt>%s</dt><dd>%s</dd>" % (text(a), text(b)) for a, b in g["items"]) + "</dl></div>")
-    w('</section>\n</main>\n<footer>The full notes are in <a href="SKILL.md">SKILL.md</a>%s. Buttons, menus and files are checked after each step, and a step that is not sure what it is touching stops.</footer>' % (" and the files in <code>reference/</code>" if os.path.isdir(os.path.join(root, app, "reference")) else ""))
-    w("</div>\n</body>\n</html>")
-    return "\n".join(out) + "\n"
+        w("### %s\n" % g["group"])
+        for i in g["items"]: w("- **%s**%s<br>%s" % (i[0], " (%s)" % i[2].rstrip(".") if len(i) > 2 else "", " · ".join(map(link, i[1]))))
+        w("")
+    if d.get("plumbing"): w(d["plumbing"] + "\n")
+    if commands:
+        w("## Commands\n\nRun from the repository's root. The rest of what each one takes and answers is at the top of its file.\n\n| Command | Does | Call |\n|---|---|---|")
+        for c in sorted(commands):
+            call, does = command_says(os.path.join(root, app, c)); w("| [`%s/%s`](%s) | %s | `%s` |" % (app, c, c, cell(does), call.replace("|", "\\|")))
+        w("")
+    if recipes:
+        w('## Recipes\n\n`bin/hands run %s/recipes/NAME.json --project "text in the window title" --arg name=value`\n\n| Recipe | Arguments | Does | Proven on |\n|---|---|---|---|' % app)
+        for n in sorted(recipes):
+            r = recipes[n]; seen = ", ".join(v if isinstance(v, str) else v["app"] for v in r.get("verified", [])) or "**never run as a whole**"
+            w("| %s | %s | %s%s | %s |" % (link(n), " ".join("`%s`" % x for x in r.get("needs", [])), cell(re.sub(r"\{\{(\w+)\}\}", r"`\1`", r["what"])), " Changes nothing." if r["risk"] == "reads" and "hanges nothing" not in r["what"] else "", seen))
+        w("")
+    if asks:
+        w("## Questions to the script inside Live\n\n`%s/ask '{\"ask\": \"volume\", \"track\": \"Flute\", \"value\": 0.7}'` prints a JSON answer. What stands in [brackets] can be left out.\n\n| Question | Does |\n|---|---|" % app)
+        done = set()
+        for n in sorted(asks):
+            if n in done: continue
+            names, words = asks[n]; done |= set(names)
+            w("| %s | %s |" % (", ".join("`%s`" % x for x in names), cell(words)))
+        w("")
+    return "\n".join(out)
 
-data = {a: json.load(open(os.path.join(root, a, "abilities.json"))) for a in APPS}
 for app in APPS:
-    d = data[app]; recipes, commands, asks = there(app); real = set(recipes) | commands | asks
-    said = {r for g in d["abilities"] for i in g["items"] for r in i[1]}
+    folder = os.path.join(root, app); d = json.load(open(os.path.join(folder, "abilities.json")))
+    recipes = {os.path.basename(p)[:-5]: json.load(open(p)) for p in glob.glob(os.path.join(folder, "recipes", "*.json"))}
+    commands = {n for n in os.listdir(folder) if "." not in n and os.path.isfile(os.path.join(folder, n)) and os.access(os.path.join(folder, n), os.X_OK)}
+    asks = questions(app); real = set(recipes) | commands | {"ask:" + a for a in asks}
+    said = {r for g in d["abilities"] for i in g["items"] for r in i[1]}; also = set(re.findall(r"`([\w-]+)`", d.get("plumbing", "")))
     for r in sorted(said - real): wrong.append("%s/abilities.json names %s, which does not exist" % (app, r))
-    also = set(re.findall(r"`([\w-]+)`", d.get("plumbing", "")))
     for r in sorted(real - said - also - {"ask:" + x for x in also}): wrong.append("%s/abilities.json says nothing about %s" % (app, r))
-    for g in d["abilities"]:
-        for i in g["items"]:
-            if any(r in recipes and not recipes[r].get("verified") for r in i[1]) and len(i) < 3: wrong.append('%s/abilities.json: "%s" uses a recipe never proven and has no note saying so' % (app, i[0]))
-    new, f = page(app, d, recipes, [(a, data[a]["app"]) for a in APPS]), os.path.join(root, app, "abilities.html")
+    for a, (_, words) in asks.items():
+        if not words: wrong.append("%s: the question %s has no description beside it in the script" % (app, a))
+    for c in commands:
+        if not command_says(os.path.join(folder, c))[1]: wrong.append("%s/%s does not say at its top what it does" % (app, c))
+    new, f = page(app, d, recipes, commands, asks), os.path.join(folder, "ABILITIES.md")
     old = open(f).read() if os.path.exists(f) else ""
-    if look and old != new: wrong.append("%s/abilities.html is out of date: run checks/abilities.py" % app)
-    elif not look and old != new: open(f, "w").write(new); print("wrote %s/abilities.html" % app)
+    if look and old != new: wrong.append("%s/ABILITIES.md is out of date: run checks/abilities.py" % app)
+    elif not look and old != new: open(f, "w").write(new); print("wrote %s/ABILITIES.md" % app)
 for x in wrong: print(x)
 print("%d pages, %d wrong" % (len(APPS), len(wrong)))
 sys.exit(1 if wrong else 0)

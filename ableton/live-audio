@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Live's audio settings: read them, or change the output device or the buffer size.
 
-    ableton/live-audio                 prints output and input device, sample rate, buffer size and latency
+    ableton/live-audio [--output TEXT] [--buffer N]
+
+    without options                    prints output and input device, sample rate, buffer size and latency
     ableton/live-audio --output TEXT   picks the output device whose name contains TEXT first
                                        ("system": whatever the Mac uses)
     ableton/live-audio --buffer 256    picks that buffer size (in samples) first

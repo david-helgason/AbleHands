@@ -17,10 +17,7 @@ the pack's long styles (its single presets are Flautando, Normale, Sul Pont, Sup
 Tremolo); which exact position is which is not settled. Loudness changes with it (0 is about 20 dB
 quieter than 64). Dynamics 20 / 70 / 127 gave about −42 / −38 / −33 dB on the same note.
 Short styles are their own rack, "Short All-in-one - ..." (Pizzicato, Spiccato, Staccato, Sul
-Tasto for strings; Soft, Staccatissimo, Staccato for brass): not on a seat yet.
-Not built yet: switching from the sending app while it plays. Two ways are open: the app asks the
-script (about a tenth of a second late at worst, since Live calls the script ten times a second),
-or the script listens to the app's MIDI port and turns controller moves into knob turns.
+Tasto for strings; Soft, Staccatissimo, Staccato for brass).
 
 What the Technique knob really does (read from the racks themselves, 2026-12-22: inside each
 all-in-one rack sits a second rack with one chain per style, and the knob crossfades the chains'
@@ -141,8 +138,8 @@ The brass seats play "French Horn Section", "Trumpet Section", "Trombone Section
 0-41 legato, 42-84 staccato, 85-127 pizzicato; loudness by velocity (violins: velocity
 20/50/80/110/127 gives about -28/-21/-16/-10/-7 dBFS); no Dynamics knob; the same other knobs.
 They sound like sections where the Spitfire quartet racks sound like four players, but have no
-tremolo, sul tasto, flautando, sul ponticello or spiccato. The seat plan still uses the quartets
-for strings (2026-12-22): which is wanted is the user's choice.
+tremolo, sul tasto, flautando, sul ponticello or spiccato.
+The string seats play the sections, with the quartet racks on further tracks for the bowings only they have.
 
 The real "Timpani" follows velocity steeply: velocity 20/50/80/110/127 gave about -46/-41/-27/-20/-17
 dBFS (half-second peaks, fader 0.7); the plan's fader is 0.85 since.
