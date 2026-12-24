@@ -11,7 +11,7 @@ answer for some minutes. One JSON line {"done", "added": [files new in the proje
 exit 0 done, 1 not, 2 Live or the script does not answer."""
 import json, os, subprocess, sys, time
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands"); APP = ["--app", "com.ableton.live"]
-sys.path.insert(0, os.path.join(here, "..")); import busy
+sys.path.insert(0, os.path.join(here, "../../..")); import busy
 def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="6"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)

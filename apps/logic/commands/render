@@ -19,7 +19,6 @@ if "/" in name or ":" in name: sys.exit("NAME is a file name: it cannot hold / o
 looked = subprocess.run([sys.executable, os.path.join(here, "../tools/notes2mid.py"), notes_file, os.devnull] + sys.argv[4:5], capture_output=True, text=True)
 if looked.returncode != 0: sys.exit((looked.stderr or looked.stdout).strip())
 bpm = float(sys.argv[4]) if len(sys.argv) > 4 else 120.0
-sys.path.insert(0, os.path.join(here, "..")); import busy
 other = busy.claim("logic", "render")
 if other: sys.exit(busy.words(other))
 started = time.time()

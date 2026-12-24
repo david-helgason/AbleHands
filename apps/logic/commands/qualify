@@ -11,7 +11,7 @@ copy when the tool is an installed plugin). Recipes that need regions, files or 
 project has not are listed as not tried. One line per recipe; exit 0 all passed, 1 some failed."""
 import glob, json, os, plistlib, subprocess, sys, time
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
-sys.path.insert(0, os.path.join(here, "..")); import busy
+sys.path.insert(0, os.path.join(here, "../../..")); import busy
 if any(a not in ("--no-record",) for a in sys.argv[1:]): sys.exit(__doc__)
 other = busy.claim("logic", "qualifying the recipes")
 if other: sys.exit(busy.words(other))

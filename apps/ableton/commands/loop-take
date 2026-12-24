@@ -29,7 +29,7 @@ def ask(**q):
     if not a.get("ok"): sys.exit("%s: %s" % (q["ask"], a.get("why")))
     return a
 
-sys.path.insert(0, os.path.join(here, "..")); import busy
+sys.path.insert(0, os.path.join(here, "../../..")); import busy
 other = busy.claim("live", "loop-take")
 if other: sys.exit(busy.words(other))
 knob = None

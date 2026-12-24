@@ -20,7 +20,6 @@ import json, os, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__, "--kind", "--tempo")
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
-sys.path.insert(0, os.path.join(here, "..")); import busy
 other = busy.claim("live", "audio to notes")
 if other: sys.exit(busy.words(other))
 def finish(code, **answer):

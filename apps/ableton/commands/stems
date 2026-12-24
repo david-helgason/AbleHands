@@ -15,7 +15,6 @@ import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__, "--only", "--high-quality")
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
-sys.path.insert(0, os.path.join(here, "..")); import busy
 STEMS = ("vocals", "drums", "bass", "others")
 def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="30"):

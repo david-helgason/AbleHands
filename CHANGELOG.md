@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.88 (2026-12-24)
+
+- `collect` and `loop-take` (Live) and `qualify` (Logic) start again: the move in 0.3.87 left them looking for `busy.py` in the
+  wrong folder. `checks/units.py` now tests that every script finds the files it names by place.
+
 ## 0.3.87 (2026-12-24)
 
 - Every app folder has the same shape: its notes on top, and `commands/`, `recipes/`, `examples/`, `reference/` and `tools/` below,

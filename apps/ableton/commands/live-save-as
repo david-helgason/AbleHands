@@ -13,7 +13,6 @@ import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__)
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands"); APP = ["--app", "com.ableton.live"]
-sys.path.insert(0, os.path.join(here, "..")); import busy
 def finish(code, why="", file=""): print(json.dumps({"saved": code == 0, "file": file, "why": why}, ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="6"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)

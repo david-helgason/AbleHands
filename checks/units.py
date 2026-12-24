@@ -143,6 +143,14 @@ for f in takes:
     r = subprocess.run([sys.executable, f, "--no-such-option"], capture_output=True, text=True, timeout=30)
     check("options: %s refuses an unknown one" % os.path.relpath(f, root), r.stderr.split("\n")[0], "unknown option --no-such-option")
 
+# A command that names a neighbour by its place finds it there (busy.py, bin/hands, recipes, tools), also after a move.
+for f in sorted(glob.glob(os.path.join(root, "apps", "*", "*", "*"))):
+    if not os.path.isfile(f) or "python3" not in open(f, errors="replace").readline(): continue
+    text = open(f, errors="replace").read(); at = os.path.dirname(f)
+    places = [p + "/busy.py" for p in re.findall(r'"(\.\.[./]*)"\)\); import busy', text)] + re.findall(r'join\(here, "(\.\./[^"]+)"', text) + re.findall(r'\{here\}/(\.\./[^"{ ]+[^"{ /])', text)
+    lost = sorted({p for p in places if "/out" not in p and not p.endswith("seats.json") and not p.strip("./") == "" and not os.path.exists(os.path.join(at, p))})
+    if places: check("places: %s finds its neighbours" % os.path.relpath(f, root), lost, [])
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)
