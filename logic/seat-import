@@ -9,8 +9,10 @@ import re, subprocess, sys, os
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
 busy.options(__doc__)
 here = os.path.dirname(os.path.abspath(__file__)); hands = os.path.join(here, "../bin/hands")
+if len(sys.argv) < 4: sys.exit(__doc__)
 project, folder, file = sys.argv[1:4]
-offset = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+try: offset = int(sys.argv[4]) if len(sys.argv) > 4 else 1
+except ValueError: sys.exit("OFFSET is a whole number, not " + sys.argv[4])
 tempo = sys.argv[5] if len(sys.argv) > 5 else "Import Tempo"
 def recipe(name, final=False, **args):
     cmd = [hands, "run", f"{here}/recipes/{name}.json", "--project", project] + (["--allow-final"] if final else [])

@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 47
+VERSION = 49
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -298,6 +298,13 @@ class AbleHands(ControlSurface):
                 return True
         return False
 
+    FADER = "Track Volume"      # as a knob's name: the track's own fader (0..1, 0.85 is 0 dB). A rack can have a knob called "Volume", which is another thing.
+
+    def _knob(self, t, name):
+        """The knob of that name on the track's first device, or the track's fader."""
+        if name == self.FADER: return t.mixer_device.volume
+        return next((p for p in t.devices[0].parameters if p.name == name), None) if len(t.devices) else None
+
     def _bus(self, name, seats, reverb):
         song = self.song(); did = []
         bus = self._named(name)
@@ -468,7 +475,8 @@ class AbleHands(ControlSurface):
             if q["track"] not in names: return {"ok": False, "why": "no track called %s" % q["track"]}
             # Read before the copy is made: an ask with something missing leaves no half-made copy.
             float(q["length"]); [(int(n[0]), float(n[1]), float(n[2])) for n in q["notes"]]
-            i = names.index(q["track"]); song.duplicate_track(i); t = song.tracks[i + 1]
+            i = names.index(q["track"]); stood = dict((m[1], getattr(self._knob(song.tracks[i], m[1]), "value", None)) for m in q.get("moves", []))
+            song.duplicate_track(i); t = song.tracks[i + 1]
             t.name = q["track"] + " ~export"; t.mute = False; t.current_monitoring_state = 1      # Auto: plays its clips, not the live notes
             for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)
             for slot in t.clip_slots:
@@ -478,10 +486,10 @@ class AbleHands(ControlSurface):
             by_knob = {}; missing = []
             for beat, knob, value in sorted(q.get("moves", [])): by_knob.setdefault(knob, []).append((max(0.0, float(beat)), float(value)))
             for knob, steps in by_knob.items():
-                p = next((p for p in t.devices[0].parameters if p.name == knob), None) if len(t.devices) else None
+                p = self._knob(t, knob)
                 if p is None: missing.append(knob); continue
                 env = clip.automation_envelope(p) or clip.create_automation_envelope(p)
-                if steps[0][0] > 0: steps.insert(0, (0.0, p.value))                               # until the first move: where the knob stands
+                if steps[0][0] > 0: steps.insert(0, (0.0, stood[knob]))      # until the first move: where the seat's knob stands (the copy's fader still read 0 dB here)
                 for k, (beat, value) in enumerate(steps):
                     until = steps[k + 1][0] if k + 1 < len(steps) else length
                     if until > beat: env.insert_step(beat, until - beat, max(p.min, min(p.max, value)))
@@ -503,7 +511,7 @@ class AbleHands(ControlSurface):
                 if found is None or not found.is_loadable: return {"ok": False, "why": "Live's browser has nothing loadable at %s" % "/".join(q["path"])}
             else:
                 found = None
-                for place in ([q["in"]] if "in" in q else ["sounds", "instruments"]):
+                for place in ([q["in"]] if "in" in q else ["sounds", "instruments", "drums"]):
                     found = self._search(getattr(browser, place), q["name"], 0, [0])
                     if found is not None: break
                 if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["name"]}
@@ -523,7 +531,7 @@ class AbleHands(ControlSurface):
                         out.append({"name": c.name.rsplit(".", 1)[0] if c.name.endswith((".adg", ".adv", ".amxd")) else c.name, "path": path + [c.name]})
                     if c.is_folder and depth < 5: walk(c, path + [c.name], depth + 1)
             browser = self.application().browser
-            for place in ("sounds", "instruments"): walk(getattr(browser, place), [place], 0)
+            for place in ("sounds", "instruments", "drums"): walk(getattr(browser, place), [place], 0)
             return {"ok": True, "sounds": out, "looked_at": seen[0], "more": len(out) >= top}
         if ask == "companion":  # a second track for a seat's short notes: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]
             return self._companion(q)
@@ -539,7 +547,7 @@ class AbleHands(ControlSurface):
             missing = []
             for track, name, value in q["set"]:
                 t = self._named(track)
-                p = next((p for p in t.devices[0].parameters if p.name == name), None) if t is not None and len(t.devices) else None
+                p = self._knob(t, name) if t is not None else None
                 if p is None: missing.append("%s/%s" % (track, name))
                 else: p.value = max(p.min, min(p.max, float(value)))
             return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else ""}
@@ -615,6 +623,10 @@ class AbleHands(ControlSurface):
             return self._record(q)
         if ask == "macro":     # a knob of the track's first device (a rack's macro, e.g. "Technique", "Dynamics"): track=NAME [name=TEXT value=N]
             t = self._named(q["track"])
+            if t is not None and q.get("name") == self.FADER:      # name="Track Volume": the track's fader, on any track
+                p = self._knob(t, q["name"])
+                if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
+                return {"ok": True, "value": p.value, "shown": str(p)}
             if t is None or not len(t.devices): return {"ok": False, "why": "no such track, or no device on it"}
             params = t.devices[0].parameters
             stored = getattr(t.devices[0], "variation_count", None)   # a rack's stored knob settings; Live's script gives them no names

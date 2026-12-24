@@ -1,7 +1,15 @@
 # Changes
 
-## Next
+## 0.3.76 (2026-12-24)
 
+The script inside Live is now version 49: run `ableton/live-setup` once.
+
+- `logic/tools/notes2mid.py` refuses notes that do not fit in a MIDI file: channel 17 became channel 1, a pitch of 200 broke the file.
+  `logic/render` looks at the notes before it clears the project.
+- `ableton/render`: a move of the knob `"Track Volume"` moves the track's own fader, on any track, recorded or with `--fast`.
+  The `macro` and `knobs` asks take that name too. The fader's values in dB are in `ableton/reference/rendering.md`.
+- `ableton/render` stopped halfway no longer leaves its half recording in the set and in the project folder.
+- `live-sound --find` and loading by name also look among Live's drum kits.
 - `ableton/loop-take` checks its options before it writes a clip: a knob that is not there used to leave a clip behind, and
   `--bar 0` ended in an error from Python.
 

@@ -80,7 +80,7 @@ All tried in the running Live, with Live behind other apps. One line each; `trac
 | `{"ask": "zoom", "direction": "right", "steps": 2}` | zooms the Arrangement (`view` for another); `scroll: true` moves instead. Live accepts it; the effect has not been looked at (script version 40) |
 | `{"ask": "stop"}`, `{"ask": "tempo", "bpm": 96}` | stops playback; sets the tempo |
 | `{"ask": "volume", "track": T, "value": 0.85}` | a track's fader (0.85 is 0 dB, 1.0 is +6 dB); without `value` reads it |
-| `{"ask": "find", "words": ["cello", "section"]}` | instruments and instrument presets in the browser whose name holds every word (`max`, default 40) |
+| `{"ask": "find", "words": ["cello", "section"]}` | instruments, instrument presets and drum kits in the browser whose name holds every word (`max`, default 40) |
 | `{"ask": "ready", "seats": [...]}` | changes nothing: how the set measures against a seat plan (used by `ableton/live-ready`) |
 | `{"ask": "load"}` | the audio engine's average and peak load, in percent; `"tracks": true` adds each track's share by Live's own measure, heaviest first (script version 38) |
 | `{"ask": "sends", "track": T}` | the track's sends by return track name, as value (0 to 1) and what Live shows; `"set": {"A-Reverb": 0.5}` sets first (0.5 shows -20.0 dB) |
@@ -195,7 +195,7 @@ selected for this, unlike Logic's stack.
 | `{"ask": "state"}` | tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter |
 | `{"ask": "mute", "track": T, "on": true}` | mutes or unmutes; without `on` reads |
 | `{"ask": "pan", "track": T, "value": -0.5}` | left (-1) to right (1); without `value` reads |
-| `{"ask": "macro", "track": T, "name": "Technique", "value": 127}` | a knob of the track's first device; `"variation": N` recalls a rack's stored settings |
+| `{"ask": "macro", "track": T, "name": "Technique", "value": 127}` | a knob of the track's first device, or with `"name": "Track Volume"` the fader of any track (also in `knobs`); `"variation": N` recalls a rack's stored settings |
 | `{"ask": "knobs", "set": [[T, KNOB, VALUE], ...]}` | several knobs in one message |
 | `{"ask": "meters"}` | how loud each track is right now (0 to 1) |
 | `{"ask": "style", "seat": T, "position": N}` | turns the seat's style knob, or (with `track`) unmutes its further track and mutes the others (used by `ableton/live-style`) |

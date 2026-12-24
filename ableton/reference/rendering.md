@@ -115,6 +115,18 @@ three long notes and Technique 64, 127, 0: the listening tool heard sustained wi
 bowed tremolo, then a soft, airy note. The same ask works while playing live: whoever sends the
 notes can send `{"ask": "macro", ...}` to the script just before a phrase.
 
+The knob name `"Track Volume"` is the track's own fader (0 to 1), on any track, also one with no
+rack. Each value holds until the next, so a curve is several moves per beat. Measured 2026-12-24
+on a pad and on a second track for short notes, recorded and with `--fast`: 0.85, 0.55, 0.4 gave
+0, -12 and -18 dB in both. The values as Live shows them, within 0.05 dB:
+
+| dB | +6 | 0 | -6 | -12 | -18 | -24 | -30 | -36 | -42 | -48 | -54 | -60 | silence |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| value | 1.0 | 0.85 | 0.700 | 0.550 | 0.400 | 0.3024 | 0.2384 | 0.1870 | 0.1429 | 0.1035 | 0.0678 | 0.0346 | 0 |
+
+A render that names a companion track sets that track's fader (the job's "volume", or the seat's
+own fader), and it stays so afterwards.
+
 ## Stopping a render; what a render leaves (2026-12-22)
 
 Send `ableton/render` SIGTERM or SIGINT: it stops Live's recording and playing, puts monitoring,

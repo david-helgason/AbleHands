@@ -23,6 +23,19 @@ def function(path, name):
     space = {}; exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space)
     return space[name]
 
+shape = function("ableton/render", "shape")
+good = {"tempo": 100, "seats": {"Horn": [[60, 0, 1, 90], [62, 1, 0]]}, "moves": [[0, "Horn", "Track Volume", 0.85], [1, "Horn", "Technique", 127]]}
+check("notes: a good job, a missing velocity filled in", (shape(good), good["seats"]["Horn"][1]), (None, [62, 1, 0, 100]))
+for what, job in {"no seats": {"tempo": 100}, "tempo": {"tempo": 5000, "seats": {"Horn": [[60, 0, 1, 90]]}}, "pitch": {"seats": {"Horn": [[200, 0, 1, 90]]}},
+                  "a word for a length": {"seats": {"Horn": [[60, 0, "x", 90]]}}, "nothing to play": {"seats": {"Horn": []}}, "a fader past its end": dict(good, moves=[[0, "Horn", "Track Volume", 3]]),
+                  "a move of three": dict(good, moves=[[0, "Horn", 3]])}.items():
+    check("notes: refused before the set is touched: " + what, isinstance(shape(job), str), True)
+
+misfit = function("logic/tools/notes2mid.py", "wrong")
+check("midi file: a good note", misfit({"notes": [[0, 60, 90, 1, 16]], "signature": "6/8"}, 120), None)
+for what, job in {"channel 17": {"notes": [[0, 60, 90, 1, 17]]}, "pitch 200": {"notes": [[0, 200, 90, 1, 1]]}, "signature 4/5": {"notes": [], "signature": "4/5"}, "no notes key": {}, "a short note": {"notes": [[0, 60]]}}.items():
+    check("midi file: refused: " + what, isinstance(misfit(job, 120), str), True)
+
 sustain = function("ableton/render", "sustain")
 notes = [[60, 0, 1, 90], [64, 1, 1, 90], [60, 2, 1, 90], [67, 6, 1, 90]]
 check("pedal: held to its lift, cut where the key is struck again", sustain(notes, [[0, 127], [4, 0]]), [[60, 0, 2, 90], [64, 1, 3, 90], [60, 2, 2, 90], [67, 6, 1, 90]])
@@ -43,6 +56,9 @@ home = tempfile.mkdtemp(); env = dict(os.environ, HOME=home); env.pop("ABLEHANDS
 def py(code, who=None):
     e = dict(env, ABLEHANDS_BUSY_WHO=who) if who else env
     return subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import busy\n%s" % (root, code)], capture_output=True, text=True, env=e)
+for what, code in {"a file that is not there": "busy.read('/nope.json')", "a file with no JSON": "busy.read(%r)" % os.path.join(root, "README.md"), "a folder that cannot be made": "busy.folder_for('/dev/null/x/o.wav')"}.items():
+    said = py(code).stdout
+    check("one line for " + what, (said.count("\n"), '"why"' in said), (1, True))
 check("busy: free", py("print(busy.holder('live'))").stdout.strip(), "None")
 r = py("""
 import subprocess

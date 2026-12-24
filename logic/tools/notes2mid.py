@@ -9,9 +9,28 @@ file is OPENED as a new project (not when it is imported into one).
 An optional "signature": "3/4" is written into the file (the beat of the tempo stays the quarter note).
 A fourth argument "only=11,12" writes just those channels (for re-importing the parts that changed)."""
 import json, struct, sys
-data = json.load(open(sys.argv[1])); notes = data["notes"]
+if len(sys.argv) < 3: sys.exit(__doc__)
+def wrong(data, bpm):
+    """What is wrong with the notes, or None. A channel 17 or a pitch 200 used to go into the file as something else."""
+    if not isinstance(data, dict) or not isinstance(data.get("notes"), list): return 'the file needs "notes": [[start s, pitch, velocity, length s, channel], ...]'
+    if not 5 <= bpm <= 990: return "the tempo goes from 5 to 990"
+    try:
+        for n in data["notes"]:
+            if len(n) < 5 or not (float(n[0]) >= 0 and 0 <= int(n[1]) <= 127 and 0 <= int(n[2]) <= 127 and float(n[3]) >= 0 and 1 <= int(n[4]) <= 16):
+                return "%s is no note [start s, pitch 0-127, velocity 0-127, length s, channel 1-16]" % (n,)
+        for c in data.get("controls", []):
+            if len(c) != 4 or not (float(c[0]) >= 0 and 0 <= int(c[1]) <= 127 and 0 <= int(c[2]) <= 127 and 1 <= int(c[3]) <= 16):
+                return "%s is no controller [start s, number 0-127, value 0-127, channel 1-16]" % (c,)
+        num, den = (int(x) for x in str(data.get("signature", "4/4")).split("/"))
+        if not 1 <= num <= 99 or den not in (1, 2, 4, 8, 16, 32): return "signature is like 3/4 or 6/8"
+    except (TypeError, ValueError): return "a note, a controller or the signature is not in the form described"
+    return None
+try: data = json.load(open(sys.argv[1])); bpm = float(sys.argv[3]) if len(sys.argv) > 3 else 120.0
+except (OSError, ValueError) as e: sys.exit("notes2mid: %s" % e)
+bad = wrong(data, bpm)
+if bad: sys.exit("notes2mid: " + bad)
+notes = data["notes"]
 controls = data.get("controls", [])   # optional: [[start s, controller, value, channel], ...]
-bpm = float(sys.argv[3]) if len(sys.argv) > 3 else 120.0
 if len(sys.argv) > 4 and sys.argv[4].startswith("only="):
     only = {int(c) for c in sys.argv[4][5:].split(",") if c}
     notes = [n for n in notes if int(n[4]) in only]; controls = [c for c in controls if int(c[3]) in only]

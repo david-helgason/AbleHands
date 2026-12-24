@@ -9,6 +9,7 @@
 
 NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beats, velocity], ...], ...},
              "moves": [[beat, "Violins I", "Technique", 127], ...]}          ("moves" is optional)
+             The knob "Track Volume" is the track's own fader, on any track: 0..1, 0.85 is 0 dB.
 SONG.mid:   a standard MIDI file; each MIDI channel goes to the seat that the seat plan (or
             --seats FILE) gives that channel. Its tempo changes are kept: the notes are placed by
             their real time, and Live runs at a fixed 120.
@@ -179,6 +180,7 @@ def shape(job):
         if not any(job["seats"].values()): return "no notes"
         for m in job.get("moves", []):
             if len(m) != 4 or float(m[0]) < 0 or float(m[3]) != float(m[3]): return "%s is no move [beat, TRACK, KNOB, value]" % (m,)
+            if m[2] == "Track Volume" and not 0 <= float(m[3]) <= 1: return "%s: Track Volume goes from 0 to 1 (0.85 is 0 dB)" % (m,)
     except (TypeError, ValueError, KeyError, IndexError): return "the notes are not in the form {\"seats\": {TRACK: [[pitch, beat, length, velocity], ...]}}"
 bad = shape(job)
 if bad: fail(bad)
@@ -273,9 +275,17 @@ if fast:
     sys.exit(0)
 r = {}
 import signal
+def to_trash(path):                      # a raw take Live recorded for this render, never another file
+    if os.path.basename(os.path.dirname(path)) != "Recorded" or not os.path.basename(path).startswith("Render "): return
+    for f in (path, path + ".asd"):
+        if os.path.exists(f):
+            to = os.path.expanduser("~/.Trash/" + os.path.basename(f))
+            if os.path.exists(to): to = os.path.expanduser("~/.Trash/%d %s" % (time.time(), os.path.basename(f)))
+            try: shutil.move(f, to)
+            except OSError: pass         # left where it is
 def stopped(*_): raise SystemExit(3)            # a stop from outside (SIGTERM or SIGINT): end the recording and put everything back
 signal.signal(signal.SIGTERM, stopped); signal.signal(signal.SIGINT, stopped)
-whole = False
+whole = False; began = 0.0
 try:
     for beat, seat, knob, value in moves:       # the knobs that move at the very start, before the first note
         if beat <= 0: ask({"ask": "macro", "track": seat, "name": knob, "value": value})
@@ -311,7 +321,14 @@ try:
     whole = True
 finally:
     signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)   # the putting back is not to be cut short
-    if not whole: ask({"ask": "record", "on": False, "into": "Render"}); ask({"ask": "stop"})
+    if not whole:                           # stopped halfway: the half take goes too
+        half = []
+        for _ in range(8 if began else 1):  # Live names the file a moment after stopping
+            half = ask({"ask": "record", "on": False, "into": "Render"}).get("files", [])
+            if any(f and os.path.exists(f) and os.path.getsize(f) > 0 for f in half): break
+            time.sleep(0.5)
+        if half and ask({"ask": "record", "clear": True, "into": "Render"}).get("cleared"):
+            for f in filter(None, half): to_trash(f)
     for name in all_seats: ask({"ask": "monitor", "track": name, "state": "In"})
     if shift:                               # leave the Arrangement holding the passage from beat 0, to be edited and read back
         for name in all_seats:
@@ -323,14 +340,7 @@ files = [f for f in r.get("files", []) if f and os.path.exists(f) and os.path.ge
 if not files: fail("Live recorded no file")
 shutil.copyfile(files[-1], args[1])
 def discard(path):                       # the raw take is a second copy of what was just written: out of the set, then to the Trash
-    if os.path.basename(os.path.dirname(path)) != "Recorded" or not os.path.basename(path).startswith("Render "): return
-    if os.path.getsize(args[1]) != os.path.getsize(path) or not ask({"ask": "record", "clear": True, "into": "Render"}).get("cleared"): return
-    for f in (path, path + ".asd"):
-        if os.path.exists(f):
-            to = os.path.expanduser("~/.Trash/" + os.path.basename(f))
-            if os.path.exists(to): to = os.path.expanduser("~/.Trash/%d %s" % (time.time(), os.path.basename(f)))
-            try: shutil.move(f, to)
-            except OSError: pass         # left where it is
+    if os.path.getsize(args[1]) == os.path.getsize(path) and ask({"ask": "record", "clear": True, "into": "Render"}).get("cleared"): to_trash(path)
 discard(files[-1])
 def cut_lead(path):
     import wave
