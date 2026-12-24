@@ -1,0 +1,96 @@
+{
+ "name": "Switch a track's automation on or off",
+ "risk": "changes",
+ "what": "The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader and pan back as soon as the playhead moves, whatever strip-volume-db or strip-pan set; with it off they stay as set. The automation itself is kept.",
+ "needs": [
+  "track",
+  "state"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "automation",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "automation",
+    "value": "{{state}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}

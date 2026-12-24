@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 62 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 63 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -28,6 +28,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 62 recipes were run and checked. What 
 ### Mixer
 
 - **Set a track's volume, in decibels or as a fader value**<br>[`strip-volume-db`](recipes/strip-volume-db.json) · [`strip-volume`](recipes/strip-volume.json)
+- **Make a set fader or pan hold on a track that has automation**<br>[`strip-automation`](recipes/strip-automation.json)
 - **Set pan and the amount sent to a reverb**<br>[`strip-pan`](recipes/strip-pan.json) · [`strip-send`](recipes/strip-send.json)
 - **Mute or solo a track; mute the main output**<br>[`strip-mute`](recipes/strip-mute.json) · [`strip-solo`](recipes/strip-solo.json) · [`output-mute`](recipes/output-mute.json) · [`solo-mode`](recipes/solo-mode.json)
 
@@ -142,12 +143,13 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`show-regions`](recipes/show-regions.json) |  | Turns Logic's automation view off when it hides the regions. With automation showing, the Tracks area lists no lanes and no regions to this tool, so a region looks absent though it is there. Does nothing when the lanes are listed. No automation is changed. | 13.0.1 |
 | [`solo-mode`](recipes/solo-mode.json) | `state` | The control bar's Solo button: state 1 (on) or 0 (off). While it is on only the selected regions play. | 13.0.1 |
 | [`stop`](recipes/stop.json) |  | Presses Stop unless Logic is already stopped. | 13.0.1 |
+| [`strip-automation`](recipes/strip-automation.json) | `track` `state` | The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader and pan back as soon as the playhead moves, whatever strip-volume-db or strip-pan set; with it off they stay as set. The automation itself is kept. | 13.0.1 |
 | [`strip-mute`](recipes/strip-mute.json) | `track` `state` | Presses the mute button on the track's Mixer strip unless it already says the wanted state (on or off). | 13.0.1 |
-| [`strip-pan`](recipes/strip-pan.json) | `track` `value` | Moves the pan on the track's Mixer strip to a value. | 13.0.1 |
+| [`strip-pan`](recipes/strip-pan.json) | `track` `value` | Moves the pan on the track's Mixer strip to a value. On a track with automation this lasts only until the playhead moves: switch it off first with strip-automation. | 13.0.1 |
 | [`strip-send`](recipes/strip-send.json) | `track` `number` `send` `db` `then` | Sets send number 'send' (1 = the upper knob on the strip, 2 = the one below) of the track's Mixer strip to 'db' decibels (0 is the knob's unity; about -12 is a normal amount; lower is drier). The knob has fixed places about 1 dB apart; the nearest one within 1 dB is taken and the result line says which. Afterwards track number 'then' is selected again. | 13.0.1 |
 | [`strip-solo`](recipes/strip-solo.json) | `track` `state` | Presses the solo button on the track's Mixer strip unless it already says the wanted state (on or off). | 13.0.1 |
-| [`strip-volume`](recipes/strip-volume.json) | `track` `value` | Moves the volume fader on the track's Mixer strip to a value. | 13.0.1 |
-| [`strip-volume-db`](recipes/strip-volume-db.json) | `track` `db` | Moves the volume fader on the track's Mixer strip until it says 'db' (0 is the default; -6 is half as loud to the meter; the top is +6). The nearest fader place within 0.3 dB is taken. | 13.0.1 |
+| [`strip-volume`](recipes/strip-volume.json) | `track` `value` | Moves the volume fader on the track's Mixer strip to a value. On a track with automation this lasts only until the playhead moves: switch it off first with strip-automation. | 13.0.1 |
+| [`strip-volume-db`](recipes/strip-volume-db.json) | `track` `db` | Moves the volume fader on the track's Mixer strip until it says 'db' (0 is the default; -6 is half as loud to the meter; the top is +6). The nearest fader place within 0.3 dB is taken. On a track with automation this lasts only until the playhead moves: switch it off first with strip-automation. | 13.0.1 |
 | [`sync-mode`](recipes/sync-mode.json) | `mode` | Sets Project Settings > Synchronization > General > Sync Mode to `mode` (Ableton Link, MTC or Manual) and turns the control bar's Sync button on, then opens the settings again to read the mode back. With Ableton Link, Logic shares its tempo with every Link program on the network, both ways. The setting belongs to the project: save the project to keep it. To go back, press the control bar's Sync button off (the mode then reads Internal). | 13.0.1 |
 | [`tempo`](recipes/tempo.json) | `bpm` | Sets the control bar's tempo to `bpm` beats per minute (a whole number) and reads it back. | 13.0.1 |
 | [`time-signature`](recipes/time-signature.json) | `signature` | Moves the playhead to bar 1, chooses `signature` (3/4, 4/4, 5/4, 6/8, 7/8 or 12/8) in the control bar and reads it back: the whole project's time signature. | 13.0.1 |

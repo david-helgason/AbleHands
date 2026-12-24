@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.90 (2026-12-24)
+
+- Logic: new recipe `strip-automation`, a track's automation on or off. On a track with automation a fader or pan set by recipe
+  went back as soon as the playhead moved, although the recipe had succeeded; with automation off it holds.
+
 ## 0.3.89 (2026-12-24)
 
 - Live: a slot number a track does not have is answered with the slots it has, for every question, not with a Python error.

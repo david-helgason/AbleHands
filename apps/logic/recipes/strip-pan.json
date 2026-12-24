@@ -1,7 +1,7 @@
 {
  "name": "Set a track's pan",
  "risk": "changes",
- "what": "Moves the pan on the track's Mixer strip to a value.",
+ "what": "Moves the pan on the track's Mixer strip to a value. On a track with automation this lasts only until the playhead moves: switch it off first with strip-automation.",
  "needs": [
   "track",
   "value"

@@ -19,6 +19,7 @@
   ]},
   {"group": "Mixer", "items": [
    ["Set a track's volume, in decibels or as a fader value", ["strip-volume-db", "strip-volume"]],
+   ["Make a set fader or pan hold on a track that has automation", ["strip-automation"]],
    ["Set pan and the amount sent to a reverb", ["strip-pan", "strip-send"]],
    ["Mute or solo a track; mute the main output", ["strip-mute", "strip-solo", "output-mute", "solo-mode"]]
   ]},
