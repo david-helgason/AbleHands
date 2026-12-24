@@ -124,20 +124,20 @@ def release(app, pid=None):
 
 def words(c): return "%s is in use: %s (%s)" % (c.get("app"), c.get("what"), c.get("who"))
 
-def peak(path):
-    """The loudest sample of a WAVE file, 0 to 1; None for a file this cannot read (another type, 32 bit float)."""
-    import audioop, wave
+def silent(path):
+    """True when a WAVE file holds no sound (under about -78 dBFS; dither alone is near -138), None when it
+    cannot be told (another type, 8 bit or float). Reads until the first sound. Python 3.13 has no audioop."""
+    import wave
     try: w = wave.open(path)
     except (wave.Error, EOFError): return None
-    top = 0
+    small = bytes(range(4)) + bytes(range(252, 256))          # a quiet sample's two highest bytes: 00 0x or ff fx
     with w:
+        n = w.getsampwidth()
+        if n < 2: return None
         while True:
             data = w.readframes(1 << 16)
-            if not data: return top / float(1 << (8 * w.getsampwidth() - 1))
-            top = max(top, audioop.max(data, w.getsampwidth()))
-def silent(path):
-    """True when a WAVE file holds no sound (under -80 dBFS; dither alone reads about -138), None when it cannot be told."""
-    top = peak(path); return None if top is None else top < 1e-4
+            if not data: return True
+            if data[n - 1::n].translate(None, b"\x00\xff") or data[n - 2::n].translate(None, small): return False
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a: print(json.dumps({app: holder(app) for app in APPS})); sys.exit(0)

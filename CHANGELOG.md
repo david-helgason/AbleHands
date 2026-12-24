@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.83 (2026-12-24)
+
+- With Python 3.13 or newer, `render` (Live and Logic, from 0.3.80) and `export` (0.3.82) stopped with an error after the file was made: the check for
+  a silent file used a module that Python no longer has. It is now plain Python, and reads only up to the first sound.
+
 ## 0.3.82 (2026-12-24)
 
 - `ableton/export` says `"all_silent": true` when the file holds no sound, and names the solo or mute that is probably behind it.

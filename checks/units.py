@@ -25,7 +25,8 @@ def function(path, name):
 
 import tempfile, wave; sys.path.insert(0, root); import busy
 with tempfile.TemporaryDirectory() as d:
-    for name, sample, want in (("sound", b"\x00\x00\x20", False), ("dither", b"\x01\x00\x00", True), ("nothing", b"", True)):
+    for name, sample, want in (("sound", b"\x00\x00\x20", False), ("dither", b"\x01\x00\x00", True), ("nothing", b"", True),
+                               ("quiet but there", b"\x00\x10\x00", False), ("quiet, below zero", b"\x00\xf0\xff", False), ("dither below zero", b"\xfe\xff\xff", True)):
         with wave.open(os.path.join(d, "a.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(3); w.setframerate(48000); w.writeframes(sample * 9)
         check("silent file: " + name, busy.silent(os.path.join(d, "a.wav")), want)
     open(os.path.join(d, "b.wav"), "w").write("no audio"); check("silent file: cannot be told", busy.silent(os.path.join(d, "b.wav")), None)
