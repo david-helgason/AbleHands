@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 45
+VERSION = 46
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -1003,6 +1003,10 @@ class AbleHands(ControlSurface):
             if ask == "notes": return {"ok": True, "clips": [describe(x) for x in clips]}
             if len(clips) != 1: return {"ok": False, "why": "%d clips match; name one by slot= or at=" % len(clips)}
             c = clips[0][2]
+            if "loop" in q:      # looked at before the notes are changed: "failed" must mean that nothing was
+                start, end = float(q["loop"][0]), float(q["loop"][1])
+                if end <= start: return {"ok": False, "why": "the loop's end must be after its start"}
+            if "quantize" in q and float(q["quantize"]) <= 0: return {"ok": False, "why": "quantize is a grid in beats, above 0"}
             if any(k in q for k in ("transpose", "quantize", "velocity")):
                 found = read(c)
                 for n in found:
@@ -1015,8 +1019,6 @@ class AbleHands(ControlSurface):
             if q.get("double"): c.duplicate_loop()
             if "name" in q: c.name = q["name"]
             if "loop" in q:
-                start, end = float(q["loop"][0]), float(q["loop"][1])
-                if end <= start: return {"ok": False, "why": "the loop's end must be after its start"}
                 if end > c.loop_start: c.loop_end = end; c.loop_start = start
                 else: c.loop_start = start; c.loop_end = end
             if q.get("crop"): c.crop()   # after loop=, so that both in one ask cut to the new loop

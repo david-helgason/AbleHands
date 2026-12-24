@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.64 (2026-12-24)
+
+- Live's script (46): `edit` checks the loop and the grid before it changes any note. With a bad loop
+  it used to transpose the notes and then answer that it had failed, so a second try did it twice.
+
 ## 0.3.63 (2026-12-24)
 
 After a review of the versions since 0.3.54:
