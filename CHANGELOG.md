@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.79 (2026-12-24)
+
+- **With several documents open, a menu row could act on the wrong one.** Menu rows act on the app's main window; `--project` only had
+  to match some window. In TextEdit, a command for one file converted the other. A `menu` step or command is now refused while
+  another document's window is the main one, and says to raise the right window first.
+- Tried and right: `ableton/collect` with Live minimized.
+
 ## 0.3.78 (2026-12-24)
 
 What hides regions in Logic, and what went wrong then.

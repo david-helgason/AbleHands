@@ -774,6 +774,21 @@ func refusal(project: String?, inDialog: Bool = false) -> String? {
     return nil
 }
 
+/// Menu rows act on the app's main window, whatever --project names. With two documents open the one
+/// asked for may be behind: nil when the main window is the project's, or when only one document is open.
+func wrongMainWindow(_ project: String?) -> String? {
+    guard let project, !noProject else { return nil }
+    let windows = windowsOfLogic().map(\.element)
+    let files = Set(windows.compactMap { attribute($0, kAXDocumentAttribute) as? String })
+    let titles = windows.filter { (attribute($0, kAXSubroleAttribute) as? String) == (kAXStandardWindowSubrole as String) }
+    // Logic and Live have windows that are no documents (plug-ins, the Mixer): there only files count.
+    let single = ["com.apple.logic10", "com.ableton.live"].contains(targetBundleID)
+    guard files.count > 1 || (!single && titles.count > 1) else { return nil }
+    guard let main = windows.first(where: { (attribute($0, kAXMainAttribute) as? Bool) == true }) else { return nil }
+    let name = describe(main).name ?? ""
+    return name.lowercased().contains(project.lowercased()) ? nil : "several documents are open, and a menu row would act on \"\(name)\", not on \"\(project)\": raise that window first"
+}
+
 /// Why a real mouse press at `point` would not land in Logic, or nil when it would.
 /// The topmost window there must be Logic's. The Dock and the Window Server keep see-through
 /// layers over the whole screen (the pointer, the menu bar, the Dock's own layer); those are
@@ -1440,6 +1455,10 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
     }
     if dialogOnly && verb == "menu" { throw Trouble(message: "a menu row is not inside a dialog") }
     if acting && !run.dry, let why = refusal(project: run.project, inDialog: dialogOnly) {
+        log("REFUSED  \(verb)  \(why)")
+        throw Trouble(message: "refused: \(why)")
+    }
+    if verb == "menu", !run.dry, let why = wrongMainWindow(run.project) {
         log("REFUSED  \(verb)  \(why)")
         throw Trouble(message: "refused: \(why)")
     }
@@ -2168,7 +2187,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.78"
+let toolVersion = "0.3.79"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
