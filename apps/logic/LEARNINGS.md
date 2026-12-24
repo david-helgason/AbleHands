@@ -83,6 +83,8 @@ Longer measurements and how they were made are in `reference/`.
 - **Plug-ins** (`plug-ins` lists and changes them) stand on the strip in the order of the sound, from the top down: MIDI plug-ins, the instrument, then
   the effects. A new one takes the uppermost empty slot, which is the one after the last unless one was removed from between. The thin "insert bar" over a
   filled slot puts one before it. Slots shorten names (Space Designer reads "Space D", Arpeggiator "Arp").
+- **An aux strip cannot be renamed as it is.** Its own menu (right-click) has Create Track; with a track it is renamed by `rename-track`, and `plug-ins`
+  finds it by its new name. `aux-track` makes the track.
 - **A slot over the Mixer's upper edge has no name.** With about nine plug-ins a strip is taller than the Mixer: its top slots then read "MIDI plug-in" and
   "off", whatever they are. The Mixer cannot be scrolled up from outside; `plug-ins` says that they are out of sight.
 - **A plug-in's window opens with it, is named after the track, and counts as a dialog:** the tool does nothing else until it is closed

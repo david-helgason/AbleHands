@@ -1,0 +1,14 @@
+{
+ "name": "Give an aux strip a track of its own",
+ "risk": "changes",
+ "what": "Makes a track for the Mixer strip 'strip' that has none, such as an aux made by a send (Aux 1). It can then be renamed with rename-track and carry automation.",
+ "needs": ["strip"],
+ "unsettled": "Seen on Logic 13.0.1: Create Track stands in the strip's own menu.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
+ "steps": [
+  {"do": "use", "block": "show-mixer"},
+  {"do": "wait", "gone": true, "note": "it has no track yet", "find": {"kind": "LayoutItem", "name_has": "“{{strip}}”", "in": [{"kind": "Group", "name": "Tracks header"}]}},
+  {"do": "choose-path", "own_menu": true, "find": {"kind": "LayoutItem", "name": "{{strip}}", "in": [{"kind": "LayoutArea", "name": "Mixer"}, {"kind": "Group", "name": "Mixer"}]}, "to": "Create Track"},
+  {"do": "expect", "find": {"kind": "LayoutItem", "name_has": "“{{strip}}”", "in": [{"kind": "Group", "name": "Tracks header"}]}}
+ ]
+}

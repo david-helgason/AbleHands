@@ -2161,6 +2161,8 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         guard let wanted = step["to"] as? String else { throw Trouble(message: "choose-path needs \"to\"") }
         var found = try resolve(find)
         let look = step["only_look"] as? String
+        // "own_menu": true is for the menu a right-click shows, on a control that is no button (a Mixer strip).
+        let opens = ((step["own_menu"] as? Bool) == true ? kAXShowMenuAction : kAXPressAction) as CFString
         if run.dry { return "would open \(oneLine(found)) and \(look.map { "check that \(wanted) is \($0)" } ?? "choose \(wanted)")" }
         // Far down a long list (Space Designer's Filter Mode) a press opens nothing until the row is in sight.
         if bringIntoView(found.element) { Thread.sleep(forTimeInterval: 0.4); found = try resolve(find) }
@@ -2174,7 +2176,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             // The menu opens over the button, or just below or above it when there is room there.
             // The thin bar between two plug-ins opens it at its right end.
             var points = [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY),
-                          CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24), CGPoint(x: box.maxX + 24, y: box.midY)]
+                          CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24), CGPoint(x: box.maxX + 24, y: box.midY), CGPoint(x: box.midX, y: box.midY + 24)]
             if wide { for x in stride(from: -280.0, through: 280, by: 40) { for y in stride(from: -280.0, through: 280, by: 40) { points.append(CGPoint(x: box.midX + x, y: box.midY + y)) } } }
             for point in points {
                 var hit: AXUIElement?
@@ -2190,12 +2192,12 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         }
         // The press answers only when the menu closes again, so its own result says nothing.
         // A menu left open from before is used as it is: a press would only close it.
-        if openMenu() == nil { _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString) }
+        if openMenu() == nil { _ = AXUIElementPerformAction(found.element, opens) }
         log("did  open menu  \(oneLine(found))")
         var top: AXUIElement?
         if !waitFor(2, { top = openMenu(); return top != nil }) {
             // A press that lands while another menu is still fading out opens nothing: once more.
-            _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
+            _ = AXUIElementPerformAction(found.element, opens)
             log("did  open menu again  \(oneLine(found))")
         }
         if top == nil, !waitFor(2, { top = openMenu(); return top != nil }) { top = openMenu(wide: true) }      // better found late than left open
@@ -2336,7 +2338,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.105"
+let toolVersion = "0.3.106"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

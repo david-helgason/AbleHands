@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 90 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 91 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -37,6 +37,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 90 recipes were run and checked. What 
 - **Put a plug-in between two others; put a MIDI plug-in (arpeggiator, transposer) before the instrument**<br>[`plug-ins`](commands/plug-ins) · [`insert-plug-in`](recipes/insert-plug-in.json) · [`add-midi-plug-in`](recipes/add-midi-plug-in.json)
 - **Read all of a plug-in's own settings, and set any of them: numbers, lists, boxes**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-open`](recipes/plug-in-open.json) · [`plug-in-number`](recipes/plug-in-number.json) · [`plug-in-choice`](recipes/plug-in-choice.json) · [`plug-in-switch`](recipes/plug-in-switch.json) · [`plug-in-either-or`](recipes/plug-in-either-or.json) · [`plug-in-close`](recipes/plug-in-close.json)
 - **Load a plug-in's preset; choose what its side chain listens to**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-preset`](recipes/plug-in-preset.json) · [`plug-in-side-chain`](recipes/plug-in-side-chain.json)
+- **Give an aux strip a track of its own, so that it can be renamed and automated**<br>[`aux-track`](recipes/aux-track.json)
 - **Send a whole track to a bus, to the main output or nowhere**<br>[`track-output`](recipes/track-output.json)
 - **Delete a track's automation**<br>[`delete-automation`](recipes/delete-automation.json)
 - **Fade the whole piece out at its end**<br>[`main-fade-out`](recipes/main-fade-out.json)
@@ -111,6 +112,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`add-send`](recipes/add-send.json) | `track` `number` `bus` | Adds a send from track 'track' (its strip is number 'number', counted from 1 in the Mixer) to bus 'bus' (a number). The new send stands at its lowest level until strip-send sets it. Refuses when the strip has a send to that bus already. | 13.0.1 |
 | [`articulation-remote`](recipes/articulation-remote.json) | `track` `number` `state` `octave` `then` | Turns 'MIDI Remote' on or off (state 1 or 0) in the articulation set of a Studio Strings or Studio Horns track, and sets the octave offset of its switch notes. With it on, a low note sent live on the track's channel switches the articulation for the notes that follow (and is not played). Factory switch notes start at 24 (C0); octave -2 moves them to 0-17, below every instrument's range. Afterwards track number 'then' is selected again (the Orchestra stack). | 13.0.1 |
 | [`articulation-set`](recipes/articulation-set.json) | `track` `number` `set` | Selects track number `number` (named `track`) and picks `set` in the Inspector's Articulation Set pop-up, so the track's notes can be given the playing styles of that set. | 13.0.1 |
+| [`aux-track`](recipes/aux-track.json) | `strip` | Makes a track for the Mixer strip 'strip' that has none, such as an aux made by a send (Aux 1). It can then be renamed with rename-track and carry automation. | 13.0.1 |
 | [`bounce`](recipes/bounce.json) | `from_bar` `to_bar` `name` `if_exists` | Opens File > Bounce > Project or Section, sets Start to the beginning of bar `from_bar` and End to the beginning of bar `to_bar`, chooses an uncompressed WAVE file, and saves it as `name`.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are. | 13.0.1 |
 | [`clear-regions`](recipes/clear-regions.json)&nbsp;⚠️ |  | Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds, mixer settings and track automation stay. | 13.0.1 |
 | [`close-library`](recipes/close-library.json) |  | Closes the Library (Browser) pane if it is open. With it open, its list of about 2,000 patches makes every find take half a minute. | 13.0.1 |

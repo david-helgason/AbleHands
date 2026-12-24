@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.106 (2026-12-24)
+
+- Logic: new recipe `aux-track` gives an aux strip a track of its own, so that `rename-track` can name it and it can be automated.
+- `choose-path` with `"own_menu": true` chooses from the menu a right-click shows.
+
 ## 0.3.105 (2026-12-24)
 
 - Logic: `plug-ins … add "Dynamics > Limiter > Stereo" before Compressor` puts a plug-in between others, and `add-midi Arpeggiator` puts one before the
