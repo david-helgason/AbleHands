@@ -17,6 +17,9 @@ two folders deep) and moves it to OUT.wav. One JSON line; exit 0 done, 1 failed.
 becomes OUT.wav, the file of every track called "NAME ~export" (a render's copies of the seats)
 goes to DIR/NAME.wav, the files of all other tracks are removed.
 
+"all_silent" in the answer is true when a WAVE file holds no sound, and "perhaps" then names what is on solo or muted
+(an export respects both); null for other types.
+
 With look-only on it does nothing and says so (--app is accepted and means nothing)."""
 import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
@@ -144,4 +147,13 @@ else:
     shutil.move(written()[0], out)
 for f in os.listdir(folder):
     if f.startswith(name): os.remove(os.path.join(folder, f))        # the other tracks' files, and an analysis file if Live wrote one
-finish(0, file=out, track=track, beats=beats, export_seconds=round(took, 1), all_seconds=round(time.time() - began, 1), **({"seat_files": seat_files} if stems else {}))
+# An export writes what the set plays, so a solo or a mute is respected; but a file without sound is not passed over in silence.
+hushed = {"all_silent": busy.silent(out)}
+if hushed["all_silent"]:
+    def ask(q):
+        r = subprocess.run([os.path.join(here, "ask"), json.dumps(q)], capture_output=True, text=True)
+        return json.loads(r.stdout) if r.returncode == 0 else {}
+    soloed = ask({"ask": "solo", "track": state["tracks"][0]["name"]}).get("soloed", []) if state.get("tracks") else []
+    of = mix if stems else track
+    hushed["perhaps"] = ["solo on " + n for n in soloed if n != of] + ([of + " is muted"] if ask({"ask": "mute", "track": of}).get("mute") else [])
+finish(0, **hushed, file=out, track=track, beats=beats, export_seconds=round(took, 1), all_seconds=round(time.time() - began, 1), **({"seat_files": seat_files} if stems else {}))

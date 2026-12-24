@@ -247,3 +247,7 @@ One setting at a time switched on in a scratch set, then rendered both ways and 
 
 `render` now takes solos, the muted Mix and the loop off while it works, names them in `"set_aside"` and puts them back, also when it is
 stopped. `"all_silent": true` says that the file holds no sound at all. The crossfader is left alone: it is part of the mix.
+
+The other ways out of Live, tried the same day: `export` (the main output or one track) is silent under a solo elsewhere, and for a
+muted track; it respects both and says `"all_silent": true` with the reason under `"perhaps"`. The loop makes no difference to it.
+`bounce-track` gives the track's full sound whatever is on solo, muted or looped.

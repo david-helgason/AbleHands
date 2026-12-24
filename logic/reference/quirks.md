@@ -250,3 +250,6 @@ loudness per quarter second, the usual proof by sound.
 `render` now looks first (`left_on` in `logic/tools/lanes.py`) and refuses before anything is changed, except for a muted seat: that is
 rendered without it, and named. A file with no sound at all is an error. The track headers show Mute and Solo truly
 (`CheckBox "Solo" =1`), but a press on them does nothing: use the Mixer strip (`strip-mute`, `strip-solo`).
+
+Exporting every track (`export-tracks`) is different: solos, mutes and a muted Stereo Out make no difference to it, each
+track's file has its full sound.

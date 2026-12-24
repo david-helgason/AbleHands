@@ -82,14 +82,7 @@ recipe("bounce", from_bar=1, to_bar=last_bar, name=name, if_exists="Replace")
 for _ in range(100):
     if os.path.exists(wav) and time.time() - os.path.getmtime(wav) > 0.5: break
     time.sleep(0.2)
-def peak(path):
-    import audioop, wave
-    w = wave.open(path); top = 0
-    while True:
-        data = w.readframes(1 << 16)
-        if not data: return top / float(1 << (8 * w.getsampwidth() - 1))
-        top = max(top, audioop.max(data, w.getsampwidth()))
 if not os.path.exists(wav): sys.exit("Logic wrote no file: " + wav)
-if peak(wav) < 1e-4: sys.exit(f"{wav} holds no sound at all: look for a muted output, a solo or seats without an instrument")
+if busy.silent(wav): sys.exit(f"{wav} holds no sound at all: look for a muted output, a solo or seats without an instrument")
 if muted: print("muted, so not heard: " + ", ".join(muted))
 print(f"{wav}\nrendered in {time.time() - started:.0f} s")

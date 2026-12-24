@@ -222,15 +222,6 @@ for name in soloed: ask({"ask": "solo", "track": name, "on": False})
 if mix_muted: ask({"ask": "mute", "track": "Mix", "on": False})
 if looped: ask({"ask": "where", "loop": False})
 set_aside = ["solo on " + n for n in soloed] + ["Mix muted"] * mix_muted + ["loop"] * looped
-def peak(path):
-    import audioop, wave
-    try: w = wave.open(path)
-    except (wave.Error, EOFError): return 1.0      # not a WAVE file: not judged
-    top = 0
-    while True:
-        data = w.readframes(1 << 16)
-        if not data: return top / float(1 << (8 * w.getsampwidth() - 1))
-        top = max(top, audioop.max(data, w.getsampwidth()))
 end = 0.0
 LEAD = 0.0 if fast else 3.0      # seconds of silence recorded before the music and cut off again: Live can lose the first second or two after it starts playing (seen on a busy Mac)
 shift = LEAD * tempo / 60.0
@@ -283,10 +274,10 @@ if fast:
     if not out.get("done"): fail("export: " + str(out.get("why")))
     silent = None
     if out.get("seat_files") is not None:        # with --seat-files: one file per seat beside the mix, and from them which seats never sounded
-        silent = sorted(n for n in seats if seats[n] and (n not in out["seat_files"] or peak(out["seat_files"][n]) < 1e-4))     # under -80 dBFS
+        silent = sorted(n for n in seats if seats[n] and (n not in out["seat_files"] or busy.silent(out["seat_files"][n])))     # under -80 dBFS
     print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "took": round(time.time() - began, 1), "staging": round(staged, 1), "export": out.get("export_seconds"), "seats": sorted(seats),
                       "unplaced_channels": job.get("unplaced_channels", []), "styles_played_as_normal": job.get("styles_played_as_normal", []),
-                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files"), "all_silent": peak(args[1]) < 1e-4, "set_aside": set_aside}, ensure_ascii=False))
+                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files"), "all_silent": busy.silent(args[1]), "set_aside": set_aside}, ensure_ascii=False))
     sys.exit(0)
 r = {}
 def to_trash(path):                      # a raw take Live recorded for this render, never another file
@@ -366,4 +357,4 @@ print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / t
                   "unplaced_channels": job.get("unplaced_channels", []),
                   "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(moves) + len([1 for m in job.get("moves", []) if m[0] <= 0]),
                   "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": sorted(n for n in seats if seats[n] and heard.get(n, 0.0) <= 0.0),
-                  "all_silent": peak(args[1]) < 1e-4, "set_aside": set_aside}, ensure_ascii=False))
+                  "all_silent": busy.silent(args[1]), "set_aside": set_aside}, ensure_ascii=False))

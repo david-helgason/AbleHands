@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.82 (2026-12-24)
+
+- `ableton/export` says `"all_silent": true` when the file holds no sound, and names the solo or mute that is probably behind it.
+  It used to say only that it was done.
+- Tried and right with a solo, a mute or the loop left on: `ableton/bounce-track`, and Logic's `export-tracks` (it ignores them all).
+
 ## 0.3.81 (2026-12-24)
 
 - **`logic/render` said it was done over a silent file** when Stereo Out was muted. With a solo on, or the control bar's Solo, it stopped halfway

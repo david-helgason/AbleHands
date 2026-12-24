@@ -23,6 +23,12 @@ def function(path, name):
     space = {}; exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space)
     return space[name]
 
+import tempfile, wave; sys.path.insert(0, root); import busy
+with tempfile.TemporaryDirectory() as d:
+    for name, sample, want in (("sound", b"\x00\x00\x20", False), ("dither", b"\x01\x00\x00", True), ("nothing", b"", True)):
+        with wave.open(os.path.join(d, "a.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(3); w.setframerate(48000); w.writeframes(sample * 9)
+        check("silent file: " + name, busy.silent(os.path.join(d, "a.wav")), want)
+    open(os.path.join(d, "b.wav"), "w").write("no audio"); check("silent file: cannot be told", busy.silent(os.path.join(d, "b.wav")), None)
 sys.path.insert(0, os.path.join(root, "logic/tools")); import lanes
 LANES = """w0/8/1/0/1/%s/0/0  LayoutArea "Track 1 “Sum”" =0 [menu] (1,1 1×1)
 w0/8/1/0/1/%s/0/1  LayoutArea "Track 3 “Horn "F"”" =0 [menu] (1,1 1×1)
