@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.105 (2026-12-24)
+
+- Logic: `plug-ins … add "Dynamics > Limiter > Stereo" before Compressor` puts a plug-in between others, and `add-midi Arpeggiator` puts one before the
+  instrument. New recipes `insert-plug-in` and `add-midi-plug-in`. Slots that the Mixer is too low to show are named as such.
+- Finds can say `above`, next to `below`.
+- `choose-path` finds a menu that opens beside its button, never leaves one open that it did not find at first, and takes a row that has " > " in its own name.
+- Corrected: the sound goes down the strip, not up.
+
 ## 0.3.104 (2026-12-24)
 
 - Logic: `plug-ins` also loads a plug-in's preset and chooses what its side chain listens to: `plug-ins "song" Bass preset Compressor "02 Keyboards > Piano"`,

@@ -1,0 +1,99 @@
+{
+ "name": "Put a plug-in between others",
+ "risk": "changes",
+ "what": "Puts an audio plug-in on track 'track' (strip number 'number') right before the plug-in 'before', as its slot shows it. 'path' is the way through the menu (Dynamics > Limiter > Stereo), 'plug_in' the full name, checked in the window that opens, which is closed again.",
+ "needs": [
+  "track",
+  "number",
+  "before",
+  "path",
+  "plug_in"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: the thin bar over a filled slot opens the plug-in menu, beside the bar and not on it. The sound goes down the strip, so over means before.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 4,
+  "steps": [
+   {
+    "do": "close",
+    "in_dialog": true,
+    "find": {
+     "kind": "Window",
+     "name": "{{track}}"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "insert bar",
+    "above": {
+     "kind": "Group",
+     "name": "{{before}}"
+    },
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "{{path}}"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 8,
+   "note": "the plug-in's own window says its full name at the bottom",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{plug_in}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  },
+  {
+   "do": "expect",
+   "any_window": true,
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  }
+ ]
+}

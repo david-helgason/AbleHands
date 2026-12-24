@@ -25,6 +25,7 @@
    ["Give a track a send to a bus, or take it off", ["add-send", "remove-send"]],
    ["Switch a send off and on, point it at another bus, or take it before the fader", ["send-bypass", "send-to-other-bus", "send-position"]],
    ["List a track's plug-ins; add one, take one off, switch one off or on", ["plug-ins", "add-plug-in", "remove-plug-in", "plug-in-bypass"]],
+   ["Put a plug-in between two others; put a MIDI plug-in (arpeggiator, transposer) before the instrument", ["plug-ins", "insert-plug-in", "add-midi-plug-in"]],
    ["Read all of a plug-in's own settings, and set any of them: numbers, lists, boxes", ["plug-ins", "plug-in-open", "plug-in-number", "plug-in-choice", "plug-in-switch", "plug-in-either-or", "plug-in-close"]],
    ["Load a plug-in's preset; choose what its side chain listens to", ["plug-ins", "plug-in-preset", "plug-in-side-chain"]],
    ["Send a whole track to a bus, to the main output or nowhere", ["track-output"]],

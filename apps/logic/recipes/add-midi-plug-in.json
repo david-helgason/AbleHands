@@ -1,0 +1,95 @@
+{
+ "name": "Put a MIDI plug-in on a track",
+ "risk": "changes",
+ "what": "Puts a MIDI plug-in, such as Arpeggiator or Transposer, before the instrument of track 'track' (strip number 'number'). 'path' is its row in the menu, 'plug_in' its full name, checked in the window that opens, which is closed again.",
+ "needs": [
+  "track",
+  "number",
+  "path",
+  "plug_in"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. Its slot may show a shorter name (Arp). plug-in-bypass, remove-plug-in and plug-in-open work on it as on any other.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 4,
+  "steps": [
+   {
+    "do": "close",
+    "in_dialog": true,
+    "find": {
+     "kind": "Window",
+     "name": "{{track}}"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "MIDI plug-in",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "{{path}}"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 8,
+   "note": "the plug-in's own window says its full name at the bottom",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{plug_in}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  },
+  {
+   "do": "expect",
+   "any_window": true,
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  }
+ ]
+}

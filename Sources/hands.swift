@@ -395,10 +395,11 @@ struct Find {
     var rightOf: [Find] = []
     var nth: Int?            // of several matches, the Nth by place on screen: top to bottom, then left to right
     var below: [Find] = []   // the control right under a uniquely found label, same parent
+    var above: [Find] = []   // and right over it
 
     init() {}
     init(_ raw: [String: Any]) throws {
-        let known: Set<String> = ["kind", "name", "name_has", "id", "value", "selected", "in", "holds", "right_of", "below", "nth"]
+        let known: Set<String> = ["kind", "name", "name_has", "id", "value", "selected", "in", "holds", "right_of", "below", "above", "nth"]
         if let odd = raw.keys.first(where: { !known.contains($0) }) { throw Trouble(message: "a find has no \"\(odd)\"") }
         kind = raw["kind"] as? String
         name = raw["name"] as? String
@@ -410,10 +411,11 @@ struct Find {
         // Never dropped when written the wrong way: the find would match more than its writer meant.
         if let given = raw["holds"], !(given is [[String: Any]]) { throw Trouble(message: "a find's \"holds\" is a list of finds: [{…}]") }
         if let given = raw["in"], !(given is [[String: Any]]) { throw Trouble(message: "a find's \"in\" is a list of finds: [{…}]") }
-        for label in ["right_of", "below"] where raw[label] != nil && !(raw[label] is [String: Any]) { throw Trouble(message: "a find's \"\(label)\" is one find: {…}") }
+        for label in ["right_of", "below", "above"] where raw[label] != nil && !(raw[label] is [String: Any]) { throw Trouble(message: "a find's \"\(label)\" is one find: {…}") }
         holds = try ((raw["holds"] as? [[String: Any]]) ?? []).map(Find.init)
         if let label = raw["right_of"] as? [String: Any] { rightOf = [try Find(label)] }
         if let label = raw["below"] as? [String: Any] { below = [try Find(label)] }
+        if let label = raw["above"] as? [String: Any] { above = [try Find(label)] }
         if let given = raw["nth"] {   // never dropped: without it a find could match another control
             guard let n = Int("\(given)"), n >= 1 else { throw Trouble(message: "nth is a whole number from 1, not \"\(given)\"") }
             nth = n
@@ -431,6 +433,7 @@ struct Find {
         if !holds.isEmpty { out += " holding " + holds.map(\.words).joined(separator: " and ") }
         if let label = rightOf.first { out += " right of " + label.words }
         if let label = below.first { out += " below " + label.words }
+        if let label = above.first { out += " above " + label.words }
         if let n = nth { out += " (number \(n) from the top)" }
         if !scopes.isEmpty { out += " in " + scopes.map(\.words).joined(separator: " in ") }
         return out
@@ -610,15 +613,17 @@ func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
         // The field after a label is the nearest one to its right.
         if let nearest = out.compactMap({ frame($0.element)?.minX }).min() { out = out.filter { frame($0.element)?.minX == nearest } }
     }
-    if var label = find.below.first {
+    for (over, given) in [(false, find.below.first), (true, find.above.first)] {
+        guard var label = given else { continue }
         label.scopes = []
         let labels = search(roots, label)
         guard labels.count == 1, let place = frame(labels[0].element) else { throw Trouble(message: "the label \(label.words) matched \(labels.count) controls") }
         func parent(_ path: String) -> String { path.split(separator: "/").dropLast().joined(separator: "/") }
+        func gap(_ hit: Node) -> CGFloat? { frame(hit.element).map { over ? place.minY - $0.maxY : $0.minY - place.maxY } }
         out = out.filter { hit in
-            parent(hit.path) == parent(labels[0].path) && (frame(hit.element).map { $0.minY >= place.maxY - 4 && $0.maxX > place.minX && $0.minX < place.maxX } ?? false)
+            parent(hit.path) == parent(labels[0].path) && (gap(hit) ?? -100) >= -4 && (frame(hit.element).map { $0.maxX > place.minX && $0.minX < place.maxX } ?? false)
         }
-        if let nearest = out.compactMap({ frame($0.element)?.minY }).min() { out = out.filter { frame($0.element)?.minY == nearest } }
+        if let nearest = out.compactMap(gap).min() { out = out.filter { gap($0) == nearest } }
     }
     if let n = find.nth {
         // Stated by the recipe, not guessed: the matches in reading order on screen.
@@ -638,7 +643,7 @@ func resolve(_ find: Find) throws -> Found {
         plain.scopes = []
         // A place known by what it holds or by its label is looked for everywhere, not only at the
         // nearest level that has controls of its kind (those may be other cells, in a sidebar).
-        let hits = try narrowed(plain.holds.isEmpty && plain.rightOf.isEmpty && plain.below.isEmpty && plain.nth == nil ? searchNearest(roots, plain) : search(roots, plain), plain, in: roots)
+        let hits = try narrowed(plain.holds.isEmpty && plain.rightOf.isEmpty && plain.below.isEmpty && plain.above.isEmpty && plain.nth == nil ? searchNearest(roots, plain) : search(roots, plain), plain, in: roots)
         guard hits.count == 1 else {
             throw Trouble(message: "the place \(plain.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) }))
         }
@@ -2161,14 +2166,17 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         if bringIntoView(found.element) { Thread.sleep(forTimeInterval: 0.4); found = try resolve(find) }
         guard frame(found.element) != nil else { throw Trouble(message: "\(find.words) has no place on screen") }
         let (_, root) = logic()
-        func openMenu() -> AXUIElement? {
+        func openMenu(wide: Bool = false) -> AXUIElement? {
             // Measured at every look: a Mixer that is still scrolling to its strip takes the button along.
             guard let box = frame(found.element) else { return nil }
             // A pop-up in a plug-in's Controls view holds its open menu itself, wherever that is drawn.
             if let own = children(found.element).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) { return own }
             // The menu opens over the button, or just below or above it when there is room there.
-            for point in [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY),
-                          CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24)] {
+            // The thin bar between two plug-ins opens it at its right end.
+            var points = [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY),
+                          CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24), CGPoint(x: box.maxX + 24, y: box.midY)]
+            if wide { for x in stride(from: -280.0, through: 280, by: 40) { for y in stride(from: -280.0, through: 280, by: 40) { points.append(CGPoint(x: box.midX + x, y: box.midY + y)) } } }
+            for point in points {
                 var hit: AXUIElement?
                 guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &hit) == .success, var element = hit else { continue }
                 for _ in 0..<4 {
@@ -2190,13 +2198,16 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
             log("did  open menu again  \(oneLine(found))")
         }
-        guard waitFor(2, { top = openMenu(); return top != nil }), let menu = top else { throw Trouble(message: "\(find.words) was pressed but no menu opened at its place") }
+        if top == nil, !waitFor(2, { top = openMenu(); return top != nil }) { top = openMenu(wide: true) }      // better found late than left open
+        guard let menu = top else { throw Trouble(message: "\(find.words) was pressed but no menu opened at its place") }
         func giveUp(_ message: String) -> Trouble {
             _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
             return Trouble(message: message + " (the menu was closed again, nothing chosen)")
         }
         var level = menu
-        let parts = wanted.components(separatedBy: " > ")
+        // A row may have " > " in its own name (Transposer's "Transpose > Scale"): then it is one row, not a way through submenus.
+        let whole = children(menu).contains { text(attribute($0, kAXTitleAttribute)) == wanted }
+        let parts = whole ? [wanted] : wanted.components(separatedBy: " > ")
         for (index, part) in parts.enumerated() {
             // A bus in use says where it leads ("Bus 3 → Aux 2"): it is still the row called "Bus 3".
             // And the rows past the first 32 stand in submenus called "33 - 64", "65 - 96" and so on.
@@ -2325,7 +2336,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.104"
+let toolVersion = "0.3.105"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
