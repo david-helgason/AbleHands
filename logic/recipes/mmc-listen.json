@@ -8,6 +8,9 @@
  ],
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: File > Project Settings > Synchronization… opens a dialog window named '<project> - Project Settings' with tabs General / Audio / MIDI / Unitor. General has pop-up 'Sync Mode:' with rows Internal, Ableton Link, MTC, Manual. The MMC checkbox is on the MIDI tab. Proven by sending MMC play then stop from a virtual port and reading the control bar's Play checkbox (1, then 0).",
+ "if_it_fails": {"from": 2, "to": 5, "steps": [
+  {"do": "close", "any_window": true, "in_dialog": true, "find": {"kind": "Window", "name_has": "Project Settings"}}
+ ]},
  "steps": [
   {
    "do": "menu",

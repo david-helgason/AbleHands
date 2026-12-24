@@ -88,6 +88,21 @@
   },
   {
    "do": "wait",
+   "note": "track N must have the expected name: the Inspector goes on showing the track before for a moment, and the change would land on another track",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
    "note": "the Inspector must be showing this track",
    "find": {
     "kind": "Button",

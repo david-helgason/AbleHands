@@ -36,6 +36,11 @@ for f in files:
         elif isinstance(x, list):
             for v in x: shapes(v)
     shapes(steps)
+    tidy = r.get("if_it_fails")
+    if tidy is not None:
+        shapes(tidy)
+        if not (isinstance(tidy, dict) and set(tidy) == {"from", "to", "steps"} and 1 < tidy["from"] <= tidy["to"] <= len(steps)): wrong.append(name + ': "if_it_fails" needs "from" (after the step that opens the panel), "to" and "steps"')
+        elif any(s.get("do") not in ("press", "close") or not s.get("in_dialog") for s in tidy["steps"]): wrong.append(name + ': "if_it_fails" may only press or close in a dialog')
     if any("find" not in steps[i] for i in keyed): wrong.append(name + ": a type or key step needs a find")
     seen = r.get("verified", [])
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):

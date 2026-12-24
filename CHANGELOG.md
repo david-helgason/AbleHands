@@ -1,5 +1,15 @@
 # Changes
 
+## 0.3.73 (2026-12-24)
+
+- A recipe that fails closes the panel it had opened (`"if_it_fails"` in the recipe): `import-midi`, `bounce`,
+  `export-tracks`, `export-selection-midi`, `read-audio-settings`, `mmc-listen`, `sync-mode`. A file that was not there left
+  Logic's Import panel open, and everything after it was refused. A panel somebody else had open is left alone.
+- `articulation-set` and `articulation-remote` check that track number and name belong together. With a wrong number they
+  could change the track with that number: the Inspector went on showing the track before for a moment.
+- Tried and right: Logic minimized and hidden (recipes that need Logic in front bring a minimized window back), and Live's
+  `bounce-track` and `stems` with Live minimized and hidden.
+
 ## 0.3.72 (2026-12-24)
 
 - `ableton/export` with Live minimized: it exported, waited over a minute, then said there was no file and left it in the

@@ -11,6 +11,9 @@
  "needs_front": true,
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: Start and End are unnamed groups of sliders, found by the label before them; their first slider takes Logic's own position number ({{X_position}}, worked out by the tool for a 4/4 project). An offline bounce of 16 s takes a few seconds. If a file of that name exists Logic asks about replacing it: the recipe stops there and leaves the question. The audio-device question often shows right after a bounce; the tool answers it at the next step. The Start and End fields can stand between bar lines (End defaults to the end of the music); each of their four sliders moves in its own unit (bar, beat, division, tick), so all four are set in turn. Logic renders the metronome click into a bounce while the control bar's Metronome is on (two empty bars bounced with a peak near 0 dBFS), so the recipe turns it off and leaves it off.",
+ "if_it_fails": {"from": 4, "to": 17, "steps": [
+  {"do": "press", "in_dialog": true, "find": {"kind": "Button", "name": "Cancel"}}
+ ]},
  "steps": [
   {
    "do": "ensure",

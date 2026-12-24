@@ -1366,6 +1366,24 @@ func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
     return current
 }
 
+/// "if_it_fails": {"from": 4, "to": 13, "steps": [...]}: when a step from 4 to 13 fails, the panel the recipe had
+/// opened by then is closed again, since a panel left open blocks everything after it. Only between those steps: before
+/// them an open panel is somebody else's, after them the work is under way. Only "press" and "close" in a dialog.
+func tidyUp(_ recipe: [String: Any], failedAt: Int, _ run: Run) {
+    guard let plan = recipe["if_it_fails"] as? [String: Any], let from = plan["from"] as? Int, let to = plan["to"] as? Int,
+          let steps = plan["steps"] as? [[String: Any]], failedAt >= from, failedAt <= to else { return }
+    inRecipe = false
+    for step in steps {
+        guard ["press", "close"].contains(step["do"] as? String ?? ""), (step["in_dialog"] as? Bool) == true else { continue }
+        forgetReading()
+        do {
+            say("        tidied up: " + (try runStep(step, run)))
+            Thread.sleep(forTimeInterval: 0.5)
+        } catch let trouble as Trouble { say("        could not tidy up: \(trouble.message)") } catch {}
+    }
+    forgetReading()
+}
+
 /// One step. Returns the line to print. Throws when the step cannot be done as written.
 func runStep(_ step: [String: Any], _ run: Run) throws -> String {
     if !run.dry { answerKnownAlerts() }
@@ -2116,7 +2134,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.72"
+let toolVersion = "0.3.73"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2271,6 +2289,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
             say("  \(label)  FAILED: \(trouble.message)")
             if let note = raw["note"] as? String { say("        the step was meant to: \(note)") }
             log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
+            tidyUp(recipe, failedAt: index + 1, run)
             if !trouble.message.contains("shows a "), let now = refusal(project: run.project, inDialog: false), now.contains("shows a ") {
                 say("        \(now) now: it may be asking something. Answer it before anything else is run.")
             }

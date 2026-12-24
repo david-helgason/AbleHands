@@ -8,6 +8,9 @@
  ],
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the dialog window is named '<project> - Project Settings'; the pop-up has no name and sits right of the text 'Sync Mode:'. Choosing a mode makes a CheckBox 'Sync' appear in the control bar, but while that button is off the mode falls back to Internal, and pressing it on without a chosen mode gives MTC. Hence the order: choose, Sync on, choose again, read back. Proven with a small Link test peer (kept outside this repository, since Ableton's Link library is GPL): the peer set 97 and 101.5 and Logic's tempo read the same; a tempo set in Logic reached the peer. In Link mode the tempo recipe's whole-number read-back can fail (133 asked, 132.5 read after a peer had set 101.5).",
+ "if_it_fails": {"from": 2, "to": 4, "steps": [
+  {"do": "close", "any_window": true, "in_dialog": true, "find": {"kind": "Window", "name_has": "Project Settings"}}
+ ]},
  "steps": [
   {
    "do": "menu",

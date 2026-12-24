@@ -8,6 +8,9 @@
  ],
  "needs_front": true,
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "if_it_fails": {"from": 2, "to": 4, "steps": [
+  {"do": "press", "in_dialog": true, "find": {"kind": "Button", "name": "Cancel"}}
+ ]},
  "steps": [
   {
    "do": "menu",

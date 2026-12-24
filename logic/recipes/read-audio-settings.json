@@ -6,6 +6,9 @@
  "needs": [],
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the Settings window is a dialog; its fields are unnamed and found to the right of their labels. Seen values: buffer 128 samples, 4.9 ms output latency on the built-in speakers.",
+ "if_it_fails": {"from": 2, "to": 5, "steps": [
+  {"do": "close", "any_window": true, "in_dialog": true, "find": {"kind": "Window", "name": "Settings"}}
+ ]},
  "steps": [
   {
    "do": "menu",

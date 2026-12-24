@@ -14,6 +14,9 @@
    "date": "2026-12-23"
   }
  ],
+ "if_it_fails": {"from": 3, "to": 7, "steps": [
+  {"do": "press", "in_dialog": true, "find": {"kind": "Button", "name": "Cancel"}}
+ ]},
  "steps": [
   {
    "do": "raise",
