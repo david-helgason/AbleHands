@@ -49,6 +49,8 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
 - Some pop-ups (the Piano Roll's Articulation) keep a copy of their menu in the tree with size 0×0. Its
   rows can be pressed, but a cancel on it does nothing: the menu on screen is the one Logic reports at
   the pop-up's place. A menu left open keeps every other menu from opening.
+- Logic's Import panel greys a file that was deleted and made again under the same name a moment before,
+  so it cannot be chosen. Overwrite the file instead; the panel takes that every time.
 - What acts at the playhead (paste, import, time signature) is off while Logic plays; stop it first.
   Other edits (tempo, transpose, rename, articulations, tracks) were seen to work during playback.
 - A press on a menu button while the last menu is still fading (about half a second) is lost.

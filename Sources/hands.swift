@@ -1780,7 +1780,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 if rowSelected() { return "already selected: the row of \(oneLine(found))" }
                 if run.dry { return "would select the row of \(oneLine(found))" }
                 let result = AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue)
-                guard result == .success, waitFor(2, rowSelected) else { throw Trouble(message: "the row of \(find.words) could not be selected (Accessibility error \(result.rawValue))") }
+                guard result == .success, waitFor(2, rowSelected) else {
+                    throw Trouble(message: "the row of \(find.words) could not be selected" + (result == .success ? ": it does not take the selection, so it may be greyed (a file panel does that to a file just deleted and made again under the same name: close the panel and try again)" : " (Accessibility error \(result.rawValue))"))
+                }
                 log("did  select row  \(oneLine(found))")
                 return "selected the row of \(oneLine(found))"
             }
@@ -2089,7 +2091,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.67"
+let toolVersion = "0.3.68"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

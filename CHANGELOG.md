@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.68 (2026-12-24)
+
+- A file in an open panel that does not take the selection is reported as probably greyed, with what
+  helps. It used to read "Accessibility error 0".
+
 ## 0.3.67 (2026-12-24)
 
 - `move-region`, `import-midi` and `time-signature` refuse while Logic plays. They act at the playhead,
