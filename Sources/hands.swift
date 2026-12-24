@@ -1368,13 +1368,16 @@ func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
 
 /// "if_it_fails": {"from": 4, "to": 13, "steps": [...]}: when a step from 4 to 13 fails, the panel the recipe had
 /// opened by then is closed again, since a panel left open blocks everything after it. Only between those steps: before
-/// them an open panel is somebody else's, after them the work is under way. Only "press" and "close" in a dialog.
+/// them an open panel is somebody else's, after them the work is under way. Only "press" and "close", in a dialog or in a window the step names.
+func namesItsWindow(_ step: [String: Any]) -> Bool {
+    (step["any_window"] as? Bool) == true && (((step["find"] as? [String: Any])?["in"] as? [[String: Any]]) ?? []).contains { ($0["kind"] as? String) == "Window" && $0["name"] != nil }
+}
 func tidyUp(_ recipe: [String: Any], failedAt: Int, _ run: Run) {
     guard let plan = recipe["if_it_fails"] as? [String: Any], let from = plan["from"] as? Int, let to = plan["to"] as? Int,
           let steps = plan["steps"] as? [[String: Any]], failedAt >= from, failedAt <= to else { return }
     inRecipe = false
     for step in steps {
-        guard ["press", "close"].contains(step["do"] as? String ?? ""), (step["in_dialog"] as? Bool) == true else { continue }
+        guard ["press", "close"].contains(step["do"] as? String ?? ""), (step["in_dialog"] as? Bool) == true || namesItsWindow(step) else { continue }
         forgetReading()
         do {
             say("        tidied up: " + (try runStep(step, run)))
@@ -1382,6 +1385,24 @@ func tidyUp(_ recipe: [String: Any], failedAt: Int, _ run: Run) {
         } catch let trouble as Trouble { say("        could not tidy up: \(trouble.message)") } catch {}
     }
     forgetReading()
+}
+
+/// After a value the control does not take (a fader at 99 dB stops at its loudest): the value it had goes back.
+func putBack(_ element: AXUIElement, _ before: NSNumber?) -> String {
+    guard let before else { return "" }
+    // A control can lag behind what it was set to: it has to stand at the value for a moment.
+    var last = Double.nan, still = 0
+    for _ in 0..<1000 {
+        var now = (attribute(element, kAXValueAttribute) as? NSNumber)?.doubleValue ?? .nan
+        if now == before.doubleValue { usleep(60_000); now = (attribute(element, kAXValueAttribute) as? NSNumber)?.doubleValue ?? .nan; if now == before.doubleValue { break } }
+        guard AXUIElementSetAttributeValue(element, kAXValueAttribute as CFString, before) == .success else { break }
+        usleep(5_000)
+        if now == last { still += 1; usleep(40_000); if still > 5 { break } } else { still = 0 }
+        last = now
+    }
+    let now = (attribute(element, kAXValueAttribute) as? NSNumber)?.doubleValue
+    log("did  put back \(before)")
+    return now == before.doubleValue ? ". Put back to \(before)" : ". It was \(before) before and could not be put back"
 }
 
 /// One step. Returns the line to print. Throws when the step cannot be done as written.
@@ -1489,7 +1510,12 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 }
             }
         }
-        guard let row else { throw last }
+        guard let row else {
+            // A question in a window of its own that is no dialog ("Save as new Alternative") greys the menus and is easily missed.
+            let asking = windowsOfLogic().map(\.element).filter { (attribute($0, kAXModalAttribute) as? Bool) == true }.compactMap { text(attribute($0, kAXTitleAttribute)) }
+            if last.message.hasSuffix("is greyed"), !asking.isEmpty { throw Trouble(message: last.message + ". Open and waiting for an answer: \(asking.joined(separator: ", "))") }
+            throw last
+        }
         if run.dry { return "would press menu row \(trail)" }
         try perform(row, kAXPressAction as String, "menu row \(trail)")
         log("did  menu  \(trail)")
@@ -1727,6 +1753,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         }
         let confirm = (step["confirm"] as? Bool) ?? false
         if run.dry { return "would set \(oneLine(found)) to \(to)" + (confirm ? " and confirm" : "") }
+        // A control that holds a number is asked for a number: given a word, Logic's tempo moved.
+        let before = attribute(found.element, kAXValueAttribute) as? NSNumber
+        if before != nil, Double("\(to)") == nil { throw Trouble(message: "\(find.words) takes a number, not \"\(to)\": nothing was set") }
         // "by_description": true: "to" is what the control should SAY (a send knob says its level in
         // dB, "-12.1"), not its raw value. The raw value is searched for by halving, each try read back.
         if (step["by_description"] as? Bool) == true {
@@ -1768,7 +1797,7 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             lo = 0; hi = 0
             let end = says() ?? -Double.infinity
             log("did  set to say \(to), says \(end)  \(oneLine(found))")
-            guard abs(end - goal) <= within else { throw Trouble(message: "\(find.words) should say \(to) but says \(end)") }
+            guard abs(end - goal) <= within else { throw Trouble(message: "\(find.words) should say \(to) but says \(end)" + putBack(found.element, before)) }
             return "set \(find.words) to say \(end)"
         }
         // A control that already reads the value is left alone: Logic's tempo field, set to the tempo
@@ -1789,7 +1818,9 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 guard AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: goal)) == .success else { break }
                 let now = Double(value(of: found.element)) ?? last
                 if now == last { usleep(30_000); if (Double(value(of: found.element)) ?? last) == last { break } }
+                let was = last
                 last = Double(value(of: found.element)) ?? now
+                if abs(last - goal) > abs(was - goal) { break }     // away from the goal: a beat past the bar's last wraps round and takes the bar along
                 steps += 1
             }
             // "up_to": true accepts the control stopping short of the value (a field Logic caps, such
@@ -1798,7 +1829,10 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
                 log("did  set towards \(to), stopped at \(value(of: found.element))  \(oneLine(found))")
                 return "set \(find.words) towards \(to); \(appName) stopped it at \(value(of: found.element))"
             }
-            guard last == goal else { throw Trouble(message: "\(find.words) was set towards \(to) and stopped at \(value(of: found.element))") }
+            guard last == goal else {
+                let stopped = value(of: found.element)
+                throw Trouble(message: "\(find.words) was set towards \(to) and stopped at \(stopped)" + putBack(found.element, before))
+            }
         }
         log("did  set to \(to)  \(oneLine(found))")
         if confirm { try perform(found.element, kAXConfirmAction as String, find.words) }
@@ -2134,7 +2168,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.73"
+let toolVersion = "0.3.74"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2246,6 +2280,32 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
         }
     }
     if let bad = Set(places(rawSteps)).sorted().first(where: { !builtIn.contains($0) && arguments[$0] != nil && (Int(arguments[$0]!) ?? 0) < 1 }) { fail("\(name): \(bad) is a whole number from 1, not \"\(arguments[bad]!)\"") }
+    // What a switch is to become is on or off: anything else pressed it and then failed.
+    func switches(_ part: Any) -> [String] {
+        if let list = part as? [Any] { return list.flatMap(switches) }
+        guard let fields = part as? [String: Any] else { return [] }
+        return fields.flatMap { key, value -> [String] in
+            if key == "is", let text = value as? String, text.hasPrefix("{{"), text.hasSuffix("}}") { return [String(text.dropFirst(2).dropLast(2))] }
+            return switches(value)
+        }
+    }
+    if let bad = Set(switches(rawSteps)).sorted().first(where: { arguments[$0] != nil && switchState(arguments[$0]!) == nil }) { fail("\(name): \(bad) is 1 or 0, not \"\(arguments[bad]!)\"") }
+    // A save panel turns "/" into ":" in the file's name without a word: whoever asked would look for a file that is not there.
+    if let step = rawSteps.first(where: { step in (step["do"] as? String) == "fill" && (step["in_dialog"] as? Bool) == true && arguments.contains { ($0.value.contains("/") || $0.value.contains(":")) && (step["to"] as? String)?.contains("{{\($0.key)}}") == true } }) {
+        fail("\(name): a file name cannot hold / or : (\((step["to"] as? String) ?? ""))")
+    }
+    // A row that ends in "…" asks for more in a window of its own: it is no value to choose, though the pop-up shows it for a moment.
+    if let step = rawSteps.first(where: { step in (step["do"] as? String) == "choose" && arguments.contains { $0.value.hasSuffix("…") && (step["to"] as? String) == "{{\($0.key)}}" } }) {
+        fail("\(name): the row \((step["to"] as? String).flatMap { arguments[String($0.dropFirst(2).dropLast(2))] } ?? "") opens a window and is no value")
+    }
+    // "check": ["from_bar < to_bar", "first <= last"]: what must hold between two whole-number arguments.
+    for rule in recipe["check"] as? [String] ?? [] {
+        let words = rule.split(separator: " ").map(String.init)
+        guard words.count == 3, ["<", "<="].contains(words[1]) else { fail("\(name): \"check\" reads \"A < B\" or \"A <= B\", not \"\(rule)\"") }
+        guard let a = Int(arguments[words[0]] ?? words[0]), let b = Int(arguments[words[2]] ?? words[2]) else { fail("\(name): \(words[0]) and \(words[2]) are whole numbers") }
+        if !(words[1] == "<" ? a < b : a <= b) { let shown = [words[0], words[2]].map { arguments[$0] == nil ? $0 : "\($0) (\(arguments[$0]!))" }
+            fail("\(name): \(shown[0]) must be \(words[1] == "<" ? "less than" : "at most") \(shown[1])") }
+    }
     if recordRun && !endsInCheck { fail("\(name): --record needs a recipe that ends in a check (\"expect\"): only a check proves it worked") }
     // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is
     // said) alters the document in a way that can be put back, "final" cannot be taken back (it

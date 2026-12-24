@@ -106,8 +106,11 @@ A second render into the same, untouched project re-imports only the parts whose
 (state in `out/render-state.json`, checked against the regions actually on the seats). Seen: 38 s
 for all 15 parts, 12 s with one part changed, 5 s with none. Reopening the project makes the next
 render a full one. Moving a part costs about 1.5 s and cannot be made cheaper: Logic ignores the
-vertical part of a region's position when it is set, a track cannot be selected from its header
-(only from its Mixer strip), and the Tracks area's own Edit menu has no Cut or Paste.
+vertical part of a region's position when it is set, and a track cannot be selected from its header
+(only from its Mixer strip, which deselects the regions: the track first, then the region).
+
+After a crash Logic asks at the next opening whether to open the "Auto-saved" or the "Saved" version
+(two buttons of the alert). The auto-saved one held everything up to seconds before the crash.
 
 ## Recipes for the mixer, tracks and projects
 
@@ -120,7 +123,7 @@ vertical part of a region's position when it is set, a track cannot be selected 
 | `output-mute` | mute on the output strip beside the selected track's (Stereo Out if the track plays into it) | `state` |
 | `rename-track` | renames track N | `number`, `name` |
 | `delete-track`, `delete-tracks` | delete one empty track, or the last few (`--allow-final`) | `number`, `track`; `first`, `last`, `before` |
-| `move-region` | cuts a region from one track and pastes it on another at a bar | `region`, `from_number`, `from_track`, `to_number`, `to_track`, `bar` |
+| `move-region` | moves a region to another track, its start at a bar; nothing is cut, the clipboard is not used | `region`, `from_number`, `from_track`, `to_number`, `to_track`, `bar` |
 | `tempo`, `cycle` | the tempo (whole bpm); Cycle from one bar to another, on or off | `bpm`; `from_bar`, `to_bar`, `state` |
 | `record-track` | records on a track whose Mixer strip is selected; end with `stop` | `number`, `track`, `bar` |
 | `import-midi` | a MIDI file from `~/Music/Logic/FOLDER` onto new tracks (Logic in front) | `folder`, `file`, `tempo` (`No` or `Import Tempo`) |
@@ -139,7 +142,7 @@ vertical part of a region's position when it is set, a track cannot be selected 
 | `export-selection-midi` | the selected regions to `~/Music/Logic/NAME.mid`; `logic/tools/mid2notes.py` prints its notes (tried: an import came back note for note) | `name`, `if_exists` |
 | `go-to-bar` | the playhead to the start of a bar | `bar` |
 | `key-signature` | the key signature, as the control bar words it ("D Minor") | `key` |
-| `new-alternative` | keeps the project as it is in a new alternative before changing it | `name` |
+| `new-alternative` | keeps the project as it is in a new alternative before changing it; `changes` (`Save`, `Don’t Save`, `Cancel`) answers for unsaved changes in the present one | `name`, `changes` |
 | `cycle-selection` | Cycle over the selected regions | |
 | `read-midi-input` | prints a track's MIDI input and channel | `track` |
 | `save-project` | File > Save, checked by the file's date | |

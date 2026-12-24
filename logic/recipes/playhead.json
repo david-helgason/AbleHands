@@ -8,6 +8,7 @@
  ],
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1 on 2026-12-21, Logic behind and stopped. Not tried while playing, nor a bar beyond the project end.",
+ "check": ["1 <= beat"],
  "steps": [
   {
    "do": "set",

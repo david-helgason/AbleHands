@@ -8,8 +8,17 @@
   "before"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1"}],
+ "verified": [
+  {
+   "app": "13.0.1"
+  }
+ ],
  "unsettled": "Seen on Logic 13.0.1: several Mixer strips can be selected together, and Track > Delete Track then removes all the selected tracks.",
+ "check": [
+  "before < first",
+  "first <= last",
+  "last_track <= last"
+ ],
  "steps": [
   {
    "do": "ensure",
@@ -47,22 +56,6 @@
    "find": {
     "kind": "LayoutItem",
     "name_has": "Track {{last}} “",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "expect",
-   "gone": true,
-   "timeout": 0,
-   "note": "and there must be no track after it",
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "Track {{next_track}} “",
     "in": [
      {
       "kind": "Group",

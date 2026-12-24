@@ -1,12 +1,19 @@
 {
  "name": "Keep a version of the project (new project alternative)",
  "risk": "changes",
- "what": "File > Project Alternatives > New Alternative, named {{name}}: the project as it is now is kept, and work goes on in the new alternative (Logic saves it). Use before changing a project; File > Project Alternatives switches back.",
+ "what": "File > Project Alternatives > New Alternative, named {{name}}: the project as it is now is kept, and work goes on in the new alternative (Logic saves it). When the present alternative has unsaved changes Logic asks about them: changes = Save writes them into the present alternative, Don’t Save leaves that one as it was last saved, Cancel makes no new alternative. Use before changing a project; File > Project Alternatives switches back.",
  "needs": [
-  "name"
+  "name",
+  "changes"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-23"
+  }
+ ],
  "steps": [
   {
    "do": "menu",
@@ -71,6 +78,37 @@
    }
   },
   {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 5,
+   "note": "Logic keeps the panel open, without a word, when an alternative of this name is already there",
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Save as new Alternative"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "Logic asks this only when the present alternative has unsaved changes",
+   "only_if": {
+    "kind": "Button",
+    "name": "Don’t Save"
+   },
+   "only_if_wait": 2.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{changes}}"
+   }
+  },
+  {
    "do": "expect",
    "timeout": 20,
    "any_window": true,
@@ -79,5 +117,25 @@
     "name_has": "{{name}}"
    }
   }
- ]
+ ],
+ "if_it_fails": {
+  "from": 2,
+  "to": 6,
+  "steps": [
+   {
+    "do": "press",
+    "any_window": true,
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Save as new Alternative"
+      }
+     ]
+    }
+   }
+  ]
+ }
 }

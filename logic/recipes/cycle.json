@@ -9,6 +9,7 @@
  ],
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the transport display's first pop-up chooses its mode; \"Custom\" adds division and tick to the playhead, a time position, and two unnamed scrubber groups (described by their value, e.g. \"0005  1  1  001\") stacked left locator over right locator, each with sliders bar, beat, division, tick. In Custom mode the control bar loses Count In, Metronome and others for lack of room. In the ruler, \"Start Marker\" and \"End Marker\" are the project's start and end, not the cycle.",
+ "check": ["from_bar < to_bar"],
  "steps": [
   {
    "do": "choose",

@@ -1,5 +1,23 @@
 # Changes
 
+## 0.3.74 (2026-12-24)
+
+Recipes given wrong values on purpose.
+
+- `move-region` no longer cuts and pastes: it uses Logic's own Edit > Move rows. Cut and Paste **replaced whatever was on the
+  clipboard**, which the recipe did not say, and Logic crashed once when something asked it for the cut region. A bar the
+  project does not have now stops it with the region still in place.
+- `delete-tracks` took tracks from the middle of a project: its check that the run ends at the last track could never fail.
+- `new-alternative` with a name already taken said "done" while Logic's panel stood open and greyed the menus for everything
+  after it. It now says so and closes the panel. New argument `changes` (`Save`, `Don’t Save`, `Cancel`) for the
+  question Logic asks when the present alternative has unsaved changes; without an answer it got stuck there.
+- A value a control does not take is put back: a volume of 99 dB, a tempo of 5000 or bar 0 used to leave the control at its limit.
+- Refused before the first step: a word where a number belongs, an on/off argument that is neither, `from_bar` after `to_bar`,
+  a row that only opens a window (`time-signature` with `Custom…` said "done" and changed nothing), and `/` or `:` in
+  the name of a file (Logic wrote `a:b.wav` for `a/b`).
+- A menu row that is greyed because a window waits for an answer: the message names that window.
+- Recipes can compare arguments (`"check": ["from_bar < to_bar"]`), and `"if_it_fails"` may close a window it names.
+
 ## 0.3.73 (2026-12-24)
 
 - A recipe that fails closes the panel it had opened (`"if_it_fails"` in the recipe): `import-midi`, `bounce`,

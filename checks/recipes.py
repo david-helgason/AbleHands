@@ -36,11 +36,14 @@ for f in files:
         elif isinstance(x, list):
             for v in x: shapes(v)
     shapes(steps)
+    for rule in r.get("check", []):
+        w = rule.split(" ")
+        if len(w) != 3 or w[1] not in ("<", "<=") or any(not x.isdigit() and x not in r.get("needs", []) + ["last_track", "next_track"] for x in (w[0], w[2])): wrong.append('%s: "check" reads "A < B" or "A <= B", with arguments of the recipe, not "%s"' % (name, rule))
     tidy = r.get("if_it_fails")
     if tidy is not None:
         shapes(tidy)
         if not (isinstance(tidy, dict) and set(tidy) == {"from", "to", "steps"} and 1 < tidy["from"] <= tidy["to"] <= len(steps)): wrong.append(name + ': "if_it_fails" needs "from" (after the step that opens the panel), "to" and "steps"')
-        elif any(s.get("do") not in ("press", "close") or not s.get("in_dialog") for s in tidy["steps"]): wrong.append(name + ': "if_it_fails" may only press or close in a dialog')
+        elif any(s.get("do") not in ("press", "close") or not (s.get("in_dialog") or (s.get("any_window") and any(p.get("kind") == "Window" and p.get("name") for p in s.get("find", {}).get("in", [])))) for s in tidy["steps"]): wrong.append(name + ': "if_it_fails" may only press or close, in a dialog or in a window it names')
     if any("find" not in steps[i] for i in keyed): wrong.append(name + ": a type or key step needs a find")
     seen = r.get("verified", [])
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):
