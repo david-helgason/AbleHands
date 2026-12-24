@@ -80,9 +80,10 @@ Longer measurements and how they were made are in `reference/`.
 - A new track is inserted below the selected one.
 - **A track stack cannot be folded or opened from outside:** its triangle takes a press and does nothing. Its tracks are
   numbered on like all others; making one adds the stack as a track before them.
-- **Automation takes a set fader back.** On a track with volume or pan automation `strip-volume-db` and `strip-pan` succeed, and the
+- **Automation takes a set fader back.** On a track with volume or pan automation `strip-volume-db`, `strip-pan` and `strip-send` succeed, and the
   old value returns as soon as the playhead moves, played or not. `strip-automation` with `state=0` makes the set values hold and
-  keeps the automation for later. Sends were not tried.
+  keeps the automation for later. Sends do the same. **One point is the exception:** where a lane has a single automation point, a
+  value set while automation is off replaces it, and switching automation on again does not bring the old one back.
 - **Whether a track has automation cannot be read:** its "Read" is filled in on screen, but the text the tool reads is the same. To
   find out, set the fader, move the playhead (`go-to-bar`), read the level again.
 - **Fader 173 is 0 dB.** Pan hard left leaves the right side about 11 dB down, not silent: the reverb returns stay in the middle.

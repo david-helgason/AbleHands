@@ -95,7 +95,9 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **A script can write automation only into a Session clip.** Copying the clip into the Arrangement (`place`) takes it along.
 - New points replace what lay between the first and last of them; the rest stays, so `clear` first to start over. A ramp is straight
   in the control's raw value, not in dB or Hz.
-- **A knob set by hand while the Arrangement plays holds against automation** until Re-Enable Automation (`where` with `reenable`).
+- **A control set by the script holds against automation,** playing or stopped, until Re-Enable Automation (`where` with `reenable`).
+  A plain set while Live is stopped would fall back as soon as the playhead moves; the script therefore touches and releases the
+  control as a hand does. Answers for volume, pan and macros say `automated` when the control has automation.
 - **There is no call from a shown value back to the number,** so `params` with `to` halves the range until Live shows what was
   asked. Controls shown as something else than a number, such as Balance ("25L"), need `set`.
 

@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.91 (2026-12-24)
+
+- Live: a volume, pan, send, knob or device switch set by the script while Live is stopped now holds when the control has
+  automation; it used to fall back as soon as the playhead moved. `where` with `reenable` gives the automation back. Answers for
+  volume, pan and macros say `automated`, and the `automated` question lists sends too. Script version 54: run `reload`.
+- Logic: new recipe `add-send`, a send from a track to a bus.
+- Logic: `strip-automation` says what happens to a single automation point: a value set while automation is off replaces it.
+
 ## 0.3.90 (2026-12-24)
 
 - Logic: new recipe `strip-automation`, a track's automation on or off. On a track with automation a fader or pan set by recipe

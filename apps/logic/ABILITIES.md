@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 63 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 64 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -28,8 +28,9 @@ Seen on Logic Pro 13.0.1, on one Mac. All 63 recipes were run and checked. What 
 ### Mixer
 
 - **Set a track's volume, in decibels or as a fader value**<br>[`strip-volume-db`](recipes/strip-volume-db.json) · [`strip-volume`](recipes/strip-volume.json)
-- **Make a set fader or pan hold on a track that has automation**<br>[`strip-automation`](recipes/strip-automation.json)
+- **Make a set fader, pan or send hold on a track that has automation**<br>[`strip-automation`](recipes/strip-automation.json)
 - **Set pan and the amount sent to a reverb**<br>[`strip-pan`](recipes/strip-pan.json) · [`strip-send`](recipes/strip-send.json)
+- **Give a track a send to a bus**<br>[`add-send`](recipes/add-send.json)
 - **Mute or solo a track; mute the main output**<br>[`strip-mute`](recipes/strip-mute.json) · [`strip-solo`](recipes/strip-solo.json) · [`output-mute`](recipes/output-mute.json) · [`solo-mode`](recipes/solo-mode.json)
 
 ### Regions
@@ -91,6 +92,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 
 | Recipe | Arguments | Does | Proven on |
 |---|---|---|---|
+| [`add-send`](recipes/add-send.json) | `track` `number` `bus` | Adds a send from track 'track' (its strip is number 'number', counted from 1 in the Mixer) to bus 'bus' (a number). The new send stands at its lowest level until strip-send sets it. Refuses when the strip has a send to that bus already. | 13.0.1 |
 | [`articulation-remote`](recipes/articulation-remote.json) | `track` `number` `state` `octave` `then` | Turns 'MIDI Remote' on or off (state 1 or 0) in the articulation set of a Studio Strings or Studio Horns track, and sets the octave offset of its switch notes. With it on, a low note sent live on the track's channel switches the articulation for the notes that follow (and is not played). Factory switch notes start at 24 (C0); octave -2 moves them to 0-17, below every instrument's range. Afterwards track number 'then' is selected again (the Orchestra stack). | 13.0.1 |
 | [`articulation-set`](recipes/articulation-set.json) | `track` `number` `set` | Selects track number `number` (named `track`) and picks `set` in the Inspector's Articulation Set pop-up, so the track's notes can be given the playing styles of that set. | 13.0.1 |
 | [`bounce`](recipes/bounce.json) | `from_bar` `to_bar` `name` `if_exists` | Opens File > Bounce > Project or Section, sets Start to the beginning of bar `from_bar` and End to the beginning of bar `to_bar`, chooses an uncompressed WAVE file, and saves it as `name`.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are. | 13.0.1 |
@@ -143,7 +145,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`show-regions`](recipes/show-regions.json) |  | Turns Logic's automation view off when it hides the regions. With automation showing, the Tracks area lists no lanes and no regions to this tool, so a region looks absent though it is there. Does nothing when the lanes are listed. No automation is changed. | 13.0.1 |
 | [`solo-mode`](recipes/solo-mode.json) | `state` | The control bar's Solo button: state 1 (on) or 0 (off). While it is on only the selected regions play. | 13.0.1 |
 | [`stop`](recipes/stop.json) |  | Presses Stop unless Logic is already stopped. | 13.0.1 |
-| [`strip-automation`](recipes/strip-automation.json) | `track` `state` | The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader and pan back as soon as the playhead moves, whatever strip-volume-db or strip-pan set; with it off they stay as set. The automation itself is kept. | 13.0.1 |
+| [`strip-automation`](recipes/strip-automation.json) | `track` `state` | The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader, pan and sends back as soon as the playhead moves, whatever strip-volume-db, strip-pan or strip-send set; with it off they stay as set. The automation itself is kept, except where a lane has a single point: the value set while automation is off replaces the point. | 13.0.1 |
 | [`strip-mute`](recipes/strip-mute.json) | `track` `state` | Presses the mute button on the track's Mixer strip unless it already says the wanted state (on or off). | 13.0.1 |
 | [`strip-pan`](recipes/strip-pan.json) | `track` `value` | Moves the pan on the track's Mixer strip to a value. On a track with automation this lasts only until the playhead moves: switch it off first with strip-automation. | 13.0.1 |
 | [`strip-send`](recipes/strip-send.json) | `track` `number` `send` `db` `then` | Sets send number 'send' (1 = the upper knob on the strip, 2 = the one below) of the track's Mixer strip to 'db' decibels (0 is the knob's unity; about -12 is a normal amount; lower is drier). The knob has fixed places about 1 dB apart; the nearest one within 1 dB is taken and the result line says which. Afterwards track number 'then' is selected again. | 13.0.1 |

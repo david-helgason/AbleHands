@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 52
+VERSION = 54
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -305,6 +305,18 @@ class AbleHands(ControlSurface):
         if name == self.FADER: return t.mixer_device.volume
         return next((p for p in t.devices[0].parameters if p.name == name), None) if len(t.devices) else None
 
+    def _turn(self, p, value):
+        """Sets a control. One that has automation, while Live is stopped, is touched and let go as a hand would: set plainly it would
+        fall back to the automation as soon as the playhead moves. Either way it then stands over its automation until Re-Enable Automation."""
+        if int(p.automation_state) == 0 or self.song().is_playing: p.value = value; return
+        p.begin_gesture()
+        try: p.value = value
+        finally: p.end_gesture()
+
+    def _over(self, p):
+        """For an answer: says when the control has automation, which the set value now stands over."""
+        return {"automated": True} if int(p.automation_state) else {}
+
     def _bus(self, name, seats, reverb):
         song = self.song(); did = []
         bus = self._named(name)
@@ -547,6 +559,7 @@ class AbleHands(ControlSurface):
                 params = [t.mixer_device.volume, t.mixer_device.panning] + ([t.mixer_device.track_activator] if hasattr(t.mixer_device, "track_activator") else [])
                 for d in t.devices: params += list(d.parameters)
                 names = [p.name for p in params if int(p.automation_state) != 0]
+                names += ["Send " + r.name for r, p in zip(self.song().return_tracks, t.mixer_device.sends) if int(p.automation_state) != 0]
                 if names: found.append([t.name, names])
             return {"ok": True, "automated": found, "automation_arm": bool(self.song().session_automation_record)}
         if ask == "knobs":        # several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume")
@@ -555,7 +568,7 @@ class AbleHands(ControlSurface):
                 t = self._named(track)
                 p = self._knob(t, name) if t is not None else None
                 if p is None: missing.append("%s/%s" % (track, name))
-                else: p.value = max(p.min, min(p.max, float(value)))
+                else: self._turn(p, max(p.min, min(p.max, float(value))))
             return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else ""}
         if ask == "meters":    # how loud each track is right now (0..1), by name
             return {"ok": True, "meters": {t.name: round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
@@ -572,7 +585,7 @@ class AbleHands(ControlSurface):
             for name, value in q.get("set", {}).items():
                 p = next((p for p in d.parameters if p.name == name), None)
                 if p is None: missing.append(name)
-                else: p.value = max(p.min, min(p.max, float(value)))
+                else: self._turn(p, max(p.min, min(p.max, float(value))))
             return {"ok": not missing, "why": "no knob called " + ", ".join(missing) if missing else "", "device": d.name,
                     "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in d.parameters]}
         if ask == "pan":       # a track's place between left (-1) and right (1): track=NAME [value=N]
@@ -580,8 +593,8 @@ class AbleHands(ControlSurface):
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             if "value" in q:
                 if not -1 <= float(q["value"]) <= 1: return {"ok": False, "why": "pan goes from -1 (left) to 1 (right)"}
-                t.mixer_device.panning.value = float(q["value"])
-            return {"ok": True, "value": t.mixer_device.panning.value, "shown": str(t.mixer_device.panning)}
+                self._turn(t.mixer_device.panning, float(q["value"]))
+            p = t.mixer_device.panning; return dict({"ok": True, "value": p.value, "shown": str(p)}, **self._over(p))
         if ask == "heard":     # the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list
             log = list(getattr(self, "_heard", []))
             if q.get("clear"): self._heard = []
@@ -605,7 +618,7 @@ class AbleHands(ControlSurface):
             knob = q.get("knob", "Technique")   # the Spitfire quartets call it Technique, Orchestral Brass "Articulation"
             p = next((p for p in play.devices[0].parameters if p.name == knob), None)
             if p is None: return {"ok": False, "why": "%s has no %s knob" % (play.devices[0].name, knob)}
-            p.value = max(p.min, min(p.max, float(q["position"])))
+            self._turn(p, max(p.min, min(p.max, float(q["position"]))))
             for t in self.song().tracks:
                 if t.name.startswith(q["seat"] + " ") and not t.name.endswith(" ~export") and t.has_midi_input: t.mute = t is not play
             seat.mute = seat is not play
@@ -632,8 +645,8 @@ class AbleHands(ControlSurface):
             t = self._named(q["track"])
             if t is not None and q.get("name") == self.FADER:      # name="Track Volume": the track's fader, on any track
                 p = self._knob(t, q["name"])
-                if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
-                return {"ok": True, "value": p.value, "shown": str(p)}
+                if "value" in q: self._turn(p, max(p.min, min(p.max, float(q["value"]))))
+                return dict({"ok": True, "value": p.value, "shown": str(p)}, **self._over(p))
             if t is None or not len(t.devices): return {"ok": False, "why": "no such track, or no device on it"}
             params = t.devices[0].parameters
             stored = getattr(t.devices[0], "variation_count", None)   # a rack's stored knob settings; Live's script gives them no names
@@ -643,17 +656,18 @@ class AbleHands(ControlSurface):
             if "name" not in q: return {"ok": True, "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in params[1:17]], "variations": stored}
             p = next((p for p in params if p.name == q["name"]), None)
             if p is None: return {"ok": False, "why": "no knob called %s on %s" % (q["name"], t.devices[0].name)}
-            if "value" in q: p.value = max(p.min, min(p.max, float(q["value"])))
-            return {"ok": True, "value": p.value, "shown": str(p)}
-        if ask == "volume":    # a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB)
+            if "value" in q: self._turn(p, max(p.min, min(p.max, float(q["value"]))))
+            return dict({"ok": True, "value": p.value, "shown": str(p)}, **self._over(p))
+        if ask == "volume":    # a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB). "automated" in the answer: the fader has automation, and a value set here
+            # holds over it until where with reenable=true
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             v = t.mixer_device.volume
-            if "value" in q: v.value = float(q["value"])
-            return {"ok": True, "value": v.value, "shown": str(v)}
+            if "value" in q: self._turn(v, float(q["value"]))
+            return dict({"ok": True, "value": v.value, "shown": str(v)}, **self._over(v))
         if ask == "main":      # Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence)
             v = self.song().master_track.mixer_device.volume
-            if "volume" in q: v.value = float(q["volume"])
+            if "volume" in q: self._turn(v, float(q["volume"]))
             return {"ok": True, "volume": v.value, "shown": str(v)}
         if ask == "version": return {"ok": True, "version": VERSION}   # the version of this script that is running
         if ask == "explore":   # for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result).
@@ -861,7 +875,7 @@ class AbleHands(ControlSurface):
             for name, value in (q.get("set") or {}).items():      # all looked at before any is set
                 if names.count(name) != 1: return {"ok": False, "why": "%d return tracks are called %s" % (names.count(name), name), "returns": names}
                 if not 0 <= float(value) <= 1: return {"ok": False, "why": "a send goes from 0 to 1"}
-            for name, value in (q.get("set") or {}).items(): sends[names.index(name)].value = float(value)
+            for name, value in (q.get("set") or {}).items(): self._turn(sends[names.index(name)], float(value))
             return {"ok": True, "sends": dict((names[i], [sends[i].value, str(sends[i])]) for i in range(min(len(names), len(sends))))}
         if ask == "bypass":       # switches a device on or off: track=NAME [device=N|NAME, default 0] [on=true|false] (on=false is bypassed). Lists the track's devices and which are on
             t = self._named(q["track"])
@@ -870,7 +884,7 @@ class AbleHands(ControlSurface):
             found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
             if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
             switch = found[0].parameters[0]           # every device's first knob is "Device On"
-            if "on" in q: switch.value = 1.0 if q["on"] else 0.0
+            if "on" in q: self._turn(switch, 1.0 if q["on"] else 0.0)
             return {"ok": True, "device": found[0].name, "on": bool(switch.value), "devices": [[d.name, bool(d.parameters[0].value)] for d in devices]}
         if ask == "params":       # any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N|NAME] [match=TEXT]
             # [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]
@@ -897,7 +911,7 @@ class AbleHands(ControlSurface):
                     elif not p.min <= float(value) <= p.max:
                         return {"ok": False, "why": "%s takes %s to %s" % (key, p.min, p.max)}
                     changes.append((p, float(value)))
-            for p, value in changes: p.value = value
+            for p, value in changes: self._turn(p, value)
             def describe(p):
                 d = {"name": p.name, "value": round(p.value, 4), "min": p.min, "max": p.max, "shown": p.str_for_value(p.value)}
                 if p.is_quantized: d["choices"] = [str(i) for i in p.value_items]

@@ -158,7 +158,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `tempo` | sets the tempo: bpm=N |
 | `unstage` | remove every "~export" copy again |
 | `version` | the version of this script that is running |
-| `volume` | a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB) |
+| `volume` | a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB). "automated" in the answer: the fader has automation, and a value set here holds over it until where with reenable=true |
 | `warp` | pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first beat, unlooped |
 | `where` | the transport: playhead (beats), playing, loop, song length, last event, time signature, metronome, tempo, count-in. Sets what is given first: beat=N (playhead) loop=true\|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true\|false launch="1 bar" (Session launch grid, "none" to "1/32") record_quantize="1/16" scale=["D", "Minor"] swing=0.3 punch_in= punch_out= overdub= (Arrangement MIDI overdub) reenable=true (automation that was overridden by hand takes over again). The answer shows the playhead and loop as they were before this call: Live moves them after it returns, so ask again to see the result |
 | `zoom` | the Arrangement's or Session's view: direction=up\|down\|left\|right [steps=N] [view=Arranger] [scroll=true: move instead of zooming]. Live accepts it; the effect has not been looked at |

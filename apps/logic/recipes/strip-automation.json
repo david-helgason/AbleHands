@@ -1,12 +1,18 @@
 {
  "name": "Switch a track's automation on or off",
  "risk": "changes",
- "what": "The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader and pan back as soon as the playhead moves, whatever strip-volume-db or strip-pan set; with it off they stay as set. The automation itself is kept.",
+ "what": "The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader, pan and sends back as soon as the playhead moves, whatever strip-volume-db, strip-pan or strip-send set; with it off they stay as set. The automation itself is kept, except where a lane has a single point: the value set while automation is off replaces the point.",
  "needs": [
   "track",
   "state"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-24"
+  }
+ ],
  "steps": [
   {
    "do": "ensure",
