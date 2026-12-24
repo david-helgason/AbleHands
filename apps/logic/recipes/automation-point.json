@@ -1,0 +1,49 @@
+{
+ "name": "Put an automation point at the playhead",
+ "risk": "changes",
+ "what": "Writes the value that the visible automation parameter of the selected track 'track' has now as a point at the playhead. 'parameter' is what the pop-up on the track header must read (Volume, Pan, 2 Compressor: Threshold): anything else is refused. The lanes must show (automation-show). Nothing is played.",
+ "needs": [
+  "track",
+  "parameter"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. The pop-up takes no press from outside. With Mix > Autoselect Automation Parameter in Read Mode on, it follows the last fader, knob or box that was moved (not a list). Between two points Logic draws a straight line.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Automation Parameter",
+    "value": "{{parameter}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "“{{track}}”",
+      "selected": true
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Mix > Create Track Automation > Create 1 Automation Point for Visible Parameter"
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Create 1 Track Automation Point for Visible Parameter",
+   "is": "enabled"
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "name": "Show the automation lanes",
+ "risk": "changes",
+ "what": "Shows the automation lanes on the tracks. While they show no region can be found; automation-hide puts them away.",
+ "needs": [],
+ "unsettled": "Seen on Logic 13.0.1. The menu row is a switch whose tick can be out of date, so the pop-ups on the track headers are asked.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Mix > Show Automation",
+   "unless": {
+    "kind": "PopUpButton",
+    "name": "Automation Parameter",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "Track 1 “"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Automation Parameter",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "Track 1 “"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 91 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 94 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -39,6 +39,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 91 recipes were run and checked. What 
 - **Load a plug-in's preset; choose what its side chain listens to**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-preset`](recipes/plug-in-preset.json) · [`plug-in-side-chain`](recipes/plug-in-side-chain.json)
 - **Give an aux strip a track of its own, so that it can be renamed and automated**<br>[`aux-track`](recipes/aux-track.json)
 - **Send a whole track to a bus, to the main output or nowhere**<br>[`track-output`](recipes/track-output.json)
+- **Automate a track's volume or pan, or a plug-in's setting, bar by bar and without playing**<br>[`automate`](commands/automate) · [`automation-show`](recipes/automation-show.json) · [`automation-point`](recipes/automation-point.json) · [`automation-hide`](recipes/automation-hide.json)
 - **Delete a track's automation**<br>[`delete-automation`](recipes/delete-automation.json)
 - **Fade the whole piece out at its end**<br>[`main-fade-out`](recipes/main-fade-out.json)
 - **Mute or solo a track; mute the main output**<br>[`strip-mute`](recipes/strip-mute.json) · [`strip-solo`](recipes/strip-solo.json) · [`output-mute`](recipes/output-mute.json) · [`solo-mode`](recipes/solo-mode.json)
@@ -89,6 +90,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 
 | Command | Does | Call |
 |---|---|---|
+| [`apps/logic/commands/automate`](commands/automate) | Writes automation without playing: a point at each bar, with a straight line between two points | `automate "text in window title" TRACK WHAT BAR=VALUE [BAR=VALUE ...]` |
 | [`apps/logic/commands/live-ready`](commands/live-ready) | Is Logic ready to play live notes from PORT? | `live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]` |
 | [`apps/logic/commands/live-save`](commands/live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
 | [`apps/logic/commands/markers`](commands/markers) | Lists the project's markers with their bars, or moves the playhead to the marker called NAME, or deletes that marker | `markers "text in window title" [go NAME \| delete NAME]` |
@@ -112,6 +114,9 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`add-send`](recipes/add-send.json) | `track` `number` `bus` | Adds a send from track 'track' (its strip is number 'number', counted from 1 in the Mixer) to bus 'bus' (a number). The new send stands at its lowest level until strip-send sets it. Refuses when the strip has a send to that bus already. | 13.0.1 |
 | [`articulation-remote`](recipes/articulation-remote.json) | `track` `number` `state` `octave` `then` | Turns 'MIDI Remote' on or off (state 1 or 0) in the articulation set of a Studio Strings or Studio Horns track, and sets the octave offset of its switch notes. With it on, a low note sent live on the track's channel switches the articulation for the notes that follow (and is not played). Factory switch notes start at 24 (C0); octave -2 moves them to 0-17, below every instrument's range. Afterwards track number 'then' is selected again (the Orchestra stack). | 13.0.1 |
 | [`articulation-set`](recipes/articulation-set.json) | `track` `number` `set` | Selects track number `number` (named `track`) and picks `set` in the Inspector's Articulation Set pop-up, so the track's notes can be given the playing styles of that set. | 13.0.1 |
+| [`automation-hide`](recipes/automation-hide.json) |  | Puts the automation lanes away, so that the regions can be found again. | 13.0.1 |
+| [`automation-point`](recipes/automation-point.json) | `track` `parameter` | Writes the value that the visible automation parameter of the selected track 'track' has now as a point at the playhead. 'parameter' is what the pop-up on the track header must read (Volume, Pan, 2 Compressor: Threshold): anything else is refused. The lanes must show (automation-show). Nothing is played. | 13.0.1 |
+| [`automation-show`](recipes/automation-show.json) |  | Shows the automation lanes on the tracks. While they show no region can be found; automation-hide puts them away. | 13.0.1 |
 | [`aux-track`](recipes/aux-track.json) | `strip` | Makes a track for the Mixer strip 'strip' that has none, such as an aux made by a send (Aux 1). It can then be renamed with rename-track and carry automation. | 13.0.1 |
 | [`bounce`](recipes/bounce.json) | `from_bar` `to_bar` `name` `if_exists` | Opens File > Bounce > Project or Section, sets Start to the beginning of bar `from_bar` and End to the beginning of bar `to_bar`, chooses an uncompressed WAVE file, and saves it as `name`.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are. | 13.0.1 |
 | [`clear-regions`](recipes/clear-regions.json)&nbsp;⚠️ |  | Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds, mixer settings and track automation stay. | 13.0.1 |

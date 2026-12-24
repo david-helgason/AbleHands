@@ -104,6 +104,11 @@ Longer measurements and how they were made are in `reference/`.
 - **Everything about a send is in its own menu** (Button "list" beside the bus name): No Send, Pre Fader, Post Fader, Post Pan, another bus. A tick shows
   which place is on; `"do": "expect"` with `"in_menu"` reads it. Independent Pan in there is a switch of its own.
 - **A send removed from between two others leaves an empty slot,** and the next one goes there. `strip-send` counts the knobs from the top.
+- **Automation can be written without playing** (`automate`): show the lanes, put the playhead at a bar, set the fader or knob, and choose Mix > Create
+  Track Automation > Create 1 Automation Point for Visible Parameter. The point takes the value there is now, and Logic draws a straight line between two points.
+- **The lane follows the last thing moved.** The pop-up "Automation Parameter" on a track header takes no press from outside. With Mix > Autoselect
+  Automation Parameter in Read Mode on, moving a fader, knob or box brings its lane up; a list (Circuit Type) does not. The tick of that menu row
+  cannot be read: move something and look at what the pop-up says.
 - **Automation takes a set fader back.** On a track with volume or pan automation `strip-volume-db`, `strip-pan` and `strip-send` succeed, and the
   old value returns as soon as the playhead moves, played or not. `strip-automation` with `state=0` makes the set values hold and
   keeps the automation for later. Sends do the same. **One point is the exception:** where a lane has a single automation point, a

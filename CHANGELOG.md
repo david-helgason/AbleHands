@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.107 (2026-12-24)
+
+- Logic: new command `automate` writes automation without playing, for volume, pan or a plug-in's setting, and reads it back:
+  `automate "song" Bass volume 1=-12 5=0`, `automate "song" Bass "Compressor: Threshold" 1=-30 5=-10`. A plug-in's point takes 10 to 20 seconds.
+  New recipes `automation-show`, `automation-point` and `automation-hide`.
+
 ## 0.3.106 (2026-12-24)
 
 - Logic: new recipe `aux-track` gives an aux strip a track of its own, so that `rename-track` can name it and it can be automated.

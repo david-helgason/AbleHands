@@ -1,0 +1,32 @@
+{
+ "name": "Hide the automation lanes",
+ "risk": "changes",
+ "what": "Puts the automation lanes away, so that the regions can be found again.",
+ "needs": [],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-regions": "6a4df3dd"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-regions"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Automation Parameter",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "Track 1 “"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}
