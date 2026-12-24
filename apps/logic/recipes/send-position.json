@@ -1,0 +1,84 @@
+{
+ "name": "Take a send before or after the fader",
+ "risk": "changes",
+ "what": "Sets where the send to bus 'bus' (a number) of track 'track', strip number 'number', takes its signal: 'position' is Pre Fader (the fader no longer changes it), Post Fader or Post Pan.",
+ "needs": [
+  "track",
+  "number",
+  "bus",
+  "position"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: the three rows stand in the send's own menu, one of them ticked. Independent Pan in the same menu is a switch of its own and not for this recipe: asked for it, the recipe turns it over, and its check fails when that turned it off. On the strip only the knob's side tells: left of the bus name for Pre Fader.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "list",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Bus {{bus}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "{{position}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Button",
+    "name": "list",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Bus {{bus}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "in_menu": "{{position}}",
+   "is": "ticked"
+  }
+ ]
+}

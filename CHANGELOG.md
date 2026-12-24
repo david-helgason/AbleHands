@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.101 (2026-12-24)
+
+- Logic: new recipes `remove-send`, `send-bypass`, `send-position` (pre or post fader) and `send-to-other-bus`, and the shared block `show-strip`.
+- A recipe can check a tick in the menu a button opens (`"in_menu"`).
+
 ## 0.3.100 (2026-12-24)
 
 - Reference pages on Live's orchestral sounds, on packs, and on starting Logic are rewritten by subject, with the measurements as tables.

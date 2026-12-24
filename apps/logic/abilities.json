@@ -22,7 +22,8 @@
    ["Set a track's volume, in decibels or as a fader value", ["strip-volume-db", "strip-volume"]],
    ["Make a set fader, pan or send hold on a track that has automation", ["strip-automation"]],
    ["Set pan and the amount sent to a reverb", ["strip-pan", "strip-send"]],
-   ["Give a track a send to a bus", ["add-send"]],
+   ["Give a track a send to a bus, or take it off", ["add-send", "remove-send"]],
+   ["Switch a send off and on, point it at another bus, or take it before the fader", ["send-bypass", "send-to-other-bus", "send-position"]],
    ["Delete a track's automation", ["delete-automation"]],
    ["Fade the whole piece out at its end", ["main-fade-out"]],
    ["Mute or solo a track; mute the main output", ["strip-mute", "strip-solo", "output-mute", "solo-mode"]]

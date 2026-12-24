@@ -1,0 +1,135 @@
+{
+ "name": "Point a send at another bus",
+ "risk": "changes",
+ "what": "Moves the send of track 'track' (strip number 'number') from bus 'bus' to bus 'to_bus' (numbers), in the same place and with its level. Refuses when the strip already has a send to that bus.",
+ "needs": [
+  "track",
+  "number",
+  "bus",
+  "to_bus"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: Bus > Bus N in the send's own menu.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "find": {
+    "kind": "Group",
+    "name": "Bus {{to_bus}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "note": "a second send to the same bus would be ambiguous to every later step"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "list",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Bus {{bus}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "Bus > Bus {{to_bus}}"
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "find": {
+    "kind": "Group",
+    "name": "Bus {{bus}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Group",
+    "name": "Bus {{to_bus}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}

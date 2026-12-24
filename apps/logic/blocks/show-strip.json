@@ -1,0 +1,28 @@
+{
+ "name": "Show a track's Mixer strip",
+ "what": "Opens the Mixer and selects track number 'number', which makes Logic scroll the Mixer to its strip: strips out of sight have no controls. Which track is selected is not checked (select-track does).",
+ "needs": [
+  "number"
+ ],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-mixer"
+  },
+  {
+   "do": "select",
+   "note": "Logic scrolls the Mixer to the strip",
+   "number": "{{number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -9,25 +9,10 @@
   "db",
   "then"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
  "unsettled": "Seen on Logic 13.0.1: a strip's sends are Groups named after their bus (\"Bus 4\") followed by Sliders \"send knob\"; the knobs come in the tree in a different order than on screen, so they are picked by place (nth from the top). A knob's raw value runs 0 to 127 x 2^24 and is quantised; what it says (AXValueDescription) is the level in dB, e.g. 90 x 2^24 says 0.0, 60 says -7.1, 45 says -12.1, 15 says -32.1. The level is set by searching for the raw value that makes the knob say it (within 0.5 dB). In the orchestra template the sampler seats send to two buses, the Studio seats to one.",
  "steps": [
-  {"do": "use", "block": "show-mixer"},
-  {
-   "do": "select",
-   "note": "Logic scrolls the Mixer to the strip",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   },
-   "number": "{{number}}"
-  },
+  {"do": "use", "block": "show-strip"},
   {
    "do": "wait",
    "find": {

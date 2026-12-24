@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 72 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 76 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -31,7 +31,8 @@ Seen on Logic Pro 13.0.1, on one Mac. All 72 recipes were run and checked. What 
 - **Set a track's volume, in decibels or as a fader value**<br>[`strip-volume-db`](recipes/strip-volume-db.json) · [`strip-volume`](recipes/strip-volume.json)
 - **Make a set fader, pan or send hold on a track that has automation**<br>[`strip-automation`](recipes/strip-automation.json)
 - **Set pan and the amount sent to a reverb**<br>[`strip-pan`](recipes/strip-pan.json) · [`strip-send`](recipes/strip-send.json)
-- **Give a track a send to a bus**<br>[`add-send`](recipes/add-send.json)
+- **Give a track a send to a bus, or take it off**<br>[`add-send`](recipes/add-send.json) · [`remove-send`](recipes/remove-send.json)
+- **Switch a send off and on, point it at another bus, or take it before the fader**<br>[`send-bypass`](recipes/send-bypass.json) · [`send-to-other-bus`](recipes/send-to-other-bus.json) · [`send-position`](recipes/send-position.json)
 - **Delete a track's automation**<br>[`delete-automation`](recipes/delete-automation.json)
 - **Fade the whole piece out at its end**<br>[`main-fade-out`](recipes/main-fade-out.json)
 - **Mute or solo a track; mute the main output**<br>[`strip-mute`](recipes/strip-mute.json) · [`strip-solo`](recipes/strip-solo.json) · [`output-mute`](recipes/output-mute.json) · [`solo-mode`](recipes/solo-mode.json)
@@ -153,10 +154,14 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`region-loop`](recipes/region-loop.json) | `number` `track` `region` `loop` `mute` | Selects the region `region` on track `number` “`track`” alone and sets Loop to `loop` and Mute to `mute` (1 or 0 each). | 13.0.1 |
 | [`region-quantize`](recipes/region-quantize.json) | `number` `track` `region` `grid` | Selects the region `region` on track `number` “`track`” alone and sets its Quantize to `grid`, as the menu names it ("1/8 Note", "1/16 Note", "Off"). | 13.0.1 |
 | [`region-transpose`](recipes/region-transpose.json) | `number` `track` `region` `semitones` `shown` | Selects the region `region` on track `number` “`track`” alone and sets its Transpose to `semitones`, an octave step as the menu names it ("+12", "-24", "0"), with `shown` the same number as the stepper beside it holds it ("12", "-24", "0"). The menu offers octaves only. `semitones` is the menu row as written (+12, 0, -24); `shown` is what the field then reads (12, 0, -24). | 13.0.1 |
+| [`remove-send`](recipes/remove-send.json) | `track` `number` `bus` | Removes the send to bus 'bus' (a number) from track 'track', strip number 'number'. The other sends keep their places and levels. One undo step (Change Send in Channel Strip) brings it back. | 13.0.1 |
 | [`rename-region`](recipes/rename-region.json) | `number` `track` `region` `to` | Selects the region `region` on track `number` “`track`” alone and names it `to`. Sends keystrokes to Logic (select all, the name, Return), into the region's own name field only. | 13.0.1 |
 | [`rename-track`](recipes/rename-track.json) | `number` `name` | Selects track number N through its Mixer strip, checks that header N is the selected one, then renames it. | 13.0.1 |
 | [`replace-mode`](recipes/replace-mode.json) | `state` | The control bar's Replace button: state 1 (on) or 0 (off). While it is on, recording erases what it records over. | 13.0.1 |
 | [`save-project`](recipes/save-project.json) |  | Makes the project's window Logic's main one, presses File > Save, and checks that the project's data file was written just now. | 13.0.1 |
+| [`send-bypass`](recipes/send-bypass.json) | `track` `number` `bus` `state` | Bypasses (state 1) or lets sound again (state 0) the send to bus 'bus' (a number) of track 'track', strip number 'number'. The send keeps its level. | 13.0.1 |
+| [`send-position`](recipes/send-position.json) | `track` `number` `bus` `position` | Sets where the send to bus 'bus' (a number) of track 'track', strip number 'number', takes its signal: 'position' is Pre Fader (the fader no longer changes it), Post Fader or Post Pan. | 13.0.1 |
+| [`send-to-other-bus`](recipes/send-to-other-bus.json) | `track` `number` `bus` `to_bus` | Moves the send of track 'track' (strip number 'number') from bus 'bus' to bus 'to_bus' (numbers), in the same place and with its level. Refuses when the strip already has a send to that bus. | 13.0.1 |
 | [`show-regions`](recipes/show-regions.json) |  | Turns Logic's automation view off when it hides the regions. With automation showing, the Tracks area lists no lanes and no regions to this tool, so a region looks absent though it is there. Does nothing when the lanes are listed. No automation is changed. | 13.0.1 |
 | [`solo-mode`](recipes/solo-mode.json) | `state` | The control bar's Solo button: state 1 (on) or 0 (off). While it is on only the selected regions play. | 13.0.1 |
 | [`stop`](recipes/stop.json) |  | Presses Stop unless Logic is already stopped. | 13.0.1 |

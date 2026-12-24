@@ -1446,8 +1446,15 @@ func runStep(_ step: [String: Any], _ run: Run) throws -> String {
 }
 
 var inRecipe = false     // a step of a recipe, not a single command: those answer at once
-func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
-    guard let verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
+func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
+    var step = given
+    guard var verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
+    // "in_menu": a check on a row of a button's own menu ({"do": "expect", "find": the button, "in_menu": "Pre Fader",
+    // "is": "ticked"}). The menu is opened for it and closed again, so it runs under the rules for acting.
+    if ["expect", "wait"].contains(verb), let row = step["in_menu"] as? String {
+        guard let want = step["is"] as? String, ["enabled", "greyed", "ticked", "unticked"].contains(want) else { throw Trouble(message: "a menu row check needs \"is\": \"enabled\", \"greyed\", \"ticked\" or \"unticked\"") }
+        verb = "choose-path"; step["do"] = verb; step["to"] = row; step["only_look"] = want
+    }
     currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
     projectText = run.project
     let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "download-pack", "type", "key"].contains(verb)
@@ -2063,7 +2070,8 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         // without the submenus being opened on screen.
         guard let wanted = step["to"] as? String else { throw Trouble(message: "choose-path needs \"to\"") }
         let found = try resolve(find)
-        if run.dry { return "would open \(oneLine(found)) and choose \(wanted)" }
+        let look = step["only_look"] as? String
+        if run.dry { return "would open \(oneLine(found)) and \(look.map { "check that \(wanted) is \($0)" } ?? "choose \(wanted)")" }
         guard let box = frame(found.element) else { throw Trouble(message: "\(find.words) has no place on screen") }
         let (_, root) = logic()
         func openMenu() -> AXUIElement? {
@@ -2111,8 +2119,16 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
             _ = waitFor(0.5, { !named().isEmpty })   // a menu that has just opened may not have all its rows yet
             let rows = named()
             guard rows.count == 1 else {
-                let titles = children(level).compactMap { text(attribute($0, kAXTitleAttribute)) }.filter { !$0.isEmpty }
+                let titles = children(level).compactMap { row in text(attribute(row, kAXTitleAttribute)).map { $0.isEmpty || (text(attribute(row, "AXMenuItemMarkChar")) ?? "").isEmpty ? $0 : $0 + " [✓]" } }.filter { !$0.isEmpty }
                 throw giveUp("the menu of \(find.words) has \(rows.count) rows called \"\(part)\" (rows: \(titles.joined(separator: ", ")))")
+            }
+            if index == parts.count - 1, let look {
+                let state = look.hasSuffix("ticked") ? ((text(attribute(rows[0], "AXMenuItemMarkChar")) ?? "").isEmpty ? "unticked" : "ticked")
+                    : ((attribute(rows[0], kAXEnabledAttribute) as? Bool) ?? true) ? "enabled" : "greyed"
+                _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
+                _ = waitFor(1.5, { openMenu() == nil })
+                guard state == look else { throw Trouble(message: "the check failed: \(wanted) in the menu of \(find.words) is \(state), not \(look)") }
+                return "check passed: \(wanted) in the menu of \(find.words) is \(look)"
             }
             if index == parts.count - 1 {
                 if let sub = children(rows[0]).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) {
@@ -2217,7 +2233,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.100"
+let toolVersion = "0.3.101"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

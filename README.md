@@ -285,6 +285,9 @@ shortcut (`"row": "key:⌘N"`, on the command line `hands menu "key:⇧⌘R"`). 
 in every language; `hands menus` shows it for each row. The row is pressed through Accessibility
 like any other: no key is sent. One row must carry the shortcut, or the step fails.
 
+**Checking a tick in a menu.** `{"do": "expect", "row": "Mix > …", "is": "ticked"}` reads a row of the menu bar (also `unticked`, `enabled`,
+`greyed`). With `"find"` and `"in_menu": "Pre Fader"` it reads a row of the menu that button opens, and closes the menu again.
+
 **What this buys in another language.** Proven by switching Live to German and back: with
 identifiers and shortcuts, `apps/ableton/commands/export` and `apps/ableton/commands/live-setup` found every control. What
 stays in the app's language is what a control *shows*: a switch reads "Aus" where it read "Off".
@@ -343,7 +346,7 @@ Steps that many recipes need, and that break first when an app changes, are kept
   block's steps change, or those of a block inside it, every recipe that uses it needs `--first-run` again, and `checks/recipes.py` lists them.
   Changing a note does not count.
 
-Logic has four: `select-track`, `select-region`, `show-mixer` and `show-regions`, used by 29 of its recipes.
+Logic has five: `select-track`, `select-region`, `show-strip`, `show-mixer` and `show-regions`, used by 33 of its recipes.
 Your own copy of a block goes to `~/Library/Application Support/AbleHands/recipes/APP/blocks/`.
 
 ### Your own copies
@@ -398,7 +401,7 @@ by the report.
 - **Logic-only, and harmless elsewhere:** `select` (a Mixer strip), `--each-track`, the check
   that a project was saved, and two audio-device alerts the tool answers by itself.
 - **Live-only:** `download-pack`, and the way the tool reads Live's pop-up menus.
-- **How far it is tested:** Logic has 63 recipes, each run live at least once. Live is
+- **How far it is tested:** Logic has 76 recipes, each run live at least once. Live is
   driven mostly by its script, checked by renders and meter readings. WhatsApp has three
   recipes. On other apps only looking has been tried. Nobody but the author has yet installed the
   plugin, sent a recipe back, or proven a recipe on a second version of an app.

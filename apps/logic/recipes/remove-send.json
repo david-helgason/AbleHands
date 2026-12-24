@@ -1,0 +1,78 @@
+{
+ "name": "Take a send off a track",
+ "risk": "changes",
+ "what": "Removes the send to bus 'bus' (a number) from track 'track', strip number 'number'. The other sends keep their places and levels. One undo step (Change Send in Channel Strip) brings it back.",
+ "needs": [
+  "track",
+  "number",
+  "bus"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: No Send in the send's own menu. A send removed between two others leaves an empty slot, which the next add-send fills. The aux strip Logic made for the bus stays.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "list",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Bus {{bus}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "No Send"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "Group",
+    "name": "Bus {{bus}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}

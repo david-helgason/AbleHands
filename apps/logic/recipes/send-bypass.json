@@ -1,0 +1,83 @@
+{
+ "name": "Switch a send off or on",
+ "risk": "changes",
+ "what": "Bypasses (state 1) or lets sound again (state 0) the send to bus 'bus' (a number) of track 'track', strip number 'number'. The send keeps its level.",
+ "needs": [
+  "track",
+  "number",
+  "bus",
+  "state"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: each send is a Group named after its bus, holding CheckBox bypass and Button list. Undo calls it Change Send in Channel Strip.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "bypass",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Bus {{bus}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "bypass",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Bus {{bus}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ],
+    "value": "{{state}}"
+   }
+  }
+ ]
+}

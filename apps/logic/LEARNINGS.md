@@ -80,6 +80,9 @@ Longer measurements and how they were made are in `reference/`.
 - A new track is inserted below the selected one.
 - **A track stack cannot be folded or opened from outside:** its triangle takes a press and does nothing. Its tracks are
   numbered on like all others; making one adds the stack as a track before them.
+- **Everything about a send is in its own menu** (Button "list" beside the bus name): No Send, Pre Fader, Post Fader, Post Pan, another bus. A tick shows
+  which place is on; `"do": "expect"` with `"in_menu"` reads it. Independent Pan in there is a switch of its own.
+- **A send removed from between two others leaves an empty slot,** and the next one goes there. `strip-send` counts the knobs from the top.
 - **Automation takes a set fader back.** On a track with volume or pan automation `strip-volume-db`, `strip-pan` and `strip-send` succeed, and the
   old value returns as soon as the playhead moves, played or not. `strip-automation` with `state=0` makes the set values hold and
   keeps the automation for later. Sends do the same. **One point is the exception:** where a lane has a single automation point, a

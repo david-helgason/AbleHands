@@ -7,25 +7,10 @@
   "number",
   "bus"
  ],
- "unsettled": "Seen on Logic 13.0.1: a send is labelled Bus 3 but B 20 and B256, a bus in use stands in the menu as 'Bus 3 → Aux 2', and buses from 33 on stand in submenus by range. The tool takes all of these for the bus. Sends keep the order they were added in, the first on top: that is the number strip-send counts by.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
+ "unsettled": "Seen on Logic 13.0.1: a send is labelled Bus 3 but B 20 and B256, a bus in use stands in the menu as 'Bus 3 → Aux 2', and buses from 33 on stand in submenus by range. The tool takes all of these for the bus. The new send takes the uppermost empty slot, so sends stand in the order they were added, unless one was removed from between. strip-send counts them from the top.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
  "steps": [
-  {"do": "use", "block": "show-mixer"},
-  {
-   "do": "select",
-   "note": "Logic scrolls the Mixer to the strip",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   },
-   "number": "{{number}}"
-  },
+  {"do": "use", "block": "show-strip"},
   {
    "do": "wait",
    "find": {
@@ -82,7 +67,7 @@
      }
     ]
    },
-   "note": "once any strip has a send, a strip without one shows two send buttons, the small one that adds a send on top",
+   "note": "there can be several send buttons: a small one under the sends, and one in every empty slot. The uppermost slot is taken",
    "to": "Bus > Bus {{bus}}"
   },
   {
