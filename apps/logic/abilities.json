@@ -30,6 +30,7 @@
    ["Put a plug-in between two others; put a MIDI plug-in (arpeggiator, transposer) before the instrument", ["plug-ins", "insert-plug-in", "add-midi-plug-in"]],
    ["Read all of a plug-in's own settings, and set any of them: numbers, lists, boxes", ["plug-ins", "plug-in-open", "plug-in-number", "plug-in-choice", "plug-in-switch", "plug-in-either-or", "plug-in-close"]],
    ["Set up the plug-ins of several tracks with all their settings in one go", ["plug-in-chains", "plug-in-with-settings"]],
+   ["Keep a plug-in's settings as a preset of your own, to load on any track", ["plug-ins", "plug-in-preset-save"]],
    ["Load a plug-in's preset; choose what its side chain listens to", ["plug-ins", "plug-in-preset", "plug-in-side-chain"]],
    ["Give an aux strip a track of its own, so that it can be renamed and automated", ["aux-track"]],
    ["Send a whole track to a bus, to the main output or nowhere", ["track-output"]],

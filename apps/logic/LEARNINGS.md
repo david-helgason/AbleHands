@@ -142,6 +142,10 @@ Longer measurements and how they were made are in `reference/`.
 - **The Library does nothing when the patch it loaded last is chosen again**, not even for another track: it opens with that row still selected.
   Clearing the selection does not help. `load-patch` turns "Replace on selection" off, selects the row beside the patch (`pick` with
   `"beside": true`), turns it on again and picks the patch.
+- **A plug-in's settings can be kept as a preset** (`plug-ins … save-preset`): Save As… in the window's preset menu. It lands in the plug-in's own folder
+  under ~/Music/Audio Music Apps/Plug-In Settings and stands in the menu of that plug-in at once. Keep away from Save As Default in the same menu:
+  it changes what every new one starts with.
+- **A plug-in window's power button is a checkbox at some times and a plain button at others.** Find it by its name (one space) and give no kind.
 - **A track's sound can be kept as a patch** (`save-patch`, 3.5 s): the Library's More button, Save Patch for Selected Track…. It takes the instrument
   and the effects, lands in ~/Music/Audio Music Apps/Patches/Instrument and stands in the Library's list at once, so `load-patch` finds it.
 - **The save panel's question about a file of the same name is a sheet on the panel**, and both have a Cancel button: name the sheet as the place.

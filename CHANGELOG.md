@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.115 (2026-12-25)
+
+- Logic: `plug-ins "song" Bass save-preset Compressor "My name"` keeps a plug-in's settings as a preset of your own, and `preset` loads it on any track. A preset
+  of that name is left alone unless you add `replace`. New recipe `plug-in-preset-save`.
+- Logic: `plug-in-preset` works again when the window's power button shows as a plain button.
+
 ## 0.3.114 (2026-12-25)
 
 - Logic: `strip-send` lands on the knob's nearest place every time (0 gives 0.0, not 0.2) in about a second instead of two.

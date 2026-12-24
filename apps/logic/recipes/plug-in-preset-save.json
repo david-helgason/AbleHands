@@ -1,0 +1,133 @@
+{
+ "name": "Save a plug-in's settings as a preset",
+ "risk": "changes",
+ "what": "Saves how the open plug-in 'plug_in' of track 'track' is set as the preset 'name', in the plug-in's own folder under ~/Music/Audio Music Apps/Plug-In Settings. plug-in-preset loads it into the same plug-in on any track (its 'path' is the name). 'if_exists' is Replace or Cancel, for when there is a preset of that name.",
+ "needs": [
+  "track",
+  "plug_in",
+  "name",
+  "if_exists"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. Works in the window that plug-in-open opened, and leaves it open. The panel is the system's: its fields have identifiers in every language, the menu row goes by its English name.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 7,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "id": "CancelButton"
+    },
+    "find": {
+     "kind": "Button",
+     "id": "CancelButton"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "name": " "
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "Save As…",
+   "note": "the preset menu has no name: it stands right of the power button, which is a checkbox at some times and a plain button at others"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "id": "saveAsNameTextField"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 3,
+   "note": "only this plug-in's own folder",
+   "find": {
+    "kind": "PopUpButton",
+    "id": "where popup",
+    "value": "{{plug_in}}"
+   }
+  },
+  {
+   "do": "fill",
+   "in_dialog": true,
+   "to": "{{name}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "find": {
+    "kind": "Button",
+    "id": "OKButton"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "a preset of this name is already there",
+   "only_if": {
+    "kind": "Button",
+    "name": "Replace"
+   },
+   "only_if_wait": 1.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{if_exists}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 8,
+   "find": {
+    "kind": "Window",
+    "name_has": "Save Setting"
+   }
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "timeout": 15,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "name": " "
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ],
+    "value": "{{name}}"
+   }
+  }
+ ]
+}

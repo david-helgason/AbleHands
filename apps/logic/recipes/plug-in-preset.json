@@ -8,7 +8,7 @@
   "preset"
  ],
  "unsettled": "Seen on Logic 13.0.1. Works in the window that plug-in-open opened, and leaves it open.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
  "steps": [
   {
    "do": "choose-path",
@@ -16,7 +16,6 @@
    "find": {
     "kind": "PopUpButton",
     "right_of": {
-     "kind": "CheckBox",
      "name": " "
     },
     "in": [
@@ -26,7 +25,8 @@
      }
     ]
    },
-   "to": "{{path}}"
+   "to": "{{path}}",
+   "note": "the preset menu has no name: it stands right of the power button, which is a checkbox at some times and a plain button at others"
   },
   {
    "do": "expect",
@@ -35,7 +35,6 @@
    "find": {
     "kind": "PopUpButton",
     "right_of": {
-     "kind": "CheckBox",
      "name": " "
     },
     "in": [
