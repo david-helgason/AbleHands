@@ -19,10 +19,12 @@ def recipe(name, final=False, **args):
     for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0: sys.exit(f"{name} {args} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-12:]))
-sys.path.insert(0, os.path.join(here, "tools")); from lanes import look
+sys.path.insert(0, os.path.join(here, "tools")); from lanes import check, look
 other = busy.claim("logic", "importing onto the seats")
 if other: sys.exit(busy.words(other))
 recipe("show-regions")
+silent, _ = check()
+if any("olo" in s for s in silent): sys.exit("Logic calls every imported region \"muted\" while a solo is on: " + "; ".join(silent) + ". Nothing was changed")
 before, _ = look()
 recipe("go-to-bar", bar=1)
 recipe("import-midi", folder=folder, file=file, tempo=tempo)

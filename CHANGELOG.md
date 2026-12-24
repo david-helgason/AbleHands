@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.81 (2026-12-24)
+
+- **`logic/render` said it was done over a silent file** when Stereo Out was muted. With a solo on, or the control bar's Solo, it stopped halfway
+  with the old passage cleared and extra tracks left. It now looks first and refuses, naming what to switch off. A file with no sound is an error.
+- A muted seat no longer stops `render` and `seat-import`; `render` names it as not heard.
+- A find for a Logic region also matches it when Logic calls it "NAME, muted", as it already did for tracks.
+
 ## 0.3.80 (2026-12-24)
 
 The script inside Live is now version 50: run `ableton/live-setup` once.

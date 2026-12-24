@@ -186,7 +186,7 @@ loudness per quarter second, the usual proof by sound.
   in the tree under the pop-up, but Logic reports them when asked what is at its middle.
 - They have no value: the name carries it ("Quantize, 1/8 Note"), and after a Transpose it is
   empty; the stepper beside it holds the number ("12 semitones").
-- Logic renames a muted region "NAME, muted".
+- Logic renames a muted region "NAME, muted", also when only its track is muted or another track is on solo. A find for "NAME" matches it.
 - A menu left open by a failed step keeps the next one from opening any menu ("no menu opened at
   its place"). Press one of its rows (the ticked one changes nothing).
 
@@ -236,3 +236,17 @@ loudness per quarter second, the usual proof by sound.
   name, "Track 3 “Horn”". Flex showing changes nothing.
 - A track stack cannot be folded or opened from outside: its triangle takes a press and does nothing.
   Its tracks are numbered on like all others; making one adds the stack as a track before them.
+
+## What somebody left on in the project, and a bounce (2026-12-24)
+
+| Left on | What `render` did before |
+|---|---|
+| a solo on another track | stopped halfway: every imported region was called "Channel N, muted" |
+| the control bar's Solo | stopped halfway |
+| Stereo Out muted | said it was done, over a file with no sound |
+| a seat muted | stopped halfway |
+| Cycle on, a track record enabled | right: `bounce` sets its own range |
+
+`render` now looks first (`left_on` in `logic/tools/lanes.py`) and refuses before anything is changed, except for a muted seat: that is
+rendered without it, and named. A file with no sound at all is an error. The track headers show Mute and Solo truly
+(`CheckBox "Solo" =1`), but a press on them does nothing: use the Mixer strip (`strip-mute`, `strip-solo`).

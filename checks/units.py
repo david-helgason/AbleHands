@@ -32,6 +32,16 @@ w0/8/1/0/1/0/0/1  LayoutItem "Track 3 “Horn "F"”" [menu] (1,1 1×1)
 w0/8/1/0/1/%s/0/1/0  LayoutItem "Channel 2" [press,menu] (1,1 1×1)"""
 for at, what in (("1", "plain"), ("2", "with the Live Loops grid, track 2 hidden")):
     check("lanes: " + what, lanes.read(LANES % (at, at, at)), ({1: "Sum", 3: 'Horn "F"'}, {3: ["Channel 2"]}))
+LEFT = """w0/0/16/0  CheckBox "Solo" =%s [press] (1,1 1×1)
+w0/8/1/0/1/0/0/1  LayoutItem "Track 2 “Horn”%s" [menu] (1,1 1×1)
+w0/9/1/0  LayoutItem "Horn" [menu] (1,1 1×1)
+w0/9/1/0/1  Button "mute" =on [press] (1,1 1×1)
+w0/9/1/5  LayoutItem "Stereo Out" [menu] (1,1 1×1)
+w0/9/1/5/1  Button "mute" =%s [press] (1,1 1×1)"""
+check("left on: nothing", lanes.left_on(LEFT % (0, "", "off")), ([], set()))
+check("left on: a muted seat", lanes.left_on(LEFT % (0, ", mute", "off")), ([], {2}))
+check("left on: solo, solo mode, output", len(lanes.left_on(LEFT % (1, ", solo", "on"))[0]), 3)
+check("lanes: a muted track", lanes.read(LEFT % (0, ", mute", "off"))[0], {2: "Horn"})
 shape = function("ableton/render", "shape")
 good = {"tempo": 100, "seats": {"Horn": [[60, 0, 1, 90], [62, 1, 0]]}, "moves": [[0, "Horn", "Track Volume", 0.85], [1, "Horn", "Technique", 127]]}
 check("notes: a good job, a missing velocity filled in", (shape(good), good["seats"]["Horn"][1]), (None, [62, 1, 0, 100]))

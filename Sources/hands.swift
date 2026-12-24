@@ -437,7 +437,10 @@ struct Find {
     func nameFits(_ itsName: String?) -> Bool {
         if let name, (itsName ?? "").caseInsensitiveCompare(name) != .orderedSame {
             // Logic adds ", mute" or ", solo" to a track's name (`Track 5 “Recorder”, mute`).
-            if !(name.hasPrefix("Track ") && name.hasSuffix("”") && (itsName ?? "").lowercased().hasPrefix(name.lowercased() + ", ")) { return false }
+            let track = name.hasPrefix("Track ") && name.hasSuffix("”") && (itsName ?? "").lowercased().hasPrefix(name.lowercased() + ", ")
+            // And ", muted" to a region's, on a muted track or while another track is on solo.
+            let region = kind == "LayoutItem" && targetBundleID == "com.apple.logic10" && (itsName ?? "").caseInsensitiveCompare(name + ", muted") == .orderedSame
+            if !track && !region { return false }
         }
         if let nameHas, !(itsName ?? "").lowercased().contains(nameHas.lowercased()) { return false }
         return true
@@ -2187,7 +2190,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.80"
+let toolVersion = "0.3.81"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
