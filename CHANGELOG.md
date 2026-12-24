@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.112 (2026-12-25)
+
+- Logic: `automate` also writes a send's level: `automate "song" Bass "send 1" 1=-20 5=-6`. Volume and pan are read back from the track's header now, like
+  a plug-in's setting.
+
 ## 0.3.111 (2026-12-25)
 
 - Logic: `automate` on a plug-in's setting is four times as fast: three points took 20 seconds instead of 90, part of it because Logic was fresh. It opens the plug-in

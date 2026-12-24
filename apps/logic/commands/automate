@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """automate "text in window title" TRACK WHAT BAR=VALUE [BAR=VALUE ...]
 Writes automation without playing: a point at each bar, with a straight line between two points. Then goes to each bar and reads it back.
-WHAT is volume (in dB), pan (-64 to 63), or a plug-in's setting as "PLUG-IN: SETTING" ("Compressor: Threshold"), a number or on and off,
-named as plug-ins ... settings lists them; a plug-in's points are compared by the knob's place, so nothing has to be opened to read them. BAR is a bar or a bar and a beat (5 or 5.3).
+WHAT is volume or "send 1" (in dB; send 1 is the uppermost on the strip), pan (-64 to 63), or a plug-in's setting as "PLUG-IN: SETTING"
+("Compressor: Threshold"), a number or on and off, named as plug-ins ... settings lists them. BAR is a bar or a bar and a beat (5 or 5.3).
 Points that were there at other bars stay: delete-automation clears a track first. The lanes are put away again at the end. Not saved."""
 import importlib.machinery, importlib.util, json, os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
@@ -18,7 +18,7 @@ for word in sys.argv[4:]:
 points.sort(key=lambda p: p[:2])
 if len({p[:2] for p in points}) != len(points): sys.exit("a bar is named twice")
 plug, setting = ([w.strip() for w in what.split(":", 1)] if ":" in what else (None, what.lower()))
-if not plug and setting not in ("volume", "pan"): sys.exit('WHAT is volume, pan or "PLUG-IN: SETTING"')
+if not plug and not re.fullmatch(r"volume|pan|send \d+", setting): sys.exit('WHAT is volume, pan, "send 1" or "PLUG-IN: SETTING"')
 for _, _, v in points:
     if not plug and not re.fullmatch(r"[+-]?\d+(\.\d+)?", v): sys.exit(f"{setting} takes a number, not {v}")
 
@@ -30,16 +30,15 @@ def run(*words):
         raise SystemExit("stopped: " + (why[0] if why else "\n".join(lines[-6:])))
     return out.stdout
 def recipe(name, **args): return run("run", f"{here}/../recipes/{name}.json", "--project", project, *[w for k, v in args.items() for w in ("--arg", f"{k}={v}")])
+SAID = r"(?:to say|already says) (.+?)(?:: w\d.*)?$"               # what a fader or knob says after a set, in a recipe's own words
 def put(value):
-    """Moves the fader, knob or box to a value; gives what it then says."""
-    if setting == "volume": recipe("strip-volume-db", track=track, db=value)
-    else: recipe("strip-pan", track=track, value=value)
-    return says()
-def says():
-    text = run("see", "--max", "20000"); area = re.search(r'^(\S+)\s+LayoutItem "%s".*\n\1/0\s+TextField "name"' % re.escape(track), text, re.M)
-    if not area: raise SystemExit(f"no strip is called {track}")
-    m = re.search(r'^%s/\d+\s+%s' % (re.escape(area[1]), r'TextField "volume fader level, (.*?)"' if setting == "volume" else r'Slider "pan" =(-?\d+)'), text, re.M)
-    return m[1]
+    """Moves the fader or knob to a value; gives what it then says."""
+    if setting == "pan": recipe("strip-pan", track=track, value=value); return value
+    out = recipe("strip-volume-db", track=track, db=value) if setting == "volume" else recipe("strip-send", track=track, number=number, send=setting.split()[1], db=value, then=number)
+    return re.search(SAID, out, re.M)[1].replace("dB", "").strip() + " dB"
+def place(bar, beat):
+    """Goes to a bar and gives the lane's value there, as the knob's own place."""
+    return re.search(r'"Automation Value" =(\S+)', recipe("automation-read", track=track, bar=bar, beat=beat))[1]
 def lane():
     """What the pop-up on the selected track's header reads: the parameter whose lane shows."""
     text = run("see", "--max", "20000")
@@ -47,7 +46,7 @@ def lane():
     if len(mine) != 1: raise SystemExit(f"{len(mine)} tracks are called {track}. There are: " + ", ".join(n for _, _, n in heads))
     m = re.search(r'^%s/\d+\s+PopUpButton "Automation Parameter" =(.*?) \[' % re.escape(mine[0]), text, re.M)
     return m[1] if m else ""
-def ours(shown): return shown.lower() == setting
+def ours(shown): return re.sub(r" →.*", "", shown.lower()) == setting      # "Send 1 → Aux 1"
 def nudge(value):
     """Moves it somewhere else and back to the value: only a knob that moves brings its lane up."""
     try: put(another(value))
@@ -72,12 +71,16 @@ def helpers():
         sys.dont_write_bytecode = True; spec.loader.exec_module(module)
     finally: sys.argv = given
     return module
+def on_the_strip():
+    """Selects the track by its strip; (its number, its path)."""
+    everyone = p.strips(run("see", "--max", "20000")); hits = [i for i, (n, _) in enumerate(everyone, 1) if n == track]
+    if len(hits) != 1: raise SystemExit(f"{len(hits)} strips are called {track}. There are: " + ", ".join(n for n, _ in everyone))
+    run("select", "--kind", "LayoutArea", "--name", "Mixer", "--in", "Group:Mixer", "--number", str(hits[0]), "--project", project)
+    return hits[0], everyone[hits[0] - 1][1]
 def plug_in_points():
     """All points of a plug-in's setting with one opening of its window each; [(bar, beat, what the knob said, place written, place read), ...]"""
     global turned
-    p = helpers(); everyone = p.strips(run("see", "--max", "20000")); hits = [i for i, (n, _) in enumerate(everyone, 1) if n == track]
-    if len(hits) != 1: raise SystemExit(f"{len(hits)} strips are called {track}. There are: " + ", ".join(n for n, _ in everyone))
-    number = hits[0]; slot = p.pick(p.slots(run("see", "--max", "20000"), everyone[number - 1][1]), plug)
+    slot = p.pick(p.slots(run("see", "--max", "20000"), strip), plug)
     recipe("plug-in-open", track=track, number=number, plug_in=slot)
     try: every = p.settings(run("see", "--under", "w0", "--max", "5000"))
     finally: recipe("plug-in-close", track=track)
@@ -95,7 +98,7 @@ def plug_in_points():
         recipe("plug-in-touch", to=current, **args)
     if not lane().lower().endswith(knob): raise SystemExit(f"the lane shows {lane()} and does not follow {what}: it may be a setting that cannot be automated")
     out = recipe("automate-plug-in", parameter=lane(), points=json.dumps([{"bar": b, "beat": t, "to": given(v)} for b, t, v in points]), **args)
-    said = re.findall(r"(?:to say|already says) (.+?)(?:: w\d.*)?$" if kind == "number" else r"(?:pressed, now|already) ([01]): (?:CheckBox right|\S+  CheckBox)(?! \"Mixer\")", out, re.M)
+    said = re.findall(SAID if kind == "number" else r"(?:pressed, now|already) ([01]): (?:CheckBox right|\S+  CheckBox)(?! \"Mixer\")", out, re.M)
     places = re.findall(r'Button "Automation Value" =(\S+)', out); n = len(points)
     if len(said) != n or len(places) != 2 * n: raise SystemExit("the points were written, but the run could not be read:\n" + out[-600:])
     return [(b, t, said[i] if kind == "number" else ("off", "on")[int(said[i])], places[i], places[n + i]) for i, (b, t, _) in enumerate(points)]
@@ -104,15 +107,15 @@ follow = lambda: run("menu", "Mix > Autoselect Automation Parameter in Read Mode
 if __name__ == "__main__":
     other = busy.claim("logic", "automate")
     if other: sys.exit(busy.words(other))
+    run("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)
     recipe("automation-show"); turned = False
     try:
         lane()                                                    # one track of that name, or stop here
-        wrote, wrong = [], []
+        p = helpers(); number, strip = on_the_strip(); wrote, wrong = [], []
         if plug:
             for bar, beat, said, put_at, read_at in plug_in_points():
                 print(f"bar {bar}" + (f" beat {beat}" if beat > 1 else "") + f": {said}")
                 if put_at != read_at: wrong.append(f"bar {bar} is not where it was written")
-        else: subprocess.run([sys.executable, os.path.join(here, "plug-ins"), project, track], check=True, stdout=subprocess.DEVNULL, env=dict(os.environ, ABLEHANDS_BUSY_PID=str(os.getpid())))   # selects the track
         for i, (bar, beat, value) in enumerate([] if plug else points):
             recipe("playhead", bar=bar, beat=beat)
             if not i and not ours(lane()):
@@ -121,11 +124,10 @@ if __name__ == "__main__":
                     follow(); turned = True                       # its tick cannot be read; what the lane does can
                     nudge(value)
                 if not ours(lane()): raise SystemExit(f"the lane shows {lane()} and does not follow {what}: it may be a setting that cannot be automated")
-            now = put(value); recipe("automation-point", track=track, parameter=lane()); wrote.append((bar, beat, now))
-        for bar, beat, now in wrote:
-            recipe("playhead", bar=bar, beat=beat); there = says()
-            print(f"bar {bar}" + (f" beat {beat}" if beat > 1 else "") + f": {there}")
-            if there != now: wrong.append(f"bar {bar} should say {now}")
+            now = put(value); recipe("automation-point", track=track, parameter=lane()); wrote.append((bar, beat, now, place(bar, beat)))
+        for bar, beat, now, there in wrote:
+            print(f"bar {bar}" + (f" beat {beat}" if beat > 1 else "") + f": {now}")
+            if place(bar, beat) != there: wrong.append(f"bar {bar} is not where it was written")
     finally:
         if turned: follow()
         recipe("automation-hide")

@@ -107,9 +107,10 @@ Longer measurements and how they were made are in `reference/`.
 - **Automation can be written without playing** (`automate`): show the lanes, put the playhead at a bar, set the fader or knob, and choose Mix > Create
   Track Automation > Create 1 Automation Point for Visible Parameter. The point takes the value there is now, and Logic draws a straight line between two points.
 - **The value under the playhead can be read on the track's header** while the lanes show: "Automation Value", for a knob its own place as a number, for a box On or
-  Off (`automation-read`). No plug-in has to be opened for it.
+  Off (`automation-read`). No plug-in has to be opened for it. It can only be read: for a box it is a
+  pop-up, but that takes no press from outside.
 - **The lane follows the last thing moved.** The pop-up "Automation Parameter" on a track header takes no press from outside. With Mix > Autoselect
-  Automation Parameter in Read Mode on, moving a fader, knob or box brings its lane up; a list (Circuit Type) does not. The tick of that menu row
+  Automation Parameter in Read Mode on, moving a fader, knob or box brings its lane up (a send's is called "Send 1 → Aux 1"); a list (Circuit Type) does not. The tick of that menu row
   cannot be read: move something and look at what the pop-up says.
 - **Automation takes a set fader back.** On a track with volume or pan automation `strip-volume-db`, `strip-pan` and `strip-send` succeed, and the
   old value returns as soon as the playhead moves, played or not. `strip-automation` with `state=0` makes the set values hold and
