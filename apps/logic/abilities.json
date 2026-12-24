@@ -12,6 +12,7 @@
   ]},
   {"group": "Tracks and sounds", "items": [
    ["Add, rename and delete tracks", ["new-track", "rename-track", "delete-track", "delete-tracks"]],
+   ["Make a second track with the same sound and mixer settings", ["duplicate-track"]],
    ["Load a sound by name, from the Library or the strip's own menu", ["load-patch", "load-setting", "close-library"]],
    ["Add a seat to the orchestra: track, sound, channel and port", ["seat-add"]],
    ["Read and set a track's MIDI port and channel, or every seat's at once", ["midi-input", "read-midi-input", "seat-ports", "walk-inputs"]],
@@ -23,6 +24,7 @@
    ["Set pan and the amount sent to a reverb", ["strip-pan", "strip-send"]],
    ["Give a track a send to a bus", ["add-send"]],
    ["Delete a track's automation", ["delete-automation"]],
+   ["Fade the whole piece out at its end", ["main-fade-out"]],
    ["Mute or solo a track; mute the main output", ["strip-mute", "strip-solo", "output-mute", "solo-mode"]]
   ]},
   {"group": "Regions", "items": [

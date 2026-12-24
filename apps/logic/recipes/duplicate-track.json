@@ -1,0 +1,212 @@
+{
+ "name": "Make a second track with the same sound and mixer settings",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Copies track number 'number' called 'track' without its regions: the new track has the same instrument, plug-ins, fader and sends, stands just below it, is named 'name' and ends up selected. The tracks after it are numbered one higher.",
+ "needs": [
+  "track",
+  "number",
+  "name"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "expect",
+   "note": "no track of this name may exist yet",
+   "gone": true,
+   "timeout": 0,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{name}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "show the Mixer (the View menu row changes its name; the control bar button does not)",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/mixerButton",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "track N is selected (another may still be: a region selected elsewhere keeps its track selected through the first ask)",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "number": "{{number}}",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "note": "asked a second time, Logic drops the other selection"
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "and it must be track N under the expected name",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Other > New Track With Duplicate Settings"
+  },
+  {
+   "do": "wait",
+   "note": "the copy is selected and still has the old name; the old track is not selected any more",
+   "gone": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected: a rename goes to all that are",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "note": "opens the new (selected) track's name for typing",
+   "row": "Track > Rename Track"
+  },
+  {
+   "do": "fill",
+   "to": "{{name}}"
+  },
+  {
+   "do": "expect",
+   "note": "the copy is there under its name, and selected",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{name}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ],
+ "unsettled": "The menu names are English."
+}

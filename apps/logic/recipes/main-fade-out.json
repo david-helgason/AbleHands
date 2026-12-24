@@ -1,0 +1,62 @@
+{
+ "name": "Fade the whole piece out at its end",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Draws a volume fade-out on the main output over the last five bars, down to silence where the last region ends (seen on a piece of seven bars). Adds a track \"Stereo Out\" that carries it, and refuses when there is one. The project needs at least one region. To take it back, go to bar 1 first, then undo with what=\"Create Volume Fade-Out on Main Output\": undone with the playhead in the silence, the main fader stays at -∞ (strip-volume-db with track=\"Stereo Out\" repairs that). The track \"Stereo Out\" stays.",
+ "needs": [],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-24"
+  }
+ ],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "expect",
+   "note": "a second fade over the first is not wanted",
+   "gone": true,
+   "timeout": 0,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“Stereo Out”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Mix > Create Track Automation > Create Volume Fade-Out on Main Output"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“Stereo Out”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Create Volume Fade-Out on Main Output",
+   "is": "enabled"
+  }
+ ],
+ "unsettled": "The menu names are English."
+}

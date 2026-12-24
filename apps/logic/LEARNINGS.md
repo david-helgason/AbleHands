@@ -85,6 +85,8 @@ Longer measurements and how they were made are in `reference/`.
   keeps the automation for later. Sends do the same. **One point is the exception:** where a lane has a single automation point, a
   value set while automation is off replaces it, and switching automation on again does not bring the old one back.
   To be rid of automation for good: `delete-automation`, one undo step, no question asked.
+- **Undoing automation leaves the fader where the playhead had it.** Undo a `main-fade-out` with the playhead at the end, and the main output stays
+  at -∞: go to bar 1 first.
 - **Whether a track has automation cannot be read:** its "Read" is filled in on screen, but the text the tool reads is the same. To
   find out, set the fader, move the playhead (`go-to-bar`), read the level again.
 - **Fader 173 is 0 dB.** Pan hard left leaves the right side about 11 dB down, not silent: the reverb returns stay in the middle.
@@ -265,4 +267,4 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - Hold-only styles other than Fall Long.
 - `apps/logic/studies/` holds ready-to-run scripts for more, one question each.
 - Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Navigate >
-  Go To > Marker Number…; Mix > Create Track Automation; Track > Other > New Track With Duplicate Settings (and Content).
+  Go To > Marker Number…; Mix > Create Track Automation > Create 1 or 2 Automation Points; Track > Other > New Track With Duplicate Settings and Content.

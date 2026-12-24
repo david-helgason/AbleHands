@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.95 (2026-12-24)
+
+- Logic: new recipes `duplicate-track` (a second track with the same sound and mixer settings) and `main-fade-out`.
+- Live: the reference page on the script is rewritten by subject.
+
 ## 0.3.94 (2026-12-24)
 
 - Logic: new recipe `overlapping-takes`: a second take over an old one goes to a track of its own, into a take folder, or merges.

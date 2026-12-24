@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 67 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 69 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -20,6 +20,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 67 recipes were run and checked. What 
 ### Tracks and sounds
 
 - **Add, rename and delete tracks**<br>[`new-track`](recipes/new-track.json) · [`rename-track`](recipes/rename-track.json) · [`delete-track`](recipes/delete-track.json)&nbsp;⚠️ · [`delete-tracks`](recipes/delete-tracks.json)&nbsp;⚠️
+- **Make a second track with the same sound and mixer settings**<br>[`duplicate-track`](recipes/duplicate-track.json)
 - **Load a sound by name, from the Library or the strip's own menu**<br>[`load-patch`](recipes/load-patch.json) · [`load-setting`](recipes/load-setting.json) · [`close-library`](recipes/close-library.json)
 - **Add a seat to the orchestra: track, sound, channel and port**<br>[`seat-add`](commands/seat-add)
 - **Read and set a track's MIDI port and channel, or every seat's at once**<br>[`midi-input`](recipes/midi-input.json) · [`read-midi-input`](recipes/read-midi-input.json) · [`seat-ports`](commands/seat-ports) · [`walk-inputs`](commands/walk-inputs)
@@ -32,6 +33,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 67 recipes were run and checked. What 
 - **Set pan and the amount sent to a reverb**<br>[`strip-pan`](recipes/strip-pan.json) · [`strip-send`](recipes/strip-send.json)
 - **Give a track a send to a bus**<br>[`add-send`](recipes/add-send.json)
 - **Delete a track's automation**<br>[`delete-automation`](recipes/delete-automation.json)
+- **Fade the whole piece out at its end**<br>[`main-fade-out`](recipes/main-fade-out.json)
 - **Mute or solo a track; mute the main output**<br>[`strip-mute`](recipes/strip-mute.json) · [`strip-solo`](recipes/strip-solo.json) · [`output-mute`](recipes/output-mute.json) · [`solo-mode`](recipes/solo-mode.json)
 
 ### Regions
@@ -111,6 +113,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`delete-track`](recipes/delete-track.json)&nbsp;⚠️ | `number` `track` | Selects track `number` (it must be named `track`) and deletes it with Track > Delete Track. Meant for empty tracks: if the track holds regions Logic may ask first, and the recipe then stops at its check. | 13.0.1 |
 | [`delete-tracks`](recipes/delete-tracks.json)&nbsp;⚠️ | `first` `last` `before` | Selects tracks `first` to `last` together and deletes them with one Track > Delete Track. `last` must be the project's last track (`last_track`). Meant for empty tracks, such as those a MIDI import leaves behind. | 13.0.1 |
 | [`drag-mode`](recipes/drag-mode.json) | `mode` | mode = Overlap keeps a region when another is pasted or moved over it (both stay and play); No Overlap is Logic's usual way, where the covered region is cut or deleted. Needed before putting several articulation regions of one part on the same seat. | 13.0.1 |
+| [`duplicate-track`](recipes/duplicate-track.json) | `track` `number` `name` | Copies track number 'number' called 'track' without its regions: the new track has the same instrument, plug-ins, fader and sends, stands just below it, is named 'name' and ends up selected. The tracks after it are numbered one higher. | 13.0.1 |
 | [`export-selection-midi`](recipes/export-selection-midi.json) | `name` `if_exists` | File > Export > Selection as MIDI File: saves what is selected in the Tracks area as `name`.mid in ~/Music/Logic (the panel must show that folder; it stops if not). if_exists = Replace overwrites a file of that name. Read the notes with apps/logic/tools/mid2notes.py. Select the regions first: an import leaves its own selected. | 13.0.1 |
 | [`export-tracks`](recipes/export-tracks.json) | `name` `bits` | File > Export > All Tracks as Audio Files: makes a new folder `name` inside whatever folder the panel opens in (where it was last used: ~/Music/Logic at first, but after an export it opens inside that export's folder) and exports one WAVE file per track into it, all starting together, each cut where its sound ends, not normalized, `bits` bits (16 or 24). Other choices (tail, effects, volume and pan automation) are left as they are. Stops if a folder of that name exists. | 13.0.1 |
 | [`flashback-capture`](recipes/flashback-capture.json) | `number` `track` | Presses the control bar's Flashback Capture button: the notes just played into the selected track while Logic was stopped become a region on it. Select track `number` (named `track`) first; the recipe ends by checking that this track holds exactly one region. | 13.0.1 |
@@ -121,6 +124,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`key-signature`](recipes/key-signature.json) | `key` | Chooses `key` (as the pop-up words it: "C Major", "D Minor") in the control bar and reads it back: the project's key signature at the playhead. | 13.0.1 |
 | [`load-patch`](recipes/load-patch.json) | `track` `patch` | Selects the track, finds the patch in the Browser by name and picks it, so the patch replaces the track's sound. | 13.0.1 |
 | [`load-setting`](recipes/load-setting.json) | `number` `track` `was` `path` `sound` | Selects track number N (named `track`), opens the setting menu of its strip in the Inspector, chooses the row at the end of a path such as Orchestral > Woodwinds > Flute Solo, and renames the track back, since Logic renames it after the sound. | 13.0.1 |
+| [`main-fade-out`](recipes/main-fade-out.json) |  | Draws a volume fade-out on the main output over the last five bars, down to silence where the last region ends (seen on a piece of seven bars). Adds a track "Stereo Out" that carries it, and refuses when there is one. The project needs at least one region. To take it back, go to bar 1 first, then undo with what="Create Volume Fade-Out on Main Output": undone with the playhead in the silence, the main fader stays at -∞ (strip-volume-db with track="Stereo Out" repairs that). The track "Stereo Out" stays. | 13.0.1 |
 | [`metronome`](recipes/metronome.json) | `state` | The control bar's Metronome button: state 1 (on) or 0 (off). A metronome that is on is heard in playback and is rendered into bounces. | 13.0.1 |
 | [`midi-input`](recipes/midi-input.json) | `track` `port` `channel` | Selects the track, opens the Track part of the Inspector and sets MIDI In Port and MIDI In Channel. | 13.0.1 |
 | [`mmc-listen`](recipes/mmc-listen.json) | `state` | Sets the project's 'Listen to MIDI Machine Control (MMC) input' to `state` (1 or 0). With it on, Logic plays and stops when an MMC play or stop message arrives on any MIDI port (tools/mmc.swift sends them). The setting belongs to the project: save the project to keep it. | 13.0.1 |
