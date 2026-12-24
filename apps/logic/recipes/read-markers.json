@@ -1,0 +1,66 @@
+{
+ "name": "Read all markers with their names and places",
+ "risk": "reads",
+ "needs_front": true,
+ "what": "Opens the Marker List in a window of its own, prints it (each marker's position as bar beat division tick, and its name, in order) and closes it again. The command `markers` prints it readably.",
+ "needs": [],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Navigate > Open Marker List"
+  },
+  {
+   "do": "wait",
+   "timeout": 10,
+   "find": {
+    "kind": "CheckBox",
+    "name": "Edit Marker",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
+   }
+  },
+  {
+   "do": "look",
+   "find": {
+    "kind": "Group",
+    "name": "Marker",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
+   },
+   "depth": 12
+  },
+  {
+   "do": "close",
+   "find": {
+    "kind": "Window",
+    "name_has": "Marker List"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Marker List"
+   }
+  }
+ ],
+ "unsettled": "The menu names are English."
+}

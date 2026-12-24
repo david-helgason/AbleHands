@@ -192,6 +192,8 @@ Longer measurements and how they were made are in `reference/`.
 - `notes2mid.py` writes markers from `"markers": [[seconds, "name"]]`.
 - **A marker's name takes neither a value nor `fill`;** `name-marker` types it. The Marker List's editor needs both
   "Edit Marker" and its own "Edit" button on, then a click in the text.
+- **Go To > Marker Number** counts from the left and says nothing about a number that does not exist: the playhead just stays. `markers` takes
+  the number from the list.
 - Navigate > Open Marker List shows markers in a window of their own: each name a `Cell`, each position four sliders.
 
 ## Starting, opening, saving
@@ -266,5 +268,4 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - How long after opening the first note sounds, while samples load.
 - Hold-only styles other than Fall Long.
 - `apps/logic/studies/` holds ready-to-run scripts for more, one question each.
-- Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Navigate >
-  Go To > Marker Number…; Mix > Create Track Automation > Create 1 or 2 Automation Points; Track > Other > New Track With Duplicate Settings and Content.
+- Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Mix > Create Track Automation > Create 1 or 2 Automation Points; Track > Other > New Track With Duplicate Settings and Content.

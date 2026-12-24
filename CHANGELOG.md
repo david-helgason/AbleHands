@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.96 (2026-12-24)
+
+- Logic: new command `markers`: lists a project's markers, goes to one by its name, or deletes it. It uses three new recipes, `read-markers`,
+  `go-to-marker-number` and `delete-marker`.
+- Logic: the reference page on live MIDI is rewritten, with the volume curves as a table.
+
 ## 0.3.95 (2026-12-24)
 
 - Logic: new recipes `duplicate-track` (a second track with the same sound and mixer settings) and `main-fade-out`.

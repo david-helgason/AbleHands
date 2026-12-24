@@ -1,0 +1,27 @@
+{
+ "name": "Delete the marker at the playhead",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Navigate > Delete Marker at Playhead Position. Go to the marker first (go-to-marker-number). The command `markers` does both, by name, and reads the list again. undo with what=\"Delete Marker\" brings it back.",
+ "needs": [],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Navigate > Delete Marker at Playhead Position"
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Delete Marker",
+   "is": "enabled"
+  }
+ ],
+ "unsettled": "The menu names are English."
+}

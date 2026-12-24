@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 69 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 72 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -52,6 +52,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 69 recipes were run and checked. What 
 - **Set the tempo, key and time signature**<br>[`tempo`](recipes/tempo.json) · [`key-signature`](recipes/key-signature.json) · [`time-signature`](recipes/time-signature.json)
 - **Move the playhead to a bar or beat, or to the next marker**<br>[`go-to-bar`](recipes/go-to-bar.json) · [`playhead`](recipes/playhead.json) · [`go-to-marker`](recipes/go-to-marker.json)
 - **Make a named marker**<br>[`name-marker`](recipes/name-marker.json)
+- **List the markers, go to one by its name, delete one**<br>[`markers`](commands/markers) · [`read-markers`](recipes/read-markers.json) · [`go-to-marker-number`](recipes/go-to-marker-number.json) · [`delete-marker`](recipes/delete-marker.json)
 - **Loop some bars, or what is selected**<br>[`cycle`](recipes/cycle.json) · [`cycle-selection`](recipes/cycle-selection.json)
 - **Read the lists of markers, tempos, signatures or events**<br>[`read-list`](recipes/read-list.json)
 
@@ -83,6 +84,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 |---|---|---|
 | [`apps/logic/commands/live-ready`](commands/live-ready) | Is Logic ready to play live notes from PORT? | `live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]` |
 | [`apps/logic/commands/live-save`](commands/live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
+| [`apps/logic/commands/markers`](commands/markers) | Lists the project's markers with their bars, or moves the playhead to the marker called NAME, or deletes that marker | `markers "text in window title" [go NAME \| delete NAME]` |
 | [`apps/logic/commands/qualify`](commands/qualify) | Qualify the Logic recipes for this Logic version, on a throwaway project | `qualify` |
 | [`apps/logic/commands/render`](commands/render) | From a notes file to an audio file played by the seats, with no real-time playback: writes ~/Music/Logic/MIDI in/NAME.mid, clears the regions already in the project, imports the file onto the seats (seat-import), and bounces from bar 1 to the end as ~/Music/Logic/Bounces/NAME.wav | `render "text in window title" NOTES.json NAME [BPM]` |
 | [`apps/logic/commands/seat-add`](commands/seat-add) | Adds a seat at the end of the orchestra: a new software instrument track below the last track (new-track selects it, so the seat lands inside the stack), listening to CHANNEL on PORT (default: the midi_port setting), carrying the channel strip setting at the end of the path, e.g. "Orchestral > Woodwinds > Piccolo" (the strip's setting menu) | `seat-add "text in window title" NAME CHANNEL "SETTING > PATH" [PORT]` |
@@ -109,6 +111,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`cycle`](recipes/cycle.json) | `from_bar` `to_bar` `state` | Sets the left locator to the start of from_bar and the right locator to the start of to_bar, and turns Cycle on (state 1) or off (0). With Cycle on, Play loops that range. | 13.0.1 |
 | [`cycle-selection`](recipes/cycle-selection.json) |  | Navigate > Set Locators by Selection and Enable Cycle: the cycle range becomes the selected regions' span and Cycle is on. Select the regions first; the check is only that Cycle is on. | 13.0.1 |
 | [`delete-automation`](recipes/delete-automation.json) | `track` `number` | Deletes the volume, pan, send and other automation of track number 'number' called 'track' (Mix > Delete Automation > Delete All Automation on Selected Tracks). Faders and knobs stay where the automation had them at the playhead, and a value set afterwards holds. Logic does not ask. undo with what="Delete All Automation on Selected Tracks" brings it back. On a track without automation Logic does nothing, and the closing check then fails unless the same was undoable before. | 13.0.1 |
+| [`delete-marker`](recipes/delete-marker.json) |  | Navigate > Delete Marker at Playhead Position. Go to the marker first (go-to-marker-number). The command `markers` does both, by name, and reads the list again. undo with what="Delete Marker" brings it back. | 13.0.1 |
 | [`delete-region`](recipes/delete-region.json)&nbsp;⚠️ | `region` `number` `track` | Deletes the region of that name on track 'number' (named 'track'). Nothing else is touched. | 13.0.1 |
 | [`delete-track`](recipes/delete-track.json)&nbsp;⚠️ | `number` `track` | Selects track `number` (it must be named `track`) and deletes it with Track > Delete Track. Meant for empty tracks: if the track holds regions Logic may ask first, and the recipe then stops at its check. | 13.0.1 |
 | [`delete-tracks`](recipes/delete-tracks.json)&nbsp;⚠️ | `first` `last` `before` | Selects tracks `first` to `last` together and deletes them with one Track > Delete Track. `last` must be the project's last track (`last_track`). Meant for empty tracks, such as those a MIDI import leaves behind. | 13.0.1 |
@@ -119,6 +122,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`flashback-capture`](recipes/flashback-capture.json) | `number` `track` | Presses the control bar's Flashback Capture button: the notes just played into the selected track while Logic was stopped become a region on it. Select track `number` (named `track`) first; the recipe ends by checking that this track holds exactly one region. | 13.0.1 |
 | [`go-to-bar`](recipes/go-to-bar.json) | `bar` | Sets the playhead's bar, and its beat to 1. | 13.0.1 |
 | [`go-to-marker`](recipes/go-to-marker.json) | `which` `bar` | Navigate > Go To > `which` Marker (`which` is Next or Previous), then checks the playhead is in bar `bar`, where that marker is expected. | 13.0.1 |
+| [`go-to-marker-number`](recipes/go-to-marker-number.json) | `number` `bar` | Navigate > Go To > Marker Number…: 'number' counts the markers from the left, from 1. Logic ignores a number that does not exist, without a word. Then checks that the playhead is in bar 'bar'. The command `markers` finds the number and bar from a name. | 13.0.1 |
 | [`has-region`](recipes/has-region.json) | `number` `track` | Passes if track number `number`, named `track`, holds exactly one region in the Tracks area. Changes nothing. | 13.0.1 |
 | [`import-midi`](recipes/import-midi.json) | `folder` `file` `tempo` | File > Import > MIDI File, goes to the home folder in the panel's sidebar, opens Music > Logic > `folder` in the list, selects `file` and presses Import: keep MIDI files in ~/Music/Logic/`folder`. Then answers Logic's tempo question with `tempo`: No keeps the project's tempo, Import Tempo takes the file's. | 13.0.1 |
 | [`key-signature`](recipes/key-signature.json) | `key` | Chooses `key` (as the pop-up words it: "C Major", "D Minor") in the control bar and reads it back: the project's key signature at the playhead. | 13.0.1 |
@@ -140,6 +144,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`playhead`](recipes/playhead.json) | `bar` `beat` | Sets the control bar's playhead position to bar `bar`, beat `beat` and reads both back. | 13.0.1 |
 | [`read-audio-settings`](recipes/read-audio-settings.json) |  | Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing. | 13.0.1 |
 | [`read-list`](recipes/read-list.json) | `list` | Opens the List Editors, chooses `list` (Marker, Tempo, Signature or Event) and prints the table's controls: each row's cells and values. Changes nothing in the project; the list editor stays open on that tab. | 13.0.1 |
+| [`read-markers`](recipes/read-markers.json) |  | Opens the Marker List in a window of its own, prints it (each marker's position as bar beat division tick, and its name, in order) and closes it again. The command `markers` prints it readably. Changes nothing. | 13.0.1 |
 | [`read-midi-input`](recipes/read-midi-input.json) | `track` | Selects the track, opens the Track part of the Inspector and prints MIDI Input and MIDI In Channel. Changes nothing but which track is selected and which panels are open. | 13.0.1 |
 | [`record`](recipes/record.json) | `bar` | Moves the playhead to bar `bar` and starts recording into the selected track (Logic records what arrives on that track's MIDI input, after its count-in). End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it, unless overlapping-takes says otherwise). | 13.0.1 |
 | [`record-track`](recipes/record-track.json) | `number` `track` `bar` | Checks that track number `number`, named `track`, has the focus (select its Mixer strip first), moves the playhead to bar `bar` and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it, unless overlapping-takes says otherwise). | 13.0.1 |

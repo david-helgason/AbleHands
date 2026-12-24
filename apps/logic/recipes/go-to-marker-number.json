@@ -1,0 +1,121 @@
+{
+ "name": "Move the playhead to a marker by its number",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Navigate > Go To > Marker Number…: 'number' counts the markers from the left, from 1. Logic ignores a number that does not exist, without a word. Then checks that the playhead is in bar 'bar'. The command `markers` finds the number and bar from a name.",
+ "needs": [
+  "number",
+  "bar"
+ ],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-24"
+  }
+ ],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Navigate > Go To > Marker Number…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "TextField",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Go to Marker"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "any_window": true,
+   "find": {
+    "kind": "TextField",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Go to Marker"
+     }
+    ]
+   },
+   "to": "{{number}}"
+  },
+  {
+   "do": "press",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Go to Marker"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name": "Go to Marker"
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Playhead Position",
+      "holds": [
+       {
+        "kind": "Slider",
+        "name": "bar"
+       }
+      ]
+     }
+    ],
+    "value": "{{bar}}"
+   }
+  }
+ ],
+ "if_it_fails": {
+  "from": 3,
+  "to": 5,
+  "steps": [
+   {
+    "do": "press",
+    "any_window": true,
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Go to Marker"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "unsettled": "The menu names are English."
+}

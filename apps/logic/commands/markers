@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""markers "text in window title" [go NAME | delete NAME]
+Lists the project's markers with their bars, or moves the playhead to the marker called NAME, or deletes that marker.
+A name that several markers have, or none, is refused with the names there are. Logic comes to the front. Not saved."""
+import json, os, re, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__)
+here = os.path.dirname(os.path.realpath(__file__)); hands = os.path.join(here, "../../../bin/hands")
+if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] not in ("go", "delete")): sys.exit(__doc__)
+project = sys.argv[1]
+def recipe(name, **args):
+    cmd = [hands, "run", f"{here}/../recipes/{name}.json", "--project", project]
+    for k, v in args.items(): cmd += ["--arg", f"{k}={v}"]
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    if out.returncode != 0: sys.exit(f"{name} stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-8:]))
+    return out.stdout
+def parse(text):
+    """[(position, name), ...] in the list's order, and how many the list says there are."""
+    found, place = [], None
+    for line in text.splitlines():
+        m = re.search(r'Group "(\d+ \d+ \d+ \d+) ?"', line)
+        if m: place = m.group(1)
+        m = re.search(r'Cell "(.*?)" \(', line)
+        if m and place: found.append((place, m.group(1))); place = None
+    return found
+def markers(): return parse(recipe("read-markers"))
+if __name__ == "__main__":
+    other = busy.claim("logic", "markers")
+    if other: sys.exit(busy.words(other))
+    there = markers()
+    if len(sys.argv) == 2:
+        for i, (place, name) in enumerate(there, 1): print(f"{i}  {place}  {name}")
+        if not there: print("no markers")
+        sys.exit()
+    what, name = sys.argv[2:4]
+    hits = [i for i, (_, n) in enumerate(there, 1) if n == name]
+    if len(hits) != 1: sys.exit(f"{len(hits)} markers are called {name}. There are: " + (", ".join(n for _, n in there) or "none"))
+    place = there[hits[0] - 1][0]
+    recipe("go-to-marker-number", number=hits[0], bar=place.split()[0])
+    if what == "go": print(f"at {name}, {place}"); sys.exit()
+    recipe("delete-marker")
+    left = markers()
+    if left != there[:hits[0] - 1] + there[hits[0]:]: sys.exit(f"the list is not the old one without {name}: {left}")
+    print(f"deleted {name}, {place}; {len(left)} left")
