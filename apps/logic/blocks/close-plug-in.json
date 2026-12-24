@@ -1,0 +1,32 @@
+{
+ "name": "Close a plug-in's window",
+ "what": "Turns the plug-in window of track 'track' back to its own picture (the Editor view) and closes it.",
+ "needs": [
+  "track"
+ ],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "steps": [
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "MenuButton",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "Editor"
+  },
+  {
+   "do": "close",
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  }
+ ]
+}

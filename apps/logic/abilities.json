@@ -25,6 +25,7 @@
    ["Give a track a send to a bus, or take it off", ["add-send", "remove-send"]],
    ["Switch a send off and on, point it at another bus, or take it before the fader", ["send-bypass", "send-to-other-bus", "send-position"]],
    ["List a track's plug-ins; add one, take one off, switch one off or on", ["plug-ins", "add-plug-in", "remove-plug-in", "plug-in-bypass"]],
+   ["Read all of a plug-in's own settings, and set any of them: numbers, lists, boxes", ["plug-ins", "plug-in-open", "plug-in-number", "plug-in-choice", "plug-in-switch", "plug-in-either-or", "plug-in-close"]],
    ["Send a whole track to a bus, to the main output or nowhere", ["track-output"]],
    ["Delete a track's automation", ["delete-automation"]],
    ["Fade the whole piece out at its end", ["main-fade-out"]],

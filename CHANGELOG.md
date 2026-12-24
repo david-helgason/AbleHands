@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.103 (2026-12-24)
+
+- Logic: `plug-ins` also lists a plug-in's own settings by name and sets them, any number in one go: `plug-ins "song" Bass set Compressor Threshold -20 Ratio 4`.
+  New recipes `plug-in-open`, `plug-in-number`, `plug-in-choice`, `plug-in-switch`, `plug-in-either-or` and `plug-in-close`; new blocks `open-plug-in`, `close-plug-in`.
+- `set` with `"by_description"`: `"within": "nearest"` takes the closest place a knob has; units are understood ("1.2 s", "3 kHz"); knobs that speak in words
+  ("1/8", "Off") work too. A knob that says nothing is refused before it is moved.
+- `choose-path` scrolls to its button first, reads a menu that hangs under its own button, and uses a menu that is already open.
+- The label in `right_of` may carry `nth`.
+
 ## 0.3.102 (2026-12-24)
 
 - Logic: new command `plug-ins` lists a track's plug-ins, adds one, removes one, or switches one off or on (recipes `add-plug-in`, `remove-plug-in`,

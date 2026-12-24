@@ -1,0 +1,55 @@
+{
+ "name": "Choose one of two in a plug-in",
+ "risk": "changes",
+ "what": "Sets a setting of a plug-in that is a row of buttons of which one is on, such as a Compressor's Peak/RMS, to the button 'to'.",
+ "needs": [
+  "track",
+  "setting",
+  "nth",
+  "to"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with Logic's own plug-ins. Works in the window that plug-in-open opened, and leaves it open for the next setting; plug-in-close closes it. 'setting' is the row's name in the Controls view without its colon; 'nth' counts from the top when several rows have that name, and is 1 otherwise.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{to}}",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "{{setting}}:",
+     "nth": "{{nth}}"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{to}}",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "{{setting}}:",
+     "nth": "{{nth}}"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ],
+    "value": "1"
+   }
+  }
+ ]
+}

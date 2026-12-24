@@ -209,6 +209,11 @@ if os.path.exists(hands):
         lay("blocks", "b", {"name": "b", "what": "b", "needs": ["n"], "steps": [{"do": "use", "block": "d"}]})
         check("blocks: a loop is refused", "ends up using itself" in told(f)[0], True)
 
+# ---------------------------------------------------------------- what a knob says
+if os.path.exists(hands):
+    for said, means in (("-12.1", "-12.1 "), ("+3.0 dB", "3.0 db"), ("−6 dB", "-6.0 db"), ("4.1:1", "4.1 :1"), ("1.2 kHz", "1200.0 hz"), ("2.30 s", "2300.0 ms"), ("50.0 ms", "50.0 ms"), ("-∞ dB", "-inf db"), ("1/4", "words"), ("Off", "words"), ("", "words")):
+        check("a knob says %r" % said, subprocess.run([hands, "says", said], capture_output=True, text=True, timeout=30).stdout.rstrip("\n"), means)
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

@@ -1,0 +1,25 @@
+{
+ "name": "Close a plug-in's window",
+ "risk": "changes",
+ "what": "Turns the open plug-in window of track 'track' back to the plug-in's own picture and closes it.",
+ "needs": [
+  "track"
+ ],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"close-plug-in": "eaa3b42a"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "close-plug-in"
+  },
+  {
+   "do": "expect",
+   "any_window": true,
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  }
+ ]
+}

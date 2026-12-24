@@ -459,6 +459,17 @@ struct Find {
     }
 }
 
+/// What a knob says, as a number and its unit: "-12.1", "0.0 dB", "2.1:1", "1.2 kHz", "-∞ dB".
+func saidNumber(_ said: String) -> (number: Double, unit: String)? {
+    let plain = said.replacingOccurrences(of: "−", with: "-").trimmingCharacters(in: .whitespaces)
+    if plain.hasPrefix("-∞") { return (-Double.infinity, plain.dropFirst(2).trimmingCharacters(in: .whitespaces)) }
+    let digits = plain.prefix { "+-.0123456789".contains($0) }
+    if plain.dropFirst(digits.count).hasPrefix("/") { return nil }      // a note length, "1/4": a word, not a one
+    return Double(digits).map { ($0, plain.dropFirst(digits.count).trimmingCharacters(in: .whitespaces)) }
+}
+func unitSize(_ unit: String) -> Double { ["khz": 1000, "s": 1000, "sec": 1000][unit.lowercased()] ?? 1 }
+func unitFamily(_ unit: String) -> String { ["khz": "hz", "s": "ms", "sec": "ms"][unit.lowercased()] ?? unit.lowercased() }
+
 /// A checkbox shows 0 or 1 and a mute or solo button "off" or "on": either spelling means the same.
 func switchState(_ v: String) -> Bool? { ["1", "on"].contains(v.lowercased()) ? true : ["0", "off"].contains(v.lowercased()) ? false : nil }
 func sameValue(_ a: String, _ b: String) -> Bool {
@@ -590,7 +601,7 @@ func narrowed(_ hits: [Node], _ find: Find, in roots: [Node]) throws -> [Node] {
     var out = hits.filter { node in find.holds.allSatisfy { h in node.kids.contains { h.fits($0) } } }
     if var label = find.rightOf.first {
         label.scopes = []
-        let labels = search(roots, label)
+        let labels = try narrowed(search(roots, label), label, in: roots)      // the label may say "nth" too: an equaliser has a "Frequency:" for each band
         guard labels.count == 1, let place = frame(labels[0].element) else { throw Trouble(message: "the label \(label.words) matched \(labels.count) controls") }
         func parent(_ path: String) -> String { path.split(separator: "/").dropLast().joined(separator: "/") }
         out = out.filter { hit in
@@ -1737,7 +1748,11 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         }
         if run.dry { return "would close \(oneLine(found))" }
         // swiftlint:disable:next force_cast
-        try perform(raw as! AXUIElement, kAXPressAction as String, "the close button of \(find.words)")
+        // Logic can report the press as failed and close the window all the same (seen with a plug-in's window):
+        // what counts is whether the window is gone.
+        do { try perform(raw as! AXUIElement, kAXPressAction as String, "the close button of \(find.words)") } catch {
+            guard waitFor(1.5, { !windowsOfLogic().contains { CFEqual($0.element, found.element) } }) else { throw error }
+        }
         log("did  close  \(oneLine(found))")
         // "may_ask": true is for a window whose app may first ask about unsaved changes: the step is then done
         // when the window is gone or still there, and the recipe's next step answers the question.
@@ -1803,21 +1818,90 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         if run.dry { return "would set \(oneLine(found)) to \(to)" + (confirm ? " and confirm" : "") }
         // A control that holds a number is asked for a number: given a word, Logic's tempo moved.
         let before = attribute(found.element, kAXValueAttribute) as? NSNumber
-        if before != nil, Double("\(to)") == nil { throw Trouble(message: "\(find.words) takes a number, not \"\(to)\": nothing was set") }
+        if before != nil, Double("\(to)") == nil, (step["by_description"] as? Bool) != true { throw Trouble(message: "\(find.words) takes a number, not \"\(to)\": nothing was set") }
         // "by_description": true: "to" is what the control should SAY (a send knob says its level in
         // dB, "-12.1"), not its raw value. The raw value is searched for by halving, each try read back.
         if (step["by_description"] as? Bool) == true {
-            guard let goal = Double("\(to)") else { throw Trouble(message: "by_description needs a number in \"to\"") }
-            let within = (step["within"] as? NSNumber)?.doubleValue ?? 0.5
-            func says() -> Double? {   // the number at the start of what it says: "-12.1", "0.0 dB"
-                guard let said = text(attribute(found.element, kAXValueDescriptionAttribute))?.replacingOccurrences(of: "−", with: "-") else { return nil }
-                return Double(said.prefix { "+-.0123456789".contains($0) })
+            // "within": how far off is still right; "nearest" takes the closest place the control has.
+            let nearest = (step["within"] as? String) == "nearest"
+            let within = nearest ? 0 : (step["within"] as? NSNumber)?.doubleValue ?? 0.5
+            func words() -> String? { text(attribute(found.element, kAXValueDescriptionAttribute)) }
+            // A knob of words ("1/4", "Off"): go through its places until it says the wanted one.
+            let asked0 = saidNumber("\(to)")
+            if nearest, asked0 == nil, let first = words() {
+                if first.caseInsensitiveCompare("\(to)") == .orderedSame { return "already says \(first): \(oneLine(found))" }
+                guard let lo = (attribute(found.element, kAXMinValueAttribute) as? NSNumber)?.doubleValue,
+                      let hi = (attribute(found.element, kAXMaxValueAttribute) as? NSNumber)?.doubleValue, hi - lo >= 1, hi - lo <= 300 else {
+                    throw Trouble(message: "\(find.words) says \(first) and does not go to \"\(to)\": it has too many places to go through, or another setting fixes it now. Nothing was set")
+                }
+                var heard: [String] = []
+                for k in stride(from: lo, through: hi, by: 1) {
+                    for _ in 0..<200 {
+                        let was = (attribute(found.element, kAXValueAttribute) as? NSNumber)?.doubleValue
+                        _ = AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: k))
+                        if (attribute(found.element, kAXValueAttribute) as? NSNumber)?.doubleValue == was { break }
+                    }
+                    usleep(40_000)
+                    let said = words() ?? ""
+                    if said.caseInsensitiveCompare("\(to)") == .orderedSame { log("did  set to say \(said)  \(oneLine(found))"); return "set \(find.words) to say \(said)" }
+                    if heard.last != said { heard.append(said) }
+                }
+                log("did  look for \(to) in vain  \(oneLine(found))")
+                throw Trouble(message: "\(find.words) never says \"\(to)\" (it says: \(heard.prefix(40).joined(separator: ", ")))" + putBack(found.element, before))
+            }
+            let unit0 = saidNumber(words() ?? "")?.unit ?? ((words() ?? "").caseInsensitiveCompare("Off") == .orderedSame ? asked0?.unit ?? "" : "")
+            guard let asked = asked0 else { throw Trouble(message: "by_description needs a number in \"to\"") }
+            guard saidNumber(words() ?? "") != nil || (words() ?? "").caseInsensitiveCompare("Off") == .orderedSame else { throw Trouble(message: "\(find.words) does not say its value in numbers (\(words() ?? "it says nothing")): nothing was set") }
+            guard asked.unit.isEmpty || unitFamily(asked.unit) == unitFamily(unit0) else { throw Trouble(message: "\(find.words) says \(words() ?? ""), not \(asked.unit): nothing was set") }
+            // Everything is compared in the unit the control showed at the start: a knob may go from "990 ms" to "1.0 s".
+            let goal = asked.number * unitSize(asked.unit.isEmpty ? unit0 : asked.unit) / unitSize(unit0)
+            func says() -> Double? {
+                // Some knobs rebuild their row when they move (Space Designer's Length): find the new one.
+                if words() == nil { _ = waitFor(1.5) { forgetReading(); if let again = try? resolve(find) { found = again }; return words() != nil } }
+                if words()?.caseInsensitiveCompare("Off") == .orderedSame { return -Double.infinity }   // under every number
+                return words().flatMap(saidNumber).map { $0.number * unitSize($0.unit.isEmpty ? unit0 : $0.unit) / unitSize(unit0) }
             }
             guard var lo = (attribute(found.element, kAXMinValueAttribute) as? NSNumber)?.doubleValue,
                   var hi = (attribute(found.element, kAXMaxValueAttribute) as? NSNumber)?.doubleValue else { throw Trouble(message: "\(find.words) has no range to search") }
             if let now = says(), abs(now - goal) <= within { return "already says \(now): \(oneLine(found))" }
             // Such knobs are quantised (a send knob has 128 places): search the places, not the raw range,
             // and give Logic a moment after each set before reading what the knob says.
+            if nearest {
+                // Each set moves such a knob one notch, however far away the value is. So walk towards the goal, in
+                // strides that double until it is passed and then halve, and stay on the nearer side of it.
+                func walk(_ up: Bool, _ notches: Int) -> Int {
+                    var moved = 0
+                    for _ in 0..<notches {
+                        let was = attribute(found.element, kAXValueAttribute) as? NSNumber
+                        _ = AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: up ? hi : lo))
+                        if was == nil { _ = says(); continue }      // the row was built anew: says() finds it again
+                        if (attribute(found.element, kAXValueAttribute) as? NSNumber) == was { break }
+                        moved += 1
+                    }
+                    usleep(50_000)
+                    return moved
+                }
+                var here = says() ?? -Double.infinity, stride = 1, passed = false
+                for _ in 0..<200 where here != goal {
+                    let up = here < goal
+                    if walk(up, stride) == 0 { break }              // the end of its range
+                    let next = says() ?? here
+                    if (next < goal) != up || next == goal {
+                        passed = true
+                        if stride == 1 {
+                            if abs(next - goal) > abs(here - goal) { _ = walk(!up, 1) }
+                            here = says() ?? next
+                            break
+                        }
+                    }
+                    here = next
+                    stride = passed ? max(1, stride / 2) : stride * 2
+                }
+                log("did  set to say \(to), says \(words() ?? "nothing")  \(oneLine(found))")
+                // A goal that was never passed lies outside the knob's range.
+                guard here == goal || passed else { throw Trouble(message: "\(find.words) should say \(to) but goes no further than \(words() ?? "\(here)")" + putBack(found.element, before)) }
+                return "set \(find.words) to say \(words() ?? "\(here)")"
+            }
             let places = (hi - lo) <= 1000 ? (hi - lo) : 127.0, unit = (hi - lo) / places, floor = lo
             func put(_ k: Double) -> Double {
                 // One set moves the knob only part of the way: repeat until its raw value stops moving
@@ -1845,8 +1929,8 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             lo = 0; hi = 0
             let end = says() ?? -Double.infinity
             log("did  set to say \(to), says \(end)  \(oneLine(found))")
-            guard abs(end - goal) <= within else { throw Trouble(message: "\(find.words) should say \(to) but says \(end)" + putBack(found.element, before)) }
-            return "set \(find.words) to say \(end)"
+            guard end == goal || end.isFinite, abs(end - goal) <= within else { throw Trouble(message: "\(find.words) should say \(to) but says \(words() ?? "\(end)")" + putBack(found.element, before)) }
+            return "set \(find.words) to say \(words() ?? "\(end)")"
         }
         // A control that already reads the value is left alone: Logic's tempo field, set to the tempo
         // it already has, falls to 5 bpm (seen on 13.0.1).
@@ -2070,12 +2154,16 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         // is at the button's place, submenus included, and a row deep inside takes a press
         // without the submenus being opened on screen.
         guard let wanted = step["to"] as? String else { throw Trouble(message: "choose-path needs \"to\"") }
-        let found = try resolve(find)
+        var found = try resolve(find)
         let look = step["only_look"] as? String
         if run.dry { return "would open \(oneLine(found)) and \(look.map { "check that \(wanted) is \($0)" } ?? "choose \(wanted)")" }
+        // Far down a long list (Space Designer's Filter Mode) a press opens nothing until the row is in sight.
+        if bringIntoView(found.element) { Thread.sleep(forTimeInterval: 0.4); found = try resolve(find) }
         guard let box = frame(found.element) else { throw Trouble(message: "\(find.words) has no place on screen") }
         let (_, root) = logic()
         func openMenu() -> AXUIElement? {
+            // A pop-up in a plug-in's Controls view holds its open menu itself, wherever that is drawn.
+            if let own = children(found.element).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) { return own }
             // The menu opens over the button, or just below or above it when there is room there.
             for point in [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY),
                           CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24)] {
@@ -2091,7 +2179,8 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             return nil
         }
         // The press answers only when the menu closes again, so its own result says nothing.
-        _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString)
+        // A menu left open from before is used as it is: a press would only close it.
+        if openMenu() == nil { _ = AXUIElementPerformAction(found.element, kAXPressAction as CFString) }
         log("did  open menu  \(oneLine(found))")
         var top: AXUIElement?
         if !waitFor(2, { top = openMenu(); return top != nil }) {
@@ -2234,7 +2323,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.102"
+let toolVersion = "0.3.103"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2830,6 +2919,9 @@ case "doctor":
     let check = Process(); check.executableURL = script
     do { try check.run() } catch { fail("the doctor script is not at \(script.path)") }
     check.waitUntilExit(); exit(check.terminationStatus)
+case "says":
+    // What the tool makes of a knob's words ("1.2 kHz"): its number in the smaller unit. Needs no app; for checks/units.py.
+    print(saidNumber(arguments.dropFirst().joined(separator: " ")).map { "\($0.number * unitSize($0.unit)) \(unitFamily($0.unit))" } ?? "words")
 case "read-file":
     // Reads the rows of a saved picture (optionally only a part: x y width height in pixels). For tuning the reader offline.
     let rest = Array(arguments.dropFirst())

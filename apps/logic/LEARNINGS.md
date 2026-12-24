@@ -84,6 +84,16 @@ Longer measurements and how they were made are in `reference/`.
   top, or into the uppermost empty slot when one was removed from between. Slots shorten names (Space Designer reads "Space D").
 - **A plug-in's window opens with it, is named after the track, and counts as a dialog:** the tool does nothing else until it is closed
   (`close --in-dialog --kind Window --name TRACK`). Its bottom line says the plug-in's full name. `add-plug-in` checks that and closes it.
+- **A plug-in's settings have names only in its Controls view.** In its own picture (Editor) most knobs are nameless. The "100 %" button at the top right
+  has a row Controls: every setting is then a line with its name, value and knob. It works for effects and for instruments alike
+  (seen in Compressor, Channel EQ, Space Designer and E-Piano). `plug-ins … settings NAME` lists them, `plug-ins … set NAME SETTING VALUE` sets them.
+- **One setting can decide another.** With the circuit types Studio VCA and Vintage Opto the Compressor's Peak/RMS is a fixed word and not two buttons.
+  Set the deciding one first.
+- **Space Designer answers late.** Its window takes 5 to 8 seconds to open, longer than Logic waits, so the press is reported as failed. Its
+  Length makes it work everything out again and build its rows anew: setting that one takes 10 to 50 seconds, other plug-ins' knobs about one.
+- **One set moves a plug-in's knob one notch,** however far away the value is, and its range is the number of notches (Threshold 100, an equaliser's
+  frequency 1050). `"within": "nearest"` therefore walks to the value instead of searching for it.
+- **A list row out of sight opens no menu.** The tool scrolls the row into view first.
 - **Everything about a send is in its own menu** (Button "list" beside the bus name): No Send, Pre Fader, Post Fader, Post Pan, another bus. A tick shows
   which place is on; `"do": "expect"` with `"in_menu"` reads it. Independent Pan in there is a switch of its own.
 - **A send removed from between two others leaves an empty slot,** and the next one goes there. `strip-send` counts the knobs from the top.

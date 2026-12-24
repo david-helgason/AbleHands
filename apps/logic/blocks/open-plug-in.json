@@ -1,0 +1,91 @@
+{
+ "name": "Open a plug-in as a list of its settings",
+ "what": "Opens the window of plug-in 'plug_in' (as its slot shows it) on track 'track', strip number 'number', and turns it to its Controls view, where every setting is a row with its name.",
+ "needs": [
+  "track",
+  "number",
+  "plug_in"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The window is named after the track, counts as a dialog and stops everything else until it is closed: close-plug-in goes with it.",
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "press",
+   "error_ok": true,
+   "note": "a large plug-in (Space Designer) takes longer to open than Logic waits, and the press is then reported as failed",
+   "find": {
+    "kind": "Button",
+    "name": "open",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "{{plug_in}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "MenuButton",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "timeout": 20
+  },
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "MenuButton",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "Controls"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "MenuButton",
+    "name": "Controls",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   }
+  }
+ ]
+}

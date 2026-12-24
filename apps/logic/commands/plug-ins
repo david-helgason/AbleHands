@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""plug-ins "text in window title" TRACK [add "MENU > PATH" | remove NAME | off NAME | on NAME]
-Lists what stands in a track's plug-in slots, from the instrument on, or adds, removes or switches one off or on.
+"""plug-ins "text in window title" TRACK [add "MENU > PATH" | remove NAME | off NAME | on NAME | settings NAME | set NAME SETTING VALUE ...]
+Lists what stands in a track's plug-in slots, from the instrument on, or adds, removes or switches one off or on,
+lists a plug-in's own settings, or sets some of them, any number in one go: a number ("-30", "1.2 s"), a row of a list, or on and off.
+Where several settings have one name the list calls them Frequency#1, Frequency#2 and so on; so does SETTING.
 "MENU > PATH" is the way through the slot's menu, such as "Dynamics > Compressor > Stereo". NAME is the full name or what the slot shows
 (Space Designer or Space D). A track or plug-in name that several have, or none, is refused with the names there are. Not saved."""
 import os, re, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__)
 here = os.path.dirname(os.path.realpath(__file__)); hands = os.path.join(here, "../../../bin/hands")
-if len(sys.argv) not in (3, 5) or (len(sys.argv) == 5 and sys.argv[3] not in ("add", "remove", "off", "on")): sys.exit(__doc__)
+does = sys.argv[3] if len(sys.argv) > 3 else ""
+if does == "set" and not (len(sys.argv) >= 7 and len(sys.argv) % 2) or does != "set" and len(sys.argv) != {"add": 5, "remove": 5, "off": 5, "on": 5, "settings": 5}.get(does, 3): sys.exit(__doc__)
 project, track = sys.argv[1:3]
 def run(*words):
     out = subprocess.run([hands, "--app", "com.apple.logic10", *words], capture_output=True, text=True)
@@ -32,6 +35,25 @@ def pick(there, name):
     hits = [n for n, _ in there if n.lower() == name.lower()] or [n for n, _ in there if len(short(n)) > 3 and short(name).startswith(short(n))]
     if len(hits) != 1: sys.exit(f"{len(hits)} slots show {name}. There are: " + (", ".join(n for n, _ in there) or "none"))
     return hits[0]
+def settings(text):
+    """[(name, nth, kind, value, choices), ...] out of what `see` prints of a plug-in's Controls view; kind is None for a heading."""
+    lines = re.findall(r'^((w\d+/\S+)/(\d+))\s+(\w+)(?: "(.*?)")?(?: =(.*?))?(?: \[[^\]]*\])? \(\S+? \S+\)$|^((w\d+/\S+)/(\d+))\s+(\w+)(?: "(.*?)")?(?: =(.*?))?(?: \[[^\]]*\])? \(\S+\)$', text, re.M)
+    rows, out, seen = {}, [], {}
+    for m in lines:
+        path, parent, _, kind, name, value = m[:6] if m[0] else m[6:]
+        rows.setdefault(parent, []).append((kind, name, value))
+    for row in rows.values():
+        if row[0][0] != "StaticText": continue
+        label, rest = row[0][2], row[1:]
+        if not label.endswith(":") or not rest:
+            continue
+        name = label[:-1]; seen[name] = nth = seen.get(name, 0) + 1
+        radios = [(n, v) for k, n, v in rest if k == "RadioButton"]
+        kind, value = {"Group": "number", "PopUpButton": "choice", "CheckBox": "switch", "RadioButton": "either-or"}.get(rest[0][0]), rest[0][2]
+        if radios: value = next((n for n, v in radios if v == "1"), "")
+        if kind: out.append((name, nth, kind, value, [n for n, _ in radios]))
+    tidy = lambda n: " ".join(n.split())      # Logic writes "Reverse :" and "Master  Gain:"
+    return [(tidy(n) if seen[n] == 1 else f"{tidy(n)}#{i}", n, i, k, v, c) for n, i, k, v, c in out]
 if __name__ == "__main__":
     other = busy.claim("logic", "plug-ins")
     if other: sys.exit(busy.words(other))
@@ -43,6 +65,24 @@ if __name__ == "__main__":
         run("select", "--kind", "LayoutArea", "--name", "Mixer", "--in", "Group:Mixer", "--number", str(number), "--project", project)
         return slots(run("see", "--max", "20000"), path)
     there = now()
+    if does in ("settings", "set"):
+        this = pick(there, sys.argv[4]); table = lambda: settings(run("see", "--under", "w0", "--max", "5000"))
+        recipe("plug-in-open", track=track, number=number, plug_in=this)
+        try:       # the window stops everything else in Logic, so it is closed whatever happens
+            every = table()
+            for wanted, value in zip(sys.argv[5::2], sys.argv[6::2]):
+                hits = [s for s in every if " ".join(wanted.lower().split()) == s[0].lower()]
+                if len(hits) != 1: sys.exit(f"{len(hits)} settings are called {wanted}. There are: " + ", ".join(s[0] for s in every))
+                _, name, nth, kind, _, _ = hits[0]
+                if kind == "switch": value = {"on": "1", "off": "0"}.get(value.lower(), value)
+                recipe("plug-in-" + kind, track=track, setting=name, nth=nth, **{"state" if kind == "switch" else "to": value})
+                every = table()      # one choice can bring other settings with it
+            if sys.argv[3] == "set": every = [s for s in every if s[0].lower() in [" ".join(w.lower().split()) for w in sys.argv[5::2]]]
+        finally: recipe("plug-in-close", track=track)
+        for shown, _, _, kind, value, choices in every:
+            print(f"{shown}: " + ({"1": "on", "0": "off"}.get(value, value) if kind == "switch" else value) + (f"  (of {' / '.join(choices)})" if choices else ""))
+        if not every: print("no settings with names")
+        sys.exit()
     if len(sys.argv) == 5:
         what, name = sys.argv[3:]
         if what == "add": recipe("add-plug-in", track=track, number=number, path=name, plug_in=([p for p in name.split(" > ") if p not in ("Stereo", "Dual Mono", "Mono", "Mono → Stereo", "Mono->Stereo")] or [name])[-1])

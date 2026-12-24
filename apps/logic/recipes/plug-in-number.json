@@ -1,0 +1,59 @@
+{
+ "name": "Set a number in a plug-in",
+ "risk": "changes",
+ "what": "Sets a setting of an open plug-in that is a number, such as a Compressor's Threshold, to 'to' (-30, 1.2 s, 3 kHz), or as near as the knob goes, reading back what it says. A knob that speaks in words (a Tremolo Rate of 1/8, Off) is gone through until it says 'to'. A value outside the knob's range is refused.",
+ "needs": [
+  "track",
+  "setting",
+  "nth",
+  "to"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with Logic's own plug-ins. Works in the window that plug-in-open opened, and leaves it open for the next setting; plug-in-close closes it. 'setting' is the row's name in the Controls view without its colon; 'nth' counts from the top when several rows have that name, and is 1 otherwise.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "set",
+   "in_dialog": true,
+   "find": {
+    "kind": "Slider",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "{{setting}}:",
+       "nth": "{{nth}}"
+      }
+     },
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "{{to}}",
+   "by_description": true,
+   "within": "nearest"
+  },
+  {
+   "do": "expect",
+   "timeout": 15,
+   "note": "Space Designer builds its rows anew after some changes",
+   "in_dialog": true,
+   "find": {
+    "kind": "Group",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "{{setting}}:",
+     "nth": "{{nth}}"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "name": "Choose from a list in a plug-in",
+ "risk": "changes",
+ "what": "Sets a setting of a plug-in that is a pop-up list, such as a Compressor's Circuit Type, to its row 'to'.",
+ "needs": [
+  "track",
+  "setting",
+  "nth",
+  "to"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with Logic's own plug-ins. Works in the window that plug-in-open opened, and leaves it open for the next setting; plug-in-close closes it. 'setting' is the row's name in the Controls view without its colon; 'nth' counts from the top when several rows have that name, and is 1 otherwise.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "steps": [
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "{{setting}}:",
+     "nth": "{{nth}}"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "{{to}}"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "{{setting}}:",
+     "nth": "{{nth}}"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ],
+    "value": "{{to}}"
+   }
+  }
+ ]
+}

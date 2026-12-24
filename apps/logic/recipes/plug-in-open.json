@@ -1,0 +1,32 @@
+{
+ "name": "Open a plug-in's settings",
+ "risk": "changes",
+ "what": "Opens plug-in 'plug_in' of track 'track', strip number 'number', in the view where every setting is a row with its name, and leaves it open to be read (hands see --under w0). Close it with plug-in-close: while it is open Logic counts it as a dialog and nothing else can be done.",
+ "needs": [
+  "track",
+  "number",
+  "plug_in"
+ ],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"open-plug-in": "d79f92d7"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "open-plug-in"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "MenuButton",
+    "name": "Controls",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   }
+  }
+ ]
+}
