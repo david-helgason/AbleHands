@@ -38,7 +38,8 @@ def heard(clip):
     return out
 
 def main():
-    plan = json.load(open(sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan()))
+    if "--out" in sys.argv: busy.folder_for(sys.argv[sys.argv.index("--out") + 1])
+    plan = busy.read(sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan(), "seats")
     state = ask({"ask": "state"}); tracks = [t["name"] for t in state["tracks"] if t.get("midi")]
     seats, channels = {}, {}
     for s in plan["seats"]:

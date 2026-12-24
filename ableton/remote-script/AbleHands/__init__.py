@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 46
+VERSION = 47
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -130,7 +130,8 @@ class AbleHands(ControlSurface):
                 answer = self._answer(question)
                 if question.get("ask") in ("style", "knobs") and getattr(self, "_heard", None): self._heard[-1].append(answer.get("ok") and answer.get("ready", True))
             except Exception as e:
-                answer = {"ok": False, "why": repr(e)}
+                missing = isinstance(e, KeyError) and len(e.args) == 1 and isinstance(question, dict) and isinstance(e.args[0], str) and e.args[0] not in question
+                answer = {"ok": False, "why": "%s needs \"%s\"" % (question.get("ask"), e.args[0]) if missing else repr(e)}
             try:
                 text = json.dumps(answer).encode("utf-8")
                 if len(text) > 8000:                       # too long for one message: the answer goes into a file
@@ -353,6 +354,9 @@ class AbleHands(ControlSurface):
     def _setup(self, seats):
         song = self.song()
         did = []
+        for seat in seats:       # all looked at before a track is made
+            for key in ("name", "port", "channel"):
+                if key not in seat: return {"ok": False, "why": "a seat needs \"%s\": %s" % (key, seat)}
         for seat in seats:
             t = self._find(seat)
             if t is None:
@@ -384,8 +388,30 @@ class AbleHands(ControlSurface):
         answer["did"] = did
         return answer
 
+    YESNO = ("on", "off", "do", "loop", "metronome", "punch_in", "punch_out", "overdub", "reenable", "delete", "clear", "stop", "all", "fire", "replace", "over",
+             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted")
+
+    def _wrong(self, q):
+        """What is wrong with the form of a question, or None. Text like "off" counts as yes in Python: it becomes what it says, anything else is refused."""
+        inner = q["set"] if isinstance(q.get("set"), dict) and q.get("ask") == "clipset" else {}
+        for place in (q, inner):
+            for key in self.YESNO:
+                if key == "fire" and q.get("ask") == "scenes": continue      # there it is a scene's name
+                if isinstance(place.get(key), str):
+                    word = place[key].strip().lower()
+                    if word in ("true", "on", "yes", "1"): place[key] = True
+                    elif word in ("false", "off", "no", "0", ""): place[key] = False
+                    else: return "%s is true or false, not %s" % (key, place[key])
+        if q.get("slot") is not None and (not isinstance(q["slot"], (int, float)) or isinstance(q["slot"], bool) or int(q["slot"]) != q["slot"] or q["slot"] < 0): return "slot is a whole number, counted from 0"
+        if q.get("ask") in ("clip", "arrange") and q.get("notes"):
+            if float(q["length"]) <= 0: return "length is a number of beats above 0"
+            if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
+        return None
+
     def _answer(self, q):
         ask = q.get("ask")
+        wrong = self._wrong(q)
+        if wrong: return {"ok": False, "why": wrong}
         if ask == "state": return self._state()
         if ask == "ready": return self._ready(q["seats"])
         if ask == "setup": return self._setup(q["seats"])
@@ -417,6 +443,7 @@ class AbleHands(ControlSurface):
         if ask == "monitor":   # track=NAME state=In|Auto|Off   (a track on In does not play its own clips)
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if q["state"] not in ("In", "Auto", "Off"): return {"ok": False, "why": "state is In, Auto or Off"}
             t.current_monitoring_state = {"In": 0, "Auto": 1, "Off": 2}[q["state"]]
             return {"ok": True}
         if ask == "arrange":   # notes into the Arrangement: track=NAME start=BEAT length=BEATS notes=[[pitch, start, duration, velocity], ...]
@@ -487,7 +514,7 @@ class AbleHands(ControlSurface):
             browser.load_item(found)
             return {"ok": True, "loaded": found.name}
         if ask == "find":      # instruments and instrument presets whose name holds every word: words=[...] [max=40]
-            words = [w.lower() for w in q.get("words", [])]; out = []; seen = [0]; top = int(q.get("max", 40))
+            words = q.get("words", []); words = [w.lower() for w in (words.split() if isinstance(words, str) else words)]; out = []; seen = [0]; top = int(q.get("max", 40))
             def walk(item, path, depth):
                 for c in item.children:
                     seen[0] += 1
@@ -537,7 +564,9 @@ class AbleHands(ControlSurface):
         if ask == "pan":       # a track's place between left (-1) and right (1): track=NAME [value=N]
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
-            if "value" in q: t.mixer_device.panning.value = max(-1.0, min(1.0, float(q["value"])))
+            if "value" in q:
+                if not -1 <= float(q["value"]) <= 1: return {"ok": False, "why": "pan goes from -1 (left) to 1 (right)"}
+                t.mixer_device.panning.value = float(q["value"])
             return {"ok": True, "value": t.mixer_device.panning.value, "shown": str(t.mixer_device.panning)}
         if ask == "heard":     # the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list
             log = list(getattr(self, "_heard", []))
@@ -568,7 +597,8 @@ class AbleHands(ControlSurface):
             seat.mute = seat is not play
             return {"ok": True, "ready": True, "plays": play.name, "technique": p.value, "knob": knob}
         if ask == "browse":    # names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]]
-            item = getattr(self.application().browser, q.get("in", "packs"))
+            item = getattr(self.application().browser, q.get("in", "packs"), None)
+            if item is None: return {"ok": False, "why": "Live's browser has no place called %s" % q.get("in")}
             for step in q.get("path", []):
                 item = next((c for c in item.children if c.name == step), None)
                 if item is None: return {"ok": False, "why": "nothing called %s there" % step}
@@ -631,6 +661,11 @@ class AbleHands(ControlSurface):
             # Sets what is given first: beat=N (playhead) loop=true|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true|false
             # punch_in=, punch_out=, overdub= (Arrangement MIDI overdub), reenable=true (automation that was overridden by hand takes over again)
             song = self.song()
+            if not isinstance(q.get("loop", True), (bool, int)): return {"ok": False, "why": "loop is true or false; loop_start and loop_length say where"}
+            if "signature" in q:
+                sig = q["signature"].split("/") if isinstance(q["signature"], str) else q["signature"]
+                if len(sig) != 2 or int(sig[1]) not in (1, 2, 4, 8, 16) or not 1 <= int(sig[0]) <= 99: return {"ok": False, "why": "signature is two numbers like [3, 4]; the second is 1, 2, 4, 8 or 16"}
+                q["signature"] = sig
             if "signature" in q: song.signature_numerator, song.signature_denominator = int(q["signature"][0]), int(q["signature"][1])
             if "loop_length" in q and float(q["loop_length"]) > 0:      # start before length could ask for a loop past the end Live allows: length first when it shrinks
                 if float(q["loop_length"]) < song.loop_length: song.loop_length = float(q["loop_length"])
@@ -679,6 +714,7 @@ class AbleHands(ControlSurface):
                 was = song.current_song_time
                 if "add" in q:
                     beat = float(q["add"]["beat"]); name = q["add"].get("name")
+                    if beat < 0: return {"ok": False, "why": "a locator stands at beat 0 or later"}
                 else:
                     found = [c for c in song.cue_points if c.name == q["remove"]]
                     if len(found) != 1: return {"ok": False, "why": "%d locators are called %s" % (len(found), q["remove"]), "marks": marks()}
@@ -794,9 +830,10 @@ class AbleHands(ControlSurface):
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             names = [r.name for r in self.song().return_tracks]; sends = list(t.mixer_device.sends)
-            for name, value in (q.get("set") or {}).items():
+            for name, value in (q.get("set") or {}).items():      # all looked at before any is set
                 if names.count(name) != 1: return {"ok": False, "why": "%d return tracks are called %s" % (names.count(name), name), "returns": names}
-                p = sends[names.index(name)]; p.value = max(p.min, min(p.max, float(value)))
+                if not 0 <= float(value) <= 1: return {"ok": False, "why": "a send goes from 0 to 1"}
+            for name, value in (q.get("set") or {}).items(): sends[names.index(name)].value = float(value)
             return {"ok": True, "sends": dict((names[i], [sends[i].value, str(sends[i])]) for i in range(min(len(names), len(sends))))}
         if ask == "bypass":    # switch a device on or off: track=NAME [device=N|NAME, default 0] [on=true|false] (on=false is bypassed)
             t = self._named(q["track"])
@@ -889,6 +926,7 @@ class AbleHands(ControlSurface):
             if c.has_envelopes and not q.get("automation"):
                 return {"ok": False, "why": "this clip changes controls over time, and in the Arrangement that stays on the track after the copy is deleted; give automation=true"}
             at = float(q["at"]); times = int(q.get("times", 1)); end = at + step * times
+            if times < 1: return {"ok": False, "why": "times is 1 or more"}
             if not q.get("over") and any(x.start_time < end and x.end_time > at for x in t.arrangement_clips):
                 return {"ok": False, "why": "%s already has Arrangement clips between beats %g and %g; give over=true" % (t.name, at, end)}
             for i in range(times): t.duplicate_clip_to_arrangement(c, at + i * step)
@@ -943,6 +981,7 @@ class AbleHands(ControlSurface):
         if ask == "rename":    # track=NAME to=NEW NAME
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if not str(q["to"]).strip(): return {"ok": False, "why": "to is the new name"}
             if self._named(q["to"]) is not None: return {"ok": False, "why": "a track called %s is already there" % q["to"]}
             t.name = q["to"]; return {"ok": True, "name": t.name}
         if ask == "duplicate": # track=NAME [name=NEW NAME]: a copy right after it, with its devices, clips and settings

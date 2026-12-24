@@ -19,7 +19,7 @@ def ask(**q):
     if r.returncode != 0: out(2, ready=False, why="the AbleHands script in Live does not answer")
     return json.loads(r.stdout)
 
-timeout = float(sys.argv[sys.argv.index("--timeout") + 1]) if "--timeout" in sys.argv else 150.0
+timeout = busy.number("--timeout", 150.0)
 names = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--timeout"]
 other = busy.claim("live", "waiting for the sounds")
 if other: out(1, ready=False, why=busy.words(other), busy=other)

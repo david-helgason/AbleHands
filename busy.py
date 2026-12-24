@@ -36,6 +36,32 @@ def options(doc, *known):
     wrong = [a for a in sys.argv[1:] if a.startswith("--") and a not in known]
     if wrong: sys.exit("unknown option %s\n\n%s" % (" ".join(wrong), doc))
 
+def _stop(why): print(json.dumps({"ok": False, "done": False, "ready": False, "why": why}, ensure_ascii=False)); sys.exit(1)
+
+def read(path, *keys):
+    """A JSON file somebody named, as a dict that holds the keys; anything else ends the command with one line saying what is wrong."""
+    try:
+        with open(path) as f: data = json.load(f)
+    except OSError as e: _stop("cannot read %s: %s" % (path, e.strerror))
+    except ValueError as e: _stop("%s is not JSON: %s" % (path, e))
+    if not isinstance(data, dict): _stop("%s holds no JSON object" % path)
+    missing = [k for k in keys if k not in data]
+    if missing: _stop("%s has no \"%s\"" % (path, missing[0]))
+    return data
+
+def folder_for(path):
+    """Asked before the work, not after it: can a file be written at this path? Makes its folder when it is missing."""
+    folder = os.path.dirname(os.path.abspath(path))
+    try: os.makedirs(folder, exist_ok=True)
+    except OSError as e: _stop("cannot make the folder %s: %s" % (folder, e.strerror))
+    if not os.access(folder, os.W_OK): _stop("cannot write in " + folder)
+
+def number(option, default):
+    """The number after an option on the command line."""
+    if option not in sys.argv: return default
+    try: return float(sys.argv[sys.argv.index(option) + 1])
+    except (ValueError, IndexError): _stop("%s needs a number" % option)
+
 def front():
     """The bundle id of the app in front, or None: for a command that must bring its app forward and puts the other one back."""
     text = subprocess.run("lsappinfo info -only bundleid $(lsappinfo front)", shell=True, capture_output=True, text=True).stdout

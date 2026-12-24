@@ -39,6 +39,7 @@ target = os.path.abspath(os.path.expanduser(args[0]))
 if not target.endswith(".als"): target += ".als"
 name = os.path.basename(target)[:-4]; project = os.path.join(os.path.dirname(target), name + " Project"); final = os.path.join(project, name + ".als")
 if os.path.exists(project): finish(1, "there is already %s: nothing is overwritten" % project)
+busy.folder_for(target)
 other = busy.claim("live", "save as")
 if other: finish(1, busy.words(other))
 state = ask({"ask": "state"})

@@ -18,9 +18,9 @@ def ask(q):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "20"], capture_output=True, text=True)
     if r.returncode != 0: print(json.dumps({"ready": False, "why": "the AbleHands script in Live does not answer"})); sys.exit(2)
     return json.loads(r.stdout)
-args = [a for a in sys.argv[1:] if not a.startswith("--")]; look = "--look" in sys.argv
+args = [a for i, a in enumerate(sys.argv[1:]) if not a.startswith("--") and sys.argv[i] != "--port"]; look = "--look" in sys.argv
 sys.path.insert(0, here); from plan import default_plan
-plan = json.load(open(args[0] if args else default_plan()))
+plan = busy.read(args[0] if args else default_plan(), "seats", *([] if "--port" in sys.argv else ["port"]))
 port = sys.argv[sys.argv.index("--port") + 1] if "--port" in sys.argv else plan["port"]
 seats = [{"name": s["name"], "port": port, "channel": s["channel"]} for s in plan["seats"]]
 did, wrong, missing = [], [], {}

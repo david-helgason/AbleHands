@@ -15,7 +15,7 @@ def out(d, code): print(json.dumps(d, ensure_ascii=False)); sys.exit(code)
 args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--seats"]
 if not args: sys.exit(__doc__)
 sys.path.insert(0, here); from plan import default_plan
-plan = json.load(open(sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan()))
+plan = busy.read(sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan(), "seats")
 seat = next((s for s in plan["seats"] if s["name"].lower() == args[0].lower()), None)
 if seat is None: out({"done": False, "why": "the seat plan has no seat called " + args[0]}, 1)
 table = plan.get("styles", {}).get(seat["sound"])

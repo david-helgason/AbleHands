@@ -25,12 +25,16 @@ here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bi
 def opt(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
 if len(sys.argv) < 2 or sys.argv[1].startswith("--") or opt("--beats") is None: sys.exit(__doc__)
-out = os.path.abspath(sys.argv[1]); beats = float(opt("--beats")); track = opt("--track", "Main"); start = int(opt("--start-bar", "1"))
+out = os.path.abspath(sys.argv[1]); beats = busy.number("--beats", 0); track = opt("--track", "Main"); start = int(busy.number("--start-bar", 1))
 stems = opt("--stems"); mix = opt("--mix", "Mix")
 rate = opt("--rate", "48000"); bits = opt("--bits", "24"); kind = opt("--type", "WAV").upper()
 ENDING = {"WAV": ".wav", "AIFF": ".aif", "FLAC": ".flac"}
 if kind not in ENDING: sys.exit("--type is WAV, AIFF or FLAC")
 ending = ENDING[kind]
+if beats <= 0: finish(1, why="--beats is a number above 0")
+if start < 1: finish(1, why="--start-bar is 1 or more")
+if os.path.splitext(out)[1].lower() not in (ending, ending + "f" if kind == "AIFF" else ending): finish(1, why="a %s file ends in %s" % (kind, ending))
+busy.folder_for(out)
 if stems: track = "All Individual Tracks"
 other = busy.claim("live", "an export")
 if other: finish(1, why=busy.words(other), busy=other)

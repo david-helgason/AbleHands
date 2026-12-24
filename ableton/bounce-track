@@ -8,7 +8,7 @@ set's rate) holds the track with its devices and the tail, from the start of its
 "starts_at_beat" says where that is. Faster than a real-time render and with no export dialog.
 Needs Live 12.3 or newer, the screen unlocked and look-only off; Live stays behind and stops
 playing. The set is left unsaved. One JSON line; exit 0 done, 1 not, 2 Live does not answer."""
-import json, os, shutil, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
 busy.options(__doc__)
 here = os.path.dirname(os.path.abspath(__file__)); H = os.path.join(here, "../bin/hands")
@@ -21,6 +21,7 @@ def ask(q, wait="30"):
 if len(sys.argv) != 3 or sys.argv[1].startswith("--"): sys.exit(__doc__)
 track, out = sys.argv[1], os.path.abspath(sys.argv[2])
 if os.path.exists(out): finish(1, why="already there, and nothing is overwritten: " + out)
+busy.folder_for(out)
 other = busy.claim("live", "bouncing " + track)
 if other: finish(1, why=busy.words(other), busy=other)
 state = ask({"ask": "state"})
@@ -35,9 +36,20 @@ r = ask({"ask": "duplicate", "track": track, "name": COPY})
 if not r.get("ok"): finish(1, why=r.get("why"))
 def fail(why): ask({"ask": "delete", "track": COPY}); finish(1, why=why)
 ask({"ask": "mute", "track": COPY, "on": False})
+ask({"ask": "monitor", "track": COPY, "state": "Auto"})      # Live bounces no track whose monitoring is In, as every seat's is
 ask({"ask": "show", "track": COPY})
 x = subprocess.run([H, "menu", "Edit > Bounce Track in Place", "--project", state.get("set") or "Untitled", "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60)
 if "pressed menu row" not in x.stdout: fail((x.stdout + x.stderr).strip().splitlines()[-1])
+# When Live cannot bounce it says so in an alert, and the script inside Live is silent until that is closed.
+time.sleep(1.0)
+if subprocess.run([os.path.join(here, "ask"), '{"ask": "version"}', "20"], capture_output=True).returncode != 0:
+    title = state.get("set") or "Untitled"
+    def hands(*a): return subprocess.run([H, *a, "--app", "com.ableton.live"], capture_output=True, text=True, timeout=30).stdout
+    said = " ".join(re.findall(r"^w0/\S+\s+StaticText =(.*?)(?: \[|$)", hands("see", "--max", "20"), re.M)) if "AXDialog" in hands("where").split("w1")[0] else ""
+    if said:
+        shut = "pressed" in hands("press", "--kind", "Button", "--name", "OK", "--in-dialog", "--project", title)
+        why = "Live says: " + said + ("" if shut else " (its alert is still open: close it, then delete the track \"%s\")" % COPY)
+        fail(why) if shut else finish(1, why=why)
 clips = []
 for _ in range(600):
     time.sleep(1.0)
@@ -49,7 +61,6 @@ else: fail("Live made no bounce within ten minutes")
 made = clips[0]["file"]; start = min(c["at"] for c in clips)
 time.sleep(0.5)
 ask({"ask": "delete", "track": COPY})
-os.makedirs(os.path.dirname(out), exist_ok=True)
 if os.path.basename(os.path.dirname(made)) == "Bounce":          # Live's own new file: it leaves the set with the copy
     shutil.move(made, out)
     if os.path.exists(made + ".asd"): os.remove(made + ".asd")

@@ -1,5 +1,22 @@
 # Changes
 
+## 0.3.75 (2026-12-24)
+
+Ableton Live's scripts given wrong values on purpose. The script inside Live is now version 47: run `ableton/live-setup` once.
+
+- `ableton/bounce-track` works on seats. Live bounces no track whose monitoring is In, as every seat's is, and said so in an alert
+  that silenced the script; the command waited for minutes. The copy it bounces is now on Auto, and an alert is read, closed and reported.
+- Text in place of true or false: `"on": "off"` switched mute, solo, the metronome or recording **on**. It now does what it says,
+  and other words are refused.
+- Refused before anything changes: a slot below 0 (it took the last one), a clip of no length (in the Arrangement Live keeps it
+  for good, and the track was silent afterwards), an empty track name, a pan or send out of range, `times` below 1, a locator before beat 0,
+  a seat without its port or channel (its track was made first). A missing argument is named.
+- `render` looks at all notes before it touches the set. A bad one used to stop it halfway.
+- `render`, `export`, `bounce-track`, `read-notes`, `live-save-as` check before the work that the file can be written.
+  `export` refuses a file ending that is not the type's (`o.wav` with `--type FLAC`).
+- `live-open --new ""` made a set called ".als". `live-seats --port NAME` without a file took the name for the file.
+- Files that are missing or hold no JSON are answered in one line.
+
 ## 0.3.74 (2026-12-24)
 
 Recipes given wrong values on purpose.

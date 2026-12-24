@@ -45,7 +45,7 @@ if len(args) < 2: sys.exit(__doc__)
 sys.path.insert(0, os.path.join(here, "..")); import busy
 other = busy.claim("live", "render")
 if other: print(json.dumps({"done": False, "why": busy.words(other), "busy": other})); sys.exit(1)
-tail = float(sys.argv[sys.argv.index("--tail") + 1]) if "--tail" in sys.argv else 3.0
+tail = busy.number("--tail", 3.0)
 def midi_file(path, plan):
     """A standard MIDI file as a job: notes by real time, in beats at 120."""
     d = open(path, "rb").read()
@@ -163,10 +163,26 @@ def sustain(notes, events):
     return out
 sys.path.insert(0, here); from plan import default_plan
 plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv else default_plan()
-if args[0].lower().endswith((".mid", ".midi")): job = midi_file(args[0], json.load(open(plan_file)))
+if args[0].lower().endswith((".mid", ".midi")): job = midi_file(args[0], busy.read(plan_file))
 else:
-    job = json.load(open(args[0]))
-    if "notes" in job: job = timed_notes(job, json.load(open(plan_file)))
+    job = busy.read(args[0])
+    if "notes" in job: job = timed_notes(job, busy.read(plan_file))
+def shape(job):
+    """What is wrong with the notes, or None. Asked before the set is touched: a bad note used to stop a render halfway, with the set changed."""
+    if not isinstance(job.get("seats"), dict): return "the notes need \"seats\": {TRACK: [[pitch, beat, length, velocity], ...]}"
+    try:
+        if not 20 <= float(job.get("tempo", 120)) <= 999: return "tempo goes from 20 to 999"
+        for name, notes in job["seats"].items():
+            for n in notes:
+                if len(n) == 3: n.append(100)
+                if not (0 <= int(n[0]) <= 127 and float(n[1]) >= 0 and float(n[2]) >= 0 and 0 <= float(n[3]) <= 127): return "%s: %s is no note [pitch 0-127, beat, length, velocity 0-127]" % (name, n)
+        if not any(job["seats"].values()): return "no notes"
+        for m in job.get("moves", []):
+            if len(m) != 4 or float(m[0]) < 0 or float(m[3]) != float(m[3]): return "%s is no move [beat, TRACK, KNOB, value]" % (m,)
+    except (TypeError, ValueError, KeyError, IndexError): return "the notes are not in the form {\"seats\": {TRACK: [[pitch, beat, length, velocity], ...]}}"
+bad = shape(job)
+if bad: fail(bad)
+busy.folder_for(args[1])
 tempo = float(job.get("tempo", 120)); seats = job["seats"]
 for name, events in job.get("pedal", {}).items():
     if name in seats: seats[name] = sustain(seats[name], events)
@@ -202,7 +218,7 @@ if fast: end = max((n[1] + n[2] for notes in seats.values() for n in notes), def
 if end <= 0: fail("no notes")
 moves = [list(m) for m in job.get("moves", [])]
 if "--plain-velocity" not in sys.argv:              # the quartets' long notes ignore velocity: loudness is their Dynamics knob
-    styles = json.load(open(plan_file)).get("styles", {}); by_velocity = json.load(open(plan_file)).get("velocity_sounds", []); lead = 0.12 * tempo / 60.0
+    styles = busy.read(plan_file).get("styles", {}); by_velocity = busy.read(plan_file).get("velocity_sounds", []); lead = 0.12 * tempo / 60.0
     sound = {t["name"]: (t.get("devices") or [""])[0] for t in state["tracks"]}
     for name, notes in seats.items():
         if sound.get(name) not in styles or sound[name] in by_velocity: continue   # "velocity_sounds": these follow velocity themselves
