@@ -84,6 +84,10 @@ This was made on one Mac. Before the first act anywhere else:
 `bin/hands where` says so when the Mac's screen is locked: Logic then reports no windows at all,
 and the tool refuses to act. Nothing can be done about it from here; ask for it to be unlocked.
 
+A small Logic window hides control bar buttons behind "more toolbar items", and recipes then find 0 controls:
+at about 1,425 points wide every recipe ran, narrower hides more and more of them. The display in the control bar can also show
+two "Playhead Position" groups (bars and time); the bars one holds a slider named `bar`.
+
 ## Rendering a passage
 
 `logic/render "$(logic/setting project)" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.

@@ -405,6 +405,10 @@ struct Find {
         value = raw["value"] as? String
         selected = raw["selected"] as? Bool
         scopes = try ((raw["in"] as? [[String: Any]]) ?? []).map(Find.init)
+        // Never dropped when written the wrong way: the find would match more than its writer meant.
+        if let given = raw["holds"], !(given is [[String: Any]]) { throw Trouble(message: "a find's \"holds\" is a list of finds: [{…}]") }
+        if let given = raw["in"], !(given is [[String: Any]]) { throw Trouble(message: "a find's \"in\" is a list of finds: [{…}]") }
+        for label in ["right_of", "below"] where raw[label] != nil && !(raw[label] is [String: Any]) { throw Trouble(message: "a find's \"\(label)\" is one find: {…}") }
         holds = try ((raw["holds"] as? [[String: Any]]) ?? []).map(Find.init)
         if let label = raw["right_of"] as? [String: Any] { rightOf = [try Find(label)] }
         if let label = raw["below"] as? [String: Any] { below = [try Find(label)] }
@@ -630,7 +634,12 @@ func resolve(_ find: Find) throws -> Found {
         ? roots.filter { plain.fits($0) }
         : try narrowed(search(roots, plain), plain, in: roots)
     note("find \(find.words): \(controlsRead - before) controls newly read in \(Int(Date().timeIntervalSince(searchStarted) * 1000)) ms")
-    guard hits.count == 1 else { throw Trouble(message: "\(find.words) matched \(hits.count) controls" + list(hits.map { ($0.path, $0.element) })) }
+    guard hits.count == 1 else {
+        // A toolbar in a narrow window keeps the buttons that do not fit behind one pop-up, and they are then no controls at all.
+        var overflow = Find(); overflow.kind = "PopUpButton"; overflow.name = "more toolbar items"
+        let hidden = hits.isEmpty && !find.scopes.isEmpty && find.scopes[0].kind?.lowercased() == "toolbar" && !search(roots, overflow).isEmpty
+        throw Trouble(message: "\(find.words) matched \(hits.count) controls" + (hidden ? ". It may be one of the buttons this toolbar hides behind \"more toolbar items\": make the window wider" : "") + list(hits.map { ($0.path, $0.element) }))
+    }
     return (hits[0].path, hits[0].element)
 }
 
@@ -2091,7 +2100,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.69"
+let toolVersion = "0.3.70"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

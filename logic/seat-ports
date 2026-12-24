@@ -16,6 +16,9 @@ def run(rname, **kw):
     cmd = [hands, "run", f"{here}/recipes/{rname}.json", "--project", project]
     for k, v in kw.items(): cmd += ["--arg", f"{k}={v}"]
     return subprocess.run(cmd, capture_output=True, text=True)
+sys.path.insert(0, here); import ports
+why = ports.missing(port)
+if why: sys.exit(why)
 other = busy.claim("logic", "pointing the seats at a port")
 if other: sys.exit(busy.words(other))
 text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout

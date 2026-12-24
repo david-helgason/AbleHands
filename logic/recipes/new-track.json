@@ -30,7 +30,7 @@
    "note": "the Track menu acts on the main window",
    "find": {
     "kind": "Window",
-    "name_has": "{{project}}"
+    "name_has": "- Tracks"
    }
   },
   {

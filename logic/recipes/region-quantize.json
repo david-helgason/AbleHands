@@ -17,6 +17,14 @@
  ],
  "steps": [
   {
+   "do": "raise",
+   "note": "the inspector stays on the old selection while another window of the project (a list, a Mixer) is the main one",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
    "do": "ensure",
    "note": "the Region inspector is in the Inspector",
    "find": {

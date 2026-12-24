@@ -55,7 +55,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      }
     ]
    },
@@ -69,7 +70,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      }
     ]
    },
@@ -83,7 +85,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      }
     ],
     "value": "{{bar}}"
@@ -97,7 +100,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      }
     ],
     "value": "1"

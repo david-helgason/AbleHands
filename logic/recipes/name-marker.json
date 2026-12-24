@@ -2,7 +2,7 @@
  "name": "Make a named marker at the playhead",
  "risk": "changes",
  "needs_front": true,
- "what": "Navigate > Create Marker at the playhead (move it first: go-to-bar), then writes {{name}} into the marker's text in the Marker List. The list is left open. Sends keystrokes to Logic (select all and the name), into the marker's own text editor only.",
+ "what": "Navigate > Create Marker at the playhead (move it first: go-to-bar), then writes {{name}} into the marker's text in the Marker List. The list is closed again. Sends keystrokes to Logic (select all and the name), into the marker's own text editor only.",
  "needs": [
   "name"
  ],
@@ -27,7 +27,13 @@
    "do": "wait",
    "find": {
     "kind": "CheckBox",
-    "name": "Edit Marker"
+    "name": "Edit Marker",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    },
    "timeout": 10
   },
@@ -42,7 +48,13 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
-    "name": "Edit Marker"
+    "name": "Edit Marker",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    },
    "is": "1"
   },
@@ -50,7 +62,13 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
-    "name": "Edit"
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    },
    "is": "1",
    "note": "the editor takes no typing until its own Edit button is on"
@@ -58,20 +76,38 @@
   {
    "do": "click",
    "find": {
-    "kind": "TextArea"
+    "kind": "TextArea",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    }
   },
   {
    "do": "key",
    "find": {
-    "kind": "TextArea"
+    "kind": "TextArea",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    },
    "key": "select-all"
   },
   {
    "do": "type",
    "find": {
-    "kind": "TextArea"
+    "kind": "TextArea",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    },
    "text": "{{name}}"
   },
@@ -79,7 +115,13 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
-    "name": "Edit"
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    },
    "is": "0"
   },
@@ -87,7 +129,13 @@
    "do": "ensure",
    "find": {
     "kind": "CheckBox",
-    "name": "Edit Marker"
+    "name": "Edit Marker",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
    },
    "is": "0"
   },
@@ -95,9 +143,31 @@
    "do": "expect",
    "find": {
     "kind": "Cell",
-    "name": "{{name}}"
+    "name": "{{name}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Marker List"
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "note": "an extra project window would stand in the way of recipes that look for one",
+   "find": {
+    "kind": "Window",
+    "name_has": "Marker List"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "Marker List"
    }
   }
  ],
- "unsettled": "Seen on Logic 13.0.1: the new marker is the selected one. A second marker where one already stands is not tried. The list's Edit and Edit Marker names are English."
+ "unsettled": "Seen on Logic 13.0.1: the new marker is the selected one. Where a marker already stands no second one is made: that one gets the new name. The list's Edit and Edit Marker names are English."
 }

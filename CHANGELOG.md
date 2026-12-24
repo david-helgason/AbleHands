@@ -1,5 +1,19 @@
 # Changes
 
+## 0.3.70 (2026-12-24)
+
+- Logic in a small window: a toolbar hides the buttons that do not fit, and most recipes then found "0 controls".
+  The message now says that the button may be hidden and that a wider window brings it back.
+- The recipes that need Logic's main window name it by "- Tracks", so an open list or Mixer window of the
+  same project no longer stops them. The region recipes make it the main window first: the inspector went on
+  showing the old selection behind a list window, and they refused.
+- `name-marker` closes the Marker List it opened, and works with the List Editors open.
+- The playhead recipes find the bars display when Logic shows the time display too.
+- `seat-add` and `seat-ports` check that the MIDI port exists before they touch anything, and `seat-add` takes
+  its new track away again when it cannot finish it.
+- A find whose `in`, `holds`, `right_of` or `below` is written the wrong way is refused. It was dropped without
+  a word, and the find then matched more than was meant.
+
 ## 0.3.69 (2026-12-24)
 
 - Nine more commands stop when somebody else is using the app (`busy.py`): `ableton/export`, `live-audio`,

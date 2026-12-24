@@ -34,7 +34,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      }
     ],
     "value": "{{bar}}"

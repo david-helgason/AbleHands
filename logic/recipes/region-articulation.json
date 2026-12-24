@@ -16,6 +16,14 @@
  "unsettled": "Seen on Logic 13.0.1: two Groups are named \"Piano Roll\"; the one holding CheckBox \"Collapse Mode\" has the editor's own Edit menu (Select > All). The inspector's pop-up sits below StaticText \"Articulation\" and changes only selected notes. Notes are LayoutItems \"Note at …\" with settable AXSelected (a press does not select). Key-switch notes (24 and up) inside an imported region do nothing.",
  "steps": [
   {
+   "do": "raise",
+   "note": "the inspector stays on the old selection while another window of the project (a list, a Mixer) is the main one",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
    "do": "ensure",
    "note": "with the Mixer open the region is not reliably the editor's subject",
    "find": {

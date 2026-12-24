@@ -23,6 +23,9 @@ def recipe(rname, **args):
 def tracks():
     text = subprocess.run([hands, "see", "--kind", "LayoutItem", "--max", "20000"], capture_output=True, text=True).stdout
     return {int(n): t for n, t in re.findall(r'LayoutItem "Track (\d+) “(.*?)”"', text)}
+sys.path.insert(0, here); import ports
+why = ports.missing(port)                 # looked at first: found out later, the new track is left behind without its input
+if why: sys.exit(why)
 other = busy.claim("logic", "adding a seat")
 if other: sys.exit(busy.words(other))
 before = tracks()
@@ -33,6 +36,11 @@ after = tracks()
 if len(after) != len(before) + 1 or after.get(last + 1) != name: sys.exit(f"expected {name} as track {last + 1}, found {after}")
 # The strip's own setting menu, not the Library: with the Library open every find takes half a
 # minute. load-setting renames the track back, which also puts the name on the Mixer strip.
-recipe("load-setting", number=last + 1, track=name, was="Deluxe Classic", path=patch, sound=patch.split(" > ")[-1])
-recipe("midi-input", track=name, port=port, channel=channel)
+try:
+    recipe("load-setting", number=last + 1, track=name, was="Deluxe Classic", path=patch, sound=patch.split(" > ")[-1])
+    recipe("midi-input", track=name, port=port, channel=channel)
+except SystemExit as stopped:
+    # The track made a moment ago is no seat: take it away again, so that a second try starts clean.
+    out = subprocess.run([hands, "run", f"{here}/recipes/delete-track.json", "--project", project, "--allow-final", "--arg", f"number={last + 1}", "--arg", f"track={name}"], capture_output=True, text=True)
+    sys.exit(f"{stopped}\n" + ("the new track was removed again" if out.returncode == 0 else f"the new track {last + 1} is still there, unfinished"))
 print(f"seat {name}: track {last + 1}, channel {channel}, patch {patch}")

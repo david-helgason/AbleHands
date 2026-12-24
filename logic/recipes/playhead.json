@@ -17,7 +17,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      },
      {
       "kind": "Toolbar",
@@ -35,7 +36,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      },
      {
       "kind": "Toolbar",
@@ -53,7 +55,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      },
      {
       "kind": "Toolbar",
@@ -71,7 +74,8 @@
     "in": [
      {
       "kind": "Group",
-      "name": "Playhead Position"
+      "name": "Playhead Position",
+      "holds": [{"kind": "Slider", "name": "bar"}]
      },
      {
       "kind": "Toolbar",

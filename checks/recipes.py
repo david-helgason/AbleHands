@@ -28,6 +28,14 @@ for f in files:
     used -= {"project", "home_folder", "next_track", "last_track"}
     listed = set(r.get("needs", [])) - {"project"}
     if used != listed: wrong.append(name + ": \"needs\" is %s but the steps use %s" % (sorted(listed), sorted(used)))
+    def shapes(x):
+        if isinstance(x, dict):
+            for k in ("in", "holds"):
+                if k in x and not isinstance(x[k], list): wrong.append(name + ': "%s" is a list of finds' % k)
+            for v in x.values(): shapes(v)
+        elif isinstance(x, list):
+            for v in x: shapes(v)
+    shapes(steps)
     if any("find" not in steps[i] for i in keyed): wrong.append(name + ": a type or key step needs a find")
     seen = r.get("verified", [])
     if not isinstance(seen, list) or any(not (isinstance(e, str) or (isinstance(e, dict) and isinstance(e.get("app"), str) and e["app"])) for e in seen):

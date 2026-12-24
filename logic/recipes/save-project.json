@@ -11,7 +11,7 @@
    "do": "raise",
    "find": {
     "kind": "Window",
-    "name_has": "{{project}}"
+    "name_has": "- Tracks"
    }
   },
   {
