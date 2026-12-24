@@ -1,7 +1,7 @@
 {
  "name": "Record onto one track from a bar",
  "risk": "changes",
- "what": "Checks that track number {{number}}, named {{track}}, has the focus (select its Mixer strip first), moves the playhead to bar {{bar}} and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region.",
+ "what": "Checks that track number {{number}}, named {{track}}, has the focus (select its Mixer strip first), moves the playhead to bar {{bar}} and starts recording; passes only if that track reports that it is recording. End it with the stop recipe, then check with has-region (delete an old region there first, or turn Replace on: a new take merges into it).",
  "needs": [
   "number",
   "track",
@@ -32,6 +32,22 @@
     "kind": "CheckBox",
     "id": "controlBar/playButton",
     "name": "Play",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "with Cycle on the take is folded into the cycle: turn it off first (cycle, state=0)",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/cycleButton",
+    "name": "Cycle",
+    "value": "0",
     "in": [
      {
       "kind": "Toolbar",
@@ -73,7 +89,12 @@
      {
       "kind": "Group",
       "name": "Playhead Position",
-      "holds": [{"kind": "Slider", "name": "bar"}]
+      "holds": [
+       {
+        "kind": "Slider",
+        "name": "bar"
+       }
+      ]
      }
     ]
    },
@@ -88,7 +109,12 @@
      {
       "kind": "Group",
       "name": "Playhead Position",
-      "holds": [{"kind": "Slider", "name": "bar"}]
+      "holds": [
+       {
+        "kind": "Slider",
+        "name": "bar"
+       }
+      ]
      }
     ]
    },

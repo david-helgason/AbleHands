@@ -1,9 +1,11 @@
 # Changes
 
-## Next
+## 0.3.89 (2026-12-24)
 
 - Live: a slot number a track does not have is answered with the slots it has, for every question, not with a Python error.
   `clip` with `delete` says in `deleted` whether there was a clip. Script version 52.
+- Logic: `record-track` and `record` stop when Cycle is on, before anything is recorded: the take would be folded into the cycle.
+- Logic learnings: a second take merges into the old region unless Replace is on; Solo and Count In do no harm.
 
 ## 0.3.88 (2026-12-24)
 

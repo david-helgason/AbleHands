@@ -153,8 +153,12 @@ Longer measurements and how they were made are in `reference/`.
 - **Recording live notes:** start the sender a few seconds first (a track whose port does not exist cannot be armed),
   select the seat's strip, then `record-track`, `stop`, `has-region`. That recorded 10 takes of 10. Plain `record` sometimes recorded
   nothing, for no reason found.
-- **Switch Cycle off before recording** (`cycle` with `state=0`). `record-track` says it succeeded, but the notes are folded into the
-  cycle: eight notes over four bars came out on top of each other in one bar. Count In and Replace did no harm on an empty track.
+- **Switch Cycle off before recording** (`cycle` with `state=0`): `record-track` and `record` stop at it. With Cycle on the notes are
+  folded into the cycle: eight notes over four bars came out on top of each other in one bar.
+- **A second take joins the old one.** Record > Overlapping MIDI Recordings is on Merge: the region then holds both takes, and
+  `has-region` passes even if nothing new came in. Delete the old region first (`delete-region`), or switch Replace on
+  (`replace-mode`), which leaves only the new notes.
+- **Harmless while recording:** Count In, Solo mode, and another track soloed.
 - **Flashback Capture** gets notes into a region without recording: give a new MIDI port some seconds first.
 - **Play and stop from outside:** `mmc-listen`, then `apps/logic/tools/mmc.swift play|stop` on any virtual port.
 - **Shared tempo:** `sync-mode` with "Ableton Link" makes Logic a Link peer in 3.6 s; tempos go both ways, fractions
