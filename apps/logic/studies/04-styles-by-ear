@@ -7,7 +7,7 @@
 #   Cellos:    tremolo, trill (whole tone), accented sustain, staccato, sustain
 # Yes looks like: the model names the style of most notes without being told.
 cd "$(dirname "$0")/.." || exit 1
-P=$(./setting project)
+P=$(commands/setting project)
 while IFS=: read track number file; do
   echo "=== $track"
   studies/record-seat "$track" "$number" "studies/data/styles-$file.json" "study styles $file" | tail -1

@@ -7,8 +7,8 @@ last CC7 value: run studies/reset afterwards (the project is not saved). Yes loo
 sound level follows the fader alone or drops more than the fader says."""
 import json, os, re, subprocess, time
 here = os.path.dirname(os.path.realpath(__file__)); os.chdir(os.path.join(here, ".."))
-H = "../../bin/hands"; P = subprocess.run(["./setting", "project"], capture_output=True, text=True).stdout.strip()
-env = dict(os.environ, HANDS_MIDI_PORT=subprocess.run(["./setting", "midi_port"], capture_output=True, text=True).stdout.strip())
+H = "../../bin/hands"; P = subprocess.run(["commands/setting", "project"], capture_output=True, text=True).stdout.strip()
+env = dict(os.environ, HANDS_MIDI_PORT=subprocess.run(["commands/setting", "midi_port"], capture_output=True, text=True).stdout.strip())
 def hands(*a): return subprocess.run([H, *a], capture_output=True, text=True).stdout
 def strip():
     t = hands("see")

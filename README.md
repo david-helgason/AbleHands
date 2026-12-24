@@ -264,9 +264,9 @@ in every language; `hands menus` shows it for each row. The row is pressed throu
 like any other: no key is sent. One row must carry the shortcut, or the step fails.
 
 **What this buys in another language.** Proven by switching Live to German and back: with
-identifiers and shortcuts, `apps/ableton/export` and `apps/ableton/live-setup` found every control. What
+identifiers and shortcuts, `apps/ableton/commands/export` and `apps/ableton/commands/live-setup` found every control. What
 stays in the app's language is what a control *shows*: a switch reads "Aus" where it read "Off".
-A check on such a value needs the word in that language; `apps/ableton/export` carries the words of all
+A check on such a value needs the word in that language; `apps/ableton/commands/export` carries the words of all
 seven languages Live offers.
 
 **Let the tool write the find.** Pick a control from `hands see` and ask:
@@ -315,7 +315,7 @@ them for one run.
 
 A seat plan is a JSON file that says which seats there are: name, MIDI channel, sound and fader
 each, the MIDI port the notes arrive on, and optionally knobs, playing styles and a reverb bus.
-`apps/ableton/live-seats` makes the open set match it.
+`apps/ableton/commands/live-seats` makes the open set match it.
 
 - **Start from** [`apps/ableton/examples/simple-seats.json`](apps/ableton/examples/simple-seats.json):
   three seats on Drift, an instrument that comes with Live 12.
@@ -325,7 +325,7 @@ each, the MIDI port the notes arrive on, and optionally knobs, playing styles an
 - **Where yours is looked for,** in this order: the file named on the command line; the file
   named by `HANDS_SEATS`; `~/Library/Application Support/AbleHands/seats.json`;
   `apps/ableton/seats.json` (not shipped). With none, the scripts stop and say how to start.
-- **A sound this Live does not have** is named in the answer; `apps/ableton/live-sound` finds what is
+- **A sound this Live does not have** is named in the answer; `apps/ableton/commands/live-sound` finds what is
   there.
 
 ## Sending something back
@@ -374,10 +374,11 @@ by the report.
 | `.claude-plugin/`, `hooks/` | the Claude Code plugin: manifest, marketplace entry, and the session-start build |
 | `CHANGELOG.md` | what changed in each version |
 | `apps/` | one folder per app (`ableton`, `logic`, `whatsapp`, `textedit`), each with `SKILL.md` (how to work), `ABILITIES.md` (what can be done, generated), `LEARNINGS.md` (what the app does); `abilities.json` groups the abilities |
+| `apps/*/commands/`, `apps/*/recipes/` | the scripts to run, and the recipes: one JSON file per thing an app can be made to do |
 | `apps/ableton/reference/`, `apps/logic/reference/` | the longer measurements behind the learnings |
 | `apps/ableton/remote-script/` | the control script that runs inside Live |
 | `busy.py` | who is using Live or Logic now, so a long job is not walked into |
-| `apps/ableton/examples/*seats*.json`, `apps/ableton/plan.py` | seat plans to start from, and where your own plan is looked for |
+| `apps/ableton/examples/*seats*.json`, `apps/ableton/commands/plan.py` | seat plans to start from, and where your own plan is looked for |
 | `apps/logic/tools/` | small helpers: notes to MIDI file, test MIDI senders, play and stop by MMC, level meter, patch readers |
 | `apps/logic/studies/` | testing only: open questions about Logic as ready-to-run experiments, and the aids they use. Not needed to use the tool. |
 | `apps/logic/examples/`, `apps/ableton/examples/showpiece.json` | note files to render |

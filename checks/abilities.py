@@ -13,7 +13,7 @@ def command_says(path):
     t, name = open(path, errors="replace").read(), os.path.basename(path)
     m = None if t.startswith("#!/bin") else re.search(r'^"""(.*?)"""', t, re.S | re.M)
     lines = m.group(1).split("\n") if m else [x[1:] for x in re.match(r"#!.*\n((?:#.*\n)*)", t).group(1).split("\n")]
-    app = os.path.basename(os.path.dirname(path)); call, para, over = "", [], False
+    app = os.path.basename(os.path.dirname(os.path.dirname(path))); call, para, over = "", [], False
     for x in lines:
         u = re.search(r"\b%s/%s(?=\s|$)(.*)" % (app, re.escape(name)), x) or re.match(r"%s(?=\s+[\"A-Z])(.*)" % re.escape(name), x)
         if u:
@@ -48,7 +48,7 @@ def page(app, d, recipes, commands, asks):
     kinds = [k for k, x in (("recipe", recipes), ("command", commands), ("question to Live's script", asks)) if x]
     def link(ref):
         if ref.startswith("ask:"): return "`ask %s`" % ref[4:]
-        return "[`%s`](%s)" % (ref, "recipes/%s.json" % ref if ref in recipes else ref) + ("&nbsp;⚠️" if recipes.get(ref, {}).get("risk") == "final" else "")
+        return "[`%s`](%s)" % (ref, "recipes/%s.json" % ref if ref in recipes else "commands/" + ref) + ("&nbsp;⚠️" if recipes.get(ref, {}).get("risk") == "final" else "")
     out = []; w = out.append
     w("<!-- Written by checks/abilities.py. Do not edit: change abilities.json, or the recipe, command or question itself. -->")
     w("# %s: what AbleHands can do\n\n%s\n" % (d["app"], d["intro"]))
@@ -64,7 +64,7 @@ def page(app, d, recipes, commands, asks):
     if commands:
         w("## Commands\n\nRun from the repository's root. The rest of what each one takes and answers is at the top of its file.\n\n| Command | Does | Call |\n|---|---|---|")
         for c in sorted(commands):
-            call, does = command_says(os.path.join(root, "apps", app, c)); w("| [`apps/%s/%s`](%s) | %s | `%s` |" % (app, c, c, cell(does), call.replace("|", "\\|")))
+            call, does = command_says(os.path.join(root, "apps", app, "commands", c)); w("| [`apps/%s/commands/%s`](commands/%s) | %s | `%s` |" % (app, c, c, cell(does), call.replace("|", "\\|")))
         w("")
     if recipes:
         w('## Recipes\n\n`bin/hands run %s/recipes/NAME.json --project "text in the window title" --arg name=value`\n\n| Recipe | Arguments | Does | Proven on |\n|---|---|---|---|' % app)
@@ -85,7 +85,7 @@ def page(app, d, recipes, commands, asks):
 for app in APPS:
     folder = os.path.join(root, "apps", app); d = json.load(open(os.path.join(folder, "abilities.json")))
     recipes = {os.path.basename(p)[:-5]: json.load(open(p)) for p in glob.glob(os.path.join(folder, "recipes", "*.json"))}
-    commands = {n for n in os.listdir(folder) if "." not in n and os.path.isfile(os.path.join(folder, n)) and os.access(os.path.join(folder, n), os.X_OK)}
+    place = os.path.join(folder, "commands"); commands = {n for n in (os.listdir(place) if os.path.isdir(place) else []) if "." not in n and os.path.isfile(os.path.join(place, n)) and os.access(os.path.join(place, n), os.X_OK)}
     asks = questions(app); real = set(recipes) | commands | {"ask:" + a for a in asks}
     said = {r for g in d["abilities"] for i in g["items"] for r in i[1]}; also = set(re.findall(r"`([\w-]+)`", d.get("plumbing", "")))
     for r in sorted(said - real): wrong.append("apps/%s/abilities.json names %s, which does not exist" % (app, r))
@@ -93,7 +93,7 @@ for app in APPS:
     for a, (_, words) in asks.items():
         if not words: wrong.append("%s: the question %s has no description beside it in the script" % (app, a))
     for c in commands:
-        if not command_says(os.path.join(folder, c))[1]: wrong.append("apps/%s/%s does not say at its top what it does" % (app, c))
+        if not command_says(os.path.join(place, c))[1]: wrong.append("apps/%s/commands/%s does not say at its top what it does" % (app, c))
     new, f = page(app, d, recipes, commands, asks), os.path.join(folder, "ABILITIES.md")
     old = open(f).read() if os.path.exists(f) else ""
     if look and old != new: wrong.append("apps/%s/ABILITIES.md is out of date: run checks/abilities.py" % app)

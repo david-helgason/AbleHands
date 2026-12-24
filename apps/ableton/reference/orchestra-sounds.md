@@ -40,7 +40,7 @@ named after the seat with " short" added ("Violins I short"), made when first ne
 Short rack. Checked: violin groups Pizzicato, Spiccato, Staccato were told apart by the listening
 tool; a passage mixing Sustain, Tremolo and short styles on violin, horn and cello rendered in order.
 
-Styles while playing live: `apps/ableton/live-style SEAT STYLE` (without STYLE: lists them). A long
+Styles while playing live: `apps/ableton/commands/live-style SEAT STYLE` (without STYLE: lists them). A long
 style turns the seat's knob; a short one makes sure the second track listens on the seat's port
 and channel, sets its knob, unmutes it and mutes the seat; "normal" goes back. One `style` ask,
 about a tenth of a second. A second track is muted when made, so it never doubles its seat; a
@@ -71,7 +71,7 @@ stand-in) −19 to −15; Flute Hard, Flute Basic, Flute Double and Warm Analog 
 whatever the velocity. They are 8 to 12 dB louder than a quartet seat at full Dynamics (−24), so
 the seat plan sets their faders to 0.7 (−6 dB). Live's load with 18 tracks: 5 % average.
 
-So `apps/ableton/render` turns each long note's velocity into the seat's Dynamics knob a little
+So `apps/ableton/commands/render` turns each long note's velocity into the seat's Dynamics knob a little
 before the note (the loudest note of a chord counts; `--plain-velocity` turns this off).
 Knob moves that fall together travel in one `knobs` ask.
 
@@ -151,7 +151,7 @@ Brass Hits, Brass Rolls), Xylophone (Hits, Rolls), Marimba (Cloth Hits, Rubber H
 Vibraphone, Tubular Bells, Crotales, Timpani (one style): the ones with several styles have the
 "Articulation" knob. Orchestral Strings: "Strings Ensemble" has Legato, Tremolo, Staccato,
 Pizzicato. `apps/ableton/examples/orchestra-seats-sections.json` is the seat plan with the five string seats on the
-section racks, for `apps/ableton/live-seats FILE` or `apps/ableton/render --seats FILE`.
+section racks, for `apps/ableton/commands/live-seats FILE` or `apps/ableton/commands/render --seats FILE`.
 
 ## Orchestral Woodwinds (2026-12-22)
 
@@ -166,9 +166,9 @@ Each such seat's "knobs" also name "Articulation" at its "normal" position, so l
 the rack at rest there (a freshly loaded rack stands at 0, which on the clarinet is vibrato).
 
 Live does not save while recording ("Saving is not possible while recording.", one button; the
-`dialog` ask with press 0 closes it and the recording goes on). `apps/ableton/live-save` therefore
+`dialog` ask with press 0 closes it and the recording goes on). `apps/ableton/commands/live-save` therefore
 refuses while Live plays. Do not run live-seats or live-save while someone's render runs: check
-`pgrep -f apps/ableton/render` first.
+`pgrep -f apps/ableton/commands/render` first.
 
 Woodwind faders (Musicologist's levels, 2026-12-22): Flute -5.5 dB, Oboe -1.5, Clarinet -13,
 Bassoon -5.5. Ranges it found on the solo racks: Flute up to key 100 (103 silent), Oboe up to 91

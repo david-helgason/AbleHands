@@ -8,7 +8,7 @@ What AbleHands knows about driving Logic Pro (verified on 13.0.1).
 - `reference/`: the longer measurements, and the orchestra project the recipes were built around.
 - `recipes/`: one JSON file per thing Logic can be made to do (tracks, sounds, MIDI input,
   import, articulations, mixer, transport, sync, bounce). Each ends in a check.
-- `render`, `seat-import`, `seat-add`, `seat-ports`, `walk-inputs`: scripts that chain recipes.
+- `commands/`: scripts that chain recipes (`render`, `seat-add`, `live-ready` …).
 - `tools/`: helpers that do not touch Logic's windows (make a MIDI file from notes, send live
   MIDI, send play and stop, measure a bounce, read the articulations inside Logic's patches).
 - `studies/`: testing only. Questions still open, as experiments ready to run, and the aids

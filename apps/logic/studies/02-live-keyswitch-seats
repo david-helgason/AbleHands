@@ -4,7 +4,7 @@
 # (5 staccato for brass, 7 pizzicato for strings), a 1.5 s note, switch 0 (sustain), the note again.
 # Yes looks like: the first note is clearly shorter than the second.
 cd "$(dirname "$0")/.." || exit 1
-P=$(./setting project)
+P=$(commands/setting project)
 while IFS=: read track number file; do
   echo "=== $track"
   studies/record-seat "$track" "$number" "studies/data/keyswitch-$file.json" "study keyswitch $file"

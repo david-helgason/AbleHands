@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.87 (2026-12-24)
+
+- Every app folder has the same shape: its notes on top, and `commands/`, `recipes/`, `examples/`, `reference/` and `tools/` below,
+  as far as the app has them. The scripts that lay loose moved into `commands/`: `apps/ableton/render` is now
+  `apps/ableton/commands/render`. If you have scripts that call them, change the paths.
+
 ## 0.3.86 (2026-12-24)
 
 - The app folders moved one folder down, into `apps/`: `apps/ableton`, `apps/logic`, `apps/textedit`, `apps/whatsapp`.

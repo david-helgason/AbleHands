@@ -4,7 +4,7 @@ Part of the Ableton Live skill (`../SKILL.md`). Paths are as in that file.
 
 ## Export: Live's own, many times faster than real time (run 2026-12-22)
 
-`apps/ableton/export OUT.wav --beats N [--track NAME] [--start-bar N]` drives `File > Export
+`apps/ableton/commands/export OUT.wav --beats N [--track NAME] [--start-bar N]` drives `File > Export
 Audio/Video...` through `bin/hands`. Live need not be in front; the screen must be unlocked (and
 look-only off, as it is as a rule). 16 s of one seat is written in 0.4 s (3.4 s with the dialog work); a 41 s piece on
 sixteen tracks in 4.5 s.
@@ -41,7 +41,7 @@ Arrangement as automation. That automation then stays on the track: deleting the
 remove it, a later clip without an envelope plays under the old moves, and only a clip that
 brings an envelope for the same knob writes over it. So the seats themselves never get any:
 
-`apps/ableton/render NOTES OUT.wav --fast` asks the script to `stage` every seat that has notes: a
+`apps/ableton/commands/render NOTES OUT.wav --fast` asks the script to `stage` every seat that has notes: a
 copy of the track called "NAME ~export" (0.3 to 1.1 s each, sound and knobs included) gets the
 notes and one envelope per moved knob; then "Mix" is exported and `unstage` deletes the copies,
 automation and all. The seats' own Arrangement is emptied first (see above).
@@ -69,7 +69,7 @@ automation and all. The seats' own Arrangement is emptied first (see above).
 
 ### Other file types and sizes (2026-12-23)
 
-`apps/ableton/export` takes `--rate`, `--bits`, `--type WAV|AIFF|FLAC`, `--mono` and `--normalize`;
+`apps/ableton/commands/export` takes `--rate`, `--bits`, `--type WAV|AIFF|FLAC`, `--mono` and `--normalize`;
 every one is a control with an identifier in the dialog (`Base.SampleRateBox.SampleRate`,
 `Base.FileTypeBox.FileType`, `…BitDepthBox.BitDepth`, `Base.ConvertToMonoBox.ConvertToMono`).
 Checked by reading the files back: WAV 48 kHz 24 bit stereo (the default), FLAC 44.1 kHz 16 bit
@@ -78,7 +78,7 @@ dialog's last choices, so the command sets every one each time.
 
 ## Rendering to a file with no export dialog
 
-`apps/ableton/render NOTES.json OUT.wav`: the script writes the notes into the Arrangement, every seat
+`apps/ableton/commands/render NOTES.json OUT.wav`: the script writes the notes into the Arrangement, every seat
 plays into an audio track "Mix" (with Live's Reverb on it), and "Mix" is recorded into the track
 "Render" (`Song.record_mode`, real time). The file lands in the project's `Samples/Recorded`
 and is copied out. Learned on the way:
@@ -93,14 +93,14 @@ and is copied out. Learned on the way:
 - Checked: six seats, 8 beats at 90, file 8.45 s, 48 kHz 24 bit stereo, sound from second 0 to 6
   (peaks −14 to −23 dBFS), then the tail falls to −80. Not checked by ear.
 
-`apps/ableton/render SONG.mid OUT.wav` takes a standard MIDI file instead: each MIDI channel goes to the
+`apps/ableton/commands/render SONG.mid OUT.wav` takes a standard MIDI file instead: each MIDI channel goes to the
 seat that the seat plan gives that channel (channels with no seat are named in the answer as
 `unplaced_channels`). Live's script interface has no tempo changes over time, so the render keeps
 the file's own timing another way: every note is placed by its real time in seconds and Live runs
 at a fixed 120. Checked: a file with 4 beats at 120 then 4 beats at 60 and a 3 s tail gave a file
 of 9.09 s (6 + 3 expected).
 
-A notes file in the format of `apps/logic/render` (`{"notes": [[start s, pitch, velocity, length s,
+A notes file in the format of `apps/logic/commands/render` (`{"notes": [[start s, pitch, velocity, length s,
 channel, style], ...]}`) is taken as it is: one file serves both apps. A style name becomes the
 Technique knob of a quartet seat ("Tremolo" 127, "Sustain" 64, ...), short styles go to the
 seat's second track (see above); a style the sound has nothing for (col legno) is played as
@@ -129,13 +129,13 @@ own fader), and it stays so afterwards.
 
 ## Stopping a render; what a render leaves (2026-12-22)
 
-Send `apps/ableton/render` SIGTERM or SIGINT: it stops Live's recording and playing, puts monitoring,
+Send `apps/ableton/commands/render` SIGTERM or SIGINT: it stops Live's recording and playing, puts monitoring,
 mutes and knobs back, writes no file and exits 3 (checked: stopped after 9 s, the next render ran).
 SIGKILL leaves Live recording with seats on monitoring Auto: do not use it.
 A render leaves in the set: its notes as Arrangement clips on the seat tracks (replaced by the next
 render), a new audio clip on the "Render" track and a file under the project's Samples/Recorded,
 and any "SEAT short" track it had to make. None of it is heard when the seats are played live
-(monitoring In). The set then counts as changed; `apps/ableton/live-save` keeps it, nothing breaks if
+(monitoring In). The set then counts as changed; `apps/ableton/commands/live-save` keeps it, nothing breaks if
 it is not saved. One render at a time: two at once would share the tracks.
 
 The Spitfire String Quartet racks are silent below key 36 (Musicologist's measurement,
@@ -147,7 +147,7 @@ The Spitfire String Quartet racks are silent below key 36 (Musicologist's measur
 `apps/ableton/examples/showpiece.json` (Logic notes format, 296 notes, 38 s): pizzicato strings with
 harp and flute, a violin tune over tremolo with horn, staccato brass over spiccato strings, and a
 held chord faded out by controller 11 (which the render turns into Dynamics moves).
-`apps/ableton/render apps/ableton/examples/showpiece.json OUT.wav --tail 3` makes the second tracks it
+`apps/ableton/commands/render apps/ableton/examples/showpiece.json OUT.wav --tail 3` makes the second tracks it
 needs and takes about 45 s. What balancing it taught: short notes follow velocity and are far
 louder than long ones at the same velocity (pizzicato at velocity 100 peaked 15 dB over a full
 tremolo section; about 60 to 75 sits right), harp about 40, a flute tune about 45, brass

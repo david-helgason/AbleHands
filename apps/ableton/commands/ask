@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""One question to the AbleHands script inside Live:   apps/ableton/commands/ask '{"ask": "state"}'   or   apps/ableton/commands/ask state
+Prints the JSON answer; exit 2 when nothing answers. A question or an answer too long for one
+message (about 8000 bytes) travels in a file under ~/Library/Application Support/AbleHands/long,
+removed again here."""
+import json, os, socket, sys, tempfile
+q = sys.argv[1] if len(sys.argv) > 1 else "state"
+q = json.loads(q) if q.lstrip().startswith("{") else {"ask": q}
+text = json.dumps(q).encode(); mine = None
+if len(text) > 8000:
+    folder = os.path.expanduser("~/Library/Application Support/AbleHands/long"); os.makedirs(folder, exist_ok=True)
+    fd, mine = tempfile.mkstemp(suffix=".json", dir=folder)
+    with os.fdopen(fd, "wb") as f: f.write(text)
+    text = json.dumps({"question_in_file": mine}).encode()
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(float(sys.argv[2]) if len(sys.argv) > 2 else 6)
+try:
+    s.sendto(text, ("127.0.0.1", 19741)); got = s.recvfrom(65535)[0].decode()
+    a = json.loads(got)
+    if isinstance(a, dict) and "answer_in_file" in a:
+        got = open(a["answer_in_file"]).read(); os.remove(a["answer_in_file"])
+    print(got)
+except OSError: print('{"ok": false, "why": "the AbleHands script in Live does not answer"}'); sys.exit(2)
+finally:
+    if mine and os.path.exists(mine): os.remove(mine)

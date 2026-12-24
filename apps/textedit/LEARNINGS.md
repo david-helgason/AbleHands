@@ -25,6 +25,6 @@ What is true about TextEdit as far as this project knows. Everything was seen on
 
 - **File > Close is greyed while the app is not in front.** The window's own close button works (`"do": "close"` with `"may_ask": true`).
 - **The system's save sheet has the same identifiers everywhere,** in every language: `DontSaveButton` (Delete), `CancelButton`,
-  `OKButton` (Save), `saveAsNameTextField`. `apps/ableton/export` uses two of them.
+  `OKButton` (Save), `saveAsNameTextField`. `apps/ableton/commands/export` uses two of them.
 - **A menu row can be named by its shortcut:** `"row": "key:⌘N"` is File > New in every language. The row is pressed; no key is sent.
 - **Opening a file needs no recipe:** `open -g -a TextEdit FILE` opens it behind the other windows.

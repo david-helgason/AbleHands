@@ -37,13 +37,13 @@ Aim: as little screen pressing as possible. What it takes:
 `Application.press_current_dialog_button(n)`: **0 is Don't Save, 1 is Cancel, 2 is Save** (found
 by pressing each and watching the file's time and the set's contents). After Save or Don't Save
 Live loads the set again (the script is silent for 2 to 4 s and comes back). With no changes Live
-asks nothing and just loads it again. `apps/ableton/live-save` does this: 11 s with changes.
+asks nothing and just loads it again. `apps/ableton/commands/live-save` does this: 11 s with changes.
 A set saved while its MIDI port was away keeps the seats' inputs (they read empty, and come back
 with the port). Live's main volume is saved in the set: a set saved while it stood at silence
 opens silent.
 
 A new set without Save As: copy an existing `.als` inside its project folder under a new name
-and open the copy (`apps/ableton/live-open --new NAME`). Live takes it as a normal saved set of that
+and open the copy (`apps/ableton/commands/live-open --new NAME`). Live takes it as a normal saved set of that
 name, samples and sounds resolve as before, and later saves are dialog-free. Checked: copy made
 and opened, a fader changed, the first set opened again (the copy was saved on the way out and
 the first set came back unchanged).
@@ -52,7 +52,7 @@ the first set came back unchanged).
 
 The seat plan (see the skill's "The seat plan" for where it is looked for) lists each seat's
 channel, sound and fader, and the Mix track;
-`apps/ableton/live-seats` makes the open set match it by script alone (`--look` only compares,
+`apps/ableton/commands/live-seats` makes the open set match it by script alone (`--look` only compares,
 `--port NAME` overrides the port). With it the whole set can be rebuilt from an empty one, which
 matters because saving still needs the screen: Live has no call for it.
 
@@ -71,7 +71,7 @@ short" (Short All-in-one: spiccato). Only one is unmuted at a time.
   (the older `"short"` still works), makes it when it is not there, sets the knob, and mutes
   every other track of the seat (the tracks whose names start with "SEAT "). All of them keep
   receiving the notes while muted, so nothing has to be re-sent when the style changes.
-- `apps/ableton/live-style SEAT STYLE` and `apps/ableton/render` read the same tables; a render keeps a
+- `apps/ableton/commands/live-style SEAT STYLE` and `apps/ableton/commands/render` read the same tables; a render keeps a
   note under a track's "floor" on the seat's own sound and names its style in
   `styles_played_as_normal`.
 - The quartet tracks were made by duplicating the old quartet seats (a duplicate keeps the MIDI
@@ -160,19 +160,19 @@ sound on the tracks.
   answer, so `live-ready` says "could not tell".
 - The question comes even when Live is started by opening a set's file; that file is not opened.
 - **No** gives an empty set "Untitled" and the script answers 2 s later. Open your set from its
-  file afterwards (`apps/ableton/live-open`).
+  file afterwards (`apps/ableton/commands/live-open`).
 - **Yes** was not dependable: after a change made through the script (a track renamed) it gave
   "Untitled" without the change, and once it brought back the orchestra set that had been open
   before the scratch set, titled like the saved file. A set that came back this way should not be
   saved over the real one.
-- `apps/ableton/live-recover` says whether the question is up and what it asks; `--no` or `--yes`
+- `apps/ableton/commands/live-recover` says whether the question is up and what it asks; `--no` or `--yes`
   answers it. The buttons are found by their place (first No, second Yes), the same in every
   language (the quit question's first button was "Don't Save" in all seven).
 - A crash with nothing changed since the last save asks nothing.
 
 ## Audio settings: buffer size and latency (2026-12-23)
 
-`apps/ableton/live-audio` reads Live's sample rate, buffer size and latency from Settings > Audio
+`apps/ableton/commands/live-audio` reads Live's sample rate, buffer size and latency from Settings > Audio
 (`#audio.SampleRate`, `#audio.BufferSize`; the three latency lines by their place) and
 `--buffer N` picks another buffer size. On this Mac's own speakers at 48 kHz: 512 samples read
 12.9 ms, 256 samples 7.58 ms. A size Live does not offer is refused and nothing changes. The
@@ -180,7 +180,7 @@ audio device pop-ups have no identifier (see above).
 
 ## Reading a set file without Live (2026-12-23)
 
-A `.als` file is XML packed with gzip; `apps/ableton/set-info SET.als` reads it (`--brief` for one line
+A `.als` file is XML packed with gzip; `apps/ableton/commands/set-info SET.als` reads it (`--brief` for one line
 per track) and changes nothing. It gives which Live wrote the file, tempo, time signature, each
 track's kind, name, devices, MIDI input and channel, monitoring, fader, mute, its Session and
 Arrangement clips and automated knobs, the return tracks and the locators. Where things are in the
@@ -195,9 +195,9 @@ figure the script reports); tempo in the main track's mixer; the time signature 
 What it showed at once: the saved orchestra set still carried Arrangement clips on nine tracks
 from an earlier render that was saved with the set. They stay silent while the seats are on
 monitoring In, and `render --fast` clears the seats' Arrangement before it exports; a bare
-`apps/ableton/export` of such a set would include them.
+`apps/ableton/commands/export` of such a set would include them.
 
-`--notes` gives the Arrangement's notes as the NOTES.json that `apps/ableton/render` takes, so what a
+`--notes` gives the Arrangement's notes as the NOTES.json that `apps/ableton/commands/render` takes, so what a
 set holds can be rendered again. A looped clip is unrolled from `Loop/LoopStart`, `LoopEnd` and
 `StartRelative`; notes are under `Notes/KeyTracks/KeyTrack` (one per pitch, the pitch in
 `MidiKey`). Track names and devices read from the orchestra set's file matched what the script reported for

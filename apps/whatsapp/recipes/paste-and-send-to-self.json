@@ -2,7 +2,7 @@
  "name": "Send what is on the clipboard to yourself",
  "risk": "final",
  "app": "net.whatsapp.WhatsApp",
- "what": "USES THE CLIPBOARD (the caller must save and restore it; it may hold a secret, so never print or store it). With the chat with yourself open (recipe open-own-notes) and WhatsApp in front: pastes the clipboard into the message field through the Edit menu, presses Send, and checks that a sent message containing {{text}} is in the chat. The script apps/whatsapp/note-to-self puts the text on the clipboard, runs both recipes and puts the clipboard back.",
+ "what": "USES THE CLIPBOARD (the caller must save and restore it; it may hold a secret, so never print or store it). With the chat with yourself open (recipe open-own-notes) and WhatsApp in front: pastes the clipboard into the message field through the Edit menu, presses Send, and checks that a sent message containing {{text}} is in the chat. The script apps/whatsapp/commands/note-to-self puts the text on the clipboard, runs both recipes and puts the clipboard back.",
  "needs": [
   "text"
  ],

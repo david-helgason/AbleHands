@@ -9,26 +9,26 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 
 ### Set Live up
 
-- **Get Live from nothing to tracks that are ready to play, in one command**<br>[`live-setup`](live-setup)
-- **Say whether Live is listening on the right port and channels, and put it right**<br>[`live-ready`](live-ready) · `ask ready` · `ask setup`
-- **Make the open set match a seat plan: tracks, sounds, inputs, faders, knobs**<br>[`live-seats`](live-seats)
-- **Turn on a MIDI input port in Live's settings**<br>[`live-port`](live-port)
-- **Read the audio settings; change the output device or the buffer size**<br>[`live-audio`](live-audio)
-- **Answer the recovery question after a crash**<br>[`live-recover`](live-recover) · `ask dialog`
-- **Wait until freshly loaded sounds really sound**<br>[`sounds-ready`](sounds-ready)
+- **Get Live from nothing to tracks that are ready to play, in one command**<br>[`live-setup`](commands/live-setup)
+- **Say whether Live is listening on the right port and channels, and put it right**<br>[`live-ready`](commands/live-ready) · `ask ready` · `ask setup`
+- **Make the open set match a seat plan: tracks, sounds, inputs, faders, knobs**<br>[`live-seats`](commands/live-seats)
+- **Turn on a MIDI input port in Live's settings**<br>[`live-port`](commands/live-port)
+- **Read the audio settings; change the output device or the buffer size**<br>[`live-audio`](commands/live-audio)
+- **Answer the recovery question after a crash**<br>[`live-recover`](commands/live-recover) · `ask dialog`
+- **Wait until freshly loaded sounds really sound**<br>[`sounds-ready`](commands/sounds-ready)
 
 ### Sets and files
 
-- **Open a set, or make a new one for a song**<br>[`live-open`](live-open)
-- **Save the open set, also with the screen locked**<br>[`live-save`](live-save)
-- **Save the open set at a path you choose**<br>[`live-save-as`](live-save-as)
-- **Copy every file a set refers to into its folder, to move or share it**<br>[`collect`](collect)
-- **Say what a set file holds without opening Live**<br>[`set-info`](set-info)
+- **Open a set, or make a new one for a song**<br>[`live-open`](commands/live-open)
+- **Save the open set, also with the screen locked**<br>[`live-save`](commands/live-save)
+- **Save the open set at a path you choose**<br>[`live-save-as`](commands/live-save-as)
+- **Copy every file a set refers to into its folder, to move or share it**<br>[`collect`](commands/collect)
+- **Say what a set file holds without opening Live**<br>[`set-info`](commands/set-info)
 
 ### Sounds and mixing
 
-- **Find an instrument or preset by name and load it on a track**<br>[`live-sound`](live-sound) · `ask find` · `ask sound` · `ask browse`
-- **Change how a seat plays while it plays: tremolo, pizzicato, spiccato**<br>[`live-style`](live-style) · `ask style`
+- **Find an instrument or preset by name and load it on a track**<br>[`live-sound`](commands/live-sound) · `ask find` · `ask sound` · `ask browse`
+- **Change how a seat plays while it plays: tremolo, pizzicato, spiccato**<br>[`live-style`](commands/live-style) · `ask style`
 - **Set volume, pan, mute, solo and sends**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
@@ -40,7 +40,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Choose where a track's signal comes from and goes**<br>`ask route` · `ask monitor` · `ask arm`
 - **Write notes into a clip or the Arrangement**<br>`ask clip` · `ask arrange`
 - **Read, quantize and transpose the notes of a clip**<br>`ask notes` · `ask edit`
-- **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](read-notes)
+- **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](commands/read-notes)
 - **Draw a control's changes over a Session clip**<br>`ask automate` · `ask automated`
 - **Copy a Session clip into the Arrangement**<br>`ask place`
 - **Set a clip's colour, launch mode and launch quantization**<br>`ask clipset`
@@ -52,18 +52,18 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Start and stop Session clips**<br>`ask launch`
 - **Make, name, remove and jump to locators**<br>`ask marks`
 - **Record what is played into a track**<br>`ask take`
-- **Loop that take on another track with another sound**<br>[`loop-take`](loop-take)
+- **Loop that take on another track with another sound**<br>[`loop-take`](commands/loop-take)
 - **Keep what was just played, though nobody pressed record**<br>`ask capture`
 - **Take back or redo Live's last step**<br>`ask undo` · `ask redo`
 - **Select a track, open a clip, show a part of the window, zoom**<br>`ask show` · `ask zoom`
 
 ### Audio in and out
 
-- **Turn a notes file or MIDI file into audio, with one file per seat if wanted**<br>[`render`](render)
-- **Run Live's own export: WAV, AIFF or FLAC, any track**<br>[`export`](export)
-- **Give one track as an audio file and leave the set as it was**<br>[`bounce-track`](bounce-track)
-- **Split a recording into vocals, drums, bass and the rest**<br>[`stems`](stems)
-- **Turn a recording into notes, by Live's own estimate**<br>[`audio-to-notes`](audio-to-notes)
+- **Turn a notes file or MIDI file into audio, with one file per seat if wanted**<br>[`render`](commands/render)
+- **Run Live's own export: WAV, AIFF or FLAC, any track**<br>[`export`](commands/export)
+- **Give one track as an audio file and leave the set as it was**<br>[`bounce-track`](commands/bounce-track)
+- **Split a recording into vocals, drums, bass and the rest**<br>[`stems`](commands/stems)
+- **Turn a recording into notes, by Live's own estimate**<br>[`audio-to-notes`](commands/audio-to-notes)
 - **Put a recording into the set, and pin it to the grid**<br>`ask audio` · `ask warp`
 
 For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off.
@@ -74,29 +74,29 @@ Run from the repository's root. The rest of what each one takes and answers is a
 
 | Command | Does | Call |
 |---|---|---|
-| [`apps/ableton/ask`](ask) | One question to the AbleHands script inside Live: apps/ | `ask '{"ask": "state"}'` |
-| [`apps/ableton/audio-to-notes`](audio-to-notes) | Turn an audio recording into notes with Live's own conversion | `audio-to-notes FILE [--tempo BPM] [--kind melody\|harmony\|drums]` |
-| [`apps/ableton/bounce-track`](bounce-track) | One track of the Arrangement as an audio file, by Live's own Bounce Track in Place | `bounce-track TRACK OUT.wav` |
-| [`apps/ableton/collect`](collect) | Copy the files a Live set refers to into its project folder (File > Collect All and Save), so the folder can be moved or handed to somebody else | `collect` |
-| [`apps/ableton/export`](export) | Live's own export (File > Export Audio/Video...), driven through bin/hands: many times faster than real time, and Live need not be in front | `export OUT.wav --beats N [--track NAME] [--start-bar N]` |
-| [`apps/ableton/live-audio`](live-audio) | Live's audio settings: read them, or change the output device or the buffer size | `live-audio [--output TEXT] [--buffer N]` |
-| [`apps/ableton/live-open`](live-open) | Open a Live set in the running Live, with no screen: apps/ | `live-open SET.als [--discard]` |
-| [`apps/ableton/live-port`](live-port) | Does Live take notes from a MIDI input port? apps/ | `live-port PORT [--enable]` |
-| [`apps/ableton/live-ready`](live-ready) | Is Ableton Live listening on these seats? apps/ | `live-ready PORT NAME:CHANNEL[:INSTRUMENT] ... [--fix]` |
-| [`apps/ableton/live-recover`](live-recover) | After Live crashed: is it asking whether to recover, and answer it | `live-recover [--no\|--yes]` |
-| [`apps/ableton/live-save`](live-save) | Save the Live set that is open: apps/ | `live-save ["title text" --menu]` |
-| [`apps/ableton/live-save-as`](live-save-as) | Put the open Live set at a path of your choosing, and have it open from there | `live-save-as FOLDER/NAME.als` |
-| [`apps/ableton/live-seats`](live-seats) | Make the open Live set match the seat plan (apps/ableton/plan.py says where it is looked for) or another file: apps/ | `live-seats [FILE] [--port NAME] [--look]` |
-| [`apps/ableton/live-setup`](live-setup) | Everything needed for Ableton Live to play the seats, in one command | `live-setup PORT NAME:CHANNEL[:INSTRUMENT] ...  [--reload]` |
-| [`apps/ableton/live-sound`](live-sound) | Sounds on a seat in Live, by name | `live-sound --find WORDS...` |
-| [`apps/ableton/live-style`](live-style) | Change how a seat plays while it is played live: apps/ | `live-style SEAT STYLE [--seats FILE]` |
-| [`apps/ableton/loop-take`](loop-take) | Loop what was just recorded on another track, for "record what I play, loop it, try it on the strings" | `loop-take FROM TO [--knob Technique=127] [--bar 4] [--render OUT.wav] [--times 4] [--play]` |
-| [`apps/ableton/read-notes`](read-notes) | The notes as they now stand in Live's Arrangement, per seat, so that edits made in Live can come back | `read-notes [--out FILE] [--seats PLAN]` |
-| [`apps/ableton/reload`](reload) | Loads the installed script's new code into the running Live without restarting it (needs the explore marker file; see remote-script/AbleHands/__init__.py) | `reload` |
-| [`apps/ableton/render`](render) | Render notes through the Live set's seats to an audio file, with no export dialog | `render NOTES.json OUT.wav [--tail SECONDS]` |
-| [`apps/ableton/set-info`](set-info) | What a Live set file holds, read from the file itself: Live need not run, and nothing is changed | `set-info SET.als` |
-| [`apps/ableton/sounds-ready`](sounds-ready) | Wait until the sounds really sound: a freshly loaded one can stay silent for a minute or two | `sounds-ready [TRACK ...] [--timeout 150]` |
-| [`apps/ableton/stems`](stems) | Split a recording into stems with Live's own separation | `stems FILE FOLDER [--only vocals,drums,bass,others] [--high-quality]` |
+| [`apps/ableton/commands/ask`](commands/ask) | One question to the AbleHands script inside Live: apps/ableton/commands/ask '{"ask": "state"}' or apps/ableton/commands/ask state Prints the JSON answer; exit 2 when nothing answers | `ask` |
+| [`apps/ableton/commands/audio-to-notes`](commands/audio-to-notes) | Turn an audio recording into notes with Live's own conversion | `audio-to-notes` |
+| [`apps/ableton/commands/bounce-track`](commands/bounce-track) | One track of the Arrangement as an audio file, by Live's own Bounce Track in Place | `bounce-track` |
+| [`apps/ableton/commands/collect`](commands/collect) | Copy the files a Live set refers to into its project folder (File > Collect All and Save), so the folder can be moved or handed to somebody else | `collect` |
+| [`apps/ableton/commands/export`](commands/export) | Live's own export (File > Export Audio/Video...), driven through bin/hands: many times faster than real time, and Live need not be in front | `export` |
+| [`apps/ableton/commands/live-audio`](commands/live-audio) | Live's audio settings: read them, or change the output device or the buffer size | `live-audio` |
+| [`apps/ableton/commands/live-open`](commands/live-open) | Open a Live set in the running Live, with no screen: apps/ableton/commands/live-open SET.als [--discard] apps/ableton/commands/live-open --new NAME [--from SET.als] | `live-open` |
+| [`apps/ableton/commands/live-port`](commands/live-port) | Does Live take notes from a MIDI input port? apps/ableton/commands/live-port PORT [--enable] | `live-port` |
+| [`apps/ableton/commands/live-ready`](commands/live-ready) | Is Ableton Live listening on these seats? apps/ableton/commands/live-ready PORT NAME:CHANNEL[:INSTRUMENT] ... [--fix] apps/ableton/commands/live-ready --state | `live-ready` |
+| [`apps/ableton/commands/live-recover`](commands/live-recover) | After Live crashed: is it asking whether to recover, and answer it | `live-recover` |
+| [`apps/ableton/commands/live-save`](commands/live-save) | Save the Live set that is open: apps/ableton/commands/live-save ["title text" --menu] | `live-save` |
+| [`apps/ableton/commands/live-save-as`](commands/live-save-as) | Put the open Live set at a path of your choosing, and have it open from there | `live-save-as` |
+| [`apps/ableton/commands/live-seats`](commands/live-seats) | Make the open Live set match the seat plan (apps/ableton/commands/plan.py says where it is looked for) or another file: apps/ableton/commands/live-seats [FILE] [--port NAME] [--look] | `live-seats` |
+| [`apps/ableton/commands/live-setup`](commands/live-setup) | Everything needed for Ableton Live to play the seats, in one command | `live-setup` |
+| [`apps/ableton/commands/live-sound`](commands/live-sound) | Sounds on a seat in Live, by name: apps/ableton/commands/live-sound --find WORDS... instruments and presets in Live's browser whose name holds every word apps/ableton/commands/live-sound SEAT NAME\|PATH load that sound on the seat's track in place of its instrument apps/ableton/commands/live-sound SEAT what the seat's track holds now | `live-sound` |
+| [`apps/ableton/commands/live-style`](commands/live-style) | Change how a seat plays while it is played live: apps/ableton/commands/live-style SEAT STYLE [--seats FILE] apps/ableton/commands/live-style SEAT (lists the seat's styles) | `live-style` |
+| [`apps/ableton/commands/loop-take`](commands/loop-take) | Loop what was just recorded on another track, for "record what I play, loop it, try it on the strings" | `loop-take` |
+| [`apps/ableton/commands/read-notes`](commands/read-notes) | The notes as they now stand in Live's Arrangement, per seat, so that edits made in Live can come back | `read-notes` |
+| [`apps/ableton/commands/reload`](commands/reload) | Loads the installed script's new code into the running Live without restarting it (needs the explore marker file; see remote-script/AbleHands/__init__.py) | `reload` |
+| [`apps/ableton/commands/render`](commands/render) | Render notes through the Live set's seats to an audio file, with no export dialog | `render` |
+| [`apps/ableton/commands/set-info`](commands/set-info) | What a Live set file holds, read from the file itself: Live need not run, and nothing is changed | `set-info` |
+| [`apps/ableton/commands/sounds-ready`](commands/sounds-ready) | Wait until the sounds really sound: a freshly loaded one can stay silent for a minute or two | `sounds-ready` |
+| [`apps/ableton/commands/stems`](commands/stems) | Split a recording into stems with Live's own separation | `stems` |
 
 ## Questions to the script inside Live
 

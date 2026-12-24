@@ -12,17 +12,17 @@ Seen on Logic Pro 13.0.1, on one Mac. All 62 recipes were run and checked. What 
 ### Projects
 
 - **Make a new project with software instrument tracks**<br>[`new-project`](recipes/new-project.json)
-- **Open a recent project, save it, close it**<br>[`open-recent`](recipes/open-recent.json) · [`save-project`](recipes/save-project.json) · [`live-save`](live-save) · [`close-project`](recipes/close-project.json)&nbsp;⚠️
+- **Open a recent project, save it, close it**<br>[`open-recent`](recipes/open-recent.json) · [`save-project`](recipes/save-project.json) · [`live-save`](commands/live-save) · [`close-project`](recipes/close-project.json)&nbsp;⚠️
 - **Keep a version of the project before changing it**<br>[`new-alternative`](recipes/new-alternative.json)
-- **Say whether Logic is ready to play live notes, and put it right**<br>[`live-ready`](live-ready)
+- **Say whether Logic is ready to play live notes, and put it right**<br>[`live-ready`](commands/live-ready)
 - **Read the output device, buffer size and latency**<br>[`read-audio-settings`](recipes/read-audio-settings.json)
 
 ### Tracks and sounds
 
 - **Add, rename and delete tracks**<br>[`new-track`](recipes/new-track.json) · [`rename-track`](recipes/rename-track.json) · [`delete-track`](recipes/delete-track.json)&nbsp;⚠️ · [`delete-tracks`](recipes/delete-tracks.json)&nbsp;⚠️
 - **Load a sound by name, from the Library or the strip's own menu**<br>[`load-patch`](recipes/load-patch.json) · [`load-setting`](recipes/load-setting.json) · [`close-library`](recipes/close-library.json)
-- **Add a seat to the orchestra: track, sound, channel and port**<br>[`seat-add`](seat-add)
-- **Read and set a track's MIDI port and channel, or every seat's at once**<br>[`midi-input`](recipes/midi-input.json) · [`read-midi-input`](recipes/read-midi-input.json) · [`seat-ports`](seat-ports) · [`walk-inputs`](walk-inputs)
+- **Add a seat to the orchestra: track, sound, channel and port**<br>[`seat-add`](commands/seat-add)
+- **Read and set a track's MIDI port and channel, or every seat's at once**<br>[`midi-input`](recipes/midi-input.json) · [`read-midi-input`](recipes/read-midi-input.json) · [`seat-ports`](commands/seat-ports) · [`walk-inputs`](commands/walk-inputs)
 - **Give a track an articulation set, and let live notes switch it**<br>[`articulation-set`](recipes/articulation-set.json) · [`articulation-remote`](recipes/articulation-remote.json)
 
 ### Mixer
@@ -60,8 +60,8 @@ Seen on Logic Pro 13.0.1, on one Mac. All 62 recipes were run and checked. What 
 
 ### In and out
 
-- **Turn a notes file into audio played by the orchestra**<br>[`render`](render)
-- **Import a MIDI file, and put each part on its seat**<br>[`import-midi`](recipes/import-midi.json) · [`seat-import`](seat-import)
+- **Turn a notes file into audio played by the orchestra**<br>[`render`](commands/render)
+- **Import a MIDI file, and put each part on its seat**<br>[`import-midi`](recipes/import-midi.json) · [`seat-import`](commands/seat-import)
 - **Bounce some bars to a WAVE file**<br>[`bounce`](recipes/bounce.json)
 - **Write every track to its own file**<br>[`export-tracks`](recipes/export-tracks.json)
 - **Export the selected regions as MIDI**<br>[`export-selection-midi`](recipes/export-selection-midi.json)
@@ -74,15 +74,15 @@ Run from the repository's root. The rest of what each one takes and answers is a
 
 | Command | Does | Call |
 |---|---|---|
-| [`apps/logic/live-ready`](live-ready) | Is Logic ready to play live notes from PORT? | `live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]` |
-| [`apps/logic/live-save`](live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
-| [`apps/logic/qualify`](qualify) | Qualify the Logic recipes for this Logic version, on a throwaway project | `qualify [--no-record]` |
-| [`apps/logic/render`](render) | From a notes file to an audio file played by the seats, with no real-time playback: writes ~/Music/Logic/MIDI in/NAME.mid, clears the regions already in the project, imports the file onto the seats (seat-import), and bounces from bar 1 to the end as ~/Music/Logic/Bounces/NAME.wav | `render "text in window title" NOTES.json NAME [BPM]` |
-| [`apps/logic/seat-add`](seat-add) | Adds a seat at the end of the orchestra: a new software instrument track below the last track (new-track selects it, so the seat lands inside the stack), listening to CHANNEL on PORT (default: the midi_port setting), carrying the channel strip setting at the end of the path, e.g. "Orchestral > Woodwinds > Piccolo" (the strip's setting menu) | `seat-add "text in window title" NAME CHANNEL "SETTING > PATH" [PORT]` |
-| [`apps/logic/seat-import`](seat-import) | Imports a MIDI file made by tools/notes2mid.py and puts each part on its seat: the region "Channel N" goes to track N+OFFSET (default 1: track 1 is the stack) at bar 1 (a region "Channel N Pizzicato" too, and all its notes get that articulation), and the tracks the import made are deleted again | `seat-import "text in window title" FOLDER FILE.mid [OFFSET] [TEMPO]` |
-| [`apps/logic/seat-ports`](seat-ports) | Points every seat of the open project at the MIDI port called PORT, keeping each seat's channel | `seat-ports "text in window title" PORT [--save]` |
-| [`apps/logic/setting`](setting) | Prints one setting | `setting KEY` |
-| [`apps/logic/walk-inputs`](walk-inputs) | Walks the tracks of the open project and prints each one's MIDI input port and channel | `walk-inputs "text in the window title"` |
+| [`apps/logic/commands/live-ready`](commands/live-ready) | Is Logic ready to play live notes from PORT? | `live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]` |
+| [`apps/logic/commands/live-save`](commands/live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
+| [`apps/logic/commands/qualify`](commands/qualify) | Qualify the Logic recipes for this Logic version, on a throwaway project | `qualify` |
+| [`apps/logic/commands/render`](commands/render) | From a notes file to an audio file played by the seats, with no real-time playback: writes ~/Music/Logic/MIDI in/NAME.mid, clears the regions already in the project, imports the file onto the seats (seat-import), and bounces from bar 1 to the end as ~/Music/Logic/Bounces/NAME.wav | `render "text in window title" NOTES.json NAME [BPM]` |
+| [`apps/logic/commands/seat-add`](commands/seat-add) | Adds a seat at the end of the orchestra: a new software instrument track below the last track (new-track selects it, so the seat lands inside the stack), listening to CHANNEL on PORT (default: the midi_port setting), carrying the channel strip setting at the end of the path, e.g. "Orchestral > Woodwinds > Piccolo" (the strip's setting menu) | `seat-add "text in window title" NAME CHANNEL "SETTING > PATH" [PORT]` |
+| [`apps/logic/commands/seat-import`](commands/seat-import) | Imports a MIDI file made by tools/notes2mid.py and puts each part on its seat: the region "Channel N" goes to track N+OFFSET (default 1: track 1 is the stack) at bar 1 (a region "Channel N Pizzicato" too, and all its notes get that articulation), and the tracks the import made are deleted again | `seat-import "text in window title" FOLDER FILE.mid [OFFSET] [TEMPO]` |
+| [`apps/logic/commands/seat-ports`](commands/seat-ports) | Points every seat of the open project at the MIDI port called PORT, keeping each seat's channel | `seat-ports "text in window title" PORT [--save]` |
+| [`apps/logic/commands/setting`](commands/setting) | Prints one setting | `setting KEY` |
+| [`apps/logic/commands/walk-inputs`](commands/walk-inputs) | Walks the tracks of the open project and prints each one's MIDI input port and channel. apps/logic/commands/walk-inputs "text in the window title" It changes nothing but which track is selected (the last track stays selected) | `walk-inputs` |
 
 ## Recipes
 

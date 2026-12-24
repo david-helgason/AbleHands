@@ -7,8 +7,8 @@ a note that came out sustained still shows a high peak. Two controls frame it: n
 (must read high) and the proven way (must read low)."""
 import json, os, re, subprocess, sys, time
 here = os.path.dirname(os.path.realpath(__file__)); os.chdir(os.path.join(here, ".."))
-H = "../../bin/hands"; P = subprocess.run(["./setting", "project"], capture_output=True, text=True).stdout.strip()
-env = dict(os.environ, HANDS_MIDI_PORT=subprocess.run(["./setting", "midi_port"], capture_output=True, text=True).stdout.strip())
+H = "../../bin/hands"; P = subprocess.run(["commands/setting", "project"], capture_output=True, text=True).stdout.strip()
+env = dict(os.environ, HANDS_MIDI_PORT=subprocess.run(["commands/setting", "midi_port"], capture_output=True, text=True).stdout.strip())
 def hands(*a): return subprocess.run([H, *a], capture_output=True, text=True).stdout
 def peak():
     m = re.search(r'Button "peak level meter(?:, )?([^"]*)"', hands("see"))  # the first strip: the selected track, in the inspector

@@ -24,7 +24,7 @@ names are the same as the Live Object Model's, plus a few more.
 "Record what I play, loop it, try it on tremolo strings, send me the audio", run from start to end:
 `new` a MIDI track, `route` its input, `take` on and off, then
 
-    apps/ableton/loop-take "Keys" "Violins I quartet" --knob Technique=127 --play --render loop.wav
+    apps/ableton/commands/loop-take "Keys" "Violins I quartet" --knob Technique=127 --play --render loop.wav
 
 which writes the take as a looping Session clip on the other track, turns the knob, starts the loop
 and records four times round into a file. The knob stays where it was put, and the loop plays until
@@ -35,7 +35,7 @@ it is stopped (`launch` with `stop`). A test sender must stamp its notes with th
 
 One UDP message on this Mac carries at most 9216 bytes: a long answer made Live log "could not
 answer: OSError(40, 'Message too long')" and the asker saw silence; a long question (the notes of
-a whole piece for one seat) would not have left at all. Since script version 9, `apps/ableton/ask`
+a whole piece for one seat) would not have left at all. Since script version 9, `apps/ableton/commands/ask`
 and the script pass anything over 8000 bytes through a file under
 `~/Library/Application Support/AbleHands/long` (`question_in_file` / `answer_in_file`), removed
 after reading. Checked with a 900-note `arrange` question.
@@ -52,7 +52,7 @@ but pauses pack downloads; paused ones then read "press Enter to continue downlo
 install", and `hands download-pack` does all three.
 
 `explore` runs Python inside Live. It answers only while the marker file
-`~/Library/Application Support/AbleHands/ableton-explore` exists; `apps/ableton/reload` needs it too.
+`~/Library/Application Support/AbleHands/ableton-explore` exists; `apps/ableton/commands/reload` needs it too.
 
 ## What was tried of the questions
 
@@ -64,7 +64,7 @@ install", and `hands download-pack` does all three.
 - **Params**: tried on Reverb, Auto Filter, Compressor, Utility and EQ Eight. ms and s, Hz and kHz are understood, and a
   choice is given by its name ("Bell"). A value outside the range is refused and nothing in that message is changed.
 - **Automate**: a filter ramp of 200 Hz to 5 kHz and back moved the Frequency knob that way with the clip playing. A volume
-  swell copied with `place` came out in `apps/ableton/export`.
+  swell copied with `place` came out in `apps/ableton/commands/export`.
 - **Warp**: Live refuses a marker out of order with its neighbours and always keeps one, so the question slides the last old
   one out of the way first. It replaces the clip's markers.
 - **Audio**: a 2 s tone at 120 came in as 4 beats and sounded when launched. Gain 0.3 reads -6.2 dB.

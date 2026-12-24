@@ -1,7 +1,7 @@
 import CoreMIDI
 import Foundation
 // mmc play|stop|pause|record|rewind   sends one MIDI Machine Control message to every listener,
-// on a virtual MIDI source named by HANDS_MIDI_PORT (default "AbleHands"; see apps/logic/setting).
+// on a virtual MIDI source named by HANDS_MIDI_PORT (default "AbleHands"; see apps/logic/commands/setting).
 // Logic obeys only while its project has Project Settings > Synchronization > MIDI >
 // "Listen to MIDI Machine Control (MMC) input" on.
 let codes: [String: UInt8] = ["stop": 0x01, "play": 0x02, "deferred-play": 0x03, "rewind": 0x05, "record": 0x06, "record-exit": 0x07, "pause": 0x09]

@@ -3,7 +3,7 @@
 #                     ./build --if-needed  build only when bin/hands is missing or older than its
 #                                          source; says nothing when there is nothing to do
 #                     ./build --ship DIR   for another Mac: DIR/hands and DIR/midi-sources (what
-#                                          apps/logic/live-ready wants as apps/logic/out/midi-sources),
+#                                          apps/logic/commands/live-ready wants as apps/logic/out/midi-sources),
 #                                          Apple silicon and Intel, macOS 14.0 and later, unsigned
 #                                          beyond ad hoc: whoever ships them signs them
 # If a signing identity is named (env HANDS_SIGN_IDENTITY, or the first line of the git-ignored

@@ -5,7 +5,7 @@ Part of the Logic Pro skill (`../SKILL.md`). Paths are as in that file.
 ## The orchestra project
 
 Two names are settings, not fixed: the project (text in its window title) and the MIDI port the
-seats listen to. `apps/logic/setting project` and `apps/logic/setting midi_port` print them; put your own in
+seats listen to. `apps/logic/commands/setting project` and `apps/logic/commands/setting midi_port` print them; put your own in
 `apps/logic/settings.local.json` (not in the repository) or in `HANDS_PROJECT` / `HANDS_MIDI_PORT`.
 
 Track 1 is the summing stack "Orchestra" (fader at -10 dB), tracks 2-16 are the seats, each listening on the
@@ -15,8 +15,8 @@ Flute, Oboe, Clarinet, Bassoon, Horn, Tuba, Timpani and Harp are Sampler instrum
 Trombone are Studio Horns; the five strings are Studio Strings.
 The saved file is the clean template: after rendering, close with "Don’t Save" and reopen.
 
-Adding a seat: `apps/logic/seat-add "$(apps/logic/setting project)" Piccolo 16 "Orchestral > Woodwinds > Piccolo"` (7 s).
-Pointing every seat at another port: `apps/logic/seat-ports` (15 seats in 15 s); if the port does not exist, the first seat fails and nothing changes.
+Adding a seat: `apps/logic/commands/seat-add "$(apps/logic/commands/setting project)" Piccolo 16 "Orchestral > Woodwinds > Piccolo"` (7 s).
+Pointing every seat at another port: `apps/logic/commands/seat-ports` (15 seats in 15 s); if the port does not exist, the first seat fails and nothing changes.
 
 The stack is the inspector's first strip (`w0/7/0/1/0/0 LayoutItem "<name>"`), which must read "Orchestra". By hand:
 `hands select --kind LayoutArea --name Mixer --in Group:Mixer --number 1`.

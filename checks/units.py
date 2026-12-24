@@ -49,7 +49,7 @@ check("left on: nothing", lanes.left_on(LEFT % (0, "", "off")), ([], set()))
 check("left on: a muted seat", lanes.left_on(LEFT % (0, ", mute", "off")), ([], {2}))
 check("left on: solo, solo mode, output", len(lanes.left_on(LEFT % (1, ", solo", "on"))[0]), 3)
 check("lanes: a muted track", lanes.read(LEFT % (0, ", mute", "off"))[0], {2: "Horn"})
-shape = function("apps/ableton/render", "shape")
+shape = function("apps/ableton/commands/render", "shape")
 good = {"tempo": 100, "seats": {"Horn": [[60, 0, 1, 90], [62, 1, 0]]}, "moves": [[0, "Horn", "Track Volume", 0.85], [1, "Horn", "Technique", 127]]}
 check("notes: a good job, a missing velocity filled in", (shape(good), good["seats"]["Horn"][1]), (None, [62, 1, 0, 100]))
 for what, job in {"no seats": {"tempo": 100}, "tempo": {"tempo": 5000, "seats": {"Horn": [[60, 0, 1, 90]]}}, "pitch": {"seats": {"Horn": [[200, 0, 1, 90]]}},
@@ -62,14 +62,14 @@ check("midi file: a good note", misfit({"notes": [[0, 60, 90, 1, 16]], "signatur
 for what, job in {"channel 17": {"notes": [[0, 60, 90, 1, 17]]}, "pitch 200": {"notes": [[0, 200, 90, 1, 1]]}, "signature 4/5": {"notes": [], "signature": "4/5"}, "no notes key": {}, "a short note": {"notes": [[0, 60]]}}.items():
     check("midi file: refused: " + what, isinstance(misfit(job, 120), str), True)
 
-sustain = function("apps/ableton/render", "sustain")
+sustain = function("apps/ableton/commands/render", "sustain")
 notes = [[60, 0, 1, 90], [64, 1, 1, 90], [60, 2, 1, 90], [67, 6, 1, 90]]
 check("pedal: held to its lift, cut where the key is struck again", sustain(notes, [[0, 127], [4, 0]]), [[60, 0, 2, 90], [64, 1, 3, 90], [60, 2, 2, 90], [67, 6, 1, 90]])
 check("pedal: none", sustain(notes, []), notes)
 check("pedal: pressed after the key was let go", sustain(notes, [[1.5, 127], [3.5, 0]])[0], [60, 0, 1, 90])
 check("pedal: never lifted", sustain(notes, [[0, 127]])[1], [64, 1, 6, 90])
 
-heard = function("apps/ableton/read-notes", "heard")
+heard = function("apps/ableton/commands/read-notes", "heard")
 clip = {"at": 8.0, "end": 14.0, "start_marker": 0.0, "looping": True, "loop": [0.0, 4.0], "muted_notes": [[62, 1.0]],
         "notes": [[60, 0.0, 1.0, 90], [62, 1.0, 1.0, 90], [64, 3.0, 2.0, 90]]}
 check("clip: loop written out, cut at the loop and the clip's end, muted note left out", heard(clip),
@@ -124,21 +124,21 @@ cli = lambda *a: subprocess.run([sys.executable, os.path.join(root, "busy.py"), 
 first = json.loads(cli("take", "live", "a", "--minutes", "1").stdout); again = json.loads(cli("take", "live", "b", "--minutes", "5").stdout)
 check("busy: taken again by hand, it is extended", (first["ok"], again["ok"], again["held"]["what"], again["held"]["until"] > first["held"]["until"] + 200), (True, True, "b", True))
 cli("release", "live")
-for f, known in (("apps/ableton/export", "--app"), ("apps/logic/live-save", "--app")):
+for f, known in (("apps/ableton/commands/export", "--app"), ("apps/logic/commands/live-save", "--app")):
     line = next(l for l in open(os.path.join(root, f)) if l.startswith("busy.options("))
     check("options: %s still takes %s" % (f, known), '"%s"' % known in line, True)
 
 # A command that changes something on screen, or the open set, stops when somebody else is using the app.
 other = dict(env, ABLEHANDS_BUSY_WHO="Somebody")
 for app in ("live", "logic"): subprocess.run([sys.executable, os.path.join(root, "busy.py"), "take", app, "a test hold", "--minutes", "2"], capture_output=True, env=other)
-for f, args in (("apps/ableton/export", ["x.wav", "--beats", "4"]), ("apps/ableton/live-audio", []), ("apps/ableton/live-save", []), ("apps/ableton/live-open", ["x.als"]), ("apps/ableton/live-ready", ["no such port", "x:1", "--fix"]),
-                ("apps/logic/seat-add", ["x", "a", "1", "b", "All"]), ("apps/logic/seat-import", ["x", "a", "b"]), ("apps/logic/seat-ports", ["x", "All"])):
+for f, args in (("apps/ableton/commands/export", ["x.wav", "--beats", "4"]), ("apps/ableton/commands/live-audio", []), ("apps/ableton/commands/live-save", []), ("apps/ableton/commands/live-open", ["x.als"]), ("apps/ableton/commands/live-ready", ["no such port", "x:1", "--fix"]),
+                ("apps/logic/commands/seat-add", ["x", "a", "1", "b", "All"]), ("apps/logic/commands/seat-import", ["x", "a", "b"]), ("apps/logic/commands/seat-ports", ["x", "All"])):
     r = subprocess.run([sys.executable, os.path.join(root, f), *args], capture_output=True, text=True, timeout=30, env=env)
     check("busy: %s stops when the app is in use" % f, (r.returncode, "is in use: a test hold (Somebody)" in r.stdout + r.stderr), (1, True))
 for app in ("live", "logic"): subprocess.run([sys.executable, os.path.join(root, "busy.py"), "release", app], capture_output=True, env=other)
 
 # A misspelled option stops a command before it does anything.
-takes = [f for f in glob.glob(os.path.join(root, "apps", "*", "*")) + [os.path.join(root, "doctor")] if os.path.isfile(f) and "\nbusy.options(" in open(f, errors="replace").read()]
+takes = [f for f in glob.glob(os.path.join(root, "apps", "*", "commands", "*")) + [os.path.join(root, "doctor")] if os.path.isfile(f) and "\nbusy.options(" in open(f, errors="replace").read()]
 for f in takes:
     r = subprocess.run([sys.executable, f, "--no-such-option"], capture_output=True, text=True, timeout=30)
     check("options: %s refuses an unknown one" % os.path.relpath(f, root), r.stderr.split("\n")[0], "unknown option --no-such-option")

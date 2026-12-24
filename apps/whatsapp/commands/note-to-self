@@ -1,0 +1,16 @@
+#!/bin/sh
+# apps/whatsapp/commands/note-to-self "TEXT"   sends TEXT to your own WhatsApp notes chat ("My notes").
+# Brings WhatsApp to the front and sends to nobody but yourself.
+# USES THE CLIPBOARD: its text is held in memory (never written to a file, never printed),
+# replaced by TEXT for a moment and put back; anything on it that is not text is lost.
+# Do not run this unasked: the clipboard may hold a secret. Look-only must be off:
+# that is your call.
+[ -n "$1" ] || { echo 'usage: apps/whatsapp/commands/note-to-self "TEXT"'; exit 1; }
+cd "$(dirname "$0")/../../.." || exit 1
+H="bin/hands"; A=net.whatsapp.WhatsApp
+open -b $A; sleep 1.2
+$H run apps/whatsapp/recipes/open-own-notes.json --project WhatsApp | tail -1 | grep -q '^done' || { echo "could not open the chat with yourself"; exit 2; }
+old=$(pbpaste); printf '%s' "$1" | pbcopy
+$H run apps/whatsapp/recipes/paste-and-send-to-self.json --first-run --allow-final --arg text="$1" --project WhatsApp; code=$?
+printf '%s' "$old" | pbcopy
+exit $code

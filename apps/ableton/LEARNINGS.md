@@ -170,7 +170,7 @@ Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
 
 ## The script inside Live
 
-- **Live reads a script only when it starts.** Choosing it again in the settings starts the old code. `apps/ableton/reload` loads new code
+- **Live reads a script only when it starts.** Choosing it again in the settings starts the old code. `apps/ableton/commands/reload` loads new code
   into the running Live.
 - It is asked over UDP at 127.0.0.1:19741, about ten times a second. A message carries at most 9216 bytes on this Mac, so
   anything over 8000 goes through a file.

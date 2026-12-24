@@ -1,7 +1,7 @@
 import CoreMIDI
 import Foundation
 // playnotes FILE.json [WAIT]   plays {"notes": [[start s, pitch, velocity, length s, channel 1-16], ...], "controls": [...] (optional)}
-// on a virtual MIDI source named by HANDS_MIDI_PORT (default "AbleHands"; see apps/logic/setting).
+// on a virtual MIDI source named by HANDS_MIDI_PORT (default "AbleHands"; see apps/logic/commands/setting).
 var client = MIDIClientRef(); MIDIClientCreate("playnotes" as CFString, nil, nil, &client)
 var src = MIDIEndpointRef(); MIDISourceCreate(client, (ProcessInfo.processInfo.environment["HANDS_MIDI_PORT"] ?? "AbleHands") as CFString, &src)
 let args = CommandLine.arguments

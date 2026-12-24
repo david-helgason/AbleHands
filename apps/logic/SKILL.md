@@ -23,7 +23,7 @@ the result. This file is how to work. The rest is in two places; read them when 
 
 1. **Run a recipe** when there is one; no model is in the loop:
    `bin/hands run apps/logic/recipes/NAME.json --project "text in window title" --arg key=value`.
-2. **Chain recipes with the commands** in `apps/logic/` (`render`, `seat-add`, `live-ready` …).
+2. **Chain recipes with the commands** in `apps/logic/commands/` (`render`, `seat-add`, `live-ready` …).
 3. **Repair** only when a recipe step fails: look at Logic (`bin/hands see`, `where`, `attrs`, `rows`) and rewrite the
    recipe. Each carries `verified` (the versions it was proven on) and `unsettled` (what was seen there): read it before a
    change, update it after.
@@ -57,7 +57,7 @@ Before a live step:
 
 ## Rendering a passage
 
-`apps/logic/render "$(apps/logic/setting project)" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
+`apps/logic/commands/render "$(apps/logic/commands/setting project)" NOTES.json NAME [BPM]` writes `~/Music/Logic/Bounces/NAME.wav`.
 Notes are `[start s, pitch, velocity, length s, channel 1-16]`, with an optional sixth item, an articulation name.
 Optional: `"controls": [[s, controller, value, channel]]`, `"signature": "3/4"`, `"markers": [[seconds, "name"]]`.
 Inside: `apps/logic/tools/notes2mid.py` (one MIDI track per channel and articulation, named "Channel N" or "Channel N
@@ -73,7 +73,7 @@ This was made on one Mac. Before the first act anywhere else:
    versions the recipes were proven on, and whether the Mac's language will get in the way.
 2. **Dry first.** Run a recipe with `--dry` before running it for real: it finds every control and
    does nothing. A control it cannot find is where the app differs here.
-3. **The version wall.** `apps/logic/qualify` proves the recipes that work on an empty project, on a throwaway one, and records
+3. **The version wall.** `apps/logic/commands/qualify` proves the recipes that work on an empty project, on a throwaway one, and records
    them (start with no project open, and leave the Mac alone while it runs). For the others: a recipe proven on another version refuses to run. That is on
    purpose. To prove it again: run it with `--dry`, repair any find that fails (see "When a recipe
    fails"), run it once with `--first-run --record` on a scratch document while watching the app. `--record`

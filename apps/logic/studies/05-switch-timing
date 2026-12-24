@@ -10,7 +10,7 @@
 # Yes looks like: the note is short (level gone within a second). A long note means that way
 # of sending does not work.
 cd "$(dirname "$0")/.." || exit 1
-P=$(./setting project)
+P=$(commands/setting project)
 while IFS=: read track number file; do
   echo "=== $track"
   studies/record-seat "$track" "$number" "studies/data/switch-timing-$file.json" "study switch timing $file" | tail -1

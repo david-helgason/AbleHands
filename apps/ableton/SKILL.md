@@ -32,11 +32,11 @@ Two ways in, used together:
 
 ## How to work
 
-- **Nothing set up yet:** `apps/ableton/live-setup PORT NAME:CHANNEL[:INSTRUMENT] ...` does everything: installs the script, starts Live,
-  switches the script on, makes the tracks. With a seat plan, `apps/ableton/live-seats` then makes the set match it.
-- **Is Live listening?** `apps/ableton/live-ready PORT NAME:CHANNEL ...` looks; `--fix` puts it right by script only.
-- **One thing in the open set:** `apps/ableton/ask '{"ask": ...}'`. Prefer it to anything on screen.
-- **Notes to an audio file:** `apps/ableton/render NOTES.json|SONG.mid OUT.wav`, in real time with no sound in the room, or
+- **Nothing set up yet:** `apps/ableton/commands/live-setup PORT NAME:CHANNEL[:INSTRUMENT] ...` does everything: installs the script, starts Live,
+  switches the script on, makes the tracks. With a seat plan, `apps/ableton/commands/live-seats` then makes the set match it.
+- **Is Live listening?** `apps/ableton/commands/live-ready PORT NAME:CHANNEL ...` looks; `--fix` puts it right by script only.
+- **One thing in the open set:** `apps/ableton/commands/ask '{"ask": ...}'`. Prefer it to anything on screen.
+- **Notes to an audio file:** `apps/ableton/commands/render NOTES.json|SONG.mid OUT.wav`, in real time with no sound in the room, or
   with `--fast` through Live's own export. Read `"set_aside"`, `"silent_seats"` and `"all_silent"` in the answer.
 - **How a command is called** and what it answers is at the top of its file. Each prints one JSON line; the exit code is 0 done, 1 not, 2 Live does not answer.
 
@@ -90,7 +90,7 @@ line; the file named by `HANDS_SEATS`; `~/Library/Application Support/AbleHands/
 Start from `apps/ableton/examples/simple-seats.json`: three seats on Drift, an instrument every edition
 of Live 12 has. `apps/ableton/examples/orchestra-seats.json` is a full orchestra and needs Live Suite's
 orchestral packs and the Spitfire quartet racks. A sound the plan names that this Live does not
-have is reported by name; `apps/ableton/live-sound` finds what is there.
+have is reported by name; `apps/ableton/commands/live-sound` finds what is there.
 
 ## After you learn something
 

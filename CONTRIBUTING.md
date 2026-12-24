@@ -71,7 +71,7 @@ the file names. If an entry is wrong, correct it instead of adding a second one.
 `reference/`: say what you measured and how, and say plainly what you did not test.
 
 A new app gets a folder in `apps/` like [`apps/textedit/`](apps/textedit/): its recipes, a `SKILL.md` with a `name` and `description` at the
-top, a `LEARNINGS.md`, and an `abilities.json` that groups the recipes. Add its name to `APPS` in `checks/abilities.py` and its folder to `skills` in `.claude-plugin/plugin.json`.
+top, a `LEARNINGS.md`, and an `abilities.json` that groups the recipes. Scripts that chain recipes go in its `commands/`. Add its name to `APPS` in `checks/abilities.py` and its folder to `skills` in `.claude-plugin/plugin.json`.
 
 `ABILITIES.md` is written for you: say what a recipe does in its `what`, name it in the app's `abilities.json`, and run
 `checks/abilities.py`. Do not edit the file itself.
