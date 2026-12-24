@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.100 (2026-12-24)
+
+- Reference pages on Live's orchestral sounds, on packs, and on starting Logic are rewritten by subject, with the measurements as tables.
+
 ## 0.3.99 (2026-12-24)
 
 - Shared blocks can use other blocks. A change deep inside still makes every recipe above it unproven, and a loop is refused.

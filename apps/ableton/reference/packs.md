@@ -1,42 +1,52 @@
-# Ableton Live: Packs: downloading, installing, sizes, reaching a pack row
+# Ableton Live: packs
 
-Part of the Ableton Live skill (`../SKILL.md`). Paths are as in that file.
+Finding, downloading and installing packs. Seen on Live 12.4.17 on one Mac, December 2026. Each download needs the user's yes: packs are large.
 
-## Packs
+## Finding the row
 
-Browser > Places > Packs > "N Available Packs" (`hands unfold`). The list holds only the rows in
-view; put a word into the browser's Search field (`hands set ... --confirm`) to bring the wanted
-packs into view. A pack row says "press Enter to start downloading"; a click only selects it and
-its own menu (`hands showmenu`) holds only "Refresh". So:
+Browser > Places > Packs > "N Available Packs" (open it with `hands unfold`). The list holds only the rows in view, so search for the pack:
 
-    hands download-pack --kind Row --name-has "Orchestral Strings" --project Untitled --app com.ableton.live
+```bash
+bin/hands --app com.ableton.live set --kind TextField --name Search --to Woodwinds --confirm --project Untitled
+```
 
-gives that row the keyboard focus (Live lets the focus be set directly, and it need not be in
-front), checks it, and sends Enter to Live's process only. The row then reads "press Enter to pause downloading".
-Sizes seen: Orchestral Brass 3.1 GB, Mallets 2.9 GB, Strings 4.4 GB, Woodwinds 7.6 GB, Brass
-Quartet by Spitfire Audio 729.3 MB, String Quartet by Spitfire Audio 1 GB.
+If the list then reads "Searching and filtering Packs List, 0 Items", a filter is on. Press "Clear Filters", and set Search again: the button
+empties that too.
 
-## Installing a downloaded pack with the screen locked
+## Downloading
 
-A pack file that has finished downloading (`~/Library/Caches/Ableton/PackDownloads/NAME.alp`, no
-longer growing) installs without any press: `open -g -a "Ableton Live 12 Suite" FILE.alp`. Live
-stays behind, shows "Installing NAME:" (readable with the `dialog` ask) for a few seconds, and the
-pack is in `~/Music/Ableton/Factory Packs`. Checked with Grand Piano, screen locked. Starting or
-resuming a download still needs `hands download-pack` and the screen.
+```bash
+bin/hands --app com.ableton.live download-pack --kind Row --name-has "Orchestral Strings" --project Untitled
+```
 
-## Packs: what the sizes mean, and the mallets
+A click only selects a pack row, and its own menu holds only "Refresh"; the row wants Enter. The command gives the row the keyboard, which works
+with Live behind, checks that it has it, and sends Enter to Live alone. What the row says tells where it stands:
 
-The size Live's browser shows for a pack is its size unpacked; the downloaded `.alp` is about
-half (Orchestral Mallets: shown 2.9 GB, file 1285 MB, 2.8 GB installed). "No longer growing" at
-half the shown size is therefore finished, not stalled. Orchestral Mallets holds Timpani,
-Glockenspiel, Marimba, Xylophone, Vibraphone, Tubular Bells, Crotales, Suspended Cymbal (hits and
-rolls); the Timpani seat now uses "Timpani". A pack installed while a render was recording did
-the render no harm (levels unbroken).
+| The row reads "press Enter to…" | |
+|---|---|
+| start downloading | not begun |
+| pause downloading | under way |
+| continue downloading | paused; the same command goes on |
 
-## Reaching a pack row (2026-12-22)
+Starting or resuming needs the screen unlocked.
 
-`hands download-pack` finds the row only when the browser's packs list shows it: put the pack's
-name in Search (`hands set --kind TextField --name Search --to Woodwinds --confirm`). If the list
-then reads "Searching and filtering Packs List, 0 Items", a filter is on: press the button
-"Clear Filters" (it also empties Search, so set Search again). A paused pack's row reads "press
-Enter to continue downloading".
+## Installing
+
+- A finished download is a file `~/Library/Caches/Ableton/PackDownloads/NAME.alp` that no longer grows.
+- `open -g -a "Ableton Live 12 Suite" FILE.alp` installs it with no press, also with the screen locked. Live stays behind and shows
+  "Installing NAME:" for a few seconds (the `dialog` question reads it). Checked with Grand Piano. Orchestral Woodwinds installed itself.
+- The pack is then in `~/Music/Ableton/Factory Packs`.
+- Installing one while a render was recording did the render no harm.
+
+## Sizes
+
+**The size shown is the size unpacked; the download is about half.** A file that stops growing at half the shown size is finished, not stalled.
+
+| Pack | Shown | Download |
+|---|---|---|
+| Orchestral Woodwinds | 7.6 GB | 4.7 GB |
+| Orchestral Strings | 4.4 GB | |
+| Orchestral Brass | 3.1 GB | |
+| Orchestral Mallets | 2.9 GB | 1.3 GB |
+| String Quartet by Spitfire Audio | 1 GB | |
+| Brass Quartet by Spitfire Audio | 729 MB | |
