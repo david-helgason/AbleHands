@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.98 (2026-12-24)
+
+- Logic: `add-send` works for all 256 buses, for a bus that is already in use, and on a second track once any track has a send. Before, it
+  only worked for the first send in a project, to one of the first buses.
+
 ## 0.3.97 (2026-12-24)
 
 - Recipes can share blocks of steps (`"do": "use"`), kept once per app in `blocks/`. A changed block makes every recipe that uses it

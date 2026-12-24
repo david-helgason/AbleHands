@@ -442,7 +442,9 @@ struct Find {
             let track = name.hasPrefix("Track ") && name.hasSuffix("”") && (itsName ?? "").lowercased().hasPrefix(name.lowercased() + ", ")
             // And ", muted" to a region's, on a muted track or while another track is on solo.
             let region = kind == "LayoutItem" && targetBundleID == "com.apple.logic10" && (itsName ?? "").caseInsensitiveCompare(name + ", muted") == .orderedSame
-            if !track && !region { return false }
+            // A send in a Mixer strip is labelled "Bus 3" but "B 20" and "B256": Logic shortens the longer ones.
+            let send = kind == "Group" && targetBundleID == "com.apple.logic10" && name.hasPrefix("Bus ") && ["B " + name.dropFirst(4), "B" + name.dropFirst(4)].contains(itsName ?? "")
+            if !track && !region && !send { return false }
         }
         if let nameHas, !(itsName ?? "").lowercased().contains(nameHas.lowercased()) { return false }
         return true
@@ -2096,7 +2098,16 @@ func runStepOnce(_ step: [String: Any], _ run: Run) throws -> String {
         var level = menu
         let parts = wanted.components(separatedBy: " > ")
         for (index, part) in parts.enumerated() {
-            func named() -> [AXUIElement] { children(level).filter { (text(attribute($0, kAXTitleAttribute)) ?? "") == part } }
+            // A bus in use says where it leads ("Bus 3 → Aux 2"): it is still the row called "Bus 3".
+            // And the rows past the first 32 stand in submenus called "33 - 64", "65 - 96" and so on.
+            func named() -> [AXUIElement] {
+                func rowsOf(_ menu: AXUIElement) -> [(AXUIElement, String)] { children(menu).map { ($0, text(attribute($0, kAXTitleAttribute)) ?? "") } }
+                let own = rowsOf(level)
+                let ranges = own.filter { $0.1.range(of: "^[0-9]+ - [0-9]+$", options: .regularExpression) != nil }
+                let all = own + ranges.flatMap { children($0.0).filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }.flatMap(rowsOf) }
+                let exact = all.filter { $0.1 == part }
+                return (exact.isEmpty ? all.filter { $0.1.hasPrefix(part + " → ") } : exact).map(\.0)
+            }
             _ = waitFor(0.5, { !named().isEmpty })   // a menu that has just opened may not have all its rows yet
             let rows = named()
             guard rows.count == 1 else {
@@ -2206,7 +2217,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.97"
+let toolVersion = "0.3.98"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
