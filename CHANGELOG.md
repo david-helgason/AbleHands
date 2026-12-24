@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.110 (2026-12-25)
+
+- `checks/recipes.py` runs again: 0.3.109 went out with a typing error in it. The tool and the recipes are the same.
+
 ## 0.3.109 (2026-12-25)
 
 - **An open Library no longer hangs Logic.** Of a list with more than 500 rows only the rows on screen are read, and the answer says so. A look at the

@@ -62,7 +62,7 @@ for f in files:
     if tidy is not None:
         shapes(tidy)
         if not (isinstance(tidy, dict) and set(tidy) == {"from", "to", "steps"} and 1 < tidy["from"] <= tidy["to"] <= own): wrong.append(name + ': "if_it_fails" needs "from" (after the step that opens the panel), "to" and "steps"')
-        elif any(s.get("do") not in ("press", "close") or not (s.get("in_dialog") or not s.get("any_window") or (any(p.get("kind") == "Window" and p.get("name") for p in s.get("find", {}).get("in", [])))) for s in tidy["steps"]): wrong.append(name + ': "if_it_fails" may only press or close, in the project's window, a dialog or a window it names')
+        elif any(s.get("do") not in ("press", "close") or not (s.get("in_dialog") or not s.get("any_window") or (any(p.get("kind") == "Window" and p.get("name") for p in s.get("find", {}).get("in", [])))) for s in tidy["steps"]): wrong.append(name + ': "if_it_fails" may only press or close, in the window of the project, a dialog or a window it names')
     if any("find" not in steps[i] for i in keyed): wrong.append(name + ": a type or key step needs a find")
     seen = r.get("verified", [])
     if (seen or r.get("verified_on")) and marks and not blocks.proven(r, marks): stale.append("%s (%s)" % (name, ", ".join(sorted(marks))))
