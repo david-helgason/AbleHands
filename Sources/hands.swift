@@ -1297,9 +1297,11 @@ func seekInLongList(_ find: Find, sorted: Bool) throws -> (Found, rows: Int)? {
         /// The row's own text of the kind looked for; nil for a heading.
         func says(_ at: Int) -> String? { var any = plain; any.value = nil; return search([Node("row", rows[at], 0)], any).first?.value }
         var low = 0, high = rows.count - 1
+        var look = onScreen()                                      // what shows already comes first: the row may have been looked for just now
         while low <= high, hits.isEmpty {
-            let middle = (low + high) / 2
-            let now = show(from: max(0, middle - page / 2), page: page)
+            let middle = look.isEmpty ? (low + high) / 2 : look[look.count / 2]
+            let now = look.isEmpty ? show(from: max(0, middle - page / 2), page: page) : look
+            look = []
             let named = now.compactMap { at in says(at).map { (at, $0) } }
             guard let first = named.first, let last = named.last, now.contains(middle) else { throw Trouble(message: "\(place.words) does not scroll as asked: stopped at row \(middle + 1) of \(rows.count)") }
             guard first.1.localizedStandardCompare(last.1) != .orderedDescending else { throw Trouble(message: "\(place.words) is not sorted: \"\(first.1)\" stands before \"\(last.1)\"") }
@@ -2376,8 +2378,16 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             // swiftlint:disable:next force_cast
             row = (parent as! AXUIElement)
         }
-        guard let row else { throw Trouble(message: "\(find.words) is not inside a table row") }
+        guard var row else { throw Trouble(message: "\(find.words) is not inside a table row") }
         if run.dry { return "would select the row of \(oneLine(found))" }
+        // "beside": true selects the row next to it instead: Logic's Library acts only on another row than the last one it loaded.
+        if (step["beside"] as? Bool) == true {
+            guard let up = attribute(row, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { throw Trouble(message: "\(find.words) has no rows beside it") }
+            // swiftlint:disable:next force_cast
+            let rows = (attribute(up as! AXUIElement, kAXVisibleRowsAttribute) as? [AXUIElement]) ?? []
+            guard rows.count > 1, let at = rows.firstIndex(of: row) else { throw Trouble(message: "\(find.words) has no rows beside it") }
+            row = rows[at + 1 < rows.count ? at + 1 : at - 1]
+        }
         var result = AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue)
         if result != .success, let table = attribute(row, kAXParentAttribute), CFGetTypeID(table) == AXUIElementGetTypeID() {
             // swiftlint:disable:next force_cast
@@ -2385,7 +2395,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         }
         guard result == .success else { throw Trouble(message: "the row of \(find.words) could not be selected (Accessibility error \(result.rawValue))") }
         log("did  pick row  \(oneLine(found))")
-        return "selected the row of \(find.words)" + (long.map { ", the only one in \($0.rows) rows" } ?? "")
+        return "selected the row \((step["beside"] as? Bool) == true ? "beside" : "of") \(find.words)" + (long.map { ", the only one in \($0.rows) rows" } ?? "")
     default:
         throw Trouble(message: "no step called \"\(verb)\"")
     }
@@ -2419,7 +2429,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.112"
+let toolVersion = "0.3.113"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

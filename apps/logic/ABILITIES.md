@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 99 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 100 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -23,6 +23,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 99 recipes were run and checked. What 
 - **Add, rename and delete tracks**<br>[`new-track`](recipes/new-track.json) · [`rename-track`](recipes/rename-track.json) · [`delete-track`](recipes/delete-track.json)&nbsp;⚠️ · [`delete-tracks`](recipes/delete-tracks.json)&nbsp;⚠️
 - **Make a second track with the same sound and mixer settings**<br>[`duplicate-track`](recipes/duplicate-track.json)
 - **Load a sound by name, from the Library or the strip's own menu**<br>[`load-patch`](recipes/load-patch.json) · [`load-setting`](recipes/load-setting.json) · [`close-library`](recipes/close-library.json)
+- **Save a track's whole sound as a patch under a name of your own, to load on any track**<br>[`save-patch`](recipes/save-patch.json) · [`load-patch`](recipes/load-patch.json)
 - **Add a seat to the orchestra: track, sound, channel and port**<br>[`seat-add`](commands/seat-add)
 - **Read and set a track's MIDI port and channel, or every seat's at once**<br>[`midi-input`](recipes/midi-input.json) · [`read-midi-input`](recipes/read-midi-input.json) · [`seat-ports`](commands/seat-ports) · [`walk-inputs`](commands/walk-inputs)
 - **Give a track an articulation set, and let live notes switch it**<br>[`articulation-set`](recipes/articulation-set.json) · [`articulation-remote`](recipes/articulation-remote.json)
@@ -192,6 +193,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`rename-region`](recipes/rename-region.json) | `number` `track` `region` `to` | Selects the region `region` on track `number` “`track`” alone and names it `to`. Sends keystrokes to Logic (select all, the name, Return), into the region's own name field only. | 13.0.1 |
 | [`rename-track`](recipes/rename-track.json) | `number` `name` | Selects track number N through its Mixer strip, checks that header N is the selected one, then renames it. | 13.0.1 |
 | [`replace-mode`](recipes/replace-mode.json) | `state` | The control bar's Replace button: state 1 (on) or 0 (off). While it is on, recording erases what it records over. | 13.0.1 |
+| [`save-patch`](recipes/save-patch.json) | `track` `name` `if_exists` | Saves the whole sound of the software instrument track 'track' (instrument, effects, sends, Smart Controls) as the patch 'name' in Logic's own folder for them, ~/Music/Audio Music Apps/Patches/Instrument. load-patch puts it on any track. 'if_exists' is Replace or Cancel, for when there is a patch of that name. | 13.0.1 |
 | [`save-project`](recipes/save-project.json) |  | Makes the project's window Logic's main one, presses File > Save, and checks that the project's data file was written just now. | 13.0.1 |
 | [`send-bypass`](recipes/send-bypass.json) | `track` `number` `bus` `state` | Bypasses (state 1) or lets sound again (state 0) the send to bus 'bus' (a number) of track 'track', strip number 'number'. The send keeps its level. | 13.0.1 |
 | [`send-position`](recipes/send-position.json) | `track` `number` `bus` `position` | Sets where the send to bus 'bus' (a number) of track 'track', strip number 'number', takes its signal: 'position' is Pre Fader (the fader no longer changes it), Post Fader or Post Pan. | 13.0.1 |

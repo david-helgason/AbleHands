@@ -7,10 +7,25 @@
   "if_exists"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-23"}],
- "if_it_fails": {"from": 2, "to": 4, "steps": [
-  {"do": "press", "in_dialog": true, "find": {"kind": "Button", "name": "Cancel"}}
- ]},
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 7,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "id": "CancelButton"
+    },
+    "find": {
+     "kind": "Button",
+     "id": "CancelButton"
+    }
+   }
+  ]
+ },
  "steps": [
   {
    "do": "menu",
@@ -62,14 +77,19 @@
    "only_if_wait": 1.5,
    "find": {
     "kind": "Button",
-    "name": "{{if_exists}}"
+    "name": "{{if_exists}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
    }
   },
   {
    "do": "expect",
    "gone": true,
    "any_window": true,
-   "timeout": 20,
+   "timeout": 8,
    "find": {
     "kind": "Window",
     "name_has": "Save MIDI File"

@@ -15,6 +15,7 @@
    ["Add, rename and delete tracks", ["new-track", "rename-track", "delete-track", "delete-tracks"]],
    ["Make a second track with the same sound and mixer settings", ["duplicate-track"]],
    ["Load a sound by name, from the Library or the strip's own menu", ["load-patch", "load-setting", "close-library"]],
+   ["Save a track's whole sound as a patch under a name of your own, to load on any track", ["save-patch", "load-patch"]],
    ["Add a seat to the orchestra: track, sound, channel and port", ["seat-add"]],
    ["Read and set a track's MIDI port and channel, or every seat's at once", ["midi-input", "read-midi-input", "seat-ports", "walk-inputs"]],
    ["Give a track an articulation set, and let live notes switch it", ["articulation-set", "articulation-remote"]]

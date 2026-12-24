@@ -138,7 +138,14 @@ Longer measurements and how they were made are in `reference/`.
 - **Reverb on the seats:** send 1 goes to a short room, hardly heard on a short note; send 2 to the long hall, where a
   short note rings about 3 s with the send at 0 dB.
 - **A sound for a track:** prefer the strip's own setting menu (`load-setting`, about a second). `load-patch` picks a
-  row of the Library by its exact name ("Flute Solo", not "Flute"), in 11 to 15 s.
+  row of the Library by its exact name ("Flute Solo", not "Flute"), in 4 to 10 s.
+- **The Library does nothing when the patch it loaded last is chosen again**, not even for another track: it opens with that row still selected.
+  Clearing the selection does not help. `load-patch` turns "Replace on selection" off, selects the row beside the patch (`pick` with
+  `"beside": true`), turns it on again and picks the patch.
+- **A track's sound can be kept as a patch** (`save-patch`, 3.5 s): the Library's More button, Save Patch for Selected Track…. It takes the instrument
+  and the effects, lands in ~/Music/Audio Music Apps/Patches/Instrument and stands in the Library's list at once, so `load-patch` finds it.
+- **The save panel's question about a file of the same name is a sheet on the panel**, and both have a Cancel button: name the sheet as the place.
+  Cancel there goes back to the panel, which has to be cancelled too.
 - **The Library's search goes by meaning, not by name:** "Deep Organ" gives organs of all kinds, "Dusk" gives nothing. To find a patch by name,
   sort the list (its More button, Sort By > Name) and halve it (`pick` with `"sorted": true`). Logic needs a second to build each page of rows.
 

@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.113 (2026-12-25)
+
+- Logic: new recipe `save-patch` keeps a track's whole sound as a patch under a name of your own; `load-patch` puts it on any track.
+- Logic: `load-patch` works for the same patch on one track after another (before, the second track kept its old sound and the recipe stopped).
+  It takes 4 to 10 seconds instead of 11 to 15.
+- Logic: `export-selection-midi` closes its panel when you answer Cancel about a file of the same name.
+- `pick` can select the row beside the one named (`"beside": true`), and looks at the rows on screen first in a long sorted list.
+
 ## 0.3.112 (2026-12-25)
 
 - Logic: `automate` also writes a send's level: `automate "song" Bass "send 1" 1=-20 5=-6`. Volume and pan are read back from the track's header now, like

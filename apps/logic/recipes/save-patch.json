@@ -1,0 +1,198 @@
+{
+ "name": "Save a track's sound as a patch",
+ "risk": "changes",
+ "what": "Saves the whole sound of the software instrument track 'track' (instrument, effects, sends, Smart Controls) as the patch 'name' in Logic's own folder for them, ~/Music/Audio Music Apps/Patches/Instrument. load-patch puts it on any track. 'if_exists' is Replace or Cancel, for when there is a patch of that name.",
+ "needs": [
+  "track",
+  "name",
+  "if_exists"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. The panel opens in the folder for the track's kind; for anything but Instrument this stops and cancels. The panel is the system's: its fields have identifiers in every language, the menu row goes by its English name.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track-named": "7945b29d"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 10,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "id": "CancelButton"
+    },
+    "find": {
+     "kind": "Button",
+     "id": "CancelButton"
+    }
+   },
+   {
+    "do": "press",
+    "only_if": {
+     "kind": "CheckBox",
+     "id": "controlBar/libraryButton",
+     "name": "Library",
+     "in": [
+      {
+       "kind": "Toolbar",
+       "name": "Control Bar"
+      }
+     ],
+     "value": "1"
+    },
+    "find": {
+     "kind": "CheckBox",
+     "id": "controlBar/libraryButton",
+     "name": "Library",
+     "in": [
+      {
+       "kind": "Toolbar",
+       "name": "Control Bar"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-track-named"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
+    "name": "Library",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "wait",
+   "timeout": 15,
+   "find": {
+    "kind": "Table",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "More",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   },
+   "to": "Save Patch for Selected Track…"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "id": "saveAsNameTextField"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 3,
+   "note": "only Logic's own folder for instrument patches",
+   "find": {
+    "kind": "PopUpButton",
+    "id": "where popup",
+    "value": "Instrument"
+   }
+  },
+  {
+   "do": "fill",
+   "in_dialog": true,
+   "to": "{{name}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "find": {
+    "kind": "Button",
+    "id": "OKButton"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "a patch of this name is already there",
+   "only_if": {
+    "kind": "Button",
+    "name": "Replace"
+   },
+   "only_if_wait": 1.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{if_exists}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 8,
+   "find": {
+    "kind": "Window",
+    "name_has": "Save Patch"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
+    "name": "Library",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/libraryButton",
+    "name": "Library",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "0"
+   }
+  }
+ ]
+}

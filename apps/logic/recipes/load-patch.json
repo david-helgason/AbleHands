@@ -10,8 +10,33 @@
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track-named": "7945b29d"}}],
  "if_it_fails": {
   "from": 3,
-  "to": 11,
+  "to": 13,
   "steps": [
+   {
+    "do": "press",
+    "note": "picking loads again, as it does by default",
+    "only_if": {
+     "kind": "CheckBox",
+     "name": "Replace on selection",
+     "in": [
+      {
+       "kind": "Group",
+       "name": "Browser"
+      }
+     ],
+     "value": "0"
+    },
+    "find": {
+     "kind": "CheckBox",
+     "name": "Replace on selection",
+     "in": [
+      {
+       "kind": "Group",
+       "name": "Browser"
+      }
+     ]
+    }
+   },
    {
     "do": "press",
     "only_if": {
@@ -87,7 +112,7 @@
   },
   {
    "do": "ensure",
-   "note": "picking must replace the selected track's sound",
+   "note": "the Library opens with the last patch still chosen, and choosing it again puts nothing on this track: the row beside it is chosen first, with nothing loaded",
    "find": {
     "kind": "CheckBox",
     "name": "Replace on selection",
@@ -98,7 +123,7 @@
      }
     ]
    },
-   "is": "1"
+   "is": "0"
   },
   {
    "do": "press",
@@ -169,6 +194,39 @@
   {
    "do": "pick",
    "note": "the list has some 2,000 rows and only those on screen are read: sorted by name, it is halved until the patch shows",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{patch}}",
+    "in": [
+     {
+      "kind": "Table"
+     },
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   },
+   "sorted": true,
+   "beside": true
+  },
+  {
+   "do": "ensure",
+   "note": "picking must replace the selected track's sound",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Replace on selection",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "pick",
    "find": {
     "kind": "StaticText",
     "value": "{{patch}}",
