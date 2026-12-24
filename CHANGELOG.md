@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.92 (2026-12-24)
+
+- README: the same five tasks in Live measured with AbleHands and by screenshots and clicks.
+
 ## 0.3.91 (2026-12-24)
 
 - Live: a volume, pan, send, knob or device switch set by the script while Live is stopped now holds when the control has

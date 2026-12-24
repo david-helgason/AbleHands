@@ -167,6 +167,28 @@ The other common ways to let an AI operate a Mac app each give up something this
 | **Writing the app's project files directly** | The formats are undocumented and change; a wrong byte can cost a project. | The app writes its own files, through its own buttons. |
 | **The app's own scripting interface**, where there is one | Nothing: this is the best way when it exists. | It is used first. In Ableton Live nearly everything goes through a script inside Live, and the screen is touched only for what that script cannot reach. |
 
+### Measured against screen viewing
+
+The same five tasks in Ableton Live, done both ways on 2026-12-24: make a MIDI track, put Drift on it, set its volume to -6 dB and
+its reverb send to -12 dB, set Drift's filter to 1 kHz. Each run had a fresh agent on the same model.
+
+| | AbleHands, finding out how | Screenshots and clicks, finding out how | AbleHands, once the commands are known |
+|---|---|---|---|
+| Time | 23 s | 94 s | 1.3 s |
+| Tokens added to the agent's context | about 22,000 | about 28,000 | about 300 (estimated from the text's length) |
+| Tokens the agent wrote | about 2,000 | about 3,900 | the five commands, or none when a script runs them |
+| Filter, asked for 1 kHz | 1.00 kHz | 1.03 kHz | 1.00 kHz |
+| Live | stays behind other windows | in front, with the mouse taken | stays behind other windows |
+
+- **The first time, the gain is speed, not tokens.** Most of the AbleHands agent's tokens went on reading the guide and the script.
+- **The gain in tokens comes with repetition.** A known task is one short call; an agent that works by sight has to look again.
+- **The screen column is the third try.** In the first, the new track's name was typed while Live's browser had the keyboard: the
+  letters became shortcuts, soloed the track and started playback. The second was stopped by a fault in the test's own
+  mouse helper. The third agent was told about both. It turned controls by dragging and with arrow keys, because typing numbers into them
+  did not work through that helper; with typed numbers it would probably have been faster and more exact.
+- One run of each on one Mac shows the size of the difference, not more. Live is also AbleHands' best case, because
+  a script inside Live answers; an app driven only through its buttons is slower.
+
 Four more choices follow from the same idea:
 
 - **Refusing is a result.** One match or none: the tool never picks among several controls, never
