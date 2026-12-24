@@ -123,6 +123,7 @@ After a crash Logic asks at the next opening whether to open the "Auto-saved" or
 | `output-mute` | mute on the output strip beside the selected track's (Stereo Out if the track plays into it) | `state` |
 | `rename-track` | renames track N | `number`, `name` |
 | `delete-track`, `delete-tracks` | delete one empty track, or the last few (`--allow-final`) | `number`, `track`; `first`, `last`, `before` |
+| `show-regions` | turns the automation view off when it hides the regions (the region recipes do this themselves) | |
 | `move-region` | moves a region to another track, its start at a bar; nothing is cut, the clipboard is not used | `region`, `from_number`, `from_track`, `to_number`, `to_track`, `bar` |
 | `tempo`, `cycle` | the tempo (whole bpm); Cycle from one bar to another, on or off | `bpm`; `from_bar`, `to_bar`, `state` |
 | `record-track` | records on a track whose Mixer strip is selected; end with `stop` | `number`, `track`, `bar` |

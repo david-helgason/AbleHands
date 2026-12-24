@@ -1,7 +1,7 @@
 {
  "name": "Move a region to another track",
  "risk": "changes",
- "what": "Moves the region {{region}} from track {{from_number}} ({{from_track}}) to track {{to_number}} ({{to_track}}), its start at bar {{bar}}. The region must be the only one of that name on its track, and the target track must not already have one of that name. Leaves the playhead at that bar. Nothing is cut and the clipboard is not used.",
+ "what": "Moves the region {{region}} from track {{from_number}} ({{from_track}}) to track {{to_number}} ({{to_track}}), its start at bar {{bar}}. The region must be the only one of that name on its track, and the target track must not already have one of that name. Leaves the playhead at that bar. Nothing is cut and the clipboard is not used. Automation of the tracks stays where it is.",
  "needs": [
   "region",
   "from_number",
@@ -18,7 +18,7 @@
    "date": "2026-12-24"
   }
  ],
- "unsettled": "Seen on Logic 13.0.1: selecting another track (through its Mixer strip) deselects the regions, but selecting a region leaves the selected track as it is. So the track comes first, then the region; the Tracks area's own Edit > Move > To Focused Track then moves the region there and Edit > Move > To Playhead sets its start. Two undo steps. After an import all new regions are selected, and setting one region's 'selected' adds to the selection: so everything is deselected first and the recipe insists on exactly one selected region. An earlier version used Cut and Paste: that replaced whatever was on the clipboard, and once Logic crashed when something asked it for the cut region. Not tried: a track with automation, where Logic may ask whether to move that too (Mix > Move Track Automation with Regions).",
+ "unsettled": "Seen on Logic 13.0.1: selecting another track (through its Mixer strip) deselects the regions, but selecting a region leaves the selected track as it is. So the track comes first, then the region; the Tracks area's own Edit > Move > To Focused Track then moves the region there and Edit > Move > To Playhead sets its start. Two undo steps. After an import all new regions are selected, and setting one region's 'selected' adds to the selection: so everything is deselected first and the recipe insists on exactly one selected region. An earlier version used Cut and Paste: that replaced whatever was on the clipboard, and once Logic crashed when something asked it for the cut region. On a track with automation Logic may ask whether to move that too (Mix > Move Track Automation with Regions, Ask by default): answered Don’t Move, so the automation stays at its place on its track.",
  "steps": [
   {
    "do": "expect",
@@ -33,6 +33,34 @@
      {
       "kind": "Toolbar",
       "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Mix > Show Automation",
+   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found",
+   "unless": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
      }
     ]
    }
@@ -305,6 +333,20 @@
    "to": "Move > To Focused Track"
   },
   {
+   "do": "press",
+   "in_dialog": true,
+   "note": "\"Do you want to move the Track Automation data?\" The region has moved by then; the automation stays where it is",
+   "only_if": {
+    "kind": "Button",
+    "name": "Don’t Move"
+   },
+   "only_if_wait": 0.4,
+   "find": {
+    "kind": "Button",
+    "name": "Don’t Move"
+   }
+  },
+  {
    "do": "wait",
    "find": {
     "kind": "LayoutItem",
@@ -342,6 +384,20 @@
     ]
    },
    "to": "Move > To Playhead"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "\"Do you want to move the Track Automation data?\" The region has moved by then; the automation stays where it is",
+   "only_if": {
+    "kind": "Button",
+    "name": "Don’t Move"
+   },
+   "only_if_wait": 0.4,
+   "find": {
+    "kind": "Button",
+    "name": "Don’t Move"
+   }
   },
   {
    "do": "expect",

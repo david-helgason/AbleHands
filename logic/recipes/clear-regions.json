@@ -1,7 +1,7 @@
 {
  "name": "Delete every region in the project",
  "risk": "final",
- "what": "Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds and mixer settings stay.",
+ "what": "Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds, mixer settings and track automation stay.",
  "needs": [],
  "needs_front": true,
  "verified": [{"app": "13.0.1"}],
@@ -32,11 +32,53 @@
   },
   {
    "do": "menu",
+   "row": "Mix > Show Automation",
+   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found",
+   "unless": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
    "row": "Edit > Select > All"
   },
   {
    "do": "menu",
    "row": "Edit > Delete"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "\"Do you want to erase the automation data?\" comes when a track has automation under a region. The regions go, the automation stays",
+   "only_if": {
+    "kind": "Button",
+    "name": "Don’t Erase"
+   },
+   "only_if_wait": 0.6,
+   "find": {
+    "kind": "Button",
+    "name": "Don’t Erase"
+   }
   },
   {
    "do": "expect",

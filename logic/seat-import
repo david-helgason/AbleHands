@@ -27,6 +27,7 @@ def look():
     return tracks, regions
 other = busy.claim("logic", "importing onto the seats")
 if other: sys.exit(busy.words(other))
+recipe("show-regions")
 before, _ = look()
 recipe("go-to-bar", bar=1)
 recipe("import-midi", folder=folder, file=file, tempo=tempo)

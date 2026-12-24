@@ -25,6 +25,34 @@
    }
   },
   {
+   "do": "menu",
+   "row": "Mix > Show Automation",
+   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found",
+   "unless": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
    "do": "ensure",
    "note": "the Region inspector is in the Inspector",
    "find": {

@@ -46,6 +46,7 @@ def signature(ch):
 parts = {str(ch): signature(ch) for ch in sorted({int(n[4]) for n in notes})}
 state_file = f"{here}/out/render-state.json"; os.makedirs(f"{here}/out", exist_ok=True)
 state = json.load(open(state_file)) if os.path.exists(state_file) else {}
+recipe("show-regions")              # with automation showing, the regions cannot be seen, and would be left in the way
 tracks, regions = look()
 # Before anything is removed: something to play, and a seat for every channel of it.
 if not parts: sys.exit("the notes file holds no notes: nothing was changed")

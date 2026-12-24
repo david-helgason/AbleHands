@@ -1,0 +1,38 @@
+{
+ "name": "Make the regions findable",
+ "risk": "changes",
+ "what": "Turns Logic's automation view off when it hides the regions. With automation showing, the Tracks area lists no lanes and no regions to this tool, so a region looks absent though it is there. Does nothing when the lanes are listed. No automation is changed.",
+ "needs": [],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
+ "unsettled": "Seen on Logic 13.0.1: Mix > Show Automation is one switch for the whole Tracks area.",
+ "steps": [
+  {
+   "do": "menu",
+   "row": "Mix > Show Automation",
+   "note": "with automation showing (Mix > Show Automation, key A) Logic lists no lanes and no regions: they are there and cannot be found",
+   "unless": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutArea",
+    "name_has": "Track 1 “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}

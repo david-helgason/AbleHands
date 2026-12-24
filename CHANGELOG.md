@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.77 (2026-12-24)
+
+Logic projects with track automation.
+
+- With automation showing, Logic lists no regions: recipes could not find them, and `logic/render` would have imported on top of
+  regions it did not see. New recipe `show-regions`; the nine region recipes, `render` and `seat-import` do the same first.
+- `move-region` said "done" while Logic was asking whether to move the automation too. It answers Don’t Move.
+- `clear-regions` and `delete-region` stopped at Logic's question about erasing automation. They answer Don’t Erase.
+
 ## 0.3.76 (2026-12-24)
 
 The script inside Live is now version 49: run `ableton/live-setup` once.

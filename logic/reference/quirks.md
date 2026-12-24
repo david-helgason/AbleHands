@@ -210,3 +210,16 @@ loudness per quarter second, the usual proof by sound.
 - `Navigate > Go To > Marker Number…`.
 - `Mix > Create Track Automation > …`, `Mix > Delete Automation > …`.
 - `Track > Other > New Track With Duplicate Settings (and Content)`.
+
+## Automation gets in the way of regions (2026-12-24, Logic 13.0.1)
+
+- **With automation showing (Mix > Show Automation, key A) the Tracks area lists no lanes and no regions.**
+  They are there and cannot be found, so "this region is gone" is true of every region. `show-regions`
+  turns the view off when the lanes are missing; the region recipes, `render` and `seat-import` do so first.
+- Moving a region **along** a track that has automation asks "Do you want to move the Track Automation
+  data?" after the region has moved (Mix > Move Track Automation with Regions: Ask is the default).
+  Moving it to **another** track asked nothing and left the automation behind.
+  `move-region` answers Don’t Move.
+- Deleting a region with automation under it asks "Do you want to erase the automation data?" **before**
+  anything is deleted. `clear-regions` and `delete-region` answer Don’t Erase. Deleting the whole track asks nothing.
+- A Mixer strip whose track has automation shows its "Read" filled in; the text the tool reads is the same.
