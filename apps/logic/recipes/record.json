@@ -5,8 +5,8 @@
  "needs": [
   "bar"
  ],
- "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the control bar's Record checkbox takes a press with Logic behind. With Count In on, Logic plays one bar before the playhead position first (2 s at 120 bpm): notes sent during the count-in are not recorded. The recorded region gets the track's name.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
  "steps": [
   {
    "do": "wait",
@@ -40,68 +40,8 @@
    }
   },
   {
-   "do": "press",
-   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning. With Cycle on it is named \"Go to Left Locator\".",
-   "find": {
-    "kind": "Button",
-    "name_has": "Go to ",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "unless": {
-    "kind": "Button",
-    "name_has": "Stop",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   }
-  },
-  {
-   "do": "set",
-   "find": {
-    "kind": "Slider",
-    "name": "bar",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Playhead Position",
-      "holds": [
-       {
-        "kind": "Slider",
-        "name": "bar"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "{{bar}}"
-  },
-  {
-   "do": "set",
-   "find": {
-    "kind": "Slider",
-    "name": "beat",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Playhead Position",
-      "holds": [
-       {
-        "kind": "Slider",
-        "name": "bar"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "1"
+   "do": "run",
+   "recipe": "go-to-bar"
   },
   {
    "do": "ensure",

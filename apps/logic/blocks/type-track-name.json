@@ -1,0 +1,25 @@
+{
+ "name": "Type the selected track's name",
+ "what": "Opens the name of the one selected track and puts 'name' in it. The recipe selects the track before and checks the name after.",
+ "needs": [
+  "name"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. A rename goes to every selected track: make sure that exactly one is.",
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Rename Track"
+  },
+  {
+   "do": "fill",
+   "to": "{{name}}"
+  }
+ ]
+}

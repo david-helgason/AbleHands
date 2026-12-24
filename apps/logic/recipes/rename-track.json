@@ -7,10 +7,13 @@
   "name"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
  "unsettled": "Seen on Logic 13.0.1: Track > Rename Track opens the selected track's name for typing and is greyed unless Logic is in front with the project window main. Strips in the Mixer stand in track order; the recipe does not trust that and waits for header N to be selected before renaming.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65", "type-track-name": "6e792744"}}],
  "steps": [
-  {"do": "use", "block": "show-mixer"},
+  {
+   "do": "use",
+   "block": "show-mixer"
+  },
   {
    "do": "select",
    "number": "{{number}}",
@@ -55,19 +58,8 @@
    }
   },
   {
-   "do": "raise",
-   "find": {
-    "kind": "Window",
-    "name_has": "- Tracks"
-   }
-  },
-  {
-   "do": "menu",
-   "row": "Track > Rename Track"
-  },
-  {
-   "do": "fill",
-   "to": "{{name}}"
+   "do": "use",
+   "block": "type-track-name"
   },
   {
    "do": "expect",

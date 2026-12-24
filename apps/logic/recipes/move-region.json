@@ -11,8 +11,8 @@
   "bar"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3", "show-regions": "6a4df3dd"}}],
  "unsettled": "Seen on Logic 13.0.1: selecting another track (through its Mixer strip) deselects the regions, but selecting a region leaves the selected track as it is. So the track comes first, then the region; the Tracks area's own Edit > Move > To Focused Track then moves the region there and Edit > Move > To Playhead sets its start. Two undo steps. After an import all new regions are selected, and setting one region's 'selected' adds to the selection: so everything is deselected first and the recipe insists on exactly one selected region. An earlier version used Cut and Paste: that replaced whatever was on the clipboard, and once Logic crashed when something asked it for the cut region. On a track with automation Logic may ask whether to move that too (Mix > Move Track Automation with Regions, Ask by default): answered Don’t Move, so the automation stays at its place on its track.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3", "show-regions": "6a4df3dd"}}],
  "steps": [
   {
    "do": "expect",
@@ -31,7 +31,10 @@
     ]
    }
   },
-  {"do": "use", "block": "show-regions"},
+  {
+   "do": "use",
+   "block": "show-regions"
+  },
   {
    "do": "expect",
    "gone": true,
@@ -67,71 +70,18 @@
    }
   },
   {
-   "do": "press",
-   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning. With Cycle on it is named \"Go to Left Locator\".",
-   "find": {
-    "kind": "Button",
-    "name_has": "Go to ",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "unless": {
-    "kind": "Button",
-    "name_has": "Stop",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
+   "do": "run",
+   "recipe": "go-to-bar",
+   "note": "before anything is cut: a bar the project does not have stops here, with the region still in place"
+  },
+  {
+   "do": "use",
+   "block": "select-track",
+   "with": {
+    "number": "{{to_number}}",
+    "track": "{{to_track}}"
    }
   },
-  {
-   "do": "set",
-   "find": {
-    "kind": "Slider",
-    "name": "bar",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Playhead Position",
-      "holds": [
-       {
-        "kind": "Slider",
-        "name": "bar"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "{{bar}}",
-   "note": "set before anything is cut: a bar the project does not have stops here, with the region still in place"
-  },
-  {
-   "do": "set",
-   "find": {
-    "kind": "Slider",
-    "name": "beat",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Playhead Position",
-      "holds": [
-       {
-        "kind": "Slider",
-        "name": "bar"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "1"
-  },
-  {"do": "use", "block": "select-track", "with": {"number": "{{to_number}}", "track": "{{to_track}}"}},
   {
    "do": "choose-path",
    "note": "after an import every new region is selected: a Cut would take them all. The Tracks area's own Edit menu is used because the main one acts on whichever pane has the keyboard focus.",

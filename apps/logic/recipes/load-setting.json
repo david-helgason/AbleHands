@@ -10,10 +10,13 @@
   "sound"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3"}}],
- "unsettled": "Seen on Logic 13.0.1: the setting button on a strip (named after the current setting) opens a menu with submenus per category, including the legacy Orchestral sounds the Browser does not list. Logic reports the open menu at the button's place and a row inside a submenu takes a press. Takes about a second, against 30-80 s through the Browser. 'sound' is the last part of the path: the setting button carries that name afterwards. 'was' is the setting the strip shows now (its setting button is named after it; Deluxe Classic on a new default track). The setting button is only reachable when it is in sight: with the Inspector's Region and Track panels expanded it is pushed above the visible part of the strip, so both are collapsed first.",
+ "unsettled": "Seen on Logic 13.0.1: the setting button on a strip (named after the current setting) opens a menu with submenus per category, including the legacy Orchestral sounds the Browser does not list. Logic reports the open menu at the button's place and a row inside a submenu takes a press. Takes about a second, against 11 to 15 s through the Browser. 'sound' is the last part of the path: the setting button carries that name afterwards. 'was' is the setting the strip shows now (its setting button is named after it; Deluxe Classic on a new default track). The setting button is only reachable when it is in sight: with the Inspector's Region and Track panels expanded it is pushed above the visible part of the strip, so both are collapsed first.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3", "type-track-name": "6e792744"}}],
  "steps": [
-  {"do": "use", "block": "select-track"},
+  {
+   "do": "use",
+   "block": "select-track"
+  },
   {
    "do": "ensure",
    "find": {
@@ -145,19 +148,11 @@
    }
   },
   {
-   "do": "raise",
-   "find": {
-    "kind": "Window",
-    "name_has": "- Tracks"
+   "do": "use",
+   "block": "type-track-name",
+   "with": {
+    "name": "{{track}}"
    }
-  },
-  {
-   "do": "menu",
-   "row": "Track > Rename Track"
-  },
-  {
-   "do": "fill",
-   "to": "{{track}}"
   },
   {
    "do": "expect",

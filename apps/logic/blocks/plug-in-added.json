@@ -1,0 +1,35 @@
+{
+ "name": "See that a plug-in was added",
+ "what": "Waits for the window a new plug-in opens by itself, which says the plug-in's full name 'plug_in', and closes it.",
+ "needs": [
+  "track",
+  "plug_in"
+ ],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "steps": [
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 8,
+   "note": "the plug-in's own window says its full name at the bottom",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{plug_in}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  }
+ ]
+}

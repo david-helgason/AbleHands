@@ -108,6 +108,18 @@ func children(_ element: AXUIElement) -> [AXUIElement] {
     (attribute(element, kAXChildrenAttribute) as? [AXUIElement]) ?? []
 }
 
+/// The controls inside one, with their numbers. Of a list with more than 500 rows only the rows on screen: an app makes a row's
+/// controls when they are asked for, and Logic with its open Library (2,000 rows) answered nothing else for minutes.
+var longLists: Set<String> = []
+func shown(_ kids: [AXUIElement], of element: AXUIElement) -> [(offset: Int, element: AXUIElement)] {
+    let all = Array(kids.enumerated()).map { (offset: $0.offset, element: $0.element) }
+    guard kids.count > 500, let rows = attribute(element, kAXRowsAttribute) as? [AXUIElement], rows.count > 500,
+          let visible = attribute(element, kAXVisibleRowsAttribute) as? [AXUIElement], visible.count < rows.count else { return all }
+    let hidden = Set(rows).subtracting(visible)
+    longLists.insert("only the \(visible.count) rows on screen were read of a list of \(rows.count): search or scroll it first")
+    return all.filter { !hidden.contains($0.element) }
+}
+
 func actions(_ element: AXUIElement) -> [String] {
     var names: CFArray?
     guard AXUIElementCopyActionNames(element, &names) == .success, let list = names as? [String] else { return [] }
@@ -257,7 +269,7 @@ func walk(_ element: AXUIElement, _ path: String, _ depth: Int, _ options: Optio
     guard visited < 30_000 else { return }
     line(path, element, options)
     guard depth < options.depth else { return }
-    for (index, child) in children(element).enumerated() {
+    for (index, child) in shown(children(element), of: element) {
         walk(child, "\(path)/\(index)", depth + 1, options)
     }
 }
@@ -291,6 +303,7 @@ func see(_ options: Options) {
     }
     let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
     print("— \(printed) lines of \(visited) controls read in \(seconds) s" + (printed >= options.max ? " (stopped at --max \(options.max))" : ""))
+    longLists.sorted().forEach { print("— \($0)") }
 }
 
 /// A menu row's shortcut as the menu draws it: "⇧⌘R". The modifier number is Carbon's: bit 0 shift, 1 option, 2 control, 3 "no command".
@@ -493,7 +506,7 @@ final class Node {
     private let depth: Int
     /// The controls inside this one, read only when somebody looks: a find that names its place
     /// never reads the rest of the window (the Browser alone can hold ten thousand controls).
-    lazy var kids: [Node] = depth >= 40 ? [] : childElements.enumerated().map { Node("\(path)/\($0.offset)", $0.element, depth + 1) }
+    lazy var kids: [Node] = depth >= 40 ? [] : shown(childElements, of: element).map { Node("\(path)/\($0.offset)", $0.element, depth + 1) }
     init(_ path: String, _ element: AXUIElement, _ depth: Int) {
         let read = several(element, searchAttributes)
         let role = (read[0] as? String) ?? "?"
@@ -513,7 +526,7 @@ final class Node {
 var controlsRead = 0
 
 var reading: (at: Date, windows: [Node])?
-func forgetReading() { reading = nil }
+func forgetReading() { reading = nil; longLists = [] }
 
 /// Which windows a find looks in. With --project: only windows whose title contains that
 /// text (another window, like the Sound Library while it downloads, can answer very slowly or
@@ -661,7 +674,7 @@ func resolve(_ find: Find) throws -> Found {
         // A toolbar in a narrow window keeps the buttons that do not fit behind one pop-up, and they are then no controls at all.
         var overflow = Find(); overflow.kind = "PopUpButton"; overflow.name = "more toolbar items"
         let hidden = hits.isEmpty && !find.scopes.isEmpty && find.scopes[0].kind?.lowercased() == "toolbar" && !search(roots, overflow).isEmpty
-        throw Trouble(message: "\(find.words) matched \(hits.count) controls" + (hidden ? ". It may be one of the buttons this toolbar hides behind \"more toolbar items\": make the window wider" : "") + list(hits.map { ($0.path, $0.element) }))
+        throw Trouble(message: "\(find.words) matched \(hits.count) controls" + (hidden ? ". It may be one of the buttons this toolbar hides behind \"more toolbar items\": make the window wider" : "") + (hits.isEmpty ? longLists.sorted().map { " (\($0))" }.joined() : "") + list(hits.map { ($0.path, $0.element) }))
     }
     return (hits[0].path, hits[0].element)
 }
@@ -1250,6 +1263,68 @@ func bringIntoView(_ element: AXUIElement) -> Bool {
     return false
 }
 
+/// A row of a list with more than 500 rows, for a find whose place is that list: the list is scrolled from top to bottom, only the
+/// rows on screen are read, and it is left where the match shows. All of it is gone through, so that two matches are refused as
+/// anywhere else. A list that is sorted by the text looked for ("sorted": true) is halved instead: same texts stand side by side.
+/// Nil when the place is no such list.
+func seekInLongList(_ find: Find, sorted: Bool) throws -> (Found, rows: Int)? {
+    guard var place = find.scopes.first, ["table", "outline"].contains(place.kind?.lowercased() ?? "") else { return nil }
+    place.scopes = Array(find.scopes.dropFirst())
+    let list = try resolve(place)
+    guard let rows = attribute(list.element, kAXRowsAttribute) as? [AXUIElement], rows.count > 500,
+          let up = attribute(list.element, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { return nil }
+    // swiftlint:disable:next force_cast
+    guard let raw = attribute(up as! AXUIElement, kAXVerticalScrollBarAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID() else { return nil }
+    // swiftlint:disable:next force_cast
+    let bar = raw as! AXUIElement
+    var plain = find; plain.scopes = []
+    var number: [AXUIElement: Int] = [:]
+    for (at, row) in rows.enumerated() { number[row] = at }
+    func onScreen() -> [Int] { ((attribute(list.element, kAXVisibleRowsAttribute) as? [AXUIElement]) ?? []).compactMap { number[$0] }.sorted() }
+    /// Scrolls until row `top` is the first on screen, or nearly; what is on screen then.
+    func show(from top: Int, page: Int) -> [Int] {
+        let part = min(1, Double(top) / Double(max(1, rows.count - page)))
+        _ = AXUIElementSetAttributeValue(bar, kAXValueAttribute as CFString, part as CFNumber)
+        var now: [Int] = []
+        for _ in 0..<40 { now = onScreen(); if let first = now.first, let last = now.last, first <= top, last >= min(top, rows.count - 1) { break }; usleep(10_000) }
+        return now
+    }
+    let page = max(1, onScreen().count)
+    var top = 0, read: Set<Int> = [], hits: [Int] = []
+    if sorted {
+        guard let wanted = find.value else { throw Trouble(message: "a sorted list is searched by a text: the find needs \"value\"") }
+        func holds(_ at: Int) -> Bool { !search([Node("row", rows[at], 0)], plain).isEmpty }
+        /// The row's own text of the kind looked for; nil for a heading.
+        func says(_ at: Int) -> String? { var any = plain; any.value = nil; return search([Node("row", rows[at], 0)], any).first?.value }
+        var low = 0, high = rows.count - 1
+        while low <= high, hits.isEmpty {
+            let middle = (low + high) / 2
+            let now = show(from: max(0, middle - page / 2), page: page)
+            let named = now.compactMap { at in says(at).map { (at, $0) } }
+            guard let first = named.first, let last = named.last, now.contains(middle) else { throw Trouble(message: "\(place.words) does not scroll as asked: stopped at row \(middle + 1) of \(rows.count)") }
+            guard first.1.localizedStandardCompare(last.1) != .orderedDescending else { throw Trouble(message: "\(place.words) is not sorted: \"\(first.1)\" stands before \"\(last.1)\"") }
+            hits = now.filter(holds)
+            if !hits.isEmpty { hits = show(from: max(0, hits[0] - page / 2), page: page).filter(holds) }
+            else if wanted.localizedStandardCompare(first.1) == .orderedAscending { high = first.0 - 1 }
+            else if wanted.localizedStandardCompare(last.1) == .orderedDescending { low = last.0 + 1 }
+            else { break }
+        }
+        top = rows.count
+    }
+    while top < rows.count {
+        let now = show(from: max(0, top - page / 6), page: page)      // a little overlap: a scroll bar does not aim to the row
+        guard let last = now.last, last >= top, now.contains(top) else { throw Trouble(message: "\(place.words) does not scroll as asked: stopped at row \(top + 1) of \(rows.count)") }
+        for at in now where read.insert(at).inserted { if !search([Node("row", rows[at], 0)], plain).isEmpty { hits.append(at) } }
+        top = last + 1
+    }
+    forgetReading()
+    guard hits.count == 1 else { throw Trouble(message: "\(plain.words) is in \(hits.count) of the \(rows.count) rows of \(place.words)") }
+    _ = show(from: max(0, hits[0] - page / 2), page: page)
+    let found = search([Node("\(list.path)/row \(hits[0] + 1)", rows[hits[0]], 0)], plain)
+    guard found.count == 1 else { throw Trouble(message: "\(plain.words) matched \(found.count) controls in row \(hits[0] + 1) of \(place.words)") }
+    return ((found[0].path, found[0].element), rows.count)
+}
+
 /// The menu of a pop-up that is on screen now, or nil. Logic keeps a copy of some pop-ups' menus in
 /// the tree for good, with no size: those rows can be read and pressed, but they are not an open menu.
 func shownMenu(near popup: AXUIElement) -> AXUIElement? {
@@ -1423,7 +1498,7 @@ func tidyUp(_ recipe: [String: Any], failedAt: Int, _ arguments: [String: String
     inRecipe = false
     for raw in steps {
         guard let step = (try? fill(raw, arguments)) as? [String: Any] else { continue }
-        guard ["press", "close"].contains(step["do"] as? String ?? ""), (step["in_dialog"] as? Bool) == true || namesItsWindow(step) else { continue }
+        guard ["press", "close"].contains(step["do"] as? String ?? ""), (step["in_dialog"] as? Bool) == true || (step["any_window"] as? Bool) != true || namesItsWindow(step) else { continue }
         forgetReading()
         do {
             say("        tidied up: " + (try runStep(step, run)))
@@ -1776,13 +1851,18 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         if switchState(now) != nil && switchState(wanted) == nil && wanted != "2" { throw Trouble(message: "\(find.words) shows \(now) and can never show \"\(wanted)\": nothing was pressed") }
         if run.dry { return "would press \(oneLine(found)) to make it \(wanted)" }
         let hidden = outOfSight(found.element)
-        try pressReaching(found.element, find.words)
-        log("did  press (ensure \(wanted))  \(oneLine(found))")
+        // -25204: the press arrived and the app was too busy with it to answer (Logic's Library opening). What the control shows then decides.
+        var unanswered = false
+        do { try pressReaching(found.element, find.words) } catch let trouble as Trouble {
+            guard trouble.message.contains("-25204") else { throw trouble }
+            unanswered = true
+        }
+        log("did  press (ensure \(wanted))\(unanswered ? ", not answered" : "")  \(oneLine(found))")
         // The control may be rebuilt by the press, so it is found again while waiting.
-        func became() -> Bool { waitFor(timeout, { sameValue((try? resolve(find)).map { value(of: $0.element) } ?? "", wanted) }) }
+        func became() -> Bool { waitFor(unanswered ? max(timeout, 15) : timeout, { sameValue((try? resolve(find)).map { value(of: $0.element) } ?? "", wanted) }) }
         if !became() {
             // A strip at the Mixer's left edge can be under the row labels: once more, scrolled to.
-            guard hidden.maybe, !hidden.out, let again = try? resolve(find) else { throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)") }
+            guard !unanswered, hidden.maybe, !hidden.out, let again = try? resolve(find) else { throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)") }
             try pressReaching(again.element, find.words, force: true)
             log("did  press again after scrolling to it (ensure \(wanted))  \(oneLine(again))")
             guard became() else { throw Trouble(message: "\(find.words) was pressed but did not become \(wanted)") }
@@ -2288,7 +2368,8 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         log("did  \(verb)  \(oneLine(found))")
         return "\(verb)ed \(oneLine(found))"
     case "pick":
-        let found = try resolve(find)
+        let long = try seekInLongList(find, sorted: (step["sorted"] as? Bool) ?? false)
+        let found = try long?.0 ?? resolve(find)
         var row: AXUIElement? = found.element
         while let candidate = row, (attribute(candidate, kAXRoleAttribute) as? String) != (kAXRowRole as String) {
             guard let parent = attribute(candidate, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else { row = nil; break }
@@ -2304,7 +2385,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         }
         guard result == .success else { throw Trouble(message: "the row of \(find.words) could not be selected (Accessibility error \(result.rawValue))") }
         log("did  pick row  \(oneLine(found))")
-        return "selected the row of \(find.words)"
+        return "selected the row of \(find.words)" + (long.map { ", the only one in \($0.rows) rows" } ?? "")
     default:
         throw Trouble(message: "no step called \"\(verb)\"")
     }
@@ -2338,7 +2419,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.108"
+let toolVersion = "0.3.109"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

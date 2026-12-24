@@ -9,10 +9,10 @@
   "plug_in"
  ],
  "unsettled": "Seen on Logic 13.0.1: the plug-in's window is named after the track and counts as a dialog, so nothing else can be done until it is closed. The slot may show a shorter name (Space D for Space Designer), so the proof is taken from the window. Undo calls it Insert Plug-in in Channel Strip.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"plug-in-added": "c9b15f48", "show-strip": "a888cc13"}}],
  "if_it_fails": {
   "from": 3,
-  "to": 4,
+  "to": 3,
   "steps": [
    {
     "do": "close",
@@ -60,28 +60,8 @@
    "to": "{{path}}"
   },
   {
-   "do": "wait",
-   "in_dialog": true,
-   "timeout": 8,
-   "note": "the plug-in's own window says its full name at the bottom",
-   "find": {
-    "kind": "StaticText",
-    "value": "{{plug_in}}",
-    "in": [
-     {
-      "kind": "Window",
-      "name": "{{track}}"
-     }
-    ]
-   }
-  },
-  {
-   "do": "close",
-   "in_dialog": true,
-   "find": {
-    "kind": "Window",
-    "name": "{{track}}"
-   }
+   "do": "use",
+   "block": "plug-in-added"
   },
   {
    "do": "expect",

@@ -6,57 +6,44 @@
   "track",
   "patch"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
- "unsettled": "Seen on Logic 13.0.1: Logic renames the track to the patch when the track still has a default name, so later steps must use the new name. The patch name must be the row's exact text in the Library (\"Flute Solo\"). Run live with its closing checks on 2026-12-22 (39 s, most of it finds while the Library is open).",
+ "unsettled": "Seen on Logic 13.0.1: Logic renames the track to the patch when the track still has a default name, so later steps must use the new name. The patch name must be the row's exact text in the Library (\"Flute Solo\"). The Browser's own search goes by meaning, not by name (\"Deep Organ\" gives organs of all kinds, \"Dusk\" nothing), so it is not used. Logic needs a second to build each page of rows: reading all 2,000 rows took 40 to 90 s and could leave Logic answering nothing for minutes.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track-named": "7945b29d"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 11,
+  "steps": [
+   {
+    "do": "press",
+    "only_if": {
+     "kind": "CheckBox",
+     "id": "controlBar/libraryButton",
+     "name": "Library",
+     "in": [
+      {
+       "kind": "Toolbar",
+       "name": "Control Bar"
+      }
+     ],
+     "value": "1"
+    },
+    "find": {
+     "kind": "CheckBox",
+     "id": "controlBar/libraryButton",
+     "name": "Library",
+     "in": [
+      {
+       "kind": "Toolbar",
+       "name": "Control Bar"
+      }
+     ]
+    }
+   }
+  ]
+ },
  "steps": [
-  {"do": "use", "block": "show-mixer"},
   {
-   "do": "select",
-   "note": "select the track's strip in the Mixer (found by its name field: the strip's own description can lag behind a rename)",
-   "find": {
-    "kind": "TextField",
-    "name": "name",
-    "value": "{{track}}",
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Mixer"
-     },
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "exactly one track may be selected: with several selected Logic applies a rename or an Inspector change to all of them (a find that matches several fails)",
-   "find": {
-    "kind": "LayoutItem",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "the track's header must now be the selected one",
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "“{{track}}”",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
+   "do": "use",
+   "block": "select-track-named"
   },
   {
    "do": "ensure",
@@ -77,7 +64,7 @@
   {
    "do": "wait",
    "note": "the Library pane takes a moment to open; nothing in it can be found before",
-   "timeout": 5,
+   "timeout": 15,
    "find": {
     "kind": "Group",
     "name": "Sidebar"
@@ -114,15 +101,22 @@
    "is": "1"
   },
   {
-   "do": "wait",
-   "note": "the patch must be in the list",
-   "find": {
-    "kind": "StaticText",
-    "value": "{{patch}}",
+   "do": "press",
+   "note": "a search left in the Browser would hide patches",
+   "only_if": {
+    "kind": "Button",
+    "name": "Remove All Active Filters",
     "in": [
      {
-      "kind": "Table"
-     },
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   },
+   "find": {
+    "kind": "Button",
+    "name": "Remove All Active Filters",
+    "in": [
      {
       "kind": "Group",
       "name": "Browser"
@@ -131,8 +125,50 @@
    }
   },
   {
+   "do": "wait",
+   "timeout": 15,
+   "find": {
+    "kind": "Table",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "note": "and it stays sorted so",
+   "find": {
+    "kind": "Button",
+    "name": "More",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   },
+   "to": "Sort By > Name"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "More",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Browser"
+     }
+    ]
+   },
+   "to": "Sort By > Ascending"
+  },
+  {
    "do": "pick",
-   "note": "pick the patch's row",
+   "note": "the list has some 2,000 rows and only those on screen are read: sorted by name, it is halved until the patch shows",
    "find": {
     "kind": "StaticText",
     "value": "{{patch}}",
@@ -145,7 +181,8 @@
       "name": "Browser"
      }
     ]
-   }
+   },
+   "sorted": true
   },
   {
    "do": "expect",
@@ -168,7 +205,7 @@
   },
   {
    "do": "ensure",
-   "note": "close the Library again: while it is open every find in Logic takes half a minute",
+   "note": "close the Library again: Logic is slower while it is open",
    "find": {
     "kind": "CheckBox",
     "id": "controlBar/libraryButton",

@@ -1,0 +1,74 @@
+{
+ "name": "Show a track's own settings",
+ "what": "Selects the track called 'track' and opens the Track part of the Inspector for it, where its MIDI input, channel and transposition are.",
+ "needs": [
+  "track"
+ ],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-track-named"
+  },
+  {
+   "do": "ensure",
+   "note": "open the Inspector panel",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/inspectorButton",
+    "name": "Inspector",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "note": "open the Track part of the Inspector",
+   "find": {
+    "kind": "Button",
+    "name": "Track",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "wait",
+   "note": "the Inspector must be showing this track before anything in it is read or set",
+   "find": {
+    "kind": "Button",
+    "name": "Track, {{track}}",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "the MIDI pop-ups are inside the Track panel",
+   "find": {
+    "kind": "Button",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "name": "Track, {{track}}"
+   },
+   "is": "Expanded"
+  }
+ ]
+}

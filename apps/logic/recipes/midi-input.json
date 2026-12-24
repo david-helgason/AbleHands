@@ -7,117 +7,12 @@
   "port",
   "channel"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
  "unsettled": "Seen on Logic 13.0.1: the two pop-ups take an Accessibility press with Logic in front or behind; the open menu hangs nowhere in the tree, but Logic reports its rows when asked what is at the pop-up's place, and a row takes a press. A port is only in the menu while its source exists (an app's virtual port only while that app runs). If this route stops working, the tool falls back to holding the menu open with the mouse and reading it from the screen, which needs Logic in front and the Screen Recording permission.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-track-panel": "d015692f"}}],
  "steps": [
-  {"do": "use", "block": "show-mixer"},
   {
-   "do": "select",
-   "note": "select the track's strip in the Mixer (found by its name field: the strip's own description can lag behind a rename)",
-   "find": {
-    "kind": "TextField",
-    "name": "name",
-    "value": "{{track}}",
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Mixer"
-     },
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "exactly one track may be selected: with several selected Logic applies a rename or an Inspector change to all of them (a find that matches several fails)",
-   "find": {
-    "kind": "LayoutItem",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "note": "the track's header must now be the selected one",
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "“{{track}}”",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "ensure",
-   "note": "open the Inspector panel",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/inspectorButton",
-    "name": "Inspector",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "ensure",
-   "note": "open the Track part of the Inspector",
-   "find": {
-    "kind": "Button",
-    "name": "Track",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Inspector"
-     }
-    ]
-   },
-   "is": "Expanded"
-  },
-  {
-   "do": "wait",
-   "note": "the Inspector must be showing this track before anything in it is read or set",
-   "find": {
-    "kind": "Button",
-    "name": "Track, {{track}}",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Inspector"
-     }
-    ]
-   }
-  },
-  {
-   "do": "ensure",
-   "note": "the MIDI pop-ups are inside the Track panel",
-   "find": {
-    "kind": "Button",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Inspector"
-     }
-    ],
-    "name": "Track, {{track}}"
-   },
-   "is": "Expanded"
+   "do": "use",
+   "block": "show-track-panel"
   },
   {
    "do": "choose",

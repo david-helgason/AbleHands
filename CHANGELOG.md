@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.109 (2026-12-25)
+
+- **An open Library no longer hangs Logic.** Of a list with more than 500 rows only the rows on screen are read, and the answer says so. A look at the
+  whole window with the Library open takes half a second; before, Logic could answer nothing for minutes.
+- `pick` goes through such a long list by itself, page by page; with `"sorted": true` it halves a list sorted by name. A name that stands in two rows is
+  refused as before.
+- Logic: `load-patch` sorts the Library by name and takes 11 to 15 seconds instead of about 40, for any patch in the list. When it fails it closes the Library.
+- `ensure`: when the app is too busy to answer the press, what the control shows afterwards decides.
+- `if_it_fails` may also press or close in the project's own window.
+- Logic: four new shared blocks, `select-track-named`, `show-track-panel`, `type-track-name` and `plug-in-added`; `record-track` now runs `record`, and `record` and
+  `move-region` run `go-to-bar`.
+
 ## 0.3.108 (2026-12-24)
 
 - Recipes can be made of recipes, to any depth: `"do": "run"` runs another recipe whole, `"do": "each"` repeats steps over a list, and lists may

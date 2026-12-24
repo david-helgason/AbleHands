@@ -51,7 +51,7 @@ A recipe marked `"risk": "final"` deletes, sends or closes without saving, and n
    - `unsettled`: what you saw on your version that the next person repairing it should know.
 3. Run it with `--dry`, then with `--first-run --record --report report.txt` as above.
    A recipe that opens a panel should close it again when it fails, or the panel blocks everything after it:
-   `"if_it_fails": {"from": 4, "to": 13, "steps": [...]}` runs its steps (only `press` or `close`, in the dialog or in a window the step names)
+   `"if_it_fails": {"from": 4, "to": 13, "steps": [...]}` runs its steps (only `press` or `close`, in the project's window, in the dialog, or with `any_window` in a window the step names)
    when step 4 to 13 fails. `apps/logic/recipes/import-midi.json` has one. `"check": ["from_bar < to_bar"]` compares
    two whole-number arguments (also `last_track`) before the first step.
    When your steps start by selecting a track or a region, use the app's shared block for it (`apps/logic/blocks/`; README, "Shared

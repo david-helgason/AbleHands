@@ -135,7 +135,9 @@ Longer measurements and how they were made are in `reference/`.
 - **Reverb on the seats:** send 1 goes to a short room, hardly heard on a short note; send 2 to the long hall, where a
   short note rings about 3 s with the send at 0 dB.
 - **A sound for a track:** prefer the strip's own setting menu (`load-setting`, about a second). `load-patch` picks a
-  row of the Library by its exact name ("Flute Solo", not "Flute"), and it must be in the list shown for that track.
+  row of the Library by its exact name ("Flute Solo", not "Flute"), in 11 to 15 s.
+- **The Library's search goes by meaning, not by name:** "Deep Organ" gives organs of all kinds, "Dusk" gives nothing. To find a patch by name,
+  sort the list (its More button, Sort By > Name) and halve it (`pick` with `"sorted": true`). Logic needs a second to build each page of rows.
 
 ## Playing styles
 
@@ -248,7 +250,9 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - **Only the control bar has identifiers** (`controlBar/playButton`, `…/recordButton`, `…/cycleButton`; see `see --ids`):
   23 of 1,283 controls. The Mixer, Inspector, track headers, Library and menus have none. Stop is found by name on
   purpose: it is "Stop" while Logic plays and "Go to Beginning" when it does not.
-- **An open Library makes every find take half a minute:** it lists about 2,000 patches. `close-library`.
+- **Reading every row of the open Library hangs Logic:** it builds the 2,000 rows as they are asked for and answers nothing else, for minutes. It is
+  free again the moment the reader stops: stop your own `see` before you suspect Logic. The tool reads only the rows on screen of a list with more than
+  500 rows, and says so. Logic is still slower with the Library open: `close-library`.
 - Labels and their fields: `right_of` (same row) or `below` (label above).
 - Two groups are called "Piano Roll"; the one holding CheckBox "Collapse Mode" has the editor's menus.
 - An unnamed control is found with `"name": ""`. Of several alike, `"nth"` picks by place, top to bottom, then left to right.

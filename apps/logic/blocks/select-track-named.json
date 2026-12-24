@@ -1,0 +1,62 @@
+{
+ "name": "Select the only track of this name",
+ "what": "Selects the track called 'track', and no other, by the name on its Mixer strip. For recipes that are not given the track's number; two tracks of one name are refused.",
+ "needs": [
+  "track"
+ ],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-mixer"
+  },
+  {
+   "do": "select",
+   "note": "select the track's strip in the Mixer (found by its name field: the strip's own description can lag behind a rename)",
+   "find": {
+    "kind": "TextField",
+    "name": "name",
+    "value": "{{track}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "exactly one track may be selected: with several selected Logic applies a rename or an Inspector change to all of them (a find that matches several fails)",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "note": "the track's header must now be the selected one",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{track}}”",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -8,7 +8,7 @@
   "number",
   "name"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3", "type-track-name": "6e792744"}}],
  "steps": [
   {
    "do": "expect",
@@ -26,7 +26,10 @@
     ]
    }
   },
-  {"do": "use", "block": "select-track"},
+  {
+   "do": "use",
+   "block": "select-track"
+  },
   {
    "do": "menu",
    "row": "Track > Other > New Track With Duplicate Settings"
@@ -76,13 +79,8 @@
    }
   },
   {
-   "do": "menu",
-   "note": "opens the new (selected) track's name for typing",
-   "row": "Track > Rename Track"
-  },
-  {
-   "do": "fill",
-   "to": "{{name}}"
+   "do": "use",
+   "block": "type-track-name"
   },
   {
    "do": "expect",

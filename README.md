@@ -349,7 +349,9 @@ Steps that many recipes need, and that break first when an app changes, are kept
   block's steps change, or those of a block inside it, every recipe that uses it needs `--first-run` again, and `checks/recipes.py` lists them.
   Changing a note does not count.
 
-Logic has seven: `select-track`, `select-region`, `show-strip`, `show-mixer`, `show-regions`, `open-plug-in` and `close-plug-in`, used by 43 of its recipes.
+Logic has eleven, used by 43 of its recipes: `show-mixer`, `show-strip`, `show-regions` and `show-track-panel` bring a part of the window up;
+`select-track`, `select-track-named` and `select-region` select one thing and nothing else; `type-track-name`, `open-plug-in`, `close-plug-in` and
+`plug-in-added` do one small thing. The other apps have none yet.
 Your own copy of a block goes to `~/Library/Application Support/AbleHands/recipes/APP/blocks/`.
 
 ### Actions made of actions
@@ -372,6 +374,8 @@ and `plug-in-with-settings` runs `add-plug-in`, `plug-in-open`, one recipe for e
 - **All of it is checked before the first step.** A missing argument, an odd item, an unknown recipe, one that runs itself, one that is not
   proven or needs `--allow-final`: nothing is done.
 - **A failure stops every level.** Each recipe on the way up runs its own `if_it_fails`. What was finished before stays done.
+- **A piece or a whole?** Steps that end in a check of their own result are a recipe, and others `run` it (`record-track` runs `record`, which runs
+  `go-to-bar`). Steps that make sense only inside something else are a block.
 - **`bin/hands plan RECIPE.json --arg key=value`** prints everything it would do, without the app.
 - A recipe's risk is at least the highest of those it runs (`checks/recipes.py` sees to it), and each keeps its own proof.
 

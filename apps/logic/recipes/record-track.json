@@ -7,8 +7,8 @@
   "track",
   "bar"
  ],
- "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: recording onto 'the selected track' sometimes recorded nothing though the transport ran. A track header's Record Enable and Has Focus buttons ignore presses but read true: Has Focus =1 on the selected track, and Record Enable is named 'Record Enable, recording' while it records. Notes sent during the count-in bar are not recorded.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24"}],
  "steps": [
   {
    "do": "expect",
@@ -26,129 +26,8 @@
    }
   },
   {
-   "do": "wait",
-   "note": "the control bar is rebuilt for a moment when a pane opens or closes",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/playButton",
-    "name": "Play",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   }
-  },
-  {
-   "do": "expect",
-   "note": "with Cycle on the take is folded into the cycle: turn it off first (cycle, state=0)",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/cycleButton",
-    "name": "Cycle",
-    "value": "0",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   }
-  },
-  {
-   "do": "press",
-   "note": "exactly 1 1 1 1 first: the bar and beat fields leave the division and tick where they were, and a paste lands on that odd spot. The same button reads \"Stop\" when the playhead already is at the beginning. With Cycle on it is named \"Go to Left Locator\".",
-   "find": {
-    "kind": "Button",
-    "name_has": "Go to ",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "unless": {
-    "kind": "Button",
-    "name_has": "Stop",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   }
-  },
-  {
-   "do": "set",
-   "find": {
-    "kind": "Slider",
-    "name": "bar",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Playhead Position",
-      "holds": [
-       {
-        "kind": "Slider",
-        "name": "bar"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "{{bar}}"
-  },
-  {
-   "do": "set",
-   "find": {
-    "kind": "Slider",
-    "name": "beat",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Playhead Position",
-      "holds": [
-       {
-        "kind": "Slider",
-        "name": "bar"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "1"
-  },
-  {
-   "do": "ensure",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/recordButton",
-    "name": "Record",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "expect",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/recordButton",
-    "name": "Record",
-    "value": "1",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   }
+   "do": "run",
+   "recipe": "record"
   },
   {
    "do": "expect",
