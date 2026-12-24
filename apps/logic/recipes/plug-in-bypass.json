@@ -1,0 +1,83 @@
+{
+ "name": "Switch a plug-in off or on",
+ "risk": "changes",
+ "what": "Bypasses (state 1) or lets work again (state 0) the plug-in 'plug_in' on track 'track', strip number 'number'. 'plug_in' is the name its slot shows; the instrument's slot counts too.",
+ "needs": [
+  "track",
+  "number",
+  "plug_in",
+  "state"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: each filled slot is a Group named after its plug-in, holding CheckBox bypass, Button open and Button list.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "bypass",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "{{plug_in}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "bypass",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "{{plug_in}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ],
+    "value": "{{state}}"
+   }
+  }
+ ]
+}

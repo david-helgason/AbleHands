@@ -1401,11 +1401,12 @@ func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
 func namesItsWindow(_ step: [String: Any]) -> Bool {
     (step["any_window"] as? Bool) == true && (((step["find"] as? [String: Any])?["in"] as? [[String: Any]]) ?? []).contains { ($0["kind"] as? String) == "Window" && $0["name"] != nil }
 }
-func tidyUp(_ recipe: [String: Any], failedAt: Int, _ run: Run) {
+func tidyUp(_ recipe: [String: Any], failedAt: Int, _ arguments: [String: String], _ run: Run) {
     guard let plan = recipe["if_it_fails"] as? [String: Any], let from = plan["from"] as? Int, let to = plan["to"] as? Int,
           let steps = plan["steps"] as? [[String: Any]], failedAt >= from, failedAt <= to else { return }
     inRecipe = false
-    for step in steps {
+    for raw in steps {
+        guard let step = (try? fill(raw, arguments)) as? [String: Any] else { continue }
         guard ["press", "close"].contains(step["do"] as? String ?? ""), (step["in_dialog"] as? Bool) == true || namesItsWindow(step) else { continue }
         forgetReading()
         do {
@@ -2233,7 +2234,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.101"
+let toolVersion = "0.3.102"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2399,7 +2400,7 @@ func record(_ file: String, _ version: String, _ marks: [String: String]) -> Str
         text.replaceSubrange(whole, with: "\"verified\": [" + (had.isEmpty ? "" : had + ", ") + entry + "]")
     } else if let old = first("\"verified_on\"\\s*:\\s*\"([^\"]*)\""), let whole = Range(old.range, in: text), let was = Range(old.range(at: 1), in: text) {
         text.replaceSubrange(whole, with: "\"verified\": [{\"app\": \"\(text[was])\"}, " + entry + "]")
-    } else if let steps = text.range(of: "\"steps\"") {
+    } else if let steps = text.range(of: "\"if_it_fails\"").flatMap({ $0.lowerBound < (text.range(of: "\"steps\"")?.lowerBound ?? text.startIndex) ? $0 : nil }) ?? text.range(of: "\"steps\"") {
         let indent = String(text[..<steps.lowerBound].reversed().prefix { $0 == " " || $0 == "\t" })
         text.insert(contentsOf: "\"verified\": [" + entry + "],\n" + indent, at: steps.lowerBound)
     } else { return "not recorded: the file has no \"steps\"" }
@@ -2527,7 +2528,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
             say("  \(label)  FAILED: \(trouble.message)")
             if let note = raw["note"] as? String { say("        the step was meant to: \(note)") }
             log("recipe \(name) FAILED at step \(index + 1): \(trouble.message)")
-            tidyUp(recipe, failedAt: from.step, run)
+            tidyUp(recipe, failedAt: from.step, arguments, run)
             if !trouble.message.contains("shows a "), let now = refusal(project: run.project, inDialog: false), now.contains("shows a ") {
                 say("        \(now) now: it may be asking something. Answer it before anything else is run.")
             }

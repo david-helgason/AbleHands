@@ -346,7 +346,7 @@ Steps that many recipes need, and that break first when an app changes, are kept
   block's steps change, or those of a block inside it, every recipe that uses it needs `--first-run` again, and `checks/recipes.py` lists them.
   Changing a note does not count.
 
-Logic has five: `select-track`, `select-region`, `show-strip`, `show-mixer` and `show-regions`, used by 33 of its recipes.
+Logic has five: `select-track`, `select-region`, `show-strip`, `show-mixer` and `show-regions`, used by 37 of its recipes.
 Your own copy of a block goes to `~/Library/Application Support/AbleHands/recipes/APP/blocks/`.
 
 ### Your own copies
@@ -401,7 +401,7 @@ by the report.
 - **Logic-only, and harmless elsewhere:** `select` (a Mixer strip), `--each-track`, the check
   that a project was saved, and two audio-device alerts the tool answers by itself.
 - **Live-only:** `download-pack`, and the way the tool reads Live's pop-up menus.
-- **How far it is tested:** Logic has 76 recipes, each run live at least once. Live is
+- **How far it is tested:** Logic has 80 recipes, each run live at least once. Live is
   driven mostly by its script, checked by renders and meter readings. WhatsApp has three
   recipes. On other apps only looking has been tried. Nobody but the author has yet installed the
   plugin, sent a recipe back, or proven a recipe on a second version of an app.

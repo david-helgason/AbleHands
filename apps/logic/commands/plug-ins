@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""plug-ins "text in window title" TRACK [add "MENU > PATH" | remove NAME | off NAME | on NAME]
+Lists what stands in a track's plug-in slots, from the instrument on, or adds, removes or switches one off or on.
+"MENU > PATH" is the way through the slot's menu, such as "Dynamics > Compressor > Stereo". NAME is the full name or what the slot shows
+(Space Designer or Space D). A track or plug-in name that several have, or none, is refused with the names there are. Not saved."""
+import os, re, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__)
+here = os.path.dirname(os.path.realpath(__file__)); hands = os.path.join(here, "../../../bin/hands")
+if len(sys.argv) not in (3, 5) or (len(sys.argv) == 5 and sys.argv[3] not in ("add", "remove", "off", "on")): sys.exit(__doc__)
+project, track = sys.argv[1:3]
+def run(*words):
+    out = subprocess.run([hands, "--app", "com.apple.logic10", *words], capture_output=True, text=True)
+    if out.returncode != 0: sys.exit("stopped:\n" + "\n".join((out.stdout + out.stderr).splitlines()[-6:]))
+    return out.stdout
+def recipe(name, **args): run("run", f"{here}/../recipes/{name}.json", "--project", project, *[w for k, v in args.items() for w in ("--arg", f"{k}={v}")])
+def strips(text):
+    """[(name, path), ...] of the Mixer's strips from left to right, out of what `see` prints."""
+    areas = [m.group(1) for m in re.finditer(r'^(\S+)\s+LayoutArea "Mixer"', text, re.M)]
+    lists = [[(m.group(2), m.group(1)) for m in re.finditer(r'^(%s/\d+)/0\s+TextField "name" =(.*?)(?: \[[^\]]*\])? \(\d' % re.escape(a), text, re.M)] for a in areas]
+    return max(lists, key=len, default=[])
+def slots(text, path):
+    """[(what the slot shows, off), ...] from the instrument (lowest) on: the order the sound goes through them."""
+    found = []
+    for m in re.finditer(r'^(%s/\d+)\s+Group "(.*?)" \(\S+?,(\d+)' % re.escape(path), text, re.M):
+        inside = re.findall(r'^%s/\d+\s+(\w+) "(\w+)"(?: =(\d))?' % re.escape(m.group(1)), text, re.M)
+        if ("Button", "open", "") in inside: found.append((int(m.group(3)), m.group(2), ("CheckBox", "bypass", "1") in inside))
+    return [(name, off) for _, name, off in sorted(found)]
+def pick(there, name):
+    """The one slot meant by a name: what it shows, or a full name it shortens."""
+    short = lambda s: s.lower().replace(" ", "")
+    hits = [n for n, _ in there if n.lower() == name.lower()] or [n for n, _ in there if len(short(n)) > 3 and short(name).startswith(short(n))]
+    if len(hits) != 1: sys.exit(f"{len(hits)} slots show {name}. There are: " + (", ".join(n for n, _ in there) or "none"))
+    return hits[0]
+if __name__ == "__main__":
+    other = busy.claim("logic", "plug-ins")
+    if other: sys.exit(busy.words(other))
+    run("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project)
+    everyone = strips(run("see", "--max", "20000")); hits = [i for i, (n, _) in enumerate(everyone, 1) if n == track]
+    if len(hits) != 1: sys.exit(f"{len(hits)} strips are called {track}. There are: " + ", ".join(n for n, _ in everyone))
+    number, path = hits[0], everyone[hits[0] - 1][1]
+    def now():
+        run("select", "--kind", "LayoutArea", "--name", "Mixer", "--in", "Group:Mixer", "--number", str(number), "--project", project)
+        return slots(run("see", "--max", "20000"), path)
+    there = now()
+    if len(sys.argv) == 5:
+        what, name = sys.argv[3:]
+        if what == "add": recipe("add-plug-in", track=track, number=number, path=name, plug_in=([p for p in name.split(" > ") if p not in ("Stereo", "Dual Mono", "Mono", "Mono → Stereo", "Mono->Stereo")] or [name])[-1])
+        elif what == "remove": recipe("remove-plug-in", track=track, number=number, plug_in=pick(there, name))
+        else: recipe("plug-in-bypass", track=track, number=number, plug_in=pick(there, name), state=int(what == "off"))
+        there = now()
+    for name, off in there: print(name + ("  (off)" if off else ""))
+    if not there: print("no plug-ins")

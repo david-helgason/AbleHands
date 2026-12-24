@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.102 (2026-12-24)
+
+- Logic: new command `plug-ins` lists a track's plug-ins, adds one, removes one, or switches one off or on (recipes `add-plug-in`, `remove-plug-in`,
+  `plug-in-bypass`).
+- Logic: new recipe `track-output` sends a whole track to a bus, the main output or nowhere.
+- The clean-up steps of a failed recipe (`if_it_fails`) can use the recipe's arguments, and `--record` works when they stand before the steps.
+
 ## 0.3.101 (2026-12-24)
 
 - Logic: new recipes `remove-send`, `send-bypass`, `send-position` (pre or post fader) and `send-to-other-bus`, and the shared block `show-strip`.

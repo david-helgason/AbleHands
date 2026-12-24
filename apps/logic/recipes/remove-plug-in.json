@@ -1,0 +1,78 @@
+{
+ "name": "Take a plug-in off a track",
+ "risk": "changes",
+ "what": "Removes the plug-in 'plug_in' (the name its slot shows) from track 'track', strip number 'number', with its settings. One undo step brings it back. The instrument's slot counts too: without it the track is silent.",
+ "needs": [
+  "track",
+  "number",
+  "plug_in"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: No Plug-in in the slot's own menu.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "list",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "{{plug_in}}"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "No Plug-in"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "Group",
+    "name": "{{plug_in}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}

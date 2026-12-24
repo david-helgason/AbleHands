@@ -151,6 +151,27 @@ for f in sorted(glob.glob(os.path.join(root, "apps", "*", "*", "*"))):
     lost = sorted({p for p in places if "/out" not in p and not p.endswith("seats.json") and not p.strip("./") == "" and not os.path.exists(os.path.join(at, p))})
     if places: check("places: %s finds its neighbours" % os.path.relpath(f, root), lost, [])
 
+# plug-ins: reading a Mixer strip out of what the tool prints
+strips, slots, pick = (function("apps/logic/commands/plug-ins", n) for n in ("strips", "slots", "pick"))
+strips.__globals__["re"] = slots.__globals__["re"] = re; pick.__globals__["sys"] = sys
+SEEN = """w0/7/0  LayoutArea "Mixer" (0,0 9×9)
+w0/7/0/0/0  TextField "name" =Horn (1,930 72×26)
+w0/9/1  LayoutArea "Mixer" (0,0 9×9)
+w0/9/1/0/0  TextField "name" =Flute [press] (1,930 72×26)
+w0/9/1/1/0  TextField "name" =Violins (I) (2,930 72×26)
+w0/9/1/1/9  Group "Bus 3" (697,493 48×22)
+w0/9/1/1/9/0  CheckBox "bypass" =0 [press] (697,493 20×22)
+w0/9/1/1/13  Group "Space D" (697,443 66×20)
+w0/9/1/1/13/0  CheckBox "bypass" =1 [press] (697,443 20×20)
+w0/9/1/1/13/1  Button "open" [press] (717,443 29×20)
+w0/9/1/1/14  Group "Sampler" (697,414 66×22)
+w0/9/1/1/14/0  CheckBox "bypass" =0 [press] (697,414 20×22)
+w0/9/1/1/14/1  Button "open" [press] (717,414 29×22)
+"""
+check("plug-ins: the Mixer's strips, not the Inspector's", strips(SEEN), [("Flute", "w0/9/1/0"), ("Violins (I)", "w0/9/1/1")])
+check("plug-ins: slots from the instrument on, sends left out", slots(SEEN, "w0/9/1/1"), [("Sampler", False), ("Space D", True)])
+check("plug-ins: a shortened name", pick(slots(SEEN, "w0/9/1/1"), "Space Designer"), "Space D")
+
 # Shared blocks: the tool and the scripts put the same steps in, mark a block alike and count the same proofs.
 import blocks
 hands = os.path.join(root, "bin", "hands")

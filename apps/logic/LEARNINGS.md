@@ -80,6 +80,10 @@ Longer measurements and how they were made are in `reference/`.
 - A new track is inserted below the selected one.
 - **A track stack cannot be folded or opened from outside:** its triangle takes a press and does nothing. Its tracks are
   numbered on like all others; making one adds the stack as a track before them.
+- **Plug-ins** (`plug-ins` lists and changes them): the instrument's slot is the lowest of the filled ones, and the sound goes upward. A new one goes on
+  top, or into the uppermost empty slot when one was removed from between. Slots shorten names (Space Designer reads "Space D").
+- **A plug-in's window opens with it, is named after the track, and counts as a dialog:** the tool does nothing else until it is closed
+  (`close --in-dialog --kind Window --name TRACK`). Its bottom line says the plug-in's full name. `add-plug-in` checks that and closes it.
 - **Everything about a send is in its own menu** (Button "list" beside the bus name): No Send, Pre Fader, Post Fader, Post Pan, another bus. A tick shows
   which place is on; `"do": "expect"` with `"in_menu"` reads it. Independent Pan in there is a switch of its own.
 - **A send removed from between two others leaves an empty slot,** and the next one goes there. `strip-send` counts the knobs from the top.

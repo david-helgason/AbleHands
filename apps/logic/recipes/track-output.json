@@ -1,0 +1,75 @@
+{
+ "name": "Send a whole track to a bus or an output",
+ "risk": "changes",
+ "what": "Changes the output of track 'track' (strip number 'number') from 'was', what its output slot shows now (Stereo Out), to the menu row 'to': Bus > Bus 11, Output > Stereo Output or No Output. 'shows' is what the slot reads afterwards: Bus 11, Stereo Out, No Output. For a bus Logic makes an aux strip, when there is none.",
+ "needs": [
+  "track",
+  "number",
+  "was",
+  "to",
+  "shows"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: undo calls it Change Output in Channel Strip.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "{{was}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "{{to}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Button",
+    "name": "{{shows}}",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  }
+ ]
+}
