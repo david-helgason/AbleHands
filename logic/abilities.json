@@ -1,0 +1,89 @@
+{
+ "app": "Logic Pro",
+ "seen": "Logic Pro 13.0.1",
+ "accent": ["#3a55b4", "#9db1f5"],
+ "intro": "Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.",
+ "abilities": [
+  {"group": "Projects", "items": [
+   ["Make a new project with software instrument tracks", ["new-project"]],
+   ["Open a recent project, save it, close it", ["open-recent", "save-project", "live-save", "close-project"]],
+   ["Keep a version of the project before changing it", ["new-alternative"]],
+   ["Say whether Logic is ready to play live notes, and put it right", ["live-ready"]],
+   ["Read the output device, buffer size and latency", ["read-audio-settings"]]
+  ]},
+  {"group": "Tracks and sounds", "items": [
+   ["Add, rename and delete tracks", ["new-track", "rename-track", "delete-track", "delete-tracks"]],
+   ["Load a sound by name, from the Library or the strip's own menu", ["load-patch", "load-setting", "close-library"]],
+   ["Add a seat to the orchestra: track, sound, channel and port", ["seat-add"]],
+   ["Read and set a track's MIDI port and channel, or every seat's at once", ["midi-input", "read-midi-input", "seat-ports", "walk-inputs"]],
+   ["Give a track an articulation set, and let live notes switch it", ["articulation-set", "articulation-remote"]]
+  ]},
+  {"group": "Mixer", "items": [
+   ["Set a track's volume, in decibels or as a fader value", ["strip-volume-db", "strip-volume"]],
+   ["Set pan and the amount sent to a reverb", ["strip-pan", "strip-send"]],
+   ["Mute or solo a track; mute the main output", ["strip-mute", "strip-solo", "output-mute", "solo-mode"]]
+  ]},
+  {"group": "Regions", "items": [
+   ["Move a region to another track and bar", ["move-region"]],
+   ["Quantize, transpose, loop, mute or rename one region", ["region-quantize", "region-transpose", "region-loop", "rename-region"]],
+   ["Set how a region is played: staccato, pizzicato, tremolo", ["region-articulation"]],
+   ["Delete one region, or all of them", ["delete-region", "clear-regions"]],
+   ["Check that a track holds exactly one region", ["has-region"]],
+   ["Bring regions back into view when automation hides them", ["show-regions"]],
+   ["Choose whether a region put on another replaces it", ["drag-mode"]],
+   ["Take back or redo the last change, only if it is the one you name", ["undo", "redo"]]
+  ]},
+  {"group": "Tempo, bars and markers", "items": [
+   ["Set the tempo, key and time signature", ["tempo", "key-signature", "time-signature"]],
+   ["Move the playhead to a bar or beat, or to the next marker", ["go-to-bar", "playhead", "go-to-marker"]],
+   ["Make a named marker", ["name-marker"]],
+   ["Loop some bars, or what is selected", ["cycle", "cycle-selection"]],
+   ["Read the lists of markers, tempos, signatures or events", ["read-list"]]
+  ]},
+  {"group": "Play and record", "items": [
+   ["Play and stop", ["play", "stop"]],
+   ["Record onto a track from a bar", ["record-track", "record"]],
+   ["Keep what was just played, though nobody pressed record", ["flashback-capture"]],
+   ["Switch metronome, count-in and replace on or off", ["metronome", "count-in", "replace-mode"]],
+   ["Follow another program's tempo, or its play and stop", ["sync-mode", "mmc-listen"]]
+  ]},
+  {"group": "In and out", "items": [
+   ["Turn a notes file into audio played by the orchestra", ["render"]],
+   ["Import a MIDI file, and put each part on its seat", ["import-midi", "seat-import"]],
+   ["Bounce some bars to a WAVE file", ["bounce"]],
+   ["Write every track to its own file", ["export-tracks"]],
+   ["Export the selected regions as MIDI", ["export-selection-midi"]]
+  ]}
+ ],
+ "plumbing": "`qualify` proves the recipes again on a throwaway project when Logic has a new version. `setting` prints which project and port are in use.",
+ "limits": [
+  "Bouncing, importing and most menus need Logic in front. If you start typing somewhere else, the step stops.",
+  "With the screen locked, Logic shows no windows, and nothing can be done.",
+  "Buttons are found by their English names, so Logic must be shown in English.",
+  "A narrow window hides buttons. At about 1,425 points wide every recipe ran.",
+  "Nothing happens to a project other than the one you name.",
+  "The tempo is set in whole numbers only."
+ ],
+ "learnings": [
+  {"group": "Regions that seem to be gone", "items": [
+   ["With automation showing, Logic lists no regions at all", "They are there and they sound, but no tool can find them. The region recipes turn that view off first."],
+   ["Delete with no region selected deletes the track", "That cost a scratch track once. Undo brought it back, and `clear-regions` now checks that something is selected."],
+   ["Hidden tracks keep their regions, and still sound", "Deleting all regions does not reach them, so `clear-regions` refuses when there are hidden tracks."]
+  ]},
+  {"group": "Sound", "items": [
+   ["A solo or a muted output spoils a bounce", "`render` looks for them first and refuses, naming the track. Exporting every track ignores them all."],
+   ["The metronome is bounced too", "While it is on, it ends up in the file. `render` turns it off."],
+   ["Playing styles must be set on the notes", "A switch note inside an imported region does nothing. Set the style with `region-articulation`, or switch it live."],
+   ["Velocity means different things", "From soft to hard, woodwinds grow 13 to 19 dB. The trumpet grows 3 and the trombone 1: they change tone instead."]
+  ]},
+  {"group": "Logic's habits", "items": [
+   ["An audio alert can freeze everything", "When the audio device changes, Logic asks about it and all else waits. The tool answers that one itself."],
+   ["Setting the tempo to what it already is drops it to 5", "So the tool never sets a slider to the value it has."],
+   ["An open Library makes everything slow", "It lists about 2,000 sounds, and every search goes through them. Close it, and a step takes a moment again."],
+   ["Save never greys out", "So the menu does not show whether anything was saved. The date of the project's file does."],
+   ["The menu can show an old tick", "Rows are refreshed only when the menu opens. The button on the track header tells the truth."],
+   ["Files that are only in iCloud freeze Logic at start", "If Logic hangs while opening, look for files that were never downloaded."],
+   ["A second render is quicker", "Only the parts that changed are imported again: 38 seconds for fifteen parts, 12 with one changed, 5 with none."]
+  ]}
+ ]
+}

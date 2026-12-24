@@ -16,6 +16,8 @@ jobs:
         run: bin/hands 2>&1 | head -5
       - name: Recipes, seat plans and manifests
         run: checks/recipes.py
+      - name: Abilities pages are up to date
+        run: checks/abilities.py --check
       - name: Scripts compile, and the parts that need no app
         run: checks/units.py
       - name: Swift tools parse

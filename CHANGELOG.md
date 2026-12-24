@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.84 (2026-12-24)
+
+- A page for each app, `abilities.html` in its folder: what it can do, where it stops and what was learned. `checks/abilities.py`
+  writes them from `abilities.json` and the recipes, and fails when a recipe, command or question to Live's script is missing.
+
 ## 0.3.83 (2026-12-24)
 
 - With Python 3.13 or newer, `render` (Live and Logic, from 0.3.80) and `export` (0.3.82) stopped with an error after the file was made: the check for

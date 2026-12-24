@@ -111,6 +111,11 @@ start at [`ableton/SKILL.md`](ableton/SKILL.md), for Logic at [`logic/SKILL.md`]
 
 ## What it can do today
 
+Each app has a page that lists everything it can do, where it stops and what was learned:
+[Ableton Live](ableton/abilities.html), [Logic Pro](logic/abilities.html), [WhatsApp](whatsapp/abilities.html) and
+[TextEdit](textedit/abilities.html). Open them in a browser from your copy of the folder. The words are in each app's
+`abilities.json`; `checks/abilities.py` writes the pages. In short:
+
 **Ableton Live** ([`ableton/`](ableton/))
 
 - Set Live up from nothing: install and switch on the control script, pick the audio device.
