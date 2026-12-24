@@ -19,6 +19,9 @@ p.add_argument("--at", type=float); p.add_argument("--bar", type=float, default=
 p.add_argument("--knob"); p.add_argument("--render"); p.add_argument("--times", type=int, default=4)
 p.add_argument("--play", action="store_true"); p.add_argument("--quantize", type=float)
 o = p.parse_args()
+if o.bar <= 0: sys.exit("--bar is a number of beats above 0")
+if o.times < 1: sys.exit("--times is 1 or more")
+if o.quantize is not None and o.quantize <= 0: sys.exit("--quantize is a number of beats above 0")
 
 def ask(**q):
     out = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True).stdout
@@ -33,7 +36,9 @@ knob = None
 if o.knob:
     name, sep, value = o.knob.partition("=")
     if not sep: sys.exit("--knob wants NAME=VALUE")
-    knob = (name, float(value))
+    try: knob = (name, float(value))
+    except ValueError: sys.exit("--knob wants NAME=NUMBER")
+if o.render: busy.folder_for(o.render)
 
 clips = [c for c in ask(ask="notes", track=o.source)["clips"] if "at" in c and (o.at is None or c["at"] == o.at)]
 if len(clips) != 1:
@@ -44,13 +49,13 @@ first = min(n[1] for n in notes)
 notes = [[n[0], round(n[1] - first, 4), n[2], n[3]] for n in notes]
 length = math.ceil(max(n[1] + n[2] for n in notes) / o.bar - 1e-6) * o.bar
 
+if knob: ask(ask="macro", track=o.target, name=knob[0], value=knob[1])      # before the clip is written: a knob that is not there leaves nothing behind
 used = [c["slot"] for c in ask(ask="notes", track=o.target)["clips"] if "slot" in c]
 slot = next(i for i in range(len(used) + 1) if i not in used)
 ask(ask="clip", track=o.target, slot=slot, length=length, notes=notes)
 if o.quantize:
     ask(ask="edit", track=o.target, slot=slot, quantize=o.quantize)
     notes = next(c for c in ask(ask="notes", track=o.target)["clips"] if c.get("slot") == slot)["notes"]
-if knob: ask(ask="macro", track=o.target, name=knob[0], value=knob[1])
 if o.play: ask(ask="launch", track=o.target, slot=slot)
 answer = {"ok": True, "track": o.target, "slot": slot, "beats": length, "notes": len(notes), "playing": o.play}
 

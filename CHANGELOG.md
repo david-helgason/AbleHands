@@ -1,5 +1,10 @@
 # Changes
 
+## Next
+
+- `ableton/loop-take` checks its options before it writes a clip: a knob that is not there used to leave a clip behind, and
+  `--bar 0` ended in an error from Python.
+
 ## 0.3.75 (2026-12-24)
 
 Ableton Live's scripts given wrong values on purpose. The script inside Live is now version 47: run `ableton/live-setup` once.
