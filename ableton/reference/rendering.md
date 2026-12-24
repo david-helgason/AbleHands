@@ -232,3 +232,18 @@ peak, in steps of 5 ms. One pitch per seat: other registers and velocities may d
 So against a piano, every sampled seat begins within 25 ms of its note, but several take 0.1 to
 0.3 s to bloom; the pad is half a second late by nature. To make entries land, a note can be
 placed early by its seat's figure (not tried by ear).
+
+## What somebody left on in the set (2026-12-24)
+
+One setting at a time switched on in a scratch set, then rendered both ways and compared with a clean render:
+
+| Left on | Recorded | `--fast` |
+|---|---|---|
+| a solo on any track, also a return | silent | silent |
+| "Mix" muted | silent | silent |
+| the Arrangement loop | silent | right |
+| a crossfader fully to the other side of a seat | that seat silent | the same |
+| punch in/out, metronome, overdub, groove amount, 3/4, another tempo, Follow, a seat muted | right | right |
+
+`render` now takes solos, the muted Mix and the loop off while it works, names them in `"set_aside"` and puts them back, also when it is
+stopped. `"all_silent": true` says that the file holds no sound at all. The crossfader is left alone: it is part of the mix.

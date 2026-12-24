@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.80 (2026-12-24)
+
+The script inside Live is now version 50: run `ableton/live-setup` once.
+
+- **`ableton/render` said "done" over a silent file** when a solo was on anywhere in the set, when the track "Mix" was muted, or, recorded, when
+  the Arrangement loop was on. These are now taken off for the render and put back afterwards, also when it is stopped; `"set_aside"` names them.
+- `render` answers `"all_silent": true` when the file holds no sound.
+- The `solo` ask also knows return tracks: a solo there silences every other track too.
+
 ## 0.3.79 (2026-12-24)
 
 - **With several documents open, a menu row could act on the wrong one.** Menu rows act on the app's main window; `--project` only had

@@ -31,7 +31,8 @@ The script inside Live puts the notes into the Arrangement, lets every seat play
 OUT.wav, after the 3 s of silence recorded ahead of the music are cut off. The raw take is then removed: "Render" is made anew (a script cannot remove single
 takes) and the recorded file goes to the Trash. Seats are switched to monitoring Auto for the render (a track on In does not play its
 own clips) and back to In afterwards. Live's main volume plays no part: the recording is taken
-before it. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
+before it. A solo, a muted "Mix" and the loop are taken off for the render and put back ("set_aside" in the answer);
+"all_silent" says that the file holds no sound. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import busy
 busy.options(__doc__, "--tail", "--seats", "--fast", "--plain-velocity", "--stems", "--seat-files", "--track", "--beats")
@@ -206,6 +207,30 @@ for _ in range(3):
 else: fail("the Mix track could not be set up: " + str(bus.get("why")))
 ask({"ask": "tempo", "bpm": tempo})
 fast = "--fast" in sys.argv
+# What somebody left on in the set and would silence the render: a solo anywhere, a muted Mix, the loop (a recording
+# then goes round in it). Set aside now, put back when this ends, however it ends.
+import atexit, signal
+def stopped(*_): raise SystemExit(3)            # a stop from outside (SIGTERM or SIGINT): put everything back
+signal.signal(signal.SIGTERM, stopped); signal.signal(signal.SIGINT, stopped)
+soloed = ask({"ask": "solo", "track": "Mix"}).get("soloed", []); mix_muted = bool(ask({"ask": "mute", "track": "Mix"}).get("mute")); looped = bool(ask({"ask": "where"}).get("loop"))
+def put_back():
+    for name in soloed: ask({"ask": "solo", "track": name, "on": True})
+    if mix_muted: ask({"ask": "mute", "track": "Mix", "on": True})
+    if looped: ask({"ask": "where", "loop": True})
+atexit.register(put_back)
+for name in soloed: ask({"ask": "solo", "track": name, "on": False})
+if mix_muted: ask({"ask": "mute", "track": "Mix", "on": False})
+if looped: ask({"ask": "where", "loop": False})
+set_aside = ["solo on " + n for n in soloed] + ["Mix muted"] * mix_muted + ["loop"] * looped
+def peak(path):
+    import audioop, wave
+    try: w = wave.open(path)
+    except (wave.Error, EOFError): return 1.0      # not a WAVE file: not judged
+    top = 0
+    while True:
+        data = w.readframes(1 << 16)
+        if not data: return top / float(1 << (8 * w.getsampwidth() - 1))
+        top = max(top, audioop.max(data, w.getsampwidth()))
 end = 0.0
 LEAD = 0.0 if fast else 3.0      # seconds of silence recorded before the music and cut off again: Live can lose the first second or two after it starts playing (seen on a busy Mac)
 shift = LEAD * tempo / 60.0
@@ -239,9 +264,6 @@ if fast:
     # Live's own export instead of a recording: every seat with notes gets a copy ("NAME ~export")
     # that carries its notes and knob moves in the Arrangement, the track "Mix" is exported through
     # the export dialog (bin/hands: screen unlocked, look-only off), and the copies are removed.
-    import signal
-    def stopped(*_): raise SystemExit(3)
-    signal.signal(signal.SIGTERM, stopped); signal.signal(signal.SIGINT, stopped)
     began = time.time(); out = {}
     try:
         for name in all_seats:      # an export also plays the clips of a track on monitoring In (playing in real time does not): the seats' own Arrangement must be empty
@@ -261,20 +283,12 @@ if fast:
     if not out.get("done"): fail("export: " + str(out.get("why")))
     silent = None
     if out.get("seat_files") is not None:        # with --seat-files: one file per seat beside the mix, and from them which seats never sounded
-        import audioop, wave
-        def peak(path):
-            w = wave.open(path); top = 0
-            while True:
-                data = w.readframes(1 << 16)
-                if not data: return top / float(1 << (8 * w.getsampwidth() - 1))
-                top = max(top, audioop.max(data, w.getsampwidth()))
         silent = sorted(n for n in seats if seats[n] and (n not in out["seat_files"] or peak(out["seat_files"][n]) < 1e-4))     # under -80 dBFS
     print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "took": round(time.time() - began, 1), "staging": round(staged, 1), "export": out.get("export_seconds"), "seats": sorted(seats),
                       "unplaced_channels": job.get("unplaced_channels", []), "styles_played_as_normal": job.get("styles_played_as_normal", []),
-                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files")}, ensure_ascii=False))
+                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files"), "all_silent": peak(args[1]) < 1e-4, "set_aside": set_aside}, ensure_ascii=False))
     sys.exit(0)
 r = {}
-import signal
 def to_trash(path):                      # a raw take Live recorded for this render, never another file
     if os.path.basename(os.path.dirname(path)) != "Recorded" or not os.path.basename(path).startswith("Render "): return
     for f in (path, path + ".asd"):
@@ -283,8 +297,6 @@ def to_trash(path):                      # a raw take Live recorded for this ren
             if os.path.exists(to): to = os.path.expanduser("~/.Trash/%d %s" % (time.time(), os.path.basename(f)))
             try: shutil.move(f, to)
             except OSError: pass         # left where it is
-def stopped(*_): raise SystemExit(3)            # a stop from outside (SIGTERM or SIGINT): end the recording and put everything back
-signal.signal(signal.SIGTERM, stopped); signal.signal(signal.SIGINT, stopped)
 whole = False; began = 0.0
 try:
     for beat, seat, knob, value in moves:       # the knobs that move at the very start, before the first note
@@ -353,4 +365,5 @@ cut_lead(args[1])
 print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats),
                   "unplaced_channels": job.get("unplaced_channels", []),
                   "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(moves) + len([1 for m in job.get("moves", []) if m[0] <= 0]),
-                  "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": sorted(n for n in seats if seats[n] and heard.get(n, 0.0) <= 0.0)}, ensure_ascii=False))
+                  "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": sorted(n for n in seats if seats[n] and heard.get(n, 0.0) <= 0.0),
+                  "all_silent": peak(args[1]) < 1e-4, "set_aside": set_aside}, ensure_ascii=False))

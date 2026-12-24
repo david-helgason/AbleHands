@@ -33,7 +33,7 @@ import json, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 49
+VERSION = 50
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 
@@ -659,15 +659,16 @@ class AbleHands(ControlSurface):
             exec(q["code"], space)
             return {"ok": True, "result": repr(space["result"])[:60000]}
         if ask in ("solo", "arm"):   # track=NAME [on=true|false]; solo with only=true takes every other track's solo off
-            t = self._named(q["track"])
+            every = list(self.song().tracks) + (list(self.song().return_tracks) if ask == "solo" else [])     # a solo on a return silences the tracks too
+            t = next((x for x in every if x.name == q["track"]), None)
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             if ask == "arm" and not t.can_be_armed: return {"ok": False, "why": "%s cannot be armed" % t.name}
             if "on" in q:
                 if ask == "solo" and q.get("only"):
-                    for other in self.song().tracks:
+                    for other in every:
                         if other != t and other.solo: other.solo = False
                 setattr(t, ask, bool(q["on"]))
-            return {"ok": True, ask: bool(getattr(t, ask)), "soloed": [x.name for x in self.song().tracks if x.solo]}
+            return {"ok": True, ask: bool(getattr(t, ask)), "soloed": [x.name for x in every if x.solo]}
         if ask == "where":     # the transport: where the playhead is (beats), the loop, the time signature, the metronome.
             # The answer shows the playhead and loop as they were before this call: Live moves them after it returns, so ask again to see the result.
             # Sets what is given first: beat=N (playhead) loop=true|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true|false
