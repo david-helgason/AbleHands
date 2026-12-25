@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Add, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere.
+
+    apps/ableton/commands/arrange-time insert    BEAT LENGTH       empty beats at BEAT; everything after moves on
+    apps/ableton/commands/arrange-time delete    BEAT LENGTH       takes those beats out; everything after moves up
+    apps/ableton/commands/arrange-time duplicate BEAT LENGTH       plays those beats twice; everything after moves on
+    apps/ableton/commands/arrange-time signature BEAT 3/4|none     a time signature from BEAT on, or takes the change at BEAT away
+    options: --with-yours   also when a track the user edits would change (only when the user asked for it)
+
+BEAT and LENGTH count beats (quarter notes) from 0, as everywhere here: bar 5 of a 4/4 song is beat 16.
+Live does it itself, through its menu, for all tracks at once: clips are cut where needed, and
+locators and automation move along. One step of Live's undo each. Live may stay behind other windows; the screen must be
+unlocked and Live in English. It must be stopped. A track marked "(yours)" with something from BEAT on
+stops the command before anything is done (a signature moves nothing, so it is always allowed).
+The view, the loop and the playhead are put back. One JSON line; exit 0 done, 1 failed, 2 Live or the script
+does not answer."""
+import json, os, re, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--with-yours")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "20"], capture_output=True, text=True)
+    if r.returncode: finish(2, why="the AbleHands script in Live does not answer")
+    return json.loads(r.stdout)
+
+def moved(kind, at, length, place):
+    """Where a place in the Arrangement is afterwards."""
+    if kind == "insert": return place + length if place >= at else place
+    if kind == "duplicate": return place + length if place >= at + length else place
+    if kind == "delete": return place - length if place >= at + length else min(place, at)
+    return place
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(args) != 3 or args[0] not in ("insert", "delete", "duplicate", "signature"): sys.exit(__doc__)
+    kind = args[0]
+    try: at = float(args[1]); length = 1.0 if kind == "signature" else float(args[2])
+    except ValueError: finish(1, why="BEAT and LENGTH are numbers of beats")
+    if not (0 <= at < 1e6 and 0 < length < 1e6): finish(1, why="BEAT is 0 or more, LENGTH above 0")
+    if kind == "signature":
+        m = re.fullmatch(r"(\d{1,2})/(1|2|4|8|16)", args[2])
+        if args[2] != "none" and not (m and 1 <= int(m.group(1)) <= 99): finish(1, why="a signature is like 3/4 (below the line 1, 2, 4, 8 or 16), or none")
+    was = ask({"ask": "where"}); project = ask({"ask": "state"}).get("set") or "Untitled"
+    if was["playing"]: finish(1, why="Live is playing: stop it first")
+    def ends():
+        """The end of the last clip. Live counts the playhead as the end when it stands beyond that, so it goes to the start first."""
+        ask({"ask": "where", "beat": 0}); time.sleep(0.4); return ask({"ask": "where"})["last_event"]
+    if kind != "signature":
+        was["last_event"] = ends()
+        if was["last_event"] <= at: ask({"ask": "where", "beat": was["beat"]}); finish(1, why="no clip lies after beat %g: the last one ends at %g" % (at, was["last_event"]))
+        theirs = [c["track"] for c in ask({"ask": "yours", "content": True}).get("content", []) if any(x["end"] > at for x in c["arrangement"])]
+        if theirs and "--with-yours" not in sys.argv: ask({"ask": "where", "beat": was["beat"]}); finish(1, yours=theirs, why="this would change what the user has on " + ", ".join(theirs))
+    other = busy.claim("live", "arrange-time " + kind)
+    if other: finish(1, why=busy.words(other))
+    shown = ask({"ask": "show"}); focused = "Arranger" if "Arranger" in shown.get("showing", []) else "Session"
+    def hands(*a): return (lambda r: (r.stdout + r.stderr).strip())(subprocess.run([H, *a, "--project", project, "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60))
+    def row(name):
+        said = hands("menu", name)
+        return None if "pressed menu row" in said else said.splitlines()[-1]
+    def back():
+        ask({"ask": "where", "loop_start": moved(kind, at, length, was["loop_start"]), "loop_length": was["loop_length"], "loop": was["loop"]}); ask({"ask": "where", "beat": was["beat"]})
+        if focused == "Session": ask({"ask": "show", "focus": "Session"})
+    def fail(why): back(); finish(1, why=why)
+    ask({"ask": "show", "focus": "Arranger"})
+    ask({"ask": "where", "loop_start": at, "loop_length": length}); time.sleep(0.4)
+    now = ask({"ask": "where"})
+    if abs(now["loop_start"] - at) > 0.001 or abs(now["loop_length"] - length) > 0.001: fail("Live did not take the stretch of beats")
+    wrong = row("Edit > Select Loop")
+    if wrong: fail(wrong)
+    time.sleep(0.3)
+    if kind != "signature":
+        wrong = row({"insert": "Create > Insert Silence", "delete": "Edit > Delete Time", "duplicate": "Edit > Duplicate Time"}[kind])
+        if wrong: fail(wrong)
+        end = was["last_event"]; want = moved(kind, at, length, end) if end >= at + length or kind == "insert" else None
+        for _ in range(8):
+            got = ends()
+            if (abs(got - want) < 0.01 if want is not None else got <= at + 0.01): break
+        else: fail("pressed, but the Arrangement ends at beat %g, not as expected; undo it in Live if something moved" % got)
+        back(); finish(0, did=kind, at=at, length=length, ends_at=got)
+    def reads():
+        ask({"ask": "where", "beat": at}); time.sleep(0.4); return "%d/%d" % tuple(ask({"ask": "where"})["signature"])
+    gone = row("Create > Delete Time Signature Change") is None       # the row is there only when a change lies in the selection
+    if args[2] == "none":
+        if not gone: fail("no time signature change at beat %g" % at)
+        time.sleep(0.3); now = reads(); back(); finish(0, did="signature", at=at, removed=True, signature=now)
+    time.sleep(0.4)
+    wrong = row("Create > Insert Time Signature Change")
+    if wrong: fail(wrong)
+    time.sleep(0.5)
+    said = hands("set", "--kind", "TextField", "--name", "Time Signature Change", "--to", args[2], "--confirm")
+    if "set TextField" not in said: fail(said.splitlines()[-1] if said else "the signature's field did not open")
+    time.sleep(0.4); now = reads()
+    if now != args[2]: fail("Live reads %s at beat %g" % (now, at))
+    back(); finish(0, did="signature", at=at, signature=now, replaced=gone)

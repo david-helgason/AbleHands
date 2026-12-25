@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.131 (2026-12-25)
+
+- Ableton Live: `arrange-time` adds empty beats anywhere in the Arrangement, removes or repeats a stretch of it, and sets or removes a time signature change, as
+  `insert-bars` and `signature-at` do in Logic. Live does it for all tracks at once; clips are cut, locators and automation move along. It stops when a track
+  marked "(yours)" would change.
+
 ## 0.3.130 (2026-12-25)
 
 - Ableton Live: tracks the user edits. `yours mark TRACK` puts " (yours)" at the end of a track's name; from then on every question that would change its clips,

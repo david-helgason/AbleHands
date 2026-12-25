@@ -44,6 +44,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](commands/read-notes)
 - **Draw a control's changes over a Session clip**<br>`ask automate` · `ask automated`
 - **Copy a Session clip into the Arrangement**<br>`ask place`
+- **Add empty bars, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere**<br>[`arrange-time`](commands/arrange-time)
 - **Move, copy, split, trim, join and mute clips in the Arrangement**<br>`ask clips`
 - **List the tracks that hold no clip, and delete the ones you name**<br>`ask unused`
 - **Set a clip's colour, launch mode and launch quantization**<br>`ask clipset`
@@ -77,6 +78,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 
 | Command | Does | Call |
 |---|---|---|
+| [`apps/ableton/commands/arrange-time`](commands/arrange-time) | Add, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere | `arrange-time` |
 | [`apps/ableton/commands/ask`](commands/ask) | One question to the AbleHands script inside Live: apps/ableton/commands/ask '{"ask": "state"}' or apps/ableton/commands/ask state Prints the JSON answer; exit 2 when nothing answers | `ask` |
 | [`apps/ableton/commands/audio-to-notes`](commands/audio-to-notes) | Turn an audio recording into notes with Live's own conversion | `audio-to-notes` |
 | [`apps/ableton/commands/bounce-track`](commands/bounce-track) | One track of the Arrangement as an audio file, by Live's own Bounce Track in Place | `bounce-track` |

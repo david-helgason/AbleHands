@@ -68,6 +68,10 @@ check("pedal: held to its lift, cut where the key is struck again", sustain(note
 differences = function("apps/ableton/commands/yours", "differences")
 def track(at=0, notes=(), fader="0.0 dB"): return {"arrangement": [{"name": "A", "at": at, "end": at + 4, "muted": False, "notes": [list(n) for n in notes]}], "session": [], "devices": ["X"], "controls": {"Track Volume": fader}}
 one, two = [60, 0, 1, 90, 0], [62, 1, 1, 90, 0]
+moved = function("apps/ableton/commands/arrange-time", "moved")
+check("time inserted: before, at, after", [moved("insert", 8, 4, x) for x in (4, 8, 10)], [4, 12, 14])
+check("time deleted: before, inside, after", [moved("delete", 8, 4, x) for x in (4, 10, 14)], [4, 8, 10])
+check("time repeated: inside, after", [moved("duplicate", 8, 4, x) for x in (10, 12)], [10, 16])
 check("the user's track: nothing changed", differences(track(0, [one]), track(0, [one])), [])
 check("the user's track: a note changed", differences(track(0, [one]), track(0, [two])), [{"clip": "A", "at": 0, "notes_added": [two], "notes_removed": [one]}])
 check("the user's track: a clip moved", differences(track(0, [one]), track(8, [one])), [{"clip": "A", "moved": {"at": [0, 8]}}])
