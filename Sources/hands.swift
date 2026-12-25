@@ -2091,9 +2091,11 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
                 if let again = try? resolve(find), let number = Double(value(of: again.element)) { found = again; return number }
                 throw Trouble(message: "\(find.words) went away while it was set towards \(to): what it holds now is not known")
             }
+            // -1 may be held as -1.0000000015 (Normalize Gain's level): that is there, and another set would step past it.
+            func there(_ number: Double) -> Bool { abs(number - goal) <= 1e-6 * max(1, abs(goal)) }
             var last = try reads()
             var steps = 0
-            while last != goal && steps < 100_000 {      // the ruler's End Marker moves a beat at a time
+            while !there(last) && steps < 100_000 {      // the ruler's End Marker moves a beat at a time
                 guard AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: goal)) == .success else { break }
                 let now = try reads()
                 if now == last { usleep(30_000); if try reads() == last { break } }
@@ -2104,11 +2106,11 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             }
             // "up_to": true accepts the control stopping short of the value (a field Logic caps, such
             // as the end of a bounce at the end of the music); the result says where it stopped.
-            if last != goal, (step["up_to"] as? Bool) == true {
+            if !there(last), (step["up_to"] as? Bool) == true {
                 log("did  set towards \(to), stopped at \(value(of: found.element))  \(oneLine(found))")
                 return "set \(find.words) towards \(to); \(appName) stopped it at \(value(of: found.element))"
             }
-            guard last == goal else {
+            guard there(last) else {
                 let stopped = value(of: found.element)
                 throw Trouble(message: "\(find.words) was set towards \(to) and stopped at \(stopped)" + putBack(found.element, before))
             }
@@ -2507,7 +2509,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.139"
+let toolVersion = "0.3.140"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

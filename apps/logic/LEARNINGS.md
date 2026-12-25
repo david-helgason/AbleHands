@@ -51,6 +51,9 @@ Longer measurements and how they were made are in `reference/`.
 
 ## Regions and automation
 
+- **Normalize Region Gain and Remove Silence** open a window of their own, not a dialog (steps need `any_window`), which greys Close Project while it is open. Both
+  keep the values last used. Normalizing changes the region's Gain and nothing else (peak -6.5 asked, -6.53 dB rendered). Removing silence is "Strip" in Undo.
+- **Those windows' numbers are sliders, one per digit** ("Segment 0" is the ones, "Segment 2" the hundredths): the slider of the finest digit wanted takes the whole number.
 - **An audio region with a fade-in shows the fade's menu, not its own,** when its menu is asked for ("Fade-In, Speed Up, Remove Fades…"). The rows
   of a region's menu are all in the Edit and Functions menus above the tracks, some under other names; the recipes take them there (block `region-menu`).
 - **An audio region's inspector** takes the same steps as a MIDI region's: Gain in tenths of a dB (-30 to 30), Transpose (-36 to 36), Fine Tune (-50 to

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.140 (2026-12-25)
+
+- Logic: `region-normalize` brings a recording to a peak or a loudness, `region-remove-silence` cuts the silence out of it.
+- The tool's `set` takes a value as reached when the control holds it with a rounding error (-1.0000000015 for -1) and no longer steps past it.
+
 ## 0.3.139 (2026-12-25)
 
 - Ableton Live, control script 58: `clips act=set` sets one Arrangement clip's name, color and groove, and a recording's gain (dB), transpose, tuning and warp

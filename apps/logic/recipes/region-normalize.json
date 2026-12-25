@@ -1,0 +1,133 @@
+{
+ "name": "Bring a recording to a level",
+ "risk": "changes",
+ "what": "Sets the gain of the audio region 'region' on track number 'number', called 'track', so that its loudest peak ('method' Peak) or its loudness ('method' Loudness) comes to 'level' dB (Peak -30 to 0, in tenths; Loudness from -36 up). The recording itself stays as it is: Logic changes the region's Gain.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "method",
+  "level"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1: Peak -6.5 gave a rendered file whose peak is -6.53 dB. The window keeps the method and level last used.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 6,
+  "steps": [
+   {
+    "do": "press",
+    "any_window": true,
+    "only_if": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Normalize Gain"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Normalize Gain"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "region-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "Normalize Region Gain…"
+   }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Normalize Gain"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose",
+   "any_window": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Method:"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Normalize Gain"
+     }
+    ]
+   },
+   "to": "{{method}}"
+  },
+  {
+   "do": "set",
+   "any_window": true,
+   "find": {
+    "kind": "Slider",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Normalize Gain"
+     }
+    ]
+   },
+   "to": "{{level}}"
+  },
+  {
+   "do": "press",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Normalize Gain"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 20,
+   "find": {
+    "kind": "Window",
+    "name": "Normalize Gain"
+   }
+  },
+  {
+   "do": "expect",
+   "note": "the level was read back and Apply closed the window; here only that it was this region",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   }
+  }
+ ]
+}

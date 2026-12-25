@@ -1,0 +1,147 @@
+{
+ "name": "Cut the silence out of a recording",
+ "risk": "changes",
+ "what": "Replaces the audio region 'region' on track number 'number', called 'track', by regions called NAME.01, NAME.02 … that hold only its sounding parts, each at its old place. Quieter than 'threshold' dB (whole numbers, -80 to 0) for at least 'silence' seconds (in hundredths) counts as silent. No audio file is changed.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "threshold",
+  "silence"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. The two times kept before and after a sounding part (Logic: 0.006 s and 0) stay as the window has them. With no silence found one region is left, called NAME.01 and as long as before.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 6,
+  "steps": [
+   {
+    "do": "press",
+    "any_window": true,
+    "only_if": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Remove Silence"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Remove Silence"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "region-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "Remove Silence from Audio Region…"
+   }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Remove Silence"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "any_window": true,
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 1",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Threshold:"
+      },
+      "in": [
+       {
+        "kind": "Window",
+        "name": "Remove Silence"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "{{threshold}}"
+  },
+  {
+   "do": "set",
+   "any_window": true,
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 2",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Minimum Time to accept as Silence:"
+      },
+      "in": [
+       {
+        "kind": "Window",
+        "name": "Remove Silence"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "{{silence}}"
+  },
+  {
+   "do": "press",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Remove Silence"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 20,
+   "find": {
+    "kind": "Window",
+    "name": "Remove Silence"
+   }
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Strip",
+   "is": "enabled",
+   "note": "Logic calls it Strip"
+  }
+ ]
+}
