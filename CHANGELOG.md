@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.136 (2026-12-25)
+
+- Logic: `region-stretch` stretches a region over a given number of bars (half speed, double speed or anything between), notes or audio.
+
 ## 0.3.135 (2026-12-25)
 
 - Logic: `region-number` sets a MIDI region's Transpose (any number of semitones), Velocity Offset or Delay. The notes stay as they are.

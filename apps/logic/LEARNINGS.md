@@ -51,6 +51,11 @@ Longer measurements and how they were made are in `reference/`.
 
 ## Regions and automation
 
+- **Longer or shorter: two different things.** Edit > Length > Double, Halve or Change… moves the region's end: notes past it are out, and a longer
+  region is filled by repeating what is there. A factor that is no number still did something: it left a copy of the region. Edit > Time Stretch >
+  Time Stretch Region Length to Locators stretches notes and sound (`region-stretch`). The region stays where it starts; only the distance between the
+  locators counts. For audio Logic writes a new file, gives the region a new name (".1", ".2") and refuses more than 4 times the length with an alert.
+
 - **Edit > Delete with no region selected deletes the selected track.** Select > All selects nothing in a project
   without regions. Always wait for a selected region before that row.
 - **Moving a region along a track that has automation** asks "Do you want to move the Track Automation data?" after the

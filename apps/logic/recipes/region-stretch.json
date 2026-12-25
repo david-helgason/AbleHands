@@ -1,0 +1,85 @@
+{
+ "name": "Stretch a region over a number of bars",
+ "risk": "changes",
+ "what": "Makes the region 'region' on track number 'number', called 'track', as long as the time from bar 'from_bar' to bar 'to_bar', by stretching: from 4 bars to 8 is half speed, to 2 is double speed. Notes (or the sound of an audio region) keep their proportions; pitch and the song's tempo stay. An audio region can become at most 4 times as long. The region starts where it did. The cycle range is left on these bars, switched off.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "from_bar",
+  "to_bar"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file at 0.33, 0.67, 1.25, 1.5 and 2 times the length. An audio region gets a new audio file and a new name: \"NAME\" becomes \"NAME.1\", then \"NAME.2\". Not the same as Edit > Length, which only moves the region's end and fills a longer region by repeating its notes.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "select-region": "dad0b7fa",
+    "tracks-menu": "9ba75dfb"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "from_bar": "{{from_bar}}",
+    "to_bar": "{{to_bar}}",
+    "state": "0"
+   }
+  },
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Time Stretch > Time Stretch Region Length to Locators"
+   }
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Adjust Region Length",
+   "is": "enabled",
+   "note": "nothing was stretched: the region already has this length, or it is audio and would get more than 4 times as long"
+  }
+ ],
+ "if_it_fails": {
+  "from": 4,
+  "to": 4,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "note": "Logic says how far audio can be stretched",
+    "only_if": {
+     "kind": "StaticText",
+     "value": "Please set a smaller destination size and try again.",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "alert"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "OK",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "alert"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}
