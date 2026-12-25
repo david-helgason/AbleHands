@@ -1,0 +1,27 @@
+{
+ "name": "Sort the tracks",
+ "what": "Puts the tracks in the order 'by': Instrument Name (the names on the track headers, A to Z), Creation Date, 'Used, Unused' (tracks with regions first), MIDI Channel, Audio Channel or Output Channel. Track Name is in Logic's menu too and did nothing here. The tracks get new numbers. Undo brings the old order back.",
+ "needs": [
+  "by"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The proof is Logic's Undo row, which is there after an earlier sorting too.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-regions"
+  },
+  {
+   "do": "menu",
+   "row": "Track > Sort Tracks by > {{by}}"
+  },
+  {
+   "do": "expect",
+   "timeout": 5,
+   "row": "Edit > Undo Sort Tracks",
+   "is": "enabled"
+  }
+ ],
+ "risk": "changes",
+ "needs_front": true
+}

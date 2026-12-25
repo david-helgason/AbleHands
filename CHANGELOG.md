@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.119 (2026-12-25)
+
+- Logic: `playhead` lands exactly on the beat. It used to keep the fraction of a beat the playhead stood on, so a cut by `region-split` or a point by
+  `automate` could land beside it.
+- Logic: the region recipes work on looped regions and on regions longer than the window, and are up to four times as fast (joining: 2 seconds instead of 9).
+- Logic: new recipes `region-loops-to-copies`, `region-name-by-track` and `sort-tracks`.
+- A control in a long list is scrolled to directly instead of by trying five places.
+
 ## 0.3.118 (2026-12-25)
 
 - Logic: new recipes `region-crop` (keep only some bars), `region-separate` (one track for each note or MIDI channel) and `bounce-region` (one region to

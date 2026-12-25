@@ -1,0 +1,56 @@
+{
+ "name": "Name a region after its track",
+ "what": "Gives the region 'region' on track number 'number' the name of that track, 'track'.",
+ "needs": [
+  "number",
+  "track",
+  "region"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with a MIDI region.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Name and Color > Name Regions by Tracks"
+  },
+  {
+   "do": "expect",
+   "timeout": 5,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{track}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ],
+ "risk": "changes",
+ "needs_front": true
+}

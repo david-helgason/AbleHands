@@ -1251,8 +1251,22 @@ func bringIntoView(_ element: AXUIElement) -> Bool {
         here = up as! AXUIElement
         for bar in children(here) where (attribute(bar, kAXRoleAttribute) as? String) == (kAXScrollBarRole as String) {
             guard let view = frame(bar), view.height > view.width else { continue }
-            func inSight() -> Bool { frame(element).map { $0.minY >= view.minY && $0.maxY <= view.maxY } ?? true }
+            // Beside an open Mixer the tracks have hardly more room than one of them: then its middle must show, not all of it.
+            func inSight() -> Bool {
+                frame(element).map { ($0.minY >= view.minY && $0.maxY <= view.maxY) || ($0.height > view.height / 2 && view.minY + 8 <= $0.midY && $0.midY <= view.maxY - 8) } ?? true
+            }
             if inSight() { return false }
+            // Its place at the bottom of the scroll and at the top tell where in between it must be.
+            func place(_ at: Double) -> Double? {
+                let was = frame(element)?.midY
+                guard AXUIElementSetAttributeValue(bar, kAXValueAttribute as CFString, at as CFNumber) == .success else { return nil }
+                _ = waitFor(0.15) { frame(element)?.midY != was }
+                return frame(element).map { Double($0.midY) }
+            }
+            if let low = place(1), let high = place(0), high - low > 1 {
+                _ = place(min(1, max(0, (high - Double(view.midY)) / (high - low))))
+                if waitFor(0.3, inSight) { log("did  scroll to a control"); return true }
+            }
             for part in [1.0, 0.75, 0.5, 0.25, 0.0] {
                 guard AXUIElementSetAttributeValue(bar, kAXValueAttribute as CFString, part as CFNumber) == .success else { return false }
                 if waitFor(0.3, inSight) { log("did  scroll to a control  \(part)"); return true }
@@ -2274,14 +2288,24 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         let (_, root) = logic()
         func openMenu(wide: Bool = false) -> AXUIElement? {
             // Measured at every look: a Mixer that is still scrolling to its strip takes the button along.
-            guard let box = frame(found.element) else { return nil }
+            guard var box = frame(found.element) else { return nil }
+            // A looped region is millions of points wide, a long one wider than the window: the menu opens on the part that shows.
+            var pane: CGRect?
+            if let raw = attribute(found.element, kAXWindowAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID() {
+                // swiftlint:disable:next force_cast
+                pane = frame(raw as! AXUIElement)
+            }
+            let sticksOut = pane.map { !$0.contains(box) } ?? false
+            if sticksOut, let pane, case let seen = box.intersection(pane), !seen.isEmpty { box = seen }
             // A pop-up in a plug-in's Controls view holds its open menu itself, wherever that is drawn.
             if let own = children(found.element).first(where: { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) }) { return own }
             // The menu opens over the button, or just below or above it when there is room there.
             // The thin bar between two plug-ins opens it at its right end.
             var points = [CGPoint(x: box.midX, y: box.midY), CGPoint(x: box.maxX - 26, y: box.midY),
-                          CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24), CGPoint(x: box.maxX + 24, y: box.midY), CGPoint(x: box.midX, y: box.midY + 24)]
+                          CGPoint(x: box.midX, y: box.maxY + 24), CGPoint(x: box.midX, y: box.minY - 24), CGPoint(x: box.maxX + 24, y: box.midY), CGPoint(x: box.midX, y: box.midY + 24),
+                          CGPoint(x: box.minX + 40, y: box.minY + 40)]          // a region's own menu opens at its start
             if wide { for x in stride(from: -280.0, through: 280, by: 40) { for y in stride(from: -280.0, through: 280, by: 40) { points.append(CGPoint(x: box.midX + x, y: box.midY + y)) } } }
+            if wide, sticksOut, let pane { for x in stride(from: pane.minX + 20, to: pane.maxX, by: 40) { for y in stride(from: pane.minY + 20, to: pane.maxY, by: 40) { points.append(CGPoint(x: x, y: y)) } } }
             for point in points {
                 var hit: AXUIElement?
                 guard AXUIElementCopyElementAtPosition(root, Float(point.x), Float(point.y), &hit) == .success, var element = hit else { continue }
@@ -2296,12 +2320,17 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         }
         // The press answers only when the menu closes again, so its own result says nothing.
         // A menu left open from before is used as it is: a press would only close it.
-        if openMenu() == nil { _ = AXUIElementPerformAction(found.element, opens) }
+        // The menu a right-click shows answers seconds later still, so it is asked for from the side.
+        let holder = found.element, aside = (step["own_menu"] as? Bool) == true
+        func ask() {
+            if aside { DispatchQueue.global().async { _ = AXUIElementPerformAction(holder, opens) } } else { _ = AXUIElementPerformAction(holder, opens) }
+        }
+        if openMenu() == nil { ask() }
         log("did  open menu  \(oneLine(found))")
         var top: AXUIElement?
         if !waitFor(2, { top = openMenu(); return top != nil }) {
             // A press that lands while another menu is still fading out opens nothing: once more.
-            _ = AXUIElementPerformAction(found.element, opens)
+            ask()
             log("did  open menu again  \(oneLine(found))")
         }
         if top == nil, !waitFor(2, { top = openMenu(); return top != nil }) { top = openMenu(wide: true) }      // better found late than left open
@@ -2451,7 +2480,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.118"
+let toolVersion = "0.3.119"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

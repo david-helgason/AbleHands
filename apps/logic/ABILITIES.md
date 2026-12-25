@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 112 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 115 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -22,6 +22,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 112 recipes were run and checked. What
 
 - **Add, rename and delete tracks**<br>[`new-track`](recipes/new-track.json) · [`rename-track`](recipes/rename-track.json) · [`delete-track`](recipes/delete-track.json)&nbsp;⚠️ · [`delete-tracks`](recipes/delete-tracks.json)&nbsp;⚠️
 - **Put tracks into a stack, or take a stack apart**<br>[`track-stack`](recipes/track-stack.json) · [`flatten-stack`](recipes/flatten-stack.json)
+- **Sort the tracks by name, age, channel or use**<br>[`sort-tracks`](recipes/sort-tracks.json)
 - **Hide tracks, and show them all again**<br>[`hide-tracks`](recipes/hide-tracks.json) · [`unhide-tracks`](recipes/unhide-tracks.json)
 - **Turn a track or one region into audio inside the project**<br>[`bounce-in-place`](recipes/bounce-in-place.json) · [`bounce-region`](recipes/bounce-region.json)
 - **Make a second track with the same sound and mixer settings**<br>[`duplicate-track`](recipes/duplicate-track.json)
@@ -57,6 +58,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 112 recipes were run and checked. What
 - **Quantize, transpose, loop, mute or rename one region**<br>[`region-quantize`](recipes/region-quantize.json) · [`region-transpose`](recipes/region-transpose.json) · [`region-loop`](recipes/region-loop.json) · [`rename-region`](recipes/rename-region.json)
 - **Cut a region in two at a bar, join a track's regions, repeat a region**<br>[`region-split`](recipes/region-split.json) · [`regions-join`](recipes/regions-join.json) · [`region-repeat`](recipes/region-repeat.json)
 - **Keep only some bars of a region; spread a region over tracks by note or MIDI channel**<br>[`region-crop`](recipes/region-crop.json) · [`region-separate`](recipes/region-separate.json)
+- **Turn loops into real regions; name a region after its track**<br>[`region-loops-to-copies`](recipes/region-loops-to-copies.json) · [`region-name-by-track`](recipes/region-name-by-track.json)
 - **Set how a region is played: staccato, pizzicato, tremolo**<br>[`region-articulation`](recipes/region-articulation.json)
 - **Delete one region, or all of them**<br>[`delete-region`](recipes/delete-region.json)&nbsp;⚠️ · [`clear-regions`](recipes/clear-regions.json)&nbsp;⚠️
 - **Check that a track holds exactly one region**<br>[`has-region`](recipes/has-region.json)
@@ -174,7 +176,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`output-mute`](recipes/output-mute.json) | `state` | Presses mute on the Stereo Out strip the Inspector shows beside the selected track's strip. That second strip is the selected track's output: it is Stereo Out only when the selected track plays straight to Stereo Out (a stack's main track does; a seat inside a stack shows the stack instead, and the recipe then fails at its find, changing nothing). | 13.0.1 |
 | [`overlapping-takes`](recipes/overlapping-takes.json) | `into` | Record > Overlapping MIDI Recordings, for recording with Cycle off. 'into' is a row of that menu: Merge (into the old region; Logic's usual), Create Track (the new take on a track of its own), Create Take Folder, Overlap, Overlap/Merge Selected Regions or Create Track Alternative. | 13.0.1 |
 | [`play`](recipes/play.json) |  | Presses Play unless Logic is already playing. | 13.0.1 |
-| [`playhead`](recipes/playhead.json) | `bar` `beat` | Sets the control bar's playhead position to bar `bar`, beat `beat` and reads both back. | 13.0.1 |
+| [`playhead`](recipes/playhead.json) | `bar` `beat` | Puts the playhead exactly on bar `bar`, beat `beat` and reads both back. | 13.0.1 |
 | [`plug-in-bypass`](recipes/plug-in-bypass.json) | `track` `number` `plug_in` `state` | Bypasses (state 1) or lets work again (state 0) the plug-in 'plug_in' on track 'track', strip number 'number'. 'plug_in' is the name its slot shows; the instrument's slot counts too. | 13.0.1 |
 | [`plug-in-chains`](recipes/plug-in-chains.json) | `tracks` | Gives every track in the list 'tracks' its plug-ins, each with its settings, in one go. An item is {"track": "Bass", "number": 2, "plug_ins": [...]}, and a plug-in is {"path": ..., "plug_in": ..., "slot": ..., "settings": [...]} as in plug-in-with-settings. The whole list is checked before the first plug-in is added. | 13.0.1 |
 | [`plug-in-choice`](recipes/plug-in-choice.json) | `track` `setting` `nth` `to` | Sets a setting of a plug-in that is a pop-up list, such as a Compressor's Circuit Type, to its row 'to'. | 13.0.1 |
@@ -198,6 +200,8 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`region-articulation`](recipes/region-articulation.json) | `region` `number` `track` `articulation` | Gives all notes of one region a playing style (Sustain, Staccato, Spiccato, Pizzicato, Tremolo...; the names the track's instrument offers). Selects the region, opens the Piano Roll, selects all its notes and picks the articulation in the Piano Roll's inspector. Works for Studio Strings and Studio Horns tracks. This is what bounces and playback follow; the pop-up in the instrument's own window is not kept. | 13.0.1 |
 | [`region-crop`](recipes/region-crop.json) | `number` `track` `region` `from_bar` `to_bar` | Cuts away what the region 'region' on track number 'number', called 'track', holds before the start of bar 'from_bar' and from the start of bar 'to_bar' on. The cycle range is set to these bars for it, and Cycle is off afterwards. Undo brings the rest back. | 13.0.1 |
 | [`region-loop`](recipes/region-loop.json) | `number` `track` `region` `loop` `mute` | Selects the region `region` on track `number` “`track`” alone and sets Loop to `loop` and Mute to `mute` (1 or 0 each). | 13.0.1 |
+| [`region-loops-to-copies`](recipes/region-loops-to-copies.json) | `number` `track` `region` | Turns the loops of the looped region 'region' on track number 'number', called 'track', into regions of their own, which can then be changed one by one. A region that loops with nothing after it goes on to the end of the project: that is a copy for every pass (over 100 for one bar). | 13.0.1 |
+| [`region-name-by-track`](recipes/region-name-by-track.json) | `number` `track` `region` | Gives the region 'region' on track number 'number' the name of that track, 'track'. | 13.0.1 |
 | [`region-quantize`](recipes/region-quantize.json) | `number` `track` `region` `grid` | Selects the region `region` on track `number` “`track`” alone and sets its Quantize to `grid`, as the menu names it ("1/8 Note", "1/16 Note", "Off"). | 13.0.1 |
 | [`region-repeat`](recipes/region-repeat.json) | `number` `track` `region` | Puts a copy of the region 'region' on track number 'number', called 'track', right after it. The copy has the same name: rename it, or join them with regions-join. For a region that just goes round use region-loop. | 13.0.1 |
 | [`region-separate`](recipes/region-separate.json) | `number` `track` `region` `by` | Splits the MIDI region 'region' on track number 'number', called 'track', into one region for each note ('by' = Note Pitch) or each MIDI channel ('by' = MIDI Channel). Each gets a track of its own, new ones with the same sound for those that need one. | 13.0.1 |
@@ -216,6 +220,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`send-to-other-bus`](recipes/send-to-other-bus.json) | `track` `number` `bus` `to_bus` | Moves the send of track 'track' (strip number 'number') from bus 'bus' to bus 'to_bus' (numbers), in the same place and with its level. Refuses when the strip already has a send to that bus. | 13.0.1 |
 | [`show-regions`](recipes/show-regions.json) |  | Turns Logic's automation view off when it hides the regions. With automation showing, the Tracks area lists no lanes and no regions to this tool, so a region looks absent though it is there. Does nothing when the lanes are listed. No automation is changed. | 13.0.1 |
 | [`solo-mode`](recipes/solo-mode.json) | `state` | The control bar's Solo button: state 1 (on) or 0 (off). While it is on only the selected regions play. | 13.0.1 |
+| [`sort-tracks`](recipes/sort-tracks.json) | `by` | Puts the tracks in the order 'by': Instrument Name (the names on the track headers, A to Z), Creation Date, 'Used, Unused' (tracks with regions first), MIDI Channel, Audio Channel or Output Channel. Track Name is in Logic's menu too and did nothing here. The tracks get new numbers. Undo brings the old order back. | 13.0.1 |
 | [`stop`](recipes/stop.json) |  | Presses Stop unless Logic is already stopped. | 13.0.1 |
 | [`strip-automation`](recipes/strip-automation.json) | `track` `state` | The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader, pan and sends back as soon as the playhead moves, whatever strip-volume-db, strip-pan or strip-send set; with it off they stay as set. The automation itself is kept, except where a lane has a single point: the value set while automation is off replaces the point. | 13.0.1 |
 | [`strip-mute`](recipes/strip-mute.json) | `track` `state` | Presses the mute button on the track's Mixer strip unless it already says the wanted state (on or off). | 13.0.1 |

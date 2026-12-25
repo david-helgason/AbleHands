@@ -1,15 +1,41 @@
 {
  "name": "Move the playhead to a bar and beat",
  "risk": "changes",
- "what": "Sets the control bar's playhead position to bar {{bar}}, beat {{beat}} and reads both back.",
+ "what": "Puts the playhead exactly on bar {{bar}}, beat {{beat}} and reads both back.",
  "needs": [
   "bar",
   "beat"
  ],
- "verified": [{"app": "13.0.1"}],
- "unsettled": "Seen on Logic 13.0.1 on 2026-12-21, Logic behind and stopped. Not tried while playing, nor a bar beyond the project end.",
- "check": ["1 <= beat"],
+ "unsettled": "Seen on Logic 13.0.1, Logic behind and stopped. Not tried while playing, nor a bar beyond the project end.",
+ "check": [
+  "1 <= beat"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
  "steps": [
+  {
+   "do": "press",
+   "note": "exactly 1 1 1 1 first (with Cycle on the left locator): the bar and beat fields leave the division and tick where they were, and a cut or an automation point would land beside the beat",
+   "find": {
+    "kind": "Button",
+    "name_has": "Go to ",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "unless": {
+    "kind": "Button",
+    "name_has": "Stop",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
   {
    "do": "set",
    "find": {
@@ -19,7 +45,12 @@
      {
       "kind": "Group",
       "name": "Playhead Position",
-      "holds": [{"kind": "Slider", "name": "bar"}]
+      "holds": [
+       {
+        "kind": "Slider",
+        "name": "bar"
+       }
+      ]
      },
      {
       "kind": "Toolbar",
@@ -38,7 +69,12 @@
      {
       "kind": "Group",
       "name": "Playhead Position",
-      "holds": [{"kind": "Slider", "name": "bar"}]
+      "holds": [
+       {
+        "kind": "Slider",
+        "name": "bar"
+       }
+      ]
      },
      {
       "kind": "Toolbar",
@@ -57,7 +93,12 @@
      {
       "kind": "Group",
       "name": "Playhead Position",
-      "holds": [{"kind": "Slider", "name": "bar"}]
+      "holds": [
+       {
+        "kind": "Slider",
+        "name": "bar"
+       }
+      ]
      },
      {
       "kind": "Toolbar",
@@ -76,7 +117,12 @@
      {
       "kind": "Group",
       "name": "Playhead Position",
-      "holds": [{"kind": "Slider", "name": "bar"}]
+      "holds": [
+       {
+        "kind": "Slider",
+        "name": "bar"
+       }
+      ]
      },
      {
       "kind": "Toolbar",

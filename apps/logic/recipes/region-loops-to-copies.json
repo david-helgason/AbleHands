@@ -1,0 +1,58 @@
+{
+ "name": "Turn a region's loops into real regions",
+ "what": "Turns the loops of the looped region 'region' on track number 'number', called 'track', into regions of their own, which can then be changed one by one. A region that loops with nothing after it goes on to the end of the project: that is a copy for every pass (over 100 for one bar).",
+ "needs": [
+  "number",
+  "track",
+  "region"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with a MIDI region.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Convert > Convert Loops to Regions"
+  },
+  {
+   "do": "expect",
+   "timeout": 10,
+   "note": "no second region came: the region is not looped (region-loop switches it on)",
+   "find": {
+    "kind": "LayoutItem",
+    "nth": 2,
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ],
+    "name_has": "{{region}}"
+   }
+  }
+ ],
+ "risk": "changes",
+ "needs_front": true
+}

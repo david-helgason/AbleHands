@@ -105,7 +105,7 @@
    "do": "wait",
    "gone": true,
    "any_window": true,
-   "timeout": 8,
+   "timeout": 3,
    "find": {
     "kind": "Window",
     "name_has": "Save Setting"
