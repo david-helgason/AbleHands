@@ -73,7 +73,7 @@ if __name__ == "__main__":
     if kind != "signature":
         wrong = row({"insert": "Create > Insert Silence", "delete": "Edit > Delete Time", "duplicate": "Edit > Duplicate Time"}[kind])
         if wrong: fail(wrong)
-        end = was["last_event"]; want = moved(kind, at, length, end) if end >= at + length or kind == "insert" else None
+        end = was["last_event"]; want = moved(kind, at, length, end) if kind != "delete" or end > at + length + 0.001 else None       # the end itself taken away: whatever clip is last then ends by BEAT
         ask({"ask": "where", "loop_start": 0, "loop_length": 1})       # the loop brace counts too, when it stands beyond the last clip
         for _ in range(8):
             got = ends()

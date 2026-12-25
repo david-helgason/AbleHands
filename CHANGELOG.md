@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.133 (2026-12-25)
+
+- Ableton Live: `arrange-time delete` also says that it worked when it takes away the last clip and the song then ends earlier (0.3.132 missed that case).
+
 ## 0.3.132 (2026-12-25)
 
 - Ableton Live: `arrange-time delete` no longer reports a failure when it takes away the end of the song; the time was removed all along.
