@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Freeze a track of the open Live set, so that it plays from audio and costs no computing, or unfreeze it.
+
+    apps/ableton/commands/freeze-track TRACK
+    apps/ableton/commands/freeze-track TRACK --off
+
+A frozen track sounds as before, but neither its notes nor its devices can be changed until it is
+unfrozen: the script inside Live refuses such changes. Its fader, pan, mute and sends still work.
+A track on monitoring In, as a seat that is played from outside, cannot be frozen, since it would
+take no more notes. Uses one row of Live's Edit menu through bin/hands: the screen must be
+unlocked, look-only off; Live stays behind and must have stopped playing. When Live gives it up,
+as it does when a MIDI port comes or goes meanwhile, it is tried again. The set is left unsaved.
+One JSON line {"done", "track", "frozen"}; exit 0 done (or it was so already), 1 not, 2 Live or the script does not answer."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--off")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
+def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q, wait="30", must=True):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
+    if r.returncode != 0 and must: finish(2, why="the AbleHands script in Live does not answer")
+    return json.loads(r.stdout) if r.returncode == 0 else {}
+args = [a for a in sys.argv[1:] if not a.startswith("--")]; want = "--off" not in sys.argv
+if len(args) != 1: sys.exit(__doc__)
+track = args[0]
+other = busy.claim("live", ("freezing " if want else "unfreezing ") + track)
+if other: finish(1, why=busy.words(other), busy=other)
+state = ask({"ask": "state"}); names = [t["name"] for t in state["tracks"]]
+if state.get("playing"): finish(1, why="Live is playing or recording: try when it has stopped")
+if names.count(track) != 1: finish(1, why="%d tracks are called %s" % (names.count(track), track))
+now = ask({"ask": "frozen"})
+if (track in now["frozen"]) == want: finish(0, track=track, frozen=want, note="it was so already")
+if want and track in now["cannot"]: finish(1, why="Live cannot freeze %s: its monitoring is In, or it is a group" % track)
+theirs = ask({"ask": "yours"}).get("yours", [])
+if track in theirs: finish(1, why="%s is the user's track (marked in its name): left as it is" % track)
+if ask({"ask": "show", "track": track}).get("selected") != track: finish(1, why="Live did not select %s" % track)
+def press(row):
+    x = subprocess.run([H, "menu", row, "--project", state.get("set") or "Untitled", "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60)
+    if "pressed menu row" not in x.stdout: finish(1, why=(x.stdout + x.stderr).strip().splitlines()[-1])
+def frozen(): return track in ask({"ask": "frozen"}, "3", must=False).get("frozen", [] if want else [track])
+def stopped():
+    """Live gave the freezing up (a MIDI port that comes or goes meanwhile is enough): its alert is closed. It can call the track frozen all the same."""
+    said = ask({"ask": "dialog"}, "3", must=False)
+    if not said.get("open") or "Rendering stopped" not in said.get("message", ""): return False
+    ask({"ask": "dialog", "press": 0}); time.sleep(1); return True
+for tries in range(4):
+    press("Edit > Freeze Track" if want else "Edit > Unfreeze Track")
+    end = time.time() + 600; broken = False               # a long track with a heavy sound takes a while, and the script may be silent meanwhile
+    while time.time() < end and not broken:
+        time.sleep(0.5); broken = stopped()
+        if not broken and frozen() == want:
+            if want: time.sleep(1.5); broken = stopped()       # the alert comes up to a second after the track is called frozen
+            if not broken: finish(0, track=track, frozen=want)
+    if not broken: finish(1, why="Live did not finish within ten minutes")
+    if frozen(): press("Edit > Unfreeze Track"); time.sleep(1)
+    time.sleep(2)
+finish(1, why="Live gave it up four times: \"Rendering stopped due to an internal error\". Is something opening and closing MIDI ports?")

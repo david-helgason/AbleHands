@@ -68,7 +68,7 @@ for _ in range(600):
         if clips and os.path.isfile(clips[0]["file"]): break
 else: fail("Live made no bounce within ten minutes")
 made = clips[0]["file"]; start = min(c["at"] for c in clips)
-time.sleep(0.5); stopped()
+time.sleep(1.5); stopped()                   # the alert can come a second after the clip
 ask({"ask": "delete", "track": COPY})
 if os.path.basename(os.path.dirname(made)) == "Bounce":          # Live's own new file: it leaves the set with the copy
     shutil.move(made, out)

@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 65
+VERSION = 66
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -737,6 +737,21 @@ class AbleHands(ControlSurface):
             if t is not None and self._is_yours(t): return "%s is the user's track (marked in its name): left as it is" % self._called(t)
         return None
 
+    # What changes a track's sound before its fader. On a frozen track Live takes these and goes on playing the frozen audio, so nothing is heard of them.
+    UNHEARD = ("clip", "arrange", "sound", "insert", "remove", "place", "edit", "clips", "sampler", "versions", "move_device", "pad_to_track", "sidechain", "layers", "automate", "warp", "audio",
+               "device", "params", "bypass", "take")
+
+    def _frozen(self, q):
+        """Why a question would change nothing that can be heard: its track is frozen. None when it is not."""
+        ask = q.get("ask"); names = []
+        if ask in self.UNHEARD and (self.WRITES[ask] is None or any(k in q for k in self.WRITES[ask])) and not (ask == "take" and not q.get("on")):
+            if not (ask == "clips" and q["act"] in ("copy", "copy_notes") and q.get("to_track")): names.append(q.get("track"))
+            names.append(q.get("to_track"))
+        if ask == "macro" and (("value" in q and q.get("name") != self.FADER) or "variation" in q): names.append(q.get("track"))
+        for t in [self._named(n) for n in names if isinstance(n, str)]:
+            if t is not None and t.is_frozen: return "%s is frozen: Live would take the change and go on playing the frozen sound. Unfreeze it first (freeze-track NAME --off)" % self._called(t)
+        return None
+
     def _content(self, t):
         """What a track holds, for telling later what the user changed: clips with their notes, sounds, fader, pan and the devices' controls (not those that
         automation or a player moves)."""
@@ -1001,6 +1016,8 @@ class AbleHands(ControlSurface):
         if wrong: return {"ok": False, "why": wrong}
         theirs = self._hands_off(q)
         if theirs: return {"ok": False, "yours": True, "why": theirs}
+        still = self._frozen(q)
+        if still: return {"ok": False, "frozen": True, "why": still}
         if ask == "yours": return self._yours(q)   # the user's own tracks, marked " (yours)" in the track's name: lists them; mark=NAME, release=NAME; content=true|NAME adds all they hold.
             # Whatever would change a marked track is refused with "yours": true in the answer, unless the question says anyway=true
         if ask == "state": return self._state()   # tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter
@@ -1648,6 +1665,8 @@ class AbleHands(ControlSurface):
             # amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random,
             # quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool. A clip gets one by clips act=set or
             # clipset. A script cannot take a groove out of the pool
+        if ask == "frozen": return {"ok": True, "frozen": [self._called(t) for t in self.song().tracks if t.is_frozen],      # which tracks are frozen, and which cannot be (monitoring In,
+                                    "cannot": [self._called(t) for t in self.song().tracks if not t.is_frozen and not t.can_be_frozen]}      # or a group). freeze-track does the freezing
         if ask == "layers": return self._layers(q)   # several instruments on one track, all played by its notes: track=NAME lists them. add=OTHER TRACK [name=TEXT] moves that track's sound
             # and effects in as a new layer (its notes stay behind, silent); out=N|NAME name=NEW TRACK takes a layer out onto a track of its own; layer=N|NAME
             # set={volume "-6 dB", pan -1..1, mute, solo, name} changes one. A rack called "Layers" holds them; effects after it work on all of them

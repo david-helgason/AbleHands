@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.151 (2026-12-25)
+
+- Ableton Live, control script 66: new command `freeze-track` freezes a track, so that it costs no computing, and unfreezes it; the question `frozen` lists them.
+- Changing the notes or devices of a frozen track is refused with the reason. Live used to take the change, and nothing of it was heard.
+
 ## 0.3.150 (2026-12-25)
 
 - Ableton Live, control script 65: `layers` puts several instruments on one track, sets each one's volume and pan, and takes one out onto its own track again.

@@ -137,7 +137,10 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   device that is moved.
 - **A MIDI port that comes or goes during a bounce ends it:** "Rendering stopped due to an internal error". Made to happen on purpose (5 of 8 long bounces); any
   app that opens a port will do. The script inside Live answers all the while and the clip looks bounced, so `bounce-track` now looks for the alert, closes it and
-  tries again. Live also crashed once a few seconds into a bounce, not long after such an alert; that was not seen again. An export is not covered: it waits.
+  tries again. Live also crashed once a few seconds into a bounce, not long after such an alert; that was not seen again. Freezing a track is given up the same way
+  (`freeze-track` tries again); Live can call the track frozen a second before its alert comes up. An export is safe: Live puts the ports off until it is done.
+- **A frozen track takes a script's changes and plays on as before.** Notes, knobs and even a new device were accepted, and were heard only after unfreezing. The questions
+  that change a track's notes or devices now refuse on a frozen one ("frozen": true). Fader, pan, mute and sends work. A track on monitoring In cannot be frozen.
 - **While macOS asks something on the screen** (may an app use the media library ...), another app's file panel does not come up, and the app hangs behind it. `export` and
   `live-save-as` now look first and say what is being asked.
 - **Only Compressor lets a script choose what its side chain listens to** (`sidechain`). Gate, Glue Compressor, Auto Filter, Multiband Dynamics and Roar have the switch
