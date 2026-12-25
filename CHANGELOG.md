@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.147 (2026-12-25)
+
+- Logic: `stem-splitter` splits a recording into vocals, drums, bass, guitar, piano and the rest, on new tracks, as `stems` does in Ableton Live.
+
 ## 0.3.146 (2026-12-25)
 
 - Ableton Live, control script 62: `versions` keeps several versions of a MIDI track's part on Live's silent take lanes and puts any of them back; `move_device`

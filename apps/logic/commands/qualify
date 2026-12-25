@@ -95,7 +95,9 @@ def notes():
     run("send-position", bus=20, position="Pre Fader", **one); run("send-to-other-bus", bus=20, to_bus=21, **one); run("remove-send", bus=21, **one)
     run("strip-automation", track="qa one", state=0); run("strip-automation", track="qa one", state=1)
     run("bounce-region", name="qa sound", old="Leave", **dict(a, region="qa notes"));
-    sound = dict(number=4, track="qa sound", region="qa sound"); run("region-number", setting="Gain", value=-1.5, **sound); run("region-fades", fade_in=30, fade_out=40, **sound)
+    sound = dict(number=4, track="qa sound", region="qa sound")
+    run("stem-splitter", preset="Vocals & Instrumental", **sound); run("undo", what="Stem Splitter")
+    run("region-number", setting="Gain", value=-1.5, **sound); run("region-fades", fade_in=30, fade_out=40, **sound)
     run("region-normalize", method="Peak", level=-3, **sound); run("region-remove-silence", threshold=-40, silence=0.2, **sound); run("undo", what="Strip")
     run("region-to-sampler", name="qa keys", **sound); run("undo", what="Convert Regions to New Sampler Track")
     run("region-slices-to-sampler", name="qa pieces", **sound); run("undo", what="Convert Regions to New Sampler Track")

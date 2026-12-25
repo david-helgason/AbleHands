@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 134 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 135 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -58,6 +58,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 134 recipes were run and checked. What
 - **Quantize, transpose, loop, mute or rename one region**<br>[`region-quantize`](recipes/region-quantize.json) · [`region-transpose`](recipes/region-transpose.json) · [`region-loop`](recipes/region-loop.json) · [`rename-region`](recipes/rename-region.json)
 - **Transpose a region by any number of semitones; make it louder, softer, earlier or later as a whole; fine-tune a recording**<br>[`region-number`](recipes/region-number.json)
 - **Fade a recording in and out, bring it to a peak or loudness, cut the silence out of it**<br>[`region-fades`](recipes/region-fades.json) · [`region-normalize`](recipes/region-normalize.json) · [`region-remove-silence`](recipes/region-remove-silence.json)
+- **Split a recording into vocals, drums, bass, guitar, piano and the rest, or a drum recording into its pieces**<br>[`stem-splitter`](recipes/stem-splitter.json)
 - **Make a recording playable from notes: whole and in tune over the keyboard, or cut at its attacks with a piece on each key**<br>[`region-to-sampler`](recipes/region-to-sampler.json) · [`region-slices-to-sampler`](recipes/region-slices-to-sampler.json)
 - **Stretch a region over more or fewer bars: half speed, double speed or anything between, for notes and for audio**<br>[`region-stretch`](recipes/region-stretch.json)
 - **Put empty bars into the song: regions, markers and automation all move on**<br>[`insert-bars`](recipes/insert-bars.json)
@@ -249,6 +250,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`signature-at`](recipes/signature-at.json) | `bar` `signature` | From the start of bar 'bar' on the time signature is 'signature' (3/4, 4/4, 5/4, 6/8, 7/8 or 12/8), up to the next change. For the whole song use time-signature. The playhead stays at that bar. | 13.0.1 |
 | [`solo-mode`](recipes/solo-mode.json) | `state` | The control bar's Solo button: state 1 (on) or 0 (off). While it is on only the selected regions play. | 13.0.1 |
 | [`sort-tracks`](recipes/sort-tracks.json) | `by` | Puts the tracks in the order 'by': Instrument Name (the names on the track headers, A to Z), Creation Date, 'Used, Unused' (tracks with regions first), MIDI Channel, Audio Channel or Output Channel. Track Name is in Logic's menu too and did nothing here. The tracks get new numbers. Undo brings the old order back. | 13.0.1 |
+| [`stem-splitter`](recipes/stem-splitter.json) | `number` `track` `region` `preset` | Splits the audio region 'region' on track number 'number', called 'track', with Logic's Stem Splitter into new tracks below it, one for each stem, and mutes the region. 'preset' is a row of its list: Acapella, Instrumental, Vocals & Instrumental, Vocals, Instruments & Drums, Vocals, Instruments, Drums & Bass, Drums (Full Kit), Drums (Individual Kit Pieces) or Separate All Stems. The region must not be muted yet, nor have a fade-in (region-fades with fade_in 0 takes it away). | 13.0.1 |
 | [`stop`](recipes/stop.json) |  | Presses Stop unless Logic is already stopped. | 13.0.1 |
 | [`strip-automation`](recipes/strip-automation.json) | `track` `state` | The automation button on the track's Mixer strip: state 1 (on, Read) or 0 (off). With it on, a track that has automation puts its fader, pan and sends back as soon as the playhead moves, whatever strip-volume-db, strip-pan or strip-send set; with it off they stay as set. The automation itself is kept, except where a lane has a single point: the value set while automation is off replaces the point. | 13.0.1 |
 | [`strip-mute`](recipes/strip-mute.json) | `track` `state` | Presses the mute button on the track's Mixer strip unless it already says the wanted state (on or off). | 13.0.1 |

@@ -1,0 +1,152 @@
+{
+ "name": "Split a recording into its instruments",
+ "risk": "changes",
+ "what": "Splits the audio region 'region' on track number 'number', called 'track', with Logic's Stem Splitter into new tracks below it, one for each stem, and mutes the region. 'preset' is a row of its list: Acapella, Instrumental, Vocals & Instrumental, Vocals, Instruments & Drums, Vocals, Instruments, Drums & Bass, Drums (Full Kit), Drums (Individual Kit Pieces) or Separate All Stems. The region must not be muted yet, nor have a fade-in (region-fades with fade_in 0 takes it away).",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "preset"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, on one short piano recording (6 s of it took 4 to 9 s): seven of the eight presets were tried, all but Vocals, Instruments & Drums. The stems added up to the recording, and the piano was all in Piano; how well it parts a full mix was not judged. The tracks are called \"REGION (Vocals)\" and so on, in a stack \"REGION (Stems)\" when there are several.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "if_it_fails": {
+  "from": 4,
+  "to": 6,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "StaticText",
+     "value": "Stem Splitter",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 1,
+   "note": "it may not be muted yet: becoming muted is how the end is told",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}, muted",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "note": "the row in the Functions menu does nothing until this one has been used once since Logic started; a fade-in shows its own menu here instead",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Processing > Stem Splitter…"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 15,
+   "find": {
+    "kind": "StaticText",
+    "value": "Stem Splitter",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "to": "{{preset}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "timeout": 900,
+   "note": "Logic mutes the region when the stems are there",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}, muted",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Stem Splitter",
+   "is": "enabled"
+  }
+ ]
+}
