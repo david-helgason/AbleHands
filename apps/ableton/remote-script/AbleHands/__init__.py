@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 57
+VERSION = 58
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -202,7 +202,7 @@ class AbleHands(ControlSurface):
             return [{"name": c.name, "at": round(c.start_time, 4), "end": round(c.end_time, 4), "kind": "MIDI" if c.is_midi_clip else "audio", "muted": bool(c.muted),
                      "looping": bool(c.looping), **({} if c.is_midi_clip else {"warping": bool(c.warping)})} for c in t.arrangement_clips]
         if not do: return {"ok": True, "track": self._called(t), "clips": listed(t)}
-        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes"): return no("act is one of move, copy, split, trim, join, mute, stretch, copy_notes")
+        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set"): return no("act is one of move, copy, split, trim, join, mute, stretch, copy_notes, set")
         if t.is_frozen: return no("%s is frozen" % t.name)
         def in_way(t, a, b, but=()): return [c.name or "a clip" for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001 and c not in but]
         import Live
@@ -258,6 +258,44 @@ class AbleHands(ControlSurface):
         c = found[0]; start, end = c.start_time, c.end_time; long = end - start
         if do == "mute":
             c.muted = bool(q.get("on", True)); return {"ok": True, "clips": listed(t)}
+        if do == "set":
+            modes = {"Beats": 0, "Tones": 1, "Texture": 2, "Re-Pitch": 3, "Complex": 4, "Complex Pro": 6}; wanted = q.get("set") or {}; todo = []
+            shown = lambda: float("-inf") if "inf" in c.gain_display_string else float(c.gain_display_string.split()[0])
+            for key, value in wanted.items():           # everything is checked before anything is changed
+                if key in ("gain", "transpose", "detune", "warp_mode") and c.is_midi_clip: return no("%s is for recordings; %s holds notes" % (key, c.name or "the clip"))
+                if key == "name": todo.append(("name", str(value)))
+                elif key == "color":
+                    if not 0 <= int(value) <= 69: return no("color takes 0 to 69")
+                    todo.append(("color_index", int(value)))
+                elif key == "transpose":
+                    if int(value) != value or not -48 <= value <= 48: return no("transpose takes whole semitones, -48 to 48")
+                    todo.append(("pitch_coarse", int(value)))
+                elif key == "detune":
+                    if not -49 <= value <= 49: return no("detune takes cents, -49 to 49")
+                    todo.append(("pitch_fine", float(value)))
+                elif key == "warp_mode":
+                    if modes.get(value) not in list(c.available_warp_modes): return no("warp_mode is one of %s" % ", ".join(k for k, v in modes.items() if v in list(c.available_warp_modes)))
+                    todo.append(("warp_mode", modes[value]))
+                elif key == "gain":
+                    if not -69 <= float(value) <= 24: return no("gain takes dB, -69 to 24")
+                    todo.append(("gain", float(value)))
+                elif key == "groove":
+                    pool = list(song.groove_pool.grooves); g = [x for x in pool if x.name == value]
+                    if len(g) != 1: return no("%d grooves in the pool are called %s; there: %s" % (len(g), value, ", ".join(x.name for x in pool) or "none"))
+                    todo.append(("groove", g[0]))
+                else: return no("%s is not one of name, color, groove, gain, transpose, detune, warp_mode" % key)
+            for key, value in todo:
+                if key == "gain":                       # Live holds 0 to 1 and only says what that is in dB: halved until it says the wanted number
+                    lo, hi = 0.0, 1.0
+                    for _ in range(40):
+                        c.gain = (lo + hi) / 2
+                        if abs(shown() - value) < 0.004: break
+                        if shown() < value: lo = c.gain
+                        else: hi = c.gain
+                else: setattr(c, key, value)
+            back = {v: k for k, v in modes.items()}
+            return {"ok": True, "name": c.name, "color": c.color_index, "groove": c.groove.name if c.has_groove else None, **({} if c.is_midi_clip else {"gain": c.gain_display_string, "transpose": c.pitch_coarse, "detune": round(c.pitch_fine, 2),
+                    "warp_mode": back.get(c.warp_mode, c.warp_mode), "warping": bool(c.warping)})}
         if do == "stretch":
             new_long = float(q["long"]); f = new_long / long
             if not c.is_midi_clip: return no("%s is a recording: only MIDI clips are stretched" % (c.name or "the clip"))
@@ -1228,6 +1266,7 @@ class AbleHands(ControlSurface):
             # act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=mute at=BEAT [on=true|false];
             # act=stretch at=BEAT long=BEATS [over=true] makes a MIDI clip that long, its notes in proportion; act=copy_notes from=BEAT to=BEAT at=BEAT [to_track=NAME] [times=N] [name=TEXT]
             # copies the notes that start there into the clip that lies at the new place, or into a new one
+            # act=set at=BEAT set={name, color 0..69, groove (one of the pool, cannot be taken off), and for a recording gain (dB), transpose (semitones), detune (cents), warp_mode}; without set, says how they are
         if ask == "unused": return self._unused(q)   # tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip
         if ask == "warp":         # pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first
             # beat, unlooped

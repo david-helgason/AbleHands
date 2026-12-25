@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.139 (2026-12-25)
+
+- Ableton Live, control script 58: `clips act=set` sets one Arrangement clip's name, color and groove, and a recording's gain (dB), transpose, tuning and warp
+  mode. Without `set` it says how they are.
+
 ## 0.3.138 (2026-12-25)
 
 - The tool's `set` takes many steps at once when a stepped number is far away and moves evenly, and reads where that led: 30 dB of gain in Logic takes 2.4 s
