@@ -141,6 +141,11 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   (`freeze-track` tries again); Live can call the track frozen a second before its alert comes up. An export is safe: Live puts the ports off until it is done.
 - **A frozen track takes a script's changes and plays on as before.** Notes, knobs and even a new device were accepted, and were heard only after unfreezing. The questions
   that change a track's notes or devices now refuse on a frozen one ("frozen": true). Fader, pan, mute and sends work. A track on monitoring In cannot be frozen.
+- **Live gives its script no call to make a group.** `Edit > Group Tracks` does it, but the row reads only "Group", greyed, unless a track header has Live's keyboard;
+  selecting a track from the script, or `focus` on the Session view, leaves the keyboard on a clip slot. Setting the header row's own focus (`pick … --keyboard`) works in
+  both views with Live behind. Further headers join the selection with `pick … --too`; the list goes on reporting one row, so ask the script (`groups`, "selected").
+- **A grouped track plays into the group only if it played to Main before.** One sent to a bus keeps going there, past the group's fader (`group-tracks` names it under "past").
+- A track that the script makes right after a group's last track stands outside the group. A group has no arrangement clips, and asking for them is an error.
 - **While macOS asks something on the screen** (may an app use the media library ...), another app's file panel does not come up, and the app hangs behind it. `export` and
   `live-save-as` now look first and say what is being asked.
 - **Only Compressor lets a script choose what its side chain listens to** (`sidechain`). Gate, Glue Compressor, Auto Filter, Multiband Dynamics and Roar have the switch

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.152 (2026-12-25)
+
+- Ableton Live, control script 67: new command `group-tracks` puts tracks into a named group, takes a group apart, folds and unfolds it; the question `groups` lists them.
+- A group marked "(yours)" now makes every track in it the user's, and a group that holds such a track cannot be deleted. Listing what the user changed no longer fails when a group is marked.
+- `duplicate` refuses a group, whose copy would hold a second track of every name in it.
+- The step `pick` takes `"too": true` (`--too`) to add a row to those selected, and `"keyboard": true` (`--keyboard`) to give the row the app's keyboard without bringing the app forward.
+
 ## 0.3.151 (2026-12-25)
 
 - Ableton Live, control script 66: new command `freeze-track` freezes a track, so that it costs no computing, and unfreezes it; the question `frozen` lists them.

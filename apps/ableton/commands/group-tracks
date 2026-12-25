@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Put tracks of the open Live set into a group with a name, or take a group apart.
+
+    apps/ableton/commands/group-tracks NAME TRACK [TRACK ...]
+    apps/ableton/commands/group-tracks NAME --ungroup       its tracks stay, the group's own devices and fader go
+    apps/ableton/commands/group-tracks NAME --fold | --unfold
+    apps/ableton/commands/group-tracks                      the groups there are
+
+The tracks play into the group, so its fader, mute and devices work on all of them at once. A track
+that was sent somewhere else than Main keeps playing there, past the group: such tracks come back as
+"past". Tracks stand together afterwards, where the first of them stood. Uses one row of Live's Edit
+menu through bin/hands: the screen must be unlocked, look-only off; Live stays behind. A group with
+"(yours)" in its name makes every track in it the user's. The set is left unsaved.
+One JSON line {"done", "group", "tracks"}; exit 0 done (or it was so already), 1 not, 2 Live or the script does not answer."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--ungroup", "--fold", "--unfold")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
+def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode == 0: return json.loads(r.stdout)
+    try: finish(1, why=json.loads(r.stdout)["why"])
+    except (ValueError, KeyError): finish(2, why="the AbleHands script in Live does not answer")
+args = [a for a in sys.argv[1:] if not a.startswith("--")]; how = [a for a in sys.argv[1:] if a.startswith("--")]
+if not args and not how: finish(0, groups=ask({"ask": "groups"})["groups"])
+if len(how) > 1 or not args or bool(how) == (len(args) > 1): sys.exit(__doc__)
+name, tracks = args[0], args[1:]
+if len(set(tracks)) != len(tracks): finish(1, why="a track is named twice")
+other = busy.claim("live", "grouping tracks")
+if other: finish(1, why=busy.words(other), busy=other)
+state = ask({"ask": "state"}); names = [t["name"] for t in state["tracks"]]; now = ask({"ask": "groups"}); groups = {g["name"]: g for g in now["groups"]}
+theirs = ask({"ask": "yours"})["yours"]
+def hands(*a, tries=1):
+    for n in range(tries):
+        x = subprocess.run([H, *a, "--project", state.get("set") or "Untitled", "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60)
+        if x.returncode == 0: return
+        time.sleep(1)
+    finish(1, why=((x.stdout + x.stderr).strip().splitlines() or ["bin/hands said nothing"])[-1])
+def until(right, seconds=5):
+    end = time.time() + seconds
+    while True:
+        got = ask({"ask": "groups"})
+        if right(got): return got
+        if time.time() > end: return None
+        time.sleep(0.3)
+HEADER = ("pick", "--kind", "Row", "--in", "Outline:Track Headers", "--name")
+def alone(track):
+    """The track selected by its header, with Live's keyboard there: only then does the Edit menu speak of tracks. Works in the Arrangement and the Session view."""
+    ask({"ask": "show", "track": track}); hands(*HEADER, track, "--keyboard")
+    return until(lambda g: g["selected"] == [track])
+if how:
+    if name not in groups: finish(1, why="no group is called %s" % name)
+    if how != ["--ungroup"]:
+        want = how == ["--fold"]; got = ask({"ask": "groups", "track": name, "fold": want})
+        ok = [g["folded"] for g in got["groups"] if g["name"] == name] == [want]
+        finish(0 if ok else 1, group=name, folded=want if ok else not want)
+    if name in theirs: finish(1, why="%s is the user's (marked in its name): left as it is" % name)
+    inside = groups[name]["tracks"]
+    if name in now["hidden"]: finish(1, why="%s is in a folded group: unfold that one first" % name)
+    if not alone(name): finish(1, why="Live did not select %s alone" % name)
+    hands("menu", "Edit > Ungroup Tracks", tries=3)
+    ok = until(lambda g: name not in [x["name"] for x in g["groups"]])
+    if not ok: finish(1, why="Live kept the group")
+    finish(0, ungrouped=name, tracks=inside)
+for t in tracks:
+    if names.count(t) != 1: finish(1, why="%d tracks are called %s" % (names.count(t), t))
+    if t in theirs: finish(1, why="%s is the user's track (marked in its name): left as it is" % t)
+if name in groups and set(groups[name]["tracks"]) == set(tracks): finish(0, group=name, tracks=tracks, note="it was so already")
+if name in names: finish(1, why="a track or group called %s is already there" % name)
+parents = {next((g["name"] for g in now["groups"] if t in g["tracks"]), None) for t in tracks}
+if len(parents) > 1: finish(1, why="the tracks are not all in the same place: some are in a group (%s)" % ", ".join(sorted(p for p in parents if p)))
+hidden = [t for t in tracks if t in now["hidden"]]
+if hidden: finish(1, why="%s is in a folded group: unfold it first" % hidden[0])
+order = [t for t in names if t in tracks]
+def together():
+    """Each track added to Live's selection and looked for there; now and then Live lets an earlier one go."""
+    if not alone(order[0]): return False
+    for i, t in enumerate(order[1:], 2):
+        hands(*HEADER, t, "--too")
+        if not until(lambda g: g["selected"] == order[:i], 2): return False
+    return True
+if not any(together() for _ in range(4)): finish(1, why="Live did not select those tracks together")
+hands("menu", "Edit > Group Tracks", tries=3)
+def made(g): return [x["name"] for x in g["groups"] if x["name"] not in groups and sorted(x["tracks"]) == sorted(order)]
+got = until(made)
+if not got: finish(1, why="Live made no group of them")
+ask({"ask": "rename", "track": made(got)[0], "to": name})
+past = [t for g in ask({"ask": "groups"})["groups"] if g["name"] == name for t in g["past"]]
+finish(0, group=name, tracks=order, past=past)

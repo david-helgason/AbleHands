@@ -2482,6 +2482,28 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             guard rows.count > 1, let at = rows.firstIndex(of: row) else { throw Trouble(message: "\(find.words) has no rows beside it") }
             row = rows[at + 1 < rows.count ? at + 1 : at - 1]
         }
+        // "keyboard": true also gives the row the app's keyboard, inside the app and without bringing it forward: some menu rows (Live's "Group Tracks")
+        // are there only while a row of that list has it.
+        if (step["keyboard"] as? Bool) == true {
+            let result = AXUIElementSetAttributeValue(row, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            guard result == .success, waitFor(1, { (attribute(row, kAXFocusedAttribute) as? Bool) == true }) else {
+                throw Trouble(message: "the row of \(find.words) could not be given the keyboard (Accessibility error \(result.rawValue))")
+            }
+        }
+        // "too": true keeps the rows that are selected already and adds this one.
+        if (step["too"] as? Bool) == true {
+            guard let up = attribute(row, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { throw Trouble(message: "\(find.words) is in no list that can be selected in") }
+            // swiftlint:disable:next force_cast
+            let table = up as! AXUIElement
+            func chosen() -> [AXUIElement] { (attribute(table, kAXSelectedRowsAttribute) as? [AXUIElement]) ?? [] }
+            let wanted = chosen().filter { $0 != row } + [row]
+            let result = AXUIElementSetAttributeValue(table, kAXSelectedRowsAttribute as CFString, wanted as CFArray)
+            guard result == .success else { throw Trouble(message: "the row of \(find.words) could not be selected beside the others (Accessibility error \(result.rawValue))") }
+            let shown = waitFor(1, { let now = chosen(); return now.count == wanted.count && wanted.allSatisfy(now.contains) })
+            log("did  pick row too  \(oneLine(found))")
+            // Ableton Live takes every row and goes on reporting one: whoever uses this there asks Live itself what is selected.
+            return "selected the row of \(find.words) too" + (shown ? ", \(wanted.count) rows in all" : " (the list itself reports \(chosen().count) selected: check in the app)")
+        }
         var result = AXUIElementSetAttributeValue(row, kAXSelectedAttribute as CFString, kCFBooleanTrue)
         if result != .success, let table = attribute(row, kAXParentAttribute), CFGetTypeID(table) == AXUIElementGetTypeID() {
             // swiftlint:disable:next force_cast
@@ -2523,7 +2545,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.151"
+let toolVersion = "0.3.152"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -3205,6 +3227,8 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
         case "--confirm": step["confirm"] = true
         case "--number": step["number"] = next()
         case "--gone": step["gone"] = true
+        case "--too": step["too"] = true
+        case "--keyboard": step["keyboard"] = true
         case "--in-dialog": step["in_dialog"] = true
         case "--any-window": step["any_window"] = true
         case "--no-project": step["no_project"] = true

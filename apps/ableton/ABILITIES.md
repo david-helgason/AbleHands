@@ -33,6 +33,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
 - **Freeze a track so that it costs no computing, and unfreeze it**<br>[`freeze-track`](commands/freeze-track) · `ask frozen`
+- **Put tracks into a named group, take one apart, fold it**<br>[`group-tracks`](commands/group-tracks) · `ask groups`
 - **Layer several instruments on one track, set each layer's volume and pan, and take one out onto its own track again**<br>`ask layers`
 - **Let one track duck another: point a Compressor's side chain at a track, or at one pad of its drum kit**<br>[`sidechain`](commands/sidechain) · `ask sidechain`
 - **Move a device along its track or to another one, with its settings**<br>`ask move_device`
@@ -96,6 +97,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/collect`](commands/collect) | Copy the files a Live set refers to into its project folder (File > Collect All and Save), so the folder can be moved or handed to somebody else | `collect` |
 | [`apps/ableton/commands/export`](commands/export) | Live's own export (File > Export Audio/Video...), driven through bin/hands: many times faster than real time, and Live need not be in front | `export` |
 | [`apps/ableton/commands/freeze-track`](commands/freeze-track) | Freeze a track of the open Live set, so that it plays from audio and costs no computing, or unfreeze it | `freeze-track` |
+| [`apps/ableton/commands/group-tracks`](commands/group-tracks) | Put tracks of the open Live set into a group with a name, or take a group apart | `group-tracks` |
 | [`apps/ableton/commands/live-audio`](commands/live-audio) | Live's audio settings: read them, or change the output device or the buffer size | `live-audio` |
 | [`apps/ableton/commands/live-open`](commands/live-open) | Open a Live set in the running Live, with no screen: apps/ableton/commands/live-open SET.als [--discard] apps/ableton/commands/live-open --new NAME [--from SET.als] | `live-open` |
 | [`apps/ableton/commands/live-port`](commands/live-port) | Does Live take notes from a MIDI input port? apps/ableton/commands/live-port PORT [--enable] | `live-port` |
@@ -146,6 +148,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `find` | instruments, instrument presets and drum kits in the browser whose name holds every word: words=[...] [max=40] |
 | `frozen` | which tracks are frozen, and which cannot be (monitoring In, |
 | `groove` | the set's groove pool: says its grooves, their settings, the set's groove amount (0 to 131 %) and which clips carry which. amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random, quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool. A clip gets one by clips act=set or clipset. A script cannot take a groove out of the pool |
+| `groups` | groups of tracks: which there are, what is in them, folded or not, and which tracks are selected. track=GROUP fold=true\|false folds one. group-tracks makes one and takes one apart: Live gives its script no call for that |
 | `heard` | the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list |
 | `insert`, `remove` | a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later) insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N\|NAME |
 | `knobs` | several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume") |

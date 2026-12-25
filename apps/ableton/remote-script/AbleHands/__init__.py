@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 66
+VERSION = 67
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -695,14 +695,21 @@ class AbleHands(ControlSurface):
     def _named(self, name):
         """The track of that name; a track marked as the user's is found with and without the mark."""
         tracks = list(self.song().tracks)
-        return next((t for t in tracks if t.name == name), None) or next((t for t in tracks if self._is_yours(t) and self._plain(t.name) == name), None)
+        return next((t for t in tracks if t.name == name), None) or next((t for t in tracks if self._marked(t) and self._plain(t.name) == name), None)
 
     # --- the user's tracks: marked by " (yours)" at the end of the track's name, here or by hand in Live ---
 
     @staticmethod
     def _plain(name): return re.sub(r"\s*\(yours\)\s*$", "", name, flags=re.I)
 
-    def _is_yours(self, t): return self._plain(t.name) != t.name
+    def _marked(self, t): return self._plain(t.name) != t.name
+
+    def _is_yours(self, t):
+        """Marked itself, or in a group that is marked."""
+        while not self._marked(t):
+            if not getattr(t, "is_grouped", False): return False
+            t = t.group_track
+        return True
 
     def _called(self, t):
         """A track's name without the mark, as programs know it (with it, when another track has the plain name)."""
@@ -727,6 +734,7 @@ class AbleHands(ControlSurface):
             elif ask == "layers" and "add" in q: names.append(q["add"])
             elif ask == "clips" and q["act"] in ("copy", "copy_notes"): names.append(q.get("track"))
         if ask == "unused": names += q.get("delete") or []
+        if ask == "delete" and isinstance(q.get("track"), str): names += [t.name for t in self._inside(self._named(q["track"]))]      # a group goes with all it holds
         if ask == "macro" and q.get("name") == self.FADER and "value" in q: names.append(q.get("track"))
         if ask == "record": names.append(q.get("into", "Render"))
         found = [self._named(n) for n in names if isinstance(n, str)]
@@ -736,6 +744,27 @@ class AbleHands(ControlSurface):
         for t in found:
             if t is not None and self._is_yours(t): return "%s is the user's track (marked in its name): left as it is" % self._called(t)
         return None
+
+    def _inside(self, group):
+        """Every track in a group, those in groups inside it too; none for a track that is no group."""
+        if group is None or not getattr(group, "is_foldable", False): return []
+        def holds(t):
+            while t.is_grouped:
+                t = t.group_track
+                if t == group: return True
+            return False
+        return [t for t in self.song().tracks if holds(t)]
+
+    def _groups(self, q):
+        if "track" in q:
+            t = self._named(q["track"])
+            if t is None or not t.is_foldable: return {"ok": False, "why": "no group called %s" % q["track"]}
+            if "fold" in q: t.fold_state = 1 if q["fold"] else 0
+        tracks = self.song().tracks
+        return {"ok": True, "groups": [{"name": self._called(g), "folded": bool(g.fold_state), "in": self._called(g.group_track) if g.is_grouped else None,
+                                        "tracks": [self._called(t) for t in tracks if t.is_grouped and t.group_track == g],
+                                        "past": [self._called(t) for t in tracks if t.is_grouped and t.group_track == g and t.has_audio_output and t.output_routing_type.display_name != g.name]} for g in tracks if g.is_foldable],
+                "selected": [self._called(t) for t in tracks if t.is_part_of_selection], "hidden": [self._called(t) for t in tracks if not t.is_visible]}
 
     # What changes a track's sound before its fader. On a frozen track Live takes these and goes on playing the frozen audio, so nothing is heard of them.
     UNHEARD = ("clip", "arrange", "sound", "insert", "remove", "place", "edit", "clips", "sampler", "versions", "move_device", "pad_to_track", "sidechain", "layers", "automate", "warp", "audio",
@@ -761,7 +790,7 @@ class AbleHands(ControlSurface):
                 d["notes"] = sorted([n.pitch, round(n.start_time, 4), round(n.duration, 4), round(n.velocity, 1), int(n.mute)] for n in c.get_notes_extended(0, 128, -100000.0, 200000.0))
             else: d["file"] = c.file_path; d["gain"] = round(c.gain, 4)
             return d
-        out = {"track": self._called(t), "arrangement": [dict(clip(c), at=round(c.start_time, 4), end=round(c.end_time, 4)) for c in t.arrangement_clips],
+        out = {"track": self._called(t), "arrangement": [dict(clip(c), at=round(c.start_time, 4), end=round(c.end_time, 4)) for c in ([] if t.is_foldable else t.arrangement_clips)],      # a group has none
                "session": [dict(clip(s.clip), slot=i) for i, s in enumerate(t.clip_slots) if s.has_clip], "devices": [d.name for d in t.devices], "controls": {}}
         m = t.mixer_device
         def note(name, p):
@@ -779,10 +808,11 @@ class AbleHands(ControlSurface):
             t = self._named(q[key])
             if t is None: return {"ok": False, "why": "no track called %s" % q[key]}
             plain = self._plain(t.name)
-            if on and not self._is_yours(t): t.name = plain + YOURS
-            elif not on and self._is_yours(t):
+            if on and not self._marked(t): t.name = plain + YOURS
+            elif not on and self._marked(t):
                 if any(x.name == plain for x in self.song().tracks): return {"ok": False, "why": "another track is called %s" % plain}
                 t.name = plain
+            if not on and self._is_yours(t): return {"ok": False, "why": "%s is in a group that is marked as the user's" % plain}
         mine = [t for t in self.song().tracks if self._is_yours(t)]
         out = {"ok": True, "yours": [self._called(t) for t in mine]}
         if q.get("content"): out["content"] = [self._content(t) for t in mine if not isinstance(q["content"], str) or self._called(t) == q["content"]]
@@ -1623,9 +1653,12 @@ class AbleHands(ControlSurface):
             if not str(q["to"]).strip(): return {"ok": False, "why": "to is the new name"}
             if self._named(q["to"]) is not None: return {"ok": False, "why": "a track called %s is already there" % q["to"]}
             t.name = q["to"]; return {"ok": True, "name": t.name}
+        if ask == "groups": return self._groups(q)   # groups of tracks: which there are, what is in them, folded or not, and which tracks are selected.
+            # track=GROUP fold=true|false folds one. group-tracks makes one and takes one apart: Live gives its script no call for that
         if ask == "duplicate": # track=NAME [name=NEW NAME]: a copy right after it, with its devices, clips and settings
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if t.is_foldable: return {"ok": False, "why": "%s is a group: a copy would hold a second track of every name in it. Copy its tracks one by one" % t.name}
             tracks = list(self.song().tracks); i = tracks.index(t)
             self.song().duplicate_track(i)
             copy = self.song().tracks[i + 1]
