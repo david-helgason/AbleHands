@@ -1916,14 +1916,20 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             // tempo boxes): step it to the number, reading it back each time.
             var names: CFArray?
             let steps = AXUIElementCopyActionNames(found.element, &names) == .success ? (names as? [String] ?? []) : []
+            // "12 semitones" is 12; "1 1 1" and "Off" are no numbers.
+            func number(_ text: String) -> Double? {
+                let words = text.split(separator: " ", maxSplits: 1).map(String.init)
+                return Double(text) ?? (words.count == 2 && words[1].first.map { $0.isLetter || $0 == "%" } == true ? Double(words[0]) : nil)
+            }
             guard let goal = Double("\(step["to"]!)"), steps.contains(kAXIncrementAction as String), steps.contains(kAXDecrementAction as String),
-                  var now = Double(value(of: found.element)) else { throw Trouble(message: "\(find.words) cannot be set") }
+                  var now = number(value(of: found.element)) else { throw Trouble(message: "\(find.words) cannot be set") }
             if run.dry { return "would step \(oneLine(found)) to \(to)" }
             var count = 0, stuck = 0
             while now != goal && count < 20000 && stuck < 3 {
                 _ = AXUIElementPerformAction(found.element, (now < goal ? kAXIncrementAction : kAXDecrementAction) as CFString)
-                var next = Double(value(of: found.element)) ?? now
-                if next == now { usleep(20_000); next = Double(value(of: found.element)) ?? now }
+                // Logic's inspector shows the new number a moment later: stepping again before that goes one too far.
+                var next = number(value(of: found.element)) ?? now, waited = 0
+                while next == now && waited < 60 { usleep(5_000); waited += 1; next = number(value(of: found.element)) ?? now }
                 if next == now { stuck += 1 } else { stuck = 0 }
                 if (now < goal) != (next < goal) && next != goal { now = next; break }   // stepped over it: the box counts in bigger steps
                 now = next; count += 1
@@ -2487,7 +2493,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.134"
+let toolVersion = "0.3.135"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

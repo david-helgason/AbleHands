@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 125 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 126 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -56,6 +56,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 125 recipes were run and checked. What
 
 - **Move a region to another track and bar**<br>[`move-region`](recipes/move-region.json)
 - **Quantize, transpose, loop, mute or rename one region**<br>[`region-quantize`](recipes/region-quantize.json) · [`region-transpose`](recipes/region-transpose.json) · [`region-loop`](recipes/region-loop.json) · [`rename-region`](recipes/rename-region.json)
+- **Transpose a region by any number of semitones; make it louder, softer, earlier or later as a whole**<br>[`region-number`](recipes/region-number.json)
 - **Put empty bars into the song: regions, markers and automation all move on**<br>[`insert-bars`](recipes/insert-bars.json)
 - **Copy the notes of some bars to another place, several times if you like**<br>[`copy-notes`](recipes/copy-notes.json)
 - **Cut a region in two at a bar, join a track's regions, repeat a region**<br>[`region-split`](recipes/region-split.json) · [`regions-join`](recipes/regions-join.json) · [`region-repeat`](recipes/region-repeat.json)
@@ -214,6 +215,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`region-loop`](recipes/region-loop.json) | `number` `track` `region` `loop` `mute` | Selects the region `region` on track `number` “`track`” alone and sets Loop to `loop` and Mute to `mute` (1 or 0 each). | 13.0.1 |
 | [`region-loops-to-copies`](recipes/region-loops-to-copies.json) | `number` `track` `region` | Turns the loops of the looped region 'region' on track number 'number', called 'track', into regions of their own, which can then be changed one by one. A region that loops with nothing after it goes on to the end of the project: that is a copy for every pass (over 100 for one bar). | 13.0.1 |
 | [`region-name-by-track`](recipes/region-name-by-track.json) | `number` `track` `region` | Gives the region 'region' on track number 'number' the name of that track, 'track'. | 13.0.1 |
+| [`region-number`](recipes/region-number.json) | `number` `track` `region` `setting` `value` | Sets 'setting' of the MIDI region 'region' on track number 'number', called 'track', to the whole number 'value': Transpose in semitones (-96 to 96), Velocity Offset (-99 to 99) or Delay in ticks. 0 takes it away. The notes themselves stay as they are; region-settings-to-notes writes the settings into them. | 13.0.1 |
 | [`region-quantize`](recipes/region-quantize.json) | `number` `track` `region` `grid` | Selects the region `region` on track `number` “`track`” alone and sets its Quantize to `grid`, as the menu names it ("1/8 Note", "1/16 Note", "Off"). | 13.0.1 |
 | [`region-repeat`](recipes/region-repeat.json) | `number` `track` `region` | Puts a copy of the region 'region' on track number 'number', called 'track', right after it. The copy has the same name: rename it, or join them with regions-join. For a region that just goes round use region-loop. | 13.0.1 |
 | [`region-separate`](recipes/region-separate.json) | `number` `track` `region` `by` | Splits the MIDI region 'region' on track number 'number', called 'track', into one region for each note ('by' = Note Pitch) or each MIDI channel ('by' = MIDI Channel). Each gets a track of its own, new ones with the same sound for those that need one. | 13.0.1 |

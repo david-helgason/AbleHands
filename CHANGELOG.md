@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.135 (2026-12-25)
+
+- Logic: `region-number` sets a MIDI region's Transpose (any number of semitones), Velocity Offset or Delay. The notes stay as they are.
+- The tool's `set` steps a control whose text carries a unit ("12 semitones"), and waits for a number that shows late, so it no longer steps one too far.
+
 ## 0.3.134 (2026-12-25)
 
 - Ableton Live: `render` plays the notes as given. It no longer turns velocity into moves of the knob "Dynamics", nor style names into knob positions: that is

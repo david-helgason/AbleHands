@@ -1,0 +1,56 @@
+{
+ "name": "Set a number of one region",
+ "risk": "changes",
+ "needs_front": true,
+ "what": "Sets 'setting' of the MIDI region 'region' on track number 'number', called 'track', to the whole number 'value': Transpose in semitones (-96 to 96), Velocity Offset (-99 to 99) or Delay in ticks. 0 takes it away. The notes themselves stay as they are; region-settings-to-notes writes the settings into them.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "setting",
+  "value"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: the numbers can only be stepped, one at a time, and show a moment late; 100 steps take about 3 s. A number past the limit leaves the setting at the limit and the recipe fails. region-transpose picks from Logic's own list of octaves and is quicker for those.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "ensure",
+   "note": "the Region inspector itself may be closed",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "General",
+    "nth": 1
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Incrementor",
+    "name": "{{setting}}",
+    "nth": 1
+   },
+   "to": "{{value}}"
+  },
+  {
+   "do": "expect",
+   "note": "the number was read back while it was set; here only that it is still this region's",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   }
+  }
+ ]
+}

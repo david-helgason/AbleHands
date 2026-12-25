@@ -67,6 +67,7 @@ def notes():
     run("rename-region", to="qa b", **a); run("undo", what="Renaming"); run("redo", what="Renaming"); run("rename-region", **dict(a, region="qa b", to="qa a"))
     run("region-loop", loop=1, mute=0, **a); run("region-loop", loop=0, mute=0, **a)
     run("region-transpose", semitones="+12", shown=12, **a); run("region-transpose", semitones=0, shown=0, **a); run("region-quantize", grid="1/16 Note", **a); run("region-transpose", semitones="+12", shown=12, **a)
+    run("region-number", setting="Velocity Offset", value=-7, **a); run("region-number", setting="Delay", value=20, **a); run("region-number", setting="Delay", value=0, **a)
     run("region-settings-to-notes", **a); run("region-delete-doubles", **a)
     run("region-split", bar=3, beat=1, second="qb", long_notes="Keep", **a); run("regions-join", **at)
     run("region-repeat", **a); run("regions-join", **at); run("region-crop", from_bar=1, to_bar=7, **a)

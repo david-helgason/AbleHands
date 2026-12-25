@@ -322,6 +322,9 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 
 ## Setting values
 
+- **Numbers in the Region inspector** (Transpose, Velocity Offset, Delay) take no typed value, only steps of one. The new number shows a moment
+  after the step, so wait for it before the next one; the text has a unit ("12 semitones"). Limits: Transpose -96 to 96, Velocity Offset -99 to 99.
+  Asked for a number past the limit, `region-number` fails and leaves the setting at the limit.
 - **Never set a slider to the value it has:** the tempo field then falls to 5 bpm. The tool skips such sets.
 - Sliders move one step per set; the tool repeats.
 - **Knobs and faders whose numbers mean nothing are set by what they say:** `set` with `"by_description": true` looks for the
