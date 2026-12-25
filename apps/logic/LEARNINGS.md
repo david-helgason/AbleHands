@@ -91,7 +91,11 @@ Longer measurements and how they were made are in `reference/`.
   the strip at the place where that track's header stands. A folder stack arrives folded, a summing stack open.
 - **The buttons for hidden tracks take no press**, neither the one over the headers nor those on them: `hide-tracks` uses the menu.
 - **Bounce in place skips muted regions and says nothing when nothing is left.** After a bounce to a new track the old regions are muted, so a second
-  bounce of that track gives no track. The audio file stays in the project's Media folder even when the project is closed without saving. While it works, a window called "Logic Pro" shows.
+  bounce of that track gives no track. The audio file stays in the project's Media folder even when the project is closed without saving. While it works, a window called "Logic Pro" shows, but
+  a short bounce is over before it can be seen. A track that a region bounce made cannot be bounced as a track either (seen each time, no reason
+  found): `bounce-region` works on it.
+- **Tracks that "Separate by Note Pitch" makes share one strip in the Mixer,** so the Mixer has fewer strips than there are tracks: selecting by number
+  stops for them and for the tracks below. Regions on them can still be selected.
 - **A track stack cannot be folded or opened from outside:** its triangle takes a press and does nothing. Its tracks are
   numbered on like all others; making one adds the stack as a track before them.
 - **Plug-ins** (`plug-ins` lists and changes them) stand on the strip in the order of the sound, from the top down: MIDI plug-ins, the instrument, then

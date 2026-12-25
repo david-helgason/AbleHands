@@ -1,0 +1,45 @@
+{
+ "name": "Spread a region over tracks by note or channel",
+ "what": "Splits the MIDI region 'region' on track number 'number', called 'track', into one region for each note ('by' = Note Pitch) or each MIDI channel ('by' = MIDI Channel). Each gets a track of its own, new ones with the same sound for those that need one.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "by"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Convert > Separate by {{by}}"
+  },
+  {
+   "do": "expect",
+   "timeout": 10,
+   "row": "Edit > Undo Separate MIDI Region by {{by}}",
+   "is": "enabled"
+  }
+ ],
+ "risk": "changes",
+ "needs_front": true
+}

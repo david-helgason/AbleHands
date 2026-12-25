@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.118 (2026-12-25)
+
+- Logic: new recipes `region-crop` (keep only some bars), `region-separate` (one track for each note or MIDI channel) and `bounce-region` (one region to
+  audio inside the project).
+- Logic: `bounce-in-place` no longer calls a short bounce a failure, and says more about why none was made.
+
 ## 0.3.117 (2026-12-25)
 
 - Logic: new recipes `region-split` (cut a region in two at a bar and beat, and name the second part), `regions-join` and `region-repeat`.

@@ -1,0 +1,64 @@
+{
+ "name": "Keep only some bars of a region",
+ "what": "Cuts away what the region 'region' on track number 'number', called 'track', holds before the start of bar 'from_bar' and from the start of bar 'to_bar' on. The cycle range is set to these bars for it, and Cycle is off afterwards. Undo brings the rest back.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "from_bar",
+  "to_bar"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with MIDI regions. The proof is Logic's Undo row, since a region does not say how long it is.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "from_bar": "{{from_bar}}",
+    "to_bar": "{{to_bar}}",
+    "state": "1"
+   }
+  },
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Trim > Crop Regions/Cells Outside Locators/Playable Range or Marquee Selection"
+  },
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "from_bar": "{{from_bar}}",
+    "to_bar": "{{to_bar}}",
+    "state": "0"
+   }
+  },
+  {
+   "do": "expect",
+   "note": "nothing was cut away: the region already lies inside these bars",
+   "row": "Edit > Undo Crop Regions/Cells Outside Locators/Playable Range or Marquee Selection",
+   "is": "enabled"
+  }
+ ],
+ "risk": "changes",
+ "needs_front": true
+}

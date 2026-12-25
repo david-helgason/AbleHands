@@ -1,7 +1,7 @@
 {
  "name": "Bounce a track to audio inside the project",
  "risk": "changes",
- "what": "Renders the regions of track number 'number', called 'track', to an audio file and puts it on a track called 'name'. 'where' is 'New Track' (Logic then mutes the old regions) or 'Replace Track'. The audio is part of the project. A track with no regions, or only muted ones, is refused: Logic closes the question and does nothing.",
+ "what": "Renders the regions of track number 'number', called 'track', to an audio file and puts it on a track called 'name'. 'where' is 'New Track' (Logic then mutes the old regions) or 'Replace Track'. The audio is part of the project. A track with no regions, or only muted ones, is refused: Logic closes the question and does nothing. So it does for a track that bounce-region made: use bounce-region on that.",
  "needs": [
   "number",
   "track",
@@ -10,16 +10,7 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1.",
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-25",
-   "blocks": {
-    "select-track": "16a9f7f3"
-   }
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3"}}],
  "if_it_fails": {
   "from": 3,
   "to": 8,
@@ -140,19 +131,15 @@
   },
   {
    "do": "wait",
-   "any_window": true,
-   "timeout": 8,
-   "note": "Logic shows its progress in a window of its own",
-   "find": {
-    "kind": "Window",
-    "name": "Logic Pro"
-   }
-  },
-  {
-   "do": "wait",
    "gone": true,
    "any_window": true,
    "timeout": 3600,
+   "only_if": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   },
+   "only_if_wait": 3,
+   "note": "Logic shows its progress in a window of its own; a short bounce is over before it is seen",
    "find": {
     "kind": "Window",
     "name": "Logic Pro"
@@ -160,7 +147,7 @@
   },
   {
    "do": "expect",
-   "timeout": 8,
+   "timeout": 10,
    "find": {
     "kind": "LayoutItem",
     "name_has": " “{{name}}”",
@@ -171,7 +158,7 @@
      }
     ]
    },
-   "note": "no such track came: the track has no regions, or all of them are muted"
+   "note": "no such track came: the track has no regions, all of them are muted, or bounce-region made the track (bounce-region works on it again)"
   }
  ]
 }
