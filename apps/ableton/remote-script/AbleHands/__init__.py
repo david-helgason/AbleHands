@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 67
+VERSION = 70
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -392,6 +392,22 @@ class AbleHands(ControlSurface):
                     if v not in self.BASES: return no("base is one of %s" % ", ".join(self.BASES))
                 elif k not in ranges: return no("%s is not one of timing, random, quantize, velocity, base" % k)
                 elif not ranges[k][1] <= float(v) <= ranges[k][2]: return no("%s is %d to %d" % ((k,) + ranges[k][1:]))
+        if "copy" in q:      # for extract-groove: Live's menu works on the selected clip, a script cannot select one, but a copy it has just made is selected
+            # (until the playhead is moved, which is why this question stays out of _one_step)
+            t = self._named(q["copy"])
+            if t is None or t.is_foldable: return no("no track called %s" % q["copy"])
+            if t.is_frozen: return no("%s is frozen" % self._called(t))
+            if "slot" in q: c = t.clip_slots[int(q["slot"])].clip if 0 <= int(q["slot"]) < len(t.clip_slots) else None
+            else: c = next((x for x in t.arrangement_clips if abs(x.start_time - float(q["at"])) < 0.001), None)
+            if c is None: return no("no clip there on %s" % self._called(t))
+            called = c.name; far = max(song.last_event_time, max((x.end_time for y in song.tracks if not y.is_foldable for x in y.arrangement_clips), default=0.0)); far = float(int(far / 16.0) * 16 + 64)
+            new = t.duplicate_clip_to_arrangement(c, far); new.name = "AbleHands groove"; song.view.selected_track = t; song.view.detail_clip = new
+            return {"ok": True, "clip": called, "copy_at": far}
+        if "to" in q:
+            g = [x for x in pool() if x.name == q.get("name")]
+            if len(g) != 1: return no("%d grooves in the pool are called %s" % (len(g), q.get("name")))
+            if not str(q["to"]).strip() or any(x.name == q["to"] for x in pool()): return no("a groove called %s is already there" % q["to"] if str(q["to"]).strip() else "to is the new name")
+            g[0].name = str(q["to"])
         if "load" in q and not any(x.name == q["load"] for x in pool()):      # one that is there already is not loaded twice
             found = [c for n, c in library() if n == q["load"]]
             if len(found) != 1: return no("%d grooves in the library are called %s: look with find" % (len(found), q["load"]))
@@ -719,7 +735,7 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
     def _hands_off(self, q):
@@ -1016,12 +1032,12 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate", "crossfade")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
         single step. Only for what edits tracks and clips: a knob turned while playing would fill the undo history."""
-        if q.get("ask") not in self.ONE_STEP or (q["ask"] == "yours" and "mark" not in q and "release" not in q): return self._answer(q)
+        if q.get("ask") not in self.ONE_STEP or (q["ask"] == "groove" and "copy" in q) or (q["ask"] == "yours" and "mark" not in q and "release" not in q): return self._answer(q)
         song = self.song(); due = getattr(self, "_playhead", None)      # due: an edit just before this one has yet to put it back
         was = None if song.is_playing else song.current_song_time if due is None else due
         song.begin_undo_step()
@@ -1212,6 +1228,19 @@ class AbleHands(ControlSurface):
                 if not -1 <= float(q["value"]) <= 1: return {"ok": False, "why": "pan goes from -1 (left) to 1 (right)"}
                 self._turn(t.mixer_device.panning, float(q["value"]))
             p = t.mixer_device.panning; return dict({"ok": True, "value": p.value, "shown": str(p)}, **self._over(p))
+        if ask == "crossfade":   # Live's crossfader: lists its position (-1 all A, 0 both, 1 all B) and the tracks on each side. track=NAME (a return too) side="A"|"B"|"none"
+            # puts a track on a side; position=N moves the crossfader. A track on no side is always heard
+            song = self.song(); sides = ["A", "none", "B"]; every = list(song.tracks) + list(song.return_tracks); fader = song.master_track.mixer_device.crossfader
+            if "position" in q and not -1 <= float(q["position"]) <= 1: return {"ok": False, "why": "position goes from -1 (all A) to 1 (all B)"}
+            if "side" in q:
+                t = self._named(q.get("track")) or next((x for x in song.return_tracks if x.name == q.get("track")), None)
+                if t is None: return {"ok": False, "why": "no track called %s" % q.get("track")}
+                if q["side"] not in sides: return {"ok": False, "why": "side is A, B or none"}
+                if not t.has_audio_output: return {"ok": False, "why": "%s makes no sound yet: Live has no crossfade for it" % self._called(t)}
+                t.mixer_device.crossfade_assign = sides.index(q["side"])
+            if "position" in q: self._turn(fader, float(q["position"]))
+            on = lambda i: [self._called(t) for t in every if t.has_audio_output and t.mixer_device.crossfade_assign == i]
+            return dict({"ok": True, "position": round(fader.value, 3), "A": on(0), "B": on(2)}, **self._over(fader))
         if ask == "heard":     # the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list
             log = list(getattr(self, "_heard", []))
             if q.get("clear"): self._heard = []
@@ -1696,7 +1725,8 @@ class AbleHands(ControlSurface):
             return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
         if ask == "groove": return self._groove(q)   # the set's groove pool: says its grooves, their settings, the set's groove amount (0 to 131 %) and which clips carry which.
             # amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random,
-            # quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool. A clip gets one by clips act=set or
+            # quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool, to=NEW NAME
+            # renames it; extract-groove makes one from a clip. A clip gets one by clips act=set or
             # clipset. A script cannot take a groove out of the pool
         if ask == "frozen": return {"ok": True, "frozen": [self._called(t) for t in self.song().tracks if t.is_frozen],      # which tracks are frozen, and which cannot be (monitoring In,
                                     "cannot": [self._called(t) for t in self.song().tracks if not t.is_frozen and not t.can_be_frozen]}      # or a group). freeze-track does the freezing

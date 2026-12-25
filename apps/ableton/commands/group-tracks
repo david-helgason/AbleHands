@@ -19,9 +19,10 @@ here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../.
 def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
 def ask(q):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
-    if r.returncode == 0: return json.loads(r.stdout)
-    try: finish(1, why=json.loads(r.stdout)["why"])
-    except (ValueError, KeyError): finish(2, why="the AbleHands script in Live does not answer")
+    if r.returncode != 0: finish(2, why="the AbleHands script in Live does not answer")
+    a = json.loads(r.stdout)
+    if not a.get("ok"): finish(1, why=a.get("why"))
+    return a
 args = [a for a in sys.argv[1:] if not a.startswith("--")]; how = [a for a in sys.argv[1:] if a.startswith("--")]
 if not args and not how: finish(0, groups=ask({"ask": "groups"})["groups"])
 if len(how) > 1 or not args or bool(how) == (len(args) > 1): sys.exit(__doc__)

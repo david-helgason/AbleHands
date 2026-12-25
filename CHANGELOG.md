@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.153 (2026-12-25)
+
+- Ableton Live, control script 70: new command `extract-groove` takes the timing and accents of a clip as a groove for other clips. `groove` renames one in the pool (`to`).
+- New question `crossfade`: puts tracks on side A or B of Live's crossfader and moves it.
+
 ## 0.3.152 (2026-12-25)
 
 - Ableton Live, control script 67: new command `group-tracks` puts tracks into a named group, takes a group apart, folds and unfolds it; the question `groups` lists them.

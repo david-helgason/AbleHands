@@ -46,6 +46,8 @@
     ["Make an empty clip; move, copy, split, trim, join, stretch, mute and delete clips in the Arrangement; copy the notes of some beats elsewhere", ["ask:clips"]],
     ["Set one Arrangement clip's name, color and groove, and a recording's gain in dB, transpose, tuning and warp mode", ["ask:clips"]],
     ["Give clips a swing: find a groove in Live's library, load it, set how strongly it counts, see which clips carry it", ["ask:groove", "ask:clips"]],
+    ["Take the feel of a clip as a groove for other clips", ["extract-groove", "ask:groove"]],
+    ["Fade between two sets of tracks with the crossfader", ["ask:crossfade"]],
    ["Put one pad of a Drum Rack on a track of its own, with its sound and its notes", ["ask:pad_to_track"]],
    ["Bring a recording to a peak level, or cut the silence out of it", ["clip-audio"]],
    ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],

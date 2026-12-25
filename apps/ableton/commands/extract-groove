@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Take the timing and the accents of a clip as a groove, so that other clips can play with the same feel.
+
+    apps/ableton/commands/extract-groove TRACK --at BEAT [--name NAME]      a clip in the Arrangement, by the beat it starts at
+    apps/ableton/commands/extract-groove TRACK --slot N [--name NAME]       a Session clip, by its row (0 is the first)
+
+The groove goes into the set's groove pool, called NAME or as the clip. The clip stays as it is: Live takes
+the groove from a copy that lies past the end of the song for a moment. Give the groove to other clips with
+ask clips act=set (or clipset) set={"groove": NAME}. How strongly all grooves count is ask groove
+amount=PERCENT; at 0, "amount" in the answer, none is heard. A script cannot take a groove out of the pool.
+Uses one row of Live's Edit menu through bin/hands: the screen must be unlocked, look-only off; Live stays
+behind. The set is left unsaved.
+One JSON line {"done", "groove", "amount"}; exit 0 done, 1 not, 2 Live or the script does not answer."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--at", "--slot", "--name")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
+def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode != 0: finish(2, why="the AbleHands script in Live does not answer")
+    a = json.loads(r.stdout)
+    if not a.get("ok"): finish(1, why=a.get("why"))
+    return a
+args, opt = [], {}; left = sys.argv[1:]
+while left:
+    a = left.pop(0)
+    if a.startswith("--"):
+        if not left: sys.exit(__doc__)
+        opt[a[2:]] = left.pop(0)
+    else: args.append(a)
+if len(args) != 1 or ("at" in opt) == ("slot" in opt): sys.exit(__doc__)
+try: clip = {"at": float(opt["at"])} if "at" in opt else {"slot": int(opt["slot"])}
+except ValueError: finish(1, why="--at is a beat and --slot a row, both numbers")
+other = busy.claim("live", "taking a groove from a clip")
+if other: finish(1, why=busy.words(other), busy=other)
+def pool(): return [g["name"] for g in ask({"ask": "groove"})["pool"]]
+COPY = "AbleHands groove"; old = pool()
+if COPY in old: finish(1, why="a groove called %s is left in the pool: rename it first" % COPY)
+if opt.get("name") in old: finish(1, why="a groove called %s is already there" % opt["name"])
+state = ask({"ask": "state"})
+if state.get("playing"): finish(1, why="Live is playing or recording: try when it has stopped")
+if "slot" not in clip and not any(c["at"] == clip["at"] for c in ask({"ask": "clips", "track": args[0]})["clips"]): finish(1, why="no clip of %s starts at beat %g" % (args[0], clip["at"]))
+was = [v for v in ("Arranger", "Session") if v in ask({"ask": "show"}).get("showing", [])]
+ask({"ask": "show", "view": "Arranger", "focus": "Arranger"})
+def trial():
+    """A copy of the clip, past the end of everything, is the one selected clip; its name shows that the groove came from it and from nothing else."""
+    made = ask(dict(clip, ask="groove", copy=args[0])); new = []
+    try:
+        time.sleep(0.5)
+        x = subprocess.run([H, "menu", "Edit > Extract Groove(s)", "--project", state.get("set") or "Untitled", "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60)
+        if x.returncode != 0: return None, ((x.stdout + x.stderr).strip().splitlines() or ["bin/hands said nothing"])[-1]
+        end = time.time() + 20
+        while time.time() < end and not new: time.sleep(0.3); new = [g for g in pool() if g not in old]
+        if new == [COPY]: return made["clip"], None
+        for _ in range(5):          # other clips were selected: their grooves go again
+            if pool() == old: break
+            ask({"ask": "undo", "do": True}); time.sleep(0.3)
+        return None, "Live took the groove of another clip" if new else "Live put no groove into the pool"
+    finally:
+        if any(c["at"] == made["copy_at"] for c in ask({"ask": "clips", "track": args[0]})["clips"]): ask({"ask": "clips", "track": args[0], "act": "delete", "at": made["copy_at"], "anyway": True})
+for n in range(3):
+    name, why = trial()
+    if why is None: break
+if was == ["Session"]: ask({"ask": "show", "view": "Session"})
+if why: finish(1, why=why)
+name = base = opt.get("name") or name or args[0]; n = 2
+while name in old: name = "%s %d" % (base, n); n += 1
+ask({"ask": "groove", "name": COPY, "to": name})
+finish(0, groove=name, amount=ask({"ask": "groove"})["amount"])

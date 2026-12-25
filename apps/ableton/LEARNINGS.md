@@ -141,6 +141,11 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   (`freeze-track` tries again); Live can call the track frozen a second before its alert comes up. An export is safe: Live puts the ports off until it is done.
 - **A frozen track takes a script's changes and plays on as before.** Notes, knobs and even a new device were accepted, and were heard only after unfreezing. The questions
   that change a track's notes or devices now refuse on a frozen one ("frozen": true). Fader, pan, mute and sends work. A track on monitoring In cannot be frozen.
+- **A script cannot select a clip in the Arrangement.** Showing a clip opens it in the clip editor and leaves the selection as it was, so a menu row for clips works on whatever
+  was selected before: `Extract Groove(s)` once took seven grooves instead of one. A clip the script has just copied is selected, until the playhead is moved. `extract-groove`
+  uses such a copy, past the end of the song and with a name of its own, and knows by that name that the groove is the right one. Proven by sound: off-beats 0.09 beats late
+  in the source made a straight clip's off-beats 45 ms late at 120 BPM.
+- **Consolidate for one track alone is out of reach** for the same reason: `Select Loop` takes every track. Join MIDI clips with `clips act=join`, bounce a track of recordings.
 - **Live gives its script no call to make a group.** `Edit > Group Tracks` does it, but the row reads only "Group", greyed, unless a track header has Live's keyboard;
   selecting a track from the script, or `focus` on the Session view, leaves the keyboard on a clip slot. Setting the header row's own focus (`pick … --keyboard`) works in
   both views with Live behind. Further headers join the selection with `pick … --too`; the list goes on reporting one row, so ask the script (`groups`, "selected").
