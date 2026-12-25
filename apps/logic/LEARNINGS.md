@@ -328,6 +328,8 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
   from the other side, so `strip-send` walks to the level place by place: exact, and twice as fast. Both take -∞.
 - The playhead's bar and beat leave division and tick alone: go to the beginning first, then set the bar.
 - A MIDI import starts at the playhead, not at bar 1 (`import-midi-at` puts it there first).
+- The project's end is the ruler's "End Marker" (`project-end`): ticks from bar 1, times 2^32. Each set moves it one beat, about 0.1 ms each. It
+  takes bar 20000, has no row in Undo, may stand inside a region, and an import that runs past it moves it. "Start Marker" refuses every value.
 - After a cut Logic leaves only the second part selected. An audio region's second part is called NAME.1, or counts on when the name ends in a number.
 - Joining audio pieces of one recording writes no new file: Logic shows the recording again from the first piece to the last, so what was deleted between
   them is heard again (measured on a bounce). To keep the gap, bounce the track instead.

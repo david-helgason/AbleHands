@@ -2066,7 +2066,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         if let goal = Double("\(to)"), attribute(found.element, kAXValueAttribute) is NSNumber {
             var last = Double(value(of: found.element)) ?? goal
             var steps = 0
-            while last != goal && steps < 400 {
+            while last != goal && steps < 100_000 {      // the ruler's End Marker moves a beat at a time
                 guard AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: goal)) == .success else { break }
                 let now = Double(value(of: found.element)) ?? last
                 if now == last { usleep(30_000); if (Double(value(of: found.element)) ?? last) == last { break } }
@@ -2480,7 +2480,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.120"
+let toolVersion = "0.3.121"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2652,7 +2652,11 @@ func withOwnValues(_ given: [String: String], for file: String, _ run: Run) -> [
     // number for the start of that bar (seen in the Bounce dialog: 3840 ticks a bar in 4/4, bar 1 is
     // the tenth bar of Logic's time line, and the sliders count in 1/2^32 of a tick).
     for (key, value) in given where key.hasSuffix("bar") {
-        if let bar = Int(value) { out[key + "_position"] = String((bar + 9) * 3840 * 4_294_967_296) }
+        if let bar = Int(value) {
+            out[key + "_position"] = String((bar + 9) * 3840 * 4_294_967_296)
+            // {{X_on_ruler}}: the same counted from bar 1, as the ruler's End Marker does.
+            out[key + "_on_ruler"] = String((bar - 1) * 3840 * 4_294_967_296)
+        }
     }
     // {{next_track}}: the number a newly added track will get (tracks in the header now, plus one).
     // {{last_track}}: the number of the last track now (a new track is added below the selected one).
@@ -2832,7 +2836,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     let text = (String(data: data, encoding: .utf8) ?? "") + plainText(rawSteps)
     let listed = recipe["needs"] as? [String] ?? []
     let builtIn = ["project", "home_folder", "next_track", "last_track"]
-    let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !listed.contains(key) && !text.contains("{{\(key)}}") && !text.contains("{{\(key)_position}}") }
+    let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !key.hasSuffix("_on_ruler") && !listed.contains(key) && !["", "_position", "_on_ruler"].contains { text.contains("{{\(key)\($0)}}") } }
     if !unused.isEmpty { fail("\(name): this recipe does not use \(unused.sorted().joined(separator: ", "))") }
     // A missing one would only be noticed at the step that uses it, with the earlier steps already done.
     let missing = listed.filter { arguments[$0] == nil }

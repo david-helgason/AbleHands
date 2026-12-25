@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 116 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 117 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -70,6 +70,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 116 recipes were run and checked. What
 
 - **Set the tempo, key and time signature**<br>[`tempo`](recipes/tempo.json) · [`key-signature`](recipes/key-signature.json) · [`time-signature`](recipes/time-signature.json)
 - **Move the playhead to a bar or beat, or to the next marker**<br>[`go-to-bar`](recipes/go-to-bar.json) · [`playhead`](recipes/playhead.json) · [`go-to-marker`](recipes/go-to-marker.json)
+- **Make the project longer or shorter**<br>[`project-end`](recipes/project-end.json)
 - **Make a named marker**<br>[`name-marker`](recipes/name-marker.json)
 - **List the markers, go to one by its name, delete one**<br>[`markers`](commands/markers) · [`read-markers`](recipes/read-markers.json) · [`go-to-marker-number`](recipes/go-to-marker-number.json) · [`delete-marker`](recipes/delete-marker.json)
 - **Loop some bars, or what is selected**<br>[`cycle`](recipes/cycle.json) · [`cycle-selection`](recipes/cycle-selection.json)
@@ -191,6 +192,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`plug-in-switch`](recipes/plug-in-switch.json) | `track` `setting` `nth` `to` | Sets a setting of a plug-in that is a box, such as a Compressor's Limiter On, to 'to' (1 or 0). | 13.0.1 |
 | [`plug-in-touch`](recipes/plug-in-touch.json) | `track` `number` `plug_in` `kind` `setting` `nth` `to` | Opens the plug-in whose slot shows 'plug_in' on strip 'number', called 'track', sets 'setting' to 'to' and closes the window again. 'kind' is number or switch; 'setting' and 'nth' are as in plug-in-number. | 13.0.1 |
 | [`plug-in-with-settings`](recipes/plug-in-with-settings.json) | `track` `number` `path` `plug_in` `slot` `settings` | Adds a plug-in to track 'track' (strip number 'number'), opens it, makes every setting in the list 'settings' and closes it. 'path' and 'plug_in' are as in add-plug-in, 'slot' is what its slot shows then (Space D for Space Designer). A setting is {"kind": "number", "setting": "Threshold", "nth": 1, "to": -20}; kind is number, choice, switch or either-or. | 13.0.1 |
+| [`project-end`](recipes/project-end.json) | `bar` | Moves the end of the project to the start of bar `bar`. The playhead goes no further than the end, and what lies behind it is not played. Regions stay where they are. | 13.0.1 |
 | [`read-audio-settings`](recipes/read-audio-settings.json) |  | Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing. | 13.0.1 |
 | [`read-list`](recipes/read-list.json) | `list` | Opens the List Editors, chooses `list` (Marker, Tempo, Signature or Event) and prints the table's controls: each row's cells and values. Changes nothing in the project; the list editor stays open on that tab. | 13.0.1 |
 | [`read-markers`](recipes/read-markers.json) |  | Opens the Marker List in a window of its own, prints it (each marker's position as bar beat division tick, and its name, in order) and closes it again. The command `markers` prints it readably. Changes nothing. | 13.0.1 |

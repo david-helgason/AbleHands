@@ -9,7 +9,7 @@
   "tempo"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1, Logic stopped. The bar must lie before the project's end (bar 129 in a new project).",
+ "unsettled": "Seen on Logic 13.0.1, Logic stopped. The bar must lie before the project's end (bar 129 in a new project): move that with project-end first. A file that runs on past it moves the end itself.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
  "steps": [
   {

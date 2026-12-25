@@ -21,7 +21,7 @@ for f in shared:
     try: full, _, marks = blocks.unfold(b["steps"], [os.path.dirname(f)], (os.path.basename(f)[:-5],))
     except ValueError as e: wrong.append("%s: %s" % (name, e)); continue
     used_blocks |= set(marks)
-    uses = {u[:-9] if u.endswith("_position") else u for u in re.findall(r"\{\{(\w+)\}\}", json.dumps(full))} - {"project", "home_folder", "next_track", "last_track"}
+    uses = {re.sub("_(position|on_ruler)$", "", u) for u in re.findall(r"\{\{(\w+)\}\}", json.dumps(full))} - {"project", "home_folder", "next_track", "last_track"}
     if uses != set(b.get("needs", [])): wrong.append("%s: \"needs\" is %s but the steps use %s" % (name, sorted(b.get("needs", [])), sorted(uses)))
 for f in files:
     name = os.path.relpath(f, root)

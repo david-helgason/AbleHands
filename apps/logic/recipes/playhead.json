@@ -38,7 +38,7 @@
   },
   {
    "do": "set",
-   "note": "the playhead goes no further than the project's end (bar 129 in a new project): the bar must lie before it",
+   "note": "the playhead goes no further than the project's end (bar 129 in a new project): move that with project-end first",
    "find": {
     "kind": "Slider",
     "name": "bar",

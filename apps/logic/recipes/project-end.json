@@ -1,0 +1,59 @@
+{
+ "name": "Move the project's end",
+ "risk": "changes",
+ "what": "Moves the end of the project to the start of bar {{bar}}. The playhead goes no further than the end, and what lies behind it is not played. Regions stay where they are.",
+ "needs": [
+  "bar"
+ ],
+ "check": [
+  "2 <= bar"
+ ],
+ "unsettled": "Seen on Logic 13.0.1, in projects that are 4/4 throughout: the ruler counts in ticks, not bars. The transport display must show the time signature (its Beats & Project and Custom modes do).",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "steps": [
+  {
+   "do": "expect",
+   "timeout": 0,
+   "note": "only a project in 4/4: the ruler's number for a bar is worked out for that",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Time Signature",
+    "value": "4/4",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "ValueIndicator",
+    "name": "End Marker",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Tracks time ruler"
+     }
+    ]
+   },
+   "to": "{{bar_on_ruler}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "ValueIndicator",
+    "name": "End Marker",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Tracks time ruler"
+     }
+    ],
+    "value": "{{bar_on_ruler}}"
+   }
+  }
+ ]
+}

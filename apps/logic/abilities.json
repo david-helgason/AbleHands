@@ -59,6 +59,7 @@
   {"group": "Tempo, bars and markers", "items": [
    ["Set the tempo, key and time signature", ["tempo", "key-signature", "time-signature"]],
    ["Move the playhead to a bar or beat, or to the next marker", ["go-to-bar", "playhead", "go-to-marker"]],
+   ["Make the project longer or shorter", ["project-end"]],
    ["Make a named marker", ["name-marker"]],
    ["List the markers, go to one by its name, delete one", ["markers", "read-markers", "go-to-marker-number", "delete-marker"]],
    ["Loop some bars, or what is selected", ["cycle", "cycle-selection"]],

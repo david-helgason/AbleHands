@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.121 (2026-12-25)
+
+- Logic: new recipe `project-end` moves the end of the project to a bar. The playhead and an import go no further than that.
+- A number that a control only takes in small steps is followed to the end. The tool gave up after 400 steps, a hundred bars on Logic's ruler.
+
 ## 0.3.120 (2026-12-25)
 
 - Logic: new recipe `import-midi-at`: the import starts exactly at the bar you name.
