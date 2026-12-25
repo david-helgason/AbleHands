@@ -1,0 +1,54 @@
+{
+ "name": "Delete all tracks without regions",
+ "what": "Deletes every track that holds no region, in one go. Track number 'number', called 'track', is selected first and always stays: name one that has regions. Tracks that hold only automation stay with 'automated' = Cancel and go too with Delete (the buttons of Logic's question). Tracks played live over MIDI hold no regions, so they go as well: not for a project of seats. Undo brings the tracks back.",
+ "risk": "final",
+ "needs": [
+  "number",
+  "track",
+  "automated"
+ ],
+ "unsettled": "Seen on Logic 13.0.1: Logic keeps the selected track even when it is empty, which is why one is named. It deletes the empty tracks first and only then asks about those with automation.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3", "show-regions": "6a4df3dd"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-regions"
+  },
+  {
+   "do": "use",
+   "block": "select-track"
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Delete Unused Tracks"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "\"Would you like to also delete tracks that contain only automation?\" The empty ones are gone by then",
+   "only_if": {
+    "kind": "Button",
+    "name": "{{automated}}"
+   },
+   "only_if_wait": 1,
+   "find": {
+    "kind": "Button",
+    "name": "{{automated}}"
+   }
+  },
+  {
+   "do": "expect",
+   "note": "nothing was deleted: every other track holds a region or automation",
+   "row": "Edit > Undo Delete Unused Tracks",
+   "is": "enabled"
+  }
+ ],
+ "needs_front": true
+}

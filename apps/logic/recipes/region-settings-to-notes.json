@@ -1,0 +1,45 @@
+{
+ "name": "Write a region's settings into its notes",
+ "what": "Writes the settings of the MIDI region 'region' on track number 'number', called 'track' (quantize, transpose and the others of the Region inspector) into its notes and sets them back to nothing. It sounds the same; the notes themselves then stand where they are heard. Undo brings the settings back.",
+ "needs": [
+  "number",
+  "track",
+  "region"
+ ],
+ "unsettled": "Seen on Logic 13.0.1 with quantize and transpose, by the notes of an exported MIDI file: the same before and after. Logic calls it Normalize in its Undo row.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Functions",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "MIDI Region Parameters > Apply All Parameters Permanently"
+  },
+  {
+   "do": "expect",
+   "note": "nothing was written: the region has no settings to write",
+   "row": "Edit > Undo Normalize",
+   "is": "enabled"
+  }
+ ],
+ "risk": "changes",
+ "needs_front": true
+}

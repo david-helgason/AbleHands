@@ -12,7 +12,7 @@
    ["Read the output device, buffer size and latency", ["read-audio-settings"]]
   ]},
   {"group": "Tracks and sounds", "items": [
-   ["Add, rename and delete tracks", ["new-track", "rename-track", "delete-track", "delete-tracks"]],
+   ["Add, rename and delete tracks", ["new-track", "rename-track", "delete-track", "delete-tracks", "delete-unused-tracks"]],
    ["Put tracks into a stack, or take a stack apart", ["track-stack", "flatten-stack"]],
    ["Sort the tracks by name, age, channel or use", ["sort-tracks"]],
    ["Hide tracks, and show them all again", ["hide-tracks", "unhide-tracks"]],
@@ -50,6 +50,7 @@
    ["Copy the notes of some bars to another place, several times if you like", ["copy-notes"]],
    ["Cut a region in two at a bar, join a track's regions, repeat a region", ["region-split", "regions-join", "region-repeat"]],
    ["Keep only some bars of a region; spread a region over tracks by note or MIDI channel", ["region-crop", "region-separate"]],
+   ["Write a region's quantize and transpose into its notes; delete doubled notes", ["region-settings-to-notes", "region-delete-doubles"]],
    ["Turn loops into real regions; name a region after its track", ["region-loops-to-copies", "region-name-by-track"]],
    ["Set how a region is played: staccato, pizzicato, tremolo", ["region-articulation"]],
    ["Delete one region, or all of them", ["delete-region", "clear-regions"]],

@@ -46,7 +46,7 @@
   },
   {
    "do": "menu",
-   "row": "File > Bounce > Tracks in Place…"
+   "row": "File > Bounce > Track in Place…|Tracks in Place…"
   },
   {
    "do": "wait",

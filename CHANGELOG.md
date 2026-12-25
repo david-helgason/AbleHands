@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.126 (2026-12-25)
+
+- Logic: `region-settings-to-notes` writes a region's quantize and transpose into its notes; what is heard stays the same.
+- Logic: `region-delete-doubles` deletes notes that stand twice.
+- Logic: `delete-unused-tracks` deletes every track without a region, and asks you to say what happens to tracks that hold only automation.
+- Logic: `bounce-in-place` finds its menu row whether Logic calls it "Track in Place…" or "Tracks in Place…"; it stopped there with one track selected.
+
 ## 0.3.125 (2026-12-25)
 
 - Logic: `bounce` renders the right bars in any time signature. It counted in 4/4 before, so two bars of 3/4 came out a second too long and in the wrong

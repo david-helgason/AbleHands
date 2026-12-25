@@ -45,8 +45,8 @@ def number(n):
     return bytes(out)
 
 def midi_file(path):
-    """Eight bars of whole notes in 4/4, on a track called "qa a"."""
-    events = bytes([0, 0xff, 3, 4]) + b"qa a" + b"".join(number(0) + bytes([0x90, 60 + n % 3, 80]) + number(1920) + bytes([0x80, 60 + n % 3, 0]) for n in range(8)) + bytes([0, 0xff, 0x2f, 0])
+    """Eight bars of whole notes in 4/4, on a track called "qa a"; the first one stands twice."""
+    events = bytes([0, 0xff, 3, 4]) + b"qa a" + bytes([0, 0x90, 60, 70, 0, 0x90, 60, 80]) + number(1920) + bytes([0x80, 60, 0, 0, 0x80, 60, 0]) + b"".join(number(0) + bytes([0x90, 60 + n % 3, 80]) + number(1920) + bytes([0x80, 60 + n % 3, 0]) for n in range(1, 8)) + bytes([0, 0xff, 0x2f, 0])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     open(path, "wb").write(b"MThd" + bytes([0, 0, 0, 6, 0, 0, 0, 1, 1, 0xe0]) + b"MTrk" + len(events).to_bytes(4, "big") + events)
 
@@ -66,7 +66,8 @@ def notes():
     run("rename-track", number=3, name="qa notes"); run("has-region", **at)
     run("rename-region", to="qa b", **a); run("undo", what="Renaming"); run("redo", what="Renaming"); run("rename-region", **dict(a, region="qa b", to="qa a"))
     run("region-loop", loop=1, mute=0, **a); run("region-loop", loop=0, mute=0, **a)
-    run("region-transpose", semitones="+12", shown=12, **a); run("region-transpose", semitones=0, shown=0, **a); run("region-quantize", grid="1/16 Note", **a)
+    run("region-transpose", semitones="+12", shown=12, **a); run("region-transpose", semitones=0, shown=0, **a); run("region-quantize", grid="1/16 Note", **a); run("region-transpose", semitones="+12", shown=12, **a)
+    run("region-settings-to-notes", **a); run("region-delete-doubles", **a)
     run("region-split", bar=3, beat=1, second="qb", long_notes="Keep", **a); run("regions-join", **at)
     run("region-repeat", **a); run("regions-join", **at); run("region-crop", from_bar=1, to_bar=7, **a)
     run("copy-notes", from_bar=1, to_bar=3, at_bar=20, copies=2, **a); run("regions-join", **at)
@@ -88,6 +89,7 @@ def notes():
     run("bounce", from_bar=1, to_bar=3, name=name, if_exists="Replace")
     wav = os.path.expanduser("~/Music/Logic/Bounces/%s.wav" % name)
     if os.path.exists(wav): os.remove(wav)
+    run("delete-unused-tracks", final=True, automated="Cancel", **at); run("undo", what="Delete Unused Tracks")
     run("track-stack", first=1, last=2, before=0, type="Folder stack"); run("undo", what="Create Track Stack")
     run("hide-tracks", first=1, last=2, before=0); run("unhide-tracks")
     run("duplicate-track", name="qa twin", **one); run("sort-tracks", by="Creation Date")
