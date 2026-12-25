@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.142 (2026-12-25)
+
+- Logic: `empty-region` makes an empty MIDI region over given bars, `region-alias` puts a linked copy of a MIDI region on another track or at another bar; the
+  copy follows later changes of the original's notes.
+
 ## 0.3.141 (2026-12-25)
 
 - Ableton Live: `clip-audio level` brings a recording in the Arrangement to a peak, `clip-audio strip` cuts the silence out of it, as `region-normalize` and

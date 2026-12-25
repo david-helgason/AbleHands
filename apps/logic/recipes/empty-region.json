@@ -1,0 +1,77 @@
+{
+ "name": "Make an empty MIDI region",
+ "risk": "changes",
+ "what": "Makes a MIDI region without notes on the instrument track number 'number', called 'track', from the start of bar 'from_bar' to the start of bar 'to_bar', for someone to play or draw in. The bars must be empty on that track. Logic names it after the track. The cycle range is left on these bars, switched off; the playhead stays at the region's start.",
+ "needs": [
+  "number",
+  "track",
+  "from_bar",
+  "to_bar"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1: for bars 3-4, 5-9, 20-21 and 30-47. On bars that already hold a region the new one lies over it; the recipe does not look first.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3", "tracks-menu": "9ba75dfb"}}],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "from_bar": "{{from_bar}}",
+    "to_bar": "{{to_bar}}",
+    "state": "0"
+   }
+  },
+  {
+   "do": "run",
+   "recipe": "playhead",
+   "with": {
+    "bar": "{{from_bar}}",
+    "beat": "1"
+   }
+  },
+  {
+   "do": "use",
+   "block": "select-track"
+  },
+  {
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "Create MIDI Region"
+   }
+  },
+  {
+   "do": "wait",
+   "note": "Logic selects the new region; none is selected when the track cannot hold one",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Trim > Fill within Locators"
+   },
+   "note": "Logic makes it one bar long"
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Trim Regions to Fill within Locators",
+   "is": "enabled"
+  }
+ ]
+}

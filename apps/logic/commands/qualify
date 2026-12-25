@@ -84,6 +84,8 @@ def notes():
     run("move-region", region="qa notes", from_number=2, from_track="qa two", to_number=3, to_track="qa notes", bar=1)
     run("project-end", bar=60); run("tempo-bars", from_bar=30, to_bar=32, tempo=90.5); run("tempo-curve", from_bar=34, to_bar=35, from_tempo=120, to_tempo=80, keep=0)
     run("signature-at", bar=40, signature="3/4")
+    run("empty-region", number=2, track="qa two", from_bar=50, to_bar=53); run("undo", what="Trim Regions to Fill within Locators"); run("undo", what="Insert")
+    run("region-alias", number=3, track="qa notes", region="qa notes", to_number=2, to_track="qa two", bar=50); run("undo", what="Make Alias")
     run("go-to-bar", bar=9); run("name-marker", name="qa mark"); run("read-markers"); run("go-to-bar", bar=1); run("go-to-marker", which="Next", bar=9)
     run("go-to-marker-number", number=1, bar=9); run("delete-marker")
     run("add-plug-in", path="Dynamics > Compressor > Stereo", plug_in="Compressor", **one); run("insert-plug-in", before="Compressor", path="Dynamics > Limiter > Stereo", plug_in="Limiter", **one)

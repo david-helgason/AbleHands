@@ -1,0 +1,65 @@
+{
+ "name": "Put a linked copy of a region on a track",
+ "risk": "changes",
+ "what": "Puts an alias of the MIDI region 'region' (track number 'number', called 'track') on track number 'to_number', called 'to_track', at bar 'bar'. An alias holds no notes of its own: it plays the original's, also after they are changed, so one part can double another. It has the original's name.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "to_number",
+  "to_track",
+  "bar"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1: on another track and on the same one. The alias follows the original's notes, not its settings: a Transpose on the original is heard in the alias only after region-settings-to-notes. Recordings have no aliases: Logic does nothing and the last check fails.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71", "select-track": "16a9f7f3"}}],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "playhead",
+   "with": {
+    "bar": "{{bar}}",
+    "beat": "1"
+   }
+  },
+  {
+   "do": "use",
+   "block": "select-track",
+   "with": {
+    "number": "{{to_number}}",
+    "track": "{{to_track}}"
+   }
+  },
+  {
+   "do": "use",
+   "block": "region-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "Region Alias > Make Alias"
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "selected": true,
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{to_number}} “{{to_track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Make Alias",
+   "is": "enabled"
+  }
+ ]
+}

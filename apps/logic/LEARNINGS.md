@@ -63,6 +63,10 @@ Longer measurements and how they were made are in `reference/`.
   Time Stretch Region Length to Locators stretches notes and sound (`region-stretch`). The region stays where it starts; only the distance between the
   locators counts. For audio Logic writes a new file, gives the region a new name (".1", ".2") and refuses more than 4 times the length with an alert.
 
+- **An empty region** comes from Functions > Create MIDI Region: one bar, at the playhead, on the selected track, named after the track ("Insert" in Undo).
+  Edit > Trim > Fill within Locators then gives it its length. On bars that hold a region already the new one lies over it.
+- **An alias** (Functions > Region Alias > Make Alias) is put at the playhead on the selected track, which may be another than the original's. It follows the
+  original's notes; the inspector's Transpose on the original reaches it only when written into the notes (`region-settings-to-notes`). Recordings have none.
 - **Edit > Delete with no region selected deletes the selected track.** Select > All selects nothing in a project
   without regions. Always wait for a selected region before that row.
 - **Moving a region along a track that has automation** asks "Do you want to move the Track Automation data?" after the

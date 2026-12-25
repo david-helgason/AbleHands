@@ -50,6 +50,7 @@
    ["Fade a recording in and out, bring it to a peak or loudness, cut the silence out of it", ["region-fades", "region-normalize", "region-remove-silence"]],
    ["Stretch a region over more or fewer bars: half speed, double speed or anything between, for notes and for audio", ["region-stretch"]],
    ["Put empty bars into the song: regions, markers and automation all move on", ["insert-bars"]],
+   ["Make an empty region for someone to play or draw in; double a part on another track with a linked copy that follows the original's notes", ["empty-region", "region-alias"]],
    ["Copy the notes of some bars to another place, several times if you like", ["copy-notes"]],
    ["Cut a region in two at a bar, join a track's regions, repeat a region", ["region-split", "regions-join", "region-repeat"]],
    ["Keep only some bars of a region; spread a region over tracks by note or MIDI channel", ["region-crop", "region-separate"]],
