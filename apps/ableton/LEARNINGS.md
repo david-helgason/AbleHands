@@ -73,6 +73,8 @@ were made are in `reference/`.
   while playing nothing moves). Setting it back in the same call is too early. From version 57 on the script puts it back about 0.2 s later.
 - **MIDI clips made while the groove pool holds a groove were found carrying it,** also those no one gave it to; an audio clip had none. It does nothing while
   the set's groove amount is 0. A script can give a clip another groove, not take it off.
+- **Live has no call for normalizing or for cutting out silence.** `clip-audio` measures the file itself; the script says where each beat of a clip lies in its
+  file (its warp markers, a straight line between two), and `clips act=keep` leaves several parts of a clip in one undo step.
 - **A clip's gain** is 0 to 1 for a script and in dB only as text; `clips act=set` finds the place by halving, to 0.01 dB. At 50 cents Live may turn the tuning
   over into the next semitone, so `detune` stops at 49.
 - **`insert` without `at` puts a device last where it is allowed:** a MIDI effect goes before the instrument, sounds and audio effects after; a second

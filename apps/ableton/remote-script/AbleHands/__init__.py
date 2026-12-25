@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 58
+VERSION = 59
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -202,7 +202,7 @@ class AbleHands(ControlSurface):
             return [{"name": c.name, "at": round(c.start_time, 4), "end": round(c.end_time, 4), "kind": "MIDI" if c.is_midi_clip else "audio", "muted": bool(c.muted),
                      "looping": bool(c.looping), **({} if c.is_midi_clip else {"warping": bool(c.warping)})} for c in t.arrangement_clips]
         if not do: return {"ok": True, "track": self._called(t), "clips": listed(t)}
-        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set"): return no("act is one of move, copy, split, trim, join, mute, stretch, copy_notes, set")
+        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set", "keep"): return no("act is one of move, copy, split, trim, join, mute, stretch, copy_notes, set, keep")
         if t.is_frozen: return no("%s is frozen" % t.name)
         def in_way(t, a, b, but=()): return [c.name or "a clip" for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001 and c not in but]
         import Live
@@ -295,7 +295,7 @@ class AbleHands(ControlSurface):
                 else: setattr(c, key, value)
             back = {v: k for k, v in modes.items()}
             return {"ok": True, "name": c.name, "color": c.color_index, "groove": c.groove.name if c.has_groove else None, **({} if c.is_midi_clip else {"gain": c.gain_display_string, "transpose": c.pitch_coarse, "detune": round(c.pitch_fine, 2),
-                    "warp_mode": back.get(c.warp_mode, c.warp_mode), "warping": bool(c.warping)})}
+                    "warp_mode": back.get(c.warp_mode, c.warp_mode), "warping": bool(c.warping), "file": c.file_path, "repeats": bool(c.looping and c.end_time - c.start_time > c.loop_end - c.loop_start + 0.0001), "places": self._places(c)})}
         if do == "stretch":
             new_long = float(q["long"]); f = new_long / long
             if not c.is_midi_clip: return no("%s is a recording: only MIDI clips are stretched" % (c.name or "the clip"))
@@ -322,13 +322,17 @@ class AbleHands(ControlSurface):
             return k
         def home(k, at):
             t.duplicate_clip_to_arrangement(k, at); t.delete_clip(k)
-        if do in ("split", "trim"):
+        if do in ("split", "trim", "keep"):
             why = self._not_plain(c)
             if why: return no(why)
             if do == "split":
                 x = float(q["beat"])
                 if not start < x < end: return no("beat %g is not inside the clip, which runs from %g to %g" % (x, start, end))
                 parts = [(start, x), (x, end)]
+            elif do == "keep":
+                parts = [(float(a), float(b)) for a, b in q["parts"]]
+                if not parts or any(not a < b for a, b in parts) or any(x[1] > y[0] for x, y in zip(parts, parts[1:])) or parts[0][0] < start - 0.0001 or parts[-1][1] > end + 0.0001:
+                    return no("parts are [from, to] in beats, in order, not overlapping, inside the clip, which runs from %g to %g" % (start, end))
             else:
                 a, b = max(start, float(q["from"])), min(end, float(q["to"]))
                 if a >= b: return no("the clip has nothing between those beats: it runs from %g to %g" % (start, end))
@@ -353,6 +357,17 @@ class AbleHands(ControlSurface):
         else:
             for i in range(times): target.duplicate_clip_to_arrangement(c, to + i * long)
         return {"ok": True, "track": self._called(target), "clips": listed(target)}
+
+    @staticmethod
+    def _places(c):
+        """Where in its file a recording's clip plays: [beat in the Arrangement, second in the file] at its start, at every warp marker inside and at its end."""
+        if not c.warping: return [[round(c.start_time, 6), round(c.start_marker, 6)], [round(c.end_time, 6), round(c.end_marker, 6)]]
+        marks = sorted((m.beat_time, m.sample_time) for m in c.warp_markers); off = c.start_time - c.start_marker      # beats in the clip, and what they are in the song
+        def second(beat):
+            i = max(0, min(len(marks) - 2, sum(1 for m in marks if m[0] <= beat) - 1)); (a, s), (b, u) = marks[i], marks[i + 1]
+            return s + (beat - a) * (u - s) / (b - a)
+        first, last = c.start_marker, c.start_marker + c.end_time - c.start_time
+        return [[round(b + off, 6), round(second(b), 6)] for b in [first] + [m[0] for m in marks if first < m[0] < last] + [last]]
 
     @staticmethod
     def _not_plain(c):
@@ -1266,7 +1281,8 @@ class AbleHands(ControlSurface):
             # act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=mute at=BEAT [on=true|false];
             # act=stretch at=BEAT long=BEATS [over=true] makes a MIDI clip that long, its notes in proportion; act=copy_notes from=BEAT to=BEAT at=BEAT [to_track=NAME] [times=N] [name=TEXT]
             # copies the notes that start there into the clip that lies at the new place, or into a new one
-            # act=set at=BEAT set={name, color 0..69, groove (one of the pool, cannot be taken off), and for a recording gain (dB), transpose (semitones), detune (cents), warp_mode}; without set, says how they are
+            # act=set at=BEAT set={name, color 0..69, groove (one of the pool, cannot be taken off), and for a recording gain (dB), transpose (semitones), detune (cents), warp_mode}; without set, says how they are (a recording also
+            # with its file and places: [beat, second in the file]); act=keep at=BEAT parts=[[from, to], ...] leaves only these parts of a clip, each at its place
         if ask == "unused": return self._unused(q)   # tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip
         if ask == "warp":         # pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first
             # beat, unlooped

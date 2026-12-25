@@ -259,6 +259,15 @@ if os.path.exists(hands):
             except ValueError as e: return str(e)
         check("made of others: the scripts refuse a loop", "ends up running itself" in refused("loop"), True)
 
+sounding = function("apps/ableton/commands/clip-audio", "sounding"); beeps = [0.0] * 5 + [0.5] * 5 + [0.0] * 2 + [0.5] * 3 + [0.0] * 5      # a value every 0.1 s
+near = lambda parts: [[round(a, 3), round(b, 3)] for a, b in parts]
+check("clip-audio: short gaps stay", near(sounding(beeps, 0.1, -40, 0.3, 0, 0)), [[0.5, 1.5]])
+check("clip-audio: longer ones are cut", near(sounding(beeps, 0.1, -40, 0.15, 0, 0)), [[0.5, 1.0], [1.2, 1.5]])
+check("clip-audio: what is kept around never overlaps", near(sounding(beeps, 0.1, -40, 0.15, 0.15, 0.1)), [[0.35, 1.6]])
+check("clip-audio: all silent", sounding(beeps, 0.1, 0, 0.1, 0, 0), [])
+between = function("apps/ableton/commands/clip-audio", "between"); places = [[0, 0], [12, 4], [16, 8]]      # [beat, second]
+check("clip-audio: seconds to beats over a warp marker", [between(s, places, 1, 0) for s in (0.5, 4, 5, 8)], [1.5, 12, 13, 16])
+
 vm = """Physical footprint:         1.0G
 AttributeGraph Data (old mapping)               3072K      2112K      2112K         0K         0K         0K         0K        3
 AttributeGraph_0x74d1347800                     64.0M       9.9M      9984K         0K     452937      16.8M         0K       0%        4

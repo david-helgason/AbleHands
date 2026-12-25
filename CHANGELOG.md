@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.141 (2026-12-25)
+
+- Ableton Live: `clip-audio level` brings a recording in the Arrangement to a peak, `clip-audio strip` cuts the silence out of it, as `region-normalize` and
+  `region-remove-silence` do in Logic. Control script 59: `clips act=keep` leaves only given parts of a clip; `act=set` also says a recording's file and which
+  second of it each beat plays.
+
 ## 0.3.140 (2026-12-25)
 
 - Logic: `region-normalize` brings a recording to a peak or a loudness, `region-remove-silence` cuts the silence out of it.

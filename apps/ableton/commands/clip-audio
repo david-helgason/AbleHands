@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Bring a recording in Live's Arrangement to a level, or cut the silence out of it.
+
+    apps/ableton/commands/clip-audio level TRACK BEAT [--peak -1]
+    apps/ableton/commands/clip-audio strip TRACK BEAT [--below -40] [--silence 0.2] [--before 0.006] [--after 0.05]
+
+BEAT is where the clip starts (4 is bar 2 in 4/4). "level" sets the clip's gain so that the loudest
+peak of the part it plays comes to --peak dB; the file stays as it is. "strip" leaves only the
+sounding parts, each at its place: quieter than --below dB for at least --silence seconds is
+silent; --before and --after seconds are kept around each part. It measures the file, not what the
+clip's gain makes of it. A clip that repeats
+its loop is refused; "strip" also needs a warped one (Live cannot cut others by script).
+--dry only says what it would do. One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
+import array, json, math, os, subprocess, sys, tempfile
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--peak", "--below", "--silence", "--before", "--after", "--dry")
+here = os.path.dirname(os.path.realpath(__file__))
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+def opt(name, default): return float(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else default
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode and not r.stdout.strip(): finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    a = json.loads(r.stdout)
+    if not a.get("ok"): finish(2 if "does not answer" in a.get("why", "") else 1, why=a.get("why"))
+    return a
+
+def peaks(path, start, end):
+    """The loudest sample of every millisecond between two seconds of an audio file."""
+    out = tempfile.mktemp(suffix=".wav")
+    try:
+        r = subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEF32", path, out], capture_output=True, text=True)
+        if r.returncode: finish(1, why="cannot read %s" % os.path.basename(path))
+        with open(out, "rb") as f: data = f.read()
+    finally:
+        if os.path.exists(out): os.remove(out)
+    form = data.index(b"fmt ") + 8; channels = int.from_bytes(data[form + 2:form + 4], "little"); rate = int.from_bytes(data[form + 4:form + 8], "little")
+    first = data.index(b"data", form) + 8; frame = 4 * channels
+    a = first + max(0, int(start * rate)) * frame; b = min(len(data), first + int(math.ceil(end * rate)) * frame)
+    x = array.array("f"); x.frombytes(data[a:b - (b - a) % 4] if b > a else b"")
+    step = max(1, rate // 1000)
+    return [max(max(x[i:i + step * channels]), -min(x[i:i + step * channels])) for i in range(0, len(x), step * channels)], step / rate
+
+def sounding(loud, each, below, silence, before, after):
+    """The parts [from, to] in seconds from the first sample that are not silent."""
+    floor = 10 ** (below / 20); parts = []
+    for i, p in enumerate(loud):
+        if p < floor: continue
+        if parts and i * each - parts[-1][1] < silence: parts[-1][1] = (i + 1) * each
+        else: parts.append([i * each, (i + 1) * each])
+    out = []
+    for a, b in parts:
+        a, b = max(0.0, a - before), min(len(loud) * each, b + after)
+        if out and a <= out[-1][1]: out[-1][1] = b
+        else: out.append([a, b])
+    return out
+
+def between(x, places, frm, to):
+    """x, on the way from one column of the places to the other."""
+    for p, q in zip(places, places[1:]):
+        if x <= q[frm] or q is places[-1]: return p[to] + (x - p[frm]) * (q[to] - p[to]) / (q[frm] - p[frm])
+
+def main():
+    if len(sys.argv) < 4 or sys.argv[1] not in ("level", "strip"): sys.exit(__doc__)
+    do, track, beat = sys.argv[1], sys.argv[2], float(sys.argv[3]); dry = "--dry" in sys.argv
+    if not dry:
+        other = busy.claim("live", "clip-audio")
+        if other: sys.exit(busy.words(other))
+    clip = ask({"ask": "clips", "track": track, "act": "set", "at": beat})
+    if "places" not in clip: finish(1, why="the clip at beat %g holds notes, not a recording" % beat)
+    if clip["repeats"]: finish(1, why="the clip repeats its loop: only clips that play straight through are measured")
+    places = clip["places"]
+    if any(q[1] <= p[1] for p, q in zip(places, places[1:])): finish(1, why="the clip does not play its file forwards")
+    loud, each = peaks(clip["file"], places[0][1], places[-1][1])
+    if not loud or max(loud) == 0: finish(1, why="there is no sound in this clip")
+    peak = 20 * math.log10(max(loud))
+    if do == "level":
+        want = opt("--peak", -1.0); gain = round(want - peak, 2)
+        if not -69 <= gain <= 24: finish(1, why="that takes %g dB of gain; a clip has -69 to 24" % gain, peak=round(peak, 2))
+        if not dry: clip = ask({"ask": "clips", "track": track, "act": "set", "at": beat, "set": {"gain": gain}})
+        finish(0, peak_in_file=round(peak, 2), gain=clip["gain"] if not dry else "would be %g dB" % gain)
+    base = places[0][1]
+    parts = [[round(max(places[0][0], between(base + a, places, 1, 0)), 6), round(min(places[-1][0], between(base + b, places, 1, 0)), 6)] for a, b in
+             sounding(loud, each, opt("--below", -40.0), opt("--silence", 0.2), opt("--before", 0.006), opt("--after", 0.05))]
+    if not parts: finish(1, why="the whole clip is quieter than %g dB: nothing would be left" % opt("--below", -40.0), peak_in_file=round(peak, 2))
+    whole = places[-1][0] - places[0][0]; left = sum(b - a for a, b in parts)
+    if whole - left < 0.001: finish(0, parts=parts, changed=False, why="no silence in it")
+    if not dry: ask({"ask": "clips", "track": track, "act": "keep", "at": beat, "parts": parts})
+    finish(0, parts=parts, changed=not dry, beats_cut=round(whole - left, 3))
+if __name__ == "__main__": main()
