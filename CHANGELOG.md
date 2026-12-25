@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.125 (2026-12-25)
+
+- Logic: `bounce` renders the right bars in any time signature. It counted in 4/4 before, so two bars of 3/4 came out a second too long and in the wrong
+  place. In 4/4 its files are the same as before, byte for byte. The locators now stay at the bounced bars, and Cycle is off afterwards.
+- Logic: when `cycle` stops because the project ends too early, it puts the control bar's display back, so that later recipes find their buttons.
+- Logic: the two recipes share a new block, `locators`.
+
 ## 0.3.124 (2026-12-25)
 
 - Logic: new recipe `signature-at` changes the time signature from a bar on.

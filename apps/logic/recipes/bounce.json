@@ -1,7 +1,7 @@
 {
  "name": "Bounce bars of the project to a WAVE file",
  "risk": "changes",
- "what": "Opens File > Bounce > Project or Section, sets Start to the beginning of bar {{from_bar}} and End to the beginning of bar {{to_bar}}, chooses an uncompressed WAVE file, and saves it as {{name}}.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are.",
+ "what": "Sets the locators to the beginning of bar {{from_bar}} and of bar {{to_bar}}, opens File > Bounce > Project or Section, which takes them as Start and End, chooses an uncompressed WAVE file, and saves it as {{name}}.wav in the folder the save panel offers (Logic's Bounces folder, ~/Music/Logic/Bounces, unless someone changed it). Other settings (bit depth, sample rate, mode, normalize) are left as they are.",
  "needs": [
   "from_bar",
   "to_bar",
@@ -9,13 +9,89 @@
   "if_exists"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1"}],
- "unsettled": "Seen on Logic 13.0.1: Start and End are unnamed groups of sliders, found by the label before them; their first slider takes Logic's own position number ({{X_position}}, worked out by the tool for a 4/4 project). An offline bounce of 16 s takes a few seconds. If a file of that name exists Logic asks about replacing it: the recipe stops there and leaves the question. The audio-device question often shows right after a bounce; the tool answers it at the next step. The Start and End fields can stand between bar lines (End defaults to the end of the music); each of their four sliders moves in its own unit (bar, beat, division, tick), so all four are set in turn. Logic renders the metronome click into a bounce while the control bar's Metronome is on (two empty bars bounced with a peak near 0 dBFS), so the recipe turns it off and leaves it off.",
- "check": ["from_bar < to_bar"],
- "if_it_fails": {"from": 4, "to": 17, "steps": [
-  {"do": "press", "in_dialog": true, "find": {"kind": "Button", "name": "Cancel"}}
- ]},
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "locators": "2a51c9d9"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1: with Cycle on, Start and End are the locators, so the bars are right in any time signature; Cycle is off afterwards (still on when the recipe stops half way) and the locators stay at these bars. A 'to_bar' beyond the project's end means the end. An offline bounce of 16 s takes a few seconds. If a file of that name exists Logic asks about replacing it: the recipe stops there and leaves the question. The audio-device question often shows right after a bounce; the tool answers it at the next step. Logic renders the metronome click into a bounce while the control bar's Metronome is on (two empty bars bounced with a peak near 0 dBFS), so the recipe turns it off and leaves it off.",
+ "check": [
+  "from_bar < to_bar"
+ ],
+ "if_it_fails": {
+  "from": 8,
+  "to": 14,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "find": {
+     "kind": "Button",
+     "name": "Cancel"
+    }
+   }
+  ]
+ },
  "steps": [
+  {
+   "do": "use",
+   "block": "locators"
+  },
+  {
+   "do": "choose",
+   "command": true,
+   "note": "the display as it usually is: only then are all buttons there",
+   "find": {
+    "kind": "PopUpButton",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "Beats & Project"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/metronomeButton",
+    "name": "Metronome",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "note": "with Cycle on, the bounce window takes its bars from the locators, right in any time signature",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/cycleButton",
+    "name": "Cycle",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
   {
    "do": "ensure",
    "note": "with the metronome on, Logic renders its click into the bounce",
@@ -53,160 +129,18 @@
    }
   },
   {
-   "do": "set",
+   "do": "expect",
    "in_dialog": true,
-   "to": "{{from_bar_position}}",
+   "timeout": 3,
+   "note": "the start is the bar asked for",
    "find": {
-    "kind": "Slider",
-    "name": "Segment 0",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Start:"
-      }
-     }
-    ]
-   },
-   "up_to": true,
-   "note": "Start: the bar slider moves in whole bars from wherever the field stood, so the beat, division and tick sliders finish the job; the last one must land exactly"
-  },
-  {
-   "do": "set",
-   "in_dialog": true,
-   "to": "{{from_bar_position}}",
-   "find": {
-    "kind": "Slider",
-    "name": "Segment 1",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Start:"
-      }
-     }
-    ]
-   },
-   "up_to": true
-  },
-  {
-   "do": "set",
-   "in_dialog": true,
-   "to": "{{from_bar_position}}",
-   "find": {
-    "kind": "Slider",
-    "name": "Segment 2",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Start:"
-      }
-     }
-    ]
-   },
-   "up_to": true
-  },
-  {
-   "do": "set",
-   "in_dialog": true,
-   "to": "{{from_bar_position}}",
-   "find": {
-    "kind": "Slider",
-    "name": "Segment 3",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Start:"
-      }
-     }
-    ]
-   },
-   "up_to": true,
-   "note": "lands within one tick (1/3840 of a bar) of the bar line: a field can stand between ticks"
-  },
-  {
-   "do": "set",
-   "in_dialog": true,
-   "to": "{{to_bar_position}}",
-   "find": {
-    "kind": "Slider",
-    "name": "Segment 0",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "End:"
-      }
-     }
-    ]
-   },
-   "up_to": true,
-   "note": "End: the bar slider moves in whole bars from wherever the field stood, so the beat, division and tick sliders finish the job; the last one must land exactly"
-  },
-  {
-   "do": "set",
-   "in_dialog": true,
-   "to": "{{to_bar_position}}",
-   "find": {
-    "kind": "Slider",
-    "name": "Segment 1",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "End:"
-      }
-     }
-    ]
-   },
-   "up_to": true
-  },
-  {
-   "do": "set",
-   "in_dialog": true,
-   "to": "{{to_bar_position}}",
-   "find": {
-    "kind": "Slider",
-    "name": "Segment 2",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "End:"
-      }
-     }
-    ]
-   },
-   "up_to": true
-  },
-  {
-   "do": "set",
-   "in_dialog": true,
-   "to": "{{to_bar_position}}",
-   "find": {
-    "kind": "Slider",
-    "name": "Segment 3",
-    "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "End:"
-      }
-     }
-    ]
-   },
-   "up_to": true,
-   "note": "lands within one tick (1/3840 of a bar) of the bar line: a field can stand between ticks"
+    "kind": "Group",
+    "name": "\t{{from_bar}}\t1\t1\t1",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Start:"
+    }
+   }
   },
   {
    "do": "ensure",
@@ -308,6 +242,36 @@
    "find": {
     "kind": "Window",
     "name": "Logic Pro"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/cycleButton",
+    "name": "Cycle",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/cycleButton",
+    "name": "Cycle",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "0"
    }
   }
  ]

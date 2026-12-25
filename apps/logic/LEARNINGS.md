@@ -335,6 +335,7 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - **Tempo changes go through Tempo Operations** (the Tempo List's Options menu): it takes its bars from the locators as it opens. Its numbers, like those of
   every list, are one slider for each digit; a set moves the number by one unit of that digit. Setting the ones, then each place after them, gives any
   tempo exactly. In the Tempo List itself the row is drawn anew after every step, so its number is a poor way in.
+- **With Cycle on, the bounce window takes Start and End from the locators,** exactly and in any time signature (`bounce`).
 - **A bar's place in ticks holds only for 4/4.** Logic's position fields say the bar itself in their name (tab, bar, tab, 1, tab, 1, tab, 1): check that instead.
   The ruler's "Playhead thumb" counts ten bars more than its "End Marker".
 - **The control bar's Time Signature acts at the playhead.** Logic asks whether the whole project is meant, but only while the song has one signature.

@@ -1,0 +1,237 @@
+{
+ "name": "Set the two locators",
+ "what": "The left locator goes to the start of bar 'from_bar' and the right one to the start of bar 'to_bar', or to the project's end when that comes first. The display is left in its Custom mode, where the locators can be read.",
+ "needs": [
+  "from_bar",
+  "to_bar"
+ ],
+ "steps": [
+  {
+   "do": "choose",
+   "command": true,
+   "note": "the Custom display shows the two locators (left above right) as fields of bar, beat, division, tick",
+   "find": {
+    "kind": "PopUpButton",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "Custom"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{to_bar}}",
+   "up_to": true
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "division",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "tick",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 2
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "bar",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{from_bar}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "beat",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "division",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "name": "tick",
+    "in": [
+     {
+      "kind": "Group",
+      "name_has": "  ",
+      "nth": 1
+     },
+     {
+      "kind": "Group",
+      "name": "Transport Display"
+     },
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "1"
+  }
+ ]
+}
