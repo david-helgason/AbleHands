@@ -126,6 +126,8 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 
 - **Left alone, Live takes a run of script changes as one undo step,** even when they are seconds apart. The questions that edit tracks
   and clips now mark their own step, so one undo takes back one of them. Knobs, faders, sounds and routing do not, and still run together.
+- **Live never holds the same pitch twice at one place.** Of two notes that start together one stays, and a later one cuts the earlier short. So there is no
+  need for Logic's Delete Duplicates, but quantizing can lose notes: `edit` then says how many (`lost`).
 - **An Arrangement clip has no settable start.** `clips` moves one by copying it to the new beat and deleting the old one. It cuts one by
   copying it to an empty place far to the right, setting the copy's two ends, and copying that back.
 - **A recording that is not warped cannot be cut by a script:** the copy gets its whole length back. A clip that repeats its loop cannot either.

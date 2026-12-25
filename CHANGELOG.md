@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.143 (2026-12-25)
+
+- Ableton Live, control script 60: `clips` can make an empty MIDI clip (`act=new`) and delete one clip (`act=delete`). `edit` can add to all velocities (`louder`)
+  and move all notes earlier or later (`shift`), and says when quantizing made notes fall together and Live kept only one.
+
 ## 0.3.142 (2026-12-25)
 
 - Logic: `empty-region` makes an empty MIDI region over given bars, `region-alias` puts a linked copy of a MIDI region on another track or at another bar; the

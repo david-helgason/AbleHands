@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 59
+VERSION = 60
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -202,7 +202,7 @@ class AbleHands(ControlSurface):
             return [{"name": c.name, "at": round(c.start_time, 4), "end": round(c.end_time, 4), "kind": "MIDI" if c.is_midi_clip else "audio", "muted": bool(c.muted),
                      "looping": bool(c.looping), **({} if c.is_midi_clip else {"warping": bool(c.warping)})} for c in t.arrangement_clips]
         if not do: return {"ok": True, "track": self._called(t), "clips": listed(t)}
-        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set", "keep"): return no("act is one of move, copy, split, trim, join, mute, stretch, copy_notes, set, keep")
+        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set", "keep", "new", "delete"): return no("act is one of new, move, copy, split, trim, join, mute, stretch, copy_notes, set, keep, delete")
         if t.is_frozen: return no("%s is frozen" % t.name)
         def in_way(t, a, b, but=()): return [c.name or "a clip" for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001 and c not in but]
         import Live
@@ -234,6 +234,14 @@ class AbleHands(ControlSurface):
             else: home = target.create_midi_clip(at, end - at); home.name = str(q.get("name") or "notes"); base = 0.0
             home.add_new_notes(tuple(spec(n, base + i * (b - a) + place, long, mute) for i in range(times) for n, place, long, mute in found))
             return {"ok": True, "notes": len(found) * times, "into": "a new clip" if not under else home.name, "track": self._called(target), "clips": listed(target)}
+        if do == "new":
+            a, b = float(q["from"]), float(q["to"])
+            if not 0 <= a < b: return no("from and to are beats, from 0 or more and before to")
+            if not t.has_midi_input: return no("%s holds recordings: only a MIDI track takes an empty clip" % t.name)
+            way = in_way(t, a, b)
+            if way: return no("in the way there: %s" % ", ".join(way))
+            new = t.create_midi_clip(a, b - a); new.name = str(q.get("name") or "")
+            return {"ok": True, "clips": listed(t)}
         if do == "join":
             a, b = float(q["from"]), float(q["to"])
             old = [c for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001]
@@ -256,6 +264,8 @@ class AbleHands(ControlSurface):
         found = [c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001]
         if len(found) != 1: return no("%d clips start at beat %s" % (len(found), q["at"]))
         c = found[0]; start, end = c.start_time, c.end_time; long = end - start
+        if do == "delete":
+            t.delete_clip(c); return {"ok": True, "clips": listed(t)}
         if do == "mute":
             c.muted = bool(q.get("on", True)); return {"ok": True, "clips": listed(t)}
         if do == "set":
@@ -1277,7 +1287,7 @@ class AbleHands(ControlSurface):
                 return {"ok": False, "why": "%s already has Arrangement clips between beats %g and %g; give over=true" % (t.name, at, end)}
             for i in range(times): t.duplicate_clip_to_arrangement(c, at + i * step)
             return {"ok": True, "from": at, "to": end, "clips": [[x.start_time, x.end_time] for x in t.arrangement_clips]}
-        if ask == "clips": return self._clips(q)   # the Arrangement's clips of a track: track=NAME lists them. act=move|copy at=BEAT to=BEAT [to_track=NAME] [times=N, copy] [over=true];
+        if ask == "clips": return self._clips(q)   # the Arrangement's clips of a track: track=NAME lists them. act=new from=BEAT to=BEAT [name=] makes an empty MIDI clip; act=delete at=BEAT; act=move|copy at=BEAT to=BEAT [to_track=NAME] [times=N, copy] [over=true];
             # act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=mute at=BEAT [on=true|false];
             # act=stretch at=BEAT long=BEATS [over=true] makes a MIDI clip that long, its notes in proportion; act=copy_notes from=BEAT to=BEAT at=BEAT [to_track=NAME] [times=N] [name=TEXT]
             # copies the notes that start there into the clip that lies at the new place, or into a new one
@@ -1378,7 +1388,7 @@ class AbleHands(ControlSurface):
             return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
         if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
             # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes.
-            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR, name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Notes keep their probability, velocity spread and release velocity
+            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Notes keep their probability, velocity spread and release velocity
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             clips = [("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips]
@@ -1399,8 +1409,13 @@ class AbleHands(ControlSurface):
             if "loop" in q:      # looked at before the notes are changed: "failed" must mean that nothing was
                 start, end = float(q["loop"][0]), float(q["loop"][1])
                 if end <= start: return {"ok": False, "why": "the loop's end must be after its start"}
+            if "louder" in q and "velocity" in q: return {"ok": False, "why": "louder adds to every velocity, velocity multiplies: give one of them"}
+            first = min(c.start_marker, c.loop_start) if c.looping else c.start_marker
+            early = [n for n in read(c) if first - 0.0001 <= n.start_time < first - float(q.get("shift", 0)) - 0.0001]
+            if early: return {"ok": False, "why": "%d of its notes would begin before the clip does, and not sound" % len(early)}
+            lost = 0
             if "quantize" in q and float(q["quantize"]) <= 0: return {"ok": False, "why": "quantize is a grid in beats, above 0"}
-            if any(k in q for k in ("transpose", "quantize", "velocity")):
+            if any(k in q for k in ("transpose", "quantize", "velocity", "louder", "shift")):
                 found = read(c)
                 for n in found:
                     if "transpose" in q: n.pitch = max(0, min(127, n.pitch + int(q["transpose"])))
@@ -1408,14 +1423,16 @@ class AbleHands(ControlSurface):
                     if "quantize" in q:
                         grid = float(q["quantize"]); target = round(n.start_time / grid) * grid
                         n.start_time = max(0.0, n.start_time + (target - n.start_time) * float(q.get("amount", 1.0)))
-                c.apply_note_modifications(found)
+                    if "louder" in q: n.velocity = max(1.0, min(127.0, n.velocity + float(q["louder"])))
+                    if "shift" in q: n.start_time = n.start_time + float(q["shift"])
+                before = len(found); c.apply_note_modifications(found); lost = before - len(read(c))      # Live keeps one of two notes of a pitch that come to start together
             if q.get("double"): c.duplicate_loop()
             if "name" in q: c.name = q["name"]
             if "loop" in q:
                 if end > c.loop_start: c.loop_end = end; c.loop_start = start
                 else: c.loop_start = start; c.loop_end = end
             if q.get("crop"): c.crop()   # after loop=, so that both in one ask cut to the new loop
-            return {"ok": True, "clip": describe(clips[0])}
+            return {"ok": True, **({"lost": lost} if lost else {}), "clip": describe(clips[0])}
         if ask in ("insert", "remove"):   # a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later)
             # insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N|NAME
             t = self._named(q["track"])
