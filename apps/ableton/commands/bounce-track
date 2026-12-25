@@ -7,7 +7,8 @@ The track is left as it was: a copy of it is bounced and removed again. OUT.wav 
 set's rate) holds the track with its devices and the tail, from the start of its first clip;
 "starts_at_beat" says where that is. Faster than a real-time render and with no export dialog.
 Needs Live 12.3 or newer, the screen unlocked and look-only off; Live stays behind and stops
-playing. The set is left unsaved. One JSON line; exit 0 done, 1 not, 2 Live does not answer."""
+playing. A bounce that Live gives up, as it does when a MIDI port comes or goes meanwhile, is
+tried again, four times in all. The set is left unsaved. One JSON line; exit 0 done, 1 not, 2 Live does not answer."""
 import json, os, re, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__)
@@ -46,20 +47,28 @@ if subprocess.run([os.path.join(here, "ask"), '{"ask": "version"}', "20"], captu
     title = state.get("set") or "Untitled"
     def hands(*a): return subprocess.run([H, *a, "--app", "com.ableton.live"], capture_output=True, text=True, timeout=30).stdout
     said = " ".join(re.findall(r"^w0/\S+\s+StaticText =(.*?)(?: \[|$)", hands("see", "--max", "20"), re.M)) if "AXDialog" in hands("where").split("w1")[0] else ""
-    if said:
+    if said and not said.startswith("Bounce..."):          # that is the progress window of a long bounce
         shut = "pressed" in hands("press", "--kind", "Button", "--name", "OK", "--in-dialog", "--project", title)
         why = "Live says: " + said + ("" if shut else " (its alert is still open: close it, then delete the track \"%s\")" % COPY)
         fail(why) if shut else finish(1, why=why)
+def stopped():
+    """Live gave the bounce up half-way (a MIDI port that comes or goes meanwhile is enough) and says so in an alert, with the script still answering."""
+    said = ask({"ask": "dialog"})
+    if not said.get("open") or "Rendering stopped" not in said.get("message", ""): return
+    ask({"ask": "dialog", "press": 0}); tries = int(os.environ.get("ABLEHANDS_BOUNCES", "1"))
+    if tries >= 4: fail("Live says: " + said["message"] + " Four tries ended so; nothing was written. Is something opening and closing MIDI ports?")
+    ask({"ask": "delete", "track": COPY}); time.sleep(3)
+    os.execve(sys.executable, [sys.executable] + sys.argv, dict(os.environ, ABLEHANDS_BOUNCES=str(tries + 1)))
 clips = []
 for _ in range(600):
-    time.sleep(1.0)
+    time.sleep(1.0); stopped()
     now = {t["name"]: t for t in ask({"ask": "state"})["tracks"]}.get(COPY, {})
     if not now.get("midi", True) or not now.get("devices"):
         clips = [c for c in ask({"ask": "audio", "track": COPY}).get("clips", []) if "at" in c]
         if clips and os.path.isfile(clips[0]["file"]): break
 else: fail("Live made no bounce within ten minutes")
 made = clips[0]["file"]; start = min(c["at"] for c in clips)
-time.sleep(0.5)
+time.sleep(0.5); stopped()
 ask({"ask": "delete", "track": COPY})
 if os.path.basename(os.path.dirname(made)) == "Bounce":          # Live's own new file: it leaves the set with the copy
     shutil.move(made, out)

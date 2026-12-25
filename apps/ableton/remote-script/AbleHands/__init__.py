@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 64
+VERSION = 65
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -431,6 +431,76 @@ class AbleHands(ControlSurface):
         return {"ok": True, "device": d.name, "at": i, "on": bool(switch.value), "from": d.input_routing_type.display_name, "channel": d.input_routing_channel.display_name,
                 **({"offered": names(d.available_input_routing_types), "channels": names(d.available_input_routing_channels)} if q.get("offered") else {})}
 
+    LAYERS = "Layers"      # the name of the rack that layers makes; a library sound can be a rack too, and is left as it is
+
+    def _layers(self, q):
+        """Several instruments on one track, each a chain of one Instrument Rack."""
+        song = self.song(); no = lambda why, **more: dict({"ok": False, "why": why}, **more); t = self._named(q["track"])
+        if t is None: return no("no track called %s" % q["track"])
+        ours = lambda: next((d for d in t.devices if d.can_have_chains and not d.can_have_drum_pads and d.name == self.LAYERS), None)
+        place = lambda d: next(i for i, x in enumerate(t.devices) if x == d); rack = ours()
+        def say(**more):
+            r = ours(); sound = next((d.name for d in t.devices if d.type == 1), None)
+            layers = [{"name": c.name, "devices": [d.name for d in c.devices], "volume": str(c.mixer_device.volume), "pan": str(c.mixer_device.panning), "mute": bool(c.mute), "solo": bool(c.solo)}
+                      for c in r.chains] if r else [{"name": sound, "devices": [sound]}] if sound else []
+            return dict({"ok": True, "layers": layers}, **more)
+        def built(fill):       # a rack is put together on a track of its own, then moved to its place
+            song.create_midi_track(-1); aside = song.tracks[-1]
+            try:
+                aside.insert_device("Instrument Rack"); aside.devices[0].name = self.LAYERS; fill(aside.devices[0], aside)
+            finally: song.delete_track(next(i for i, x in enumerate(song.tracks) if x == aside))
+        if "add" in q or "out" in q:
+            if t.is_frozen: return no("%s is frozen" % self._called(t))
+        if "add" in q:
+            s = self._named(q["add"])
+            if s is None: return no("no track called %s" % q["add"])
+            if s == t: return no("add takes another track, whose sound becomes a layer of this one")
+            if s.is_frozen: return no("%s is frozen" % self._called(s))
+            for x in (t, s):
+                if not any(d.type == 1 for d in x.devices): return no("%s has no instrument" % self._called(x))
+            if rack is None:
+                first = next(d for d in t.devices if d.type == 1); at = place(first)
+                def fill(r, aside):
+                    c = r.insert_chain(); song.move_device(first, c, 0); c.name = first.name; song.move_device(r, t, at)
+                built(fill); rack = ours()
+            c = rack.insert_chain(); c.name = str(q.get("name") or self._called(s))
+            while len(s.devices): song.move_device(s.devices[0], c, len(c.devices))
+            return say(note="%s has no sound any more: its notes are still there and silent" % self._called(s))
+        if "layer" in q or "out" in q:
+            if rack is None: return no("%s has no layers: add makes them" % self._called(t))
+            which = q.get("out", q.get("layer")); hit = [c for i, c in enumerate(rack.chains) if (i == which if isinstance(which, int) else c.name == which)]
+            if len(hit) != 1: return no("%d layers match %r" % (len(hit), which), layers=[c.name for c in rack.chains])
+            c = hit[0]
+        if "out" in q:
+            name = str(q.get("name") or "").strip()
+            if not name: return no("the layer's new track needs a name")
+            if self._named(name) is not None: return no("a track called %s is already there" % name)
+            if len(rack.chains) < 2: return no("it is the only layer")
+            song.create_midi_track(-1); new = song.tracks[-1]; new.name = name; at = place(rack)
+            while len(c.devices): song.move_device(c.devices[0], new, len(new.devices))
+            def fill(r, aside):            # a chain cannot be deleted: the others go into a new rack
+                for old in [x for x in rack.chains if x != c]:
+                    k = r.insert_chain(); called = old.name          # a chain without a name of its own goes by its device: read before that is moved
+                    while len(old.devices): song.move_device(old.devices[0], k, len(k.devices))
+                    k.name = called; k.color_index = old.color_index; k.mute = bool(old.mute)
+                    for p in ("volume", "panning"): getattr(k.mixer_device, p).value = getattr(old.mixer_device, p).value
+                t.delete_device(at); song.move_device(r, t, at)
+            built(fill); return say(track=name, devices=[d.name for d in new.devices])
+        if "layer" in q:
+            todo = []; m = c.mixer_device
+            for key, value in (q.get("set") or {}).items():
+                if key == "volume":
+                    v, why = self._to_shown(m.volume, value)
+                    if why: return no(why)
+                    todo.append(lambda v=v: self._turn(m.volume, v))
+                elif key == "pan":
+                    if not -1 <= float(value) <= 1: return no("pan is -1 (left) to 1 (right)")
+                    todo.append(lambda v=float(value): self._turn(m.panning, v))
+                elif key in ("mute", "solo", "name"): todo.append(lambda k=key, v=value: setattr(c, k, str(v) if k == "name" else bool(v)))
+                else: return no("%s is not one of volume, pan, mute, solo, name" % key)
+            for do in todo: do()
+        return say()
+
     def _pad_to_track(self, q):
         import Live
         song = self.song(); no = lambda why: {"ok": False, "why": why}; t = self._named(q["track"]); note = int(q["note"]); name = str(q.get("name") or "").strip()
@@ -642,8 +712,8 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "sidechain": ("from", "channel", "on"), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
-              "device": ("set",), "params": ("set",), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
     def _hands_off(self, q):
         """Why a question may not be carried out: it would change a track the user has marked as theirs. None when it may. anyway=true passes: for the user's own
@@ -654,6 +724,7 @@ class AbleHands(ControlSurface):
         if ask in self.WRITES and (self.WRITES[ask] is None or any(k in q for k in self.WRITES[ask])) and not (ask == "take" and not q.get("on")):
             if not (ask == "clips" and q["act"] in ("copy", "copy_notes")): names.append(q.get("track"))
             if q.get("to_track"): names.append(q["to_track"])
+            elif ask == "layers" and "add" in q: names.append(q["add"])
             elif ask == "clips" and q["act"] in ("copy", "copy_notes"): names.append(q.get("track"))
         if ask == "unused": names += q.get("delete") or []
         if ask == "macro" and q.get("name") == self.FADER and "value" in q: names.append(q.get("track"))
@@ -900,7 +971,7 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "to_notes", "audio", "warp", "insert", "remove", "automate")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
@@ -1577,6 +1648,9 @@ class AbleHands(ControlSurface):
             # amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random,
             # quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool. A clip gets one by clips act=set or
             # clipset. A script cannot take a groove out of the pool
+        if ask == "layers": return self._layers(q)   # several instruments on one track, all played by its notes: track=NAME lists them. add=OTHER TRACK [name=TEXT] moves that track's sound
+            # and effects in as a new layer (its notes stay behind, silent); out=N|NAME name=NEW TRACK takes a layer out onto a track of its own; layer=N|NAME
+            # set={volume "-6 dB", pan -1..1, mute, solo, name} changes one. A rack called "Layers" holds them; effects after it work on all of them
         if ask == "sidechain": return self._sidechain(q)   # what a Compressor listens to: track=NAME [device=N|NAME]. from=NAME takes another track, a return or Main; channel=NAME (in a
             # second question, once the source is set) its place there: "Pre FX", "Post FX", "Post Mixer", or one pad of a Drum Rack ("Kit | Kick | Post FX"); on=true|false;
             # offered=true lists both. The other devices with a side chain can only be switched on (params, "S/C On"), not pointed at a source

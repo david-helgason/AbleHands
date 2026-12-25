@@ -131,6 +131,15 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   written note by note.
 - **Grooves come from the browser** (`groove`): packs > Core Library > Grooves, 219 files, and the User Library's own. Loading one puts it in the set's pool, from
   where `clips` can put it on a clip. A script cannot take one out of the pool again, only undo the loading. The amount for the whole set goes to 131 %.
+- **Several instruments on one track** (`layers`) are chains of one Instrument Rack. A device can be moved into a chain as well as onto a track. The rack is put together on a
+  track of its own and moved to its place, since a track takes no second instrument, not even an empty rack beside the first. A chain cannot be deleted by a
+  script, so taking a layer out builds the rack anew. A chain without a name of its own goes by its device. Not looked at: what becomes of automation drawn for a
+  device that is moved.
+- **A MIDI port that comes or goes during a bounce ends it:** "Rendering stopped due to an internal error". Made to happen on purpose (5 of 8 long bounces); any
+  app that opens a port will do. The script inside Live answers all the while and the clip looks bounced, so `bounce-track` now looks for the alert, closes it and
+  tries again. Live also crashed once a few seconds into a bounce, not long after such an alert; that was not seen again. An export is not covered: it waits.
+- **While macOS asks something on the screen** (may an app use the media library ...), another app's file panel does not come up, and the app hangs behind it. `export` and
+  `live-save-as` now look first and say what is being asked.
 - **Only Compressor lets a script choose what its side chain listens to** (`sidechain`). Gate, Glue Compressor, Auto Filter, Multiband Dynamics and Roar have the switch
   ("S/C On" in `params`) but no call for the source. One pad of a Drum Rack can be the source too ("Kit | Kick | Post FX"). Live lists a new source's channels only
   after the call that chose it, so the channel takes a second question. Proven by sound: a tone went 20 dB down under every beep of another track, also in the file

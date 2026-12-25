@@ -25,6 +25,7 @@
    ["Set volume, pan, mute, solo and sends", ["ask:volume", "ask:pan", "ask:mute", "ask:solo", "ask:sends", "ask:main"]],
    ["Read or turn any control of any device", ["ask:params", "ask:device", "ask:knobs", "ask:macro"]],
    ["Add, remove or switch off one of Live's own devices", ["ask:insert", "ask:remove", "ask:bypass"]],
+   ["Layer several instruments on one track, set each layer's volume and pan, and take one out onto its own track again", ["ask:layers"]],
    ["Let one track duck another: point a Compressor's side chain at a track, or at one pad of its drum kit", ["sidechain", "ask:sidechain"]],
    ["Move a device along its track or to another one, with its settings", ["ask:move_device"]],
    ["Read how loud each track is and how hard the audio engine works", ["ask:meters", "ask:load"]]

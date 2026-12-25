@@ -122,6 +122,17 @@ def release(app, pid=None):
             return True
         return False
 
+def system_question():
+    """What macOS itself is asking on the screen (may an app use the media library, the microphone ...), or None. While such a question waits, an app that opens a
+    file panel hangs until it is answered, and only the user may answer it."""
+    hands = os.path.join(os.path.dirname(os.path.realpath(__file__)), "bin/hands"); app = ["--app", "com.apple.UserNotificationCenter"]
+    try:
+        if "AXSystemDialog" not in subprocess.run([hands, "where", *app], capture_output=True, text=True, timeout=10).stdout: return None
+        seen = subprocess.run([hands, "see", "--max", "12", *app], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.TimeoutExpired): return None
+    said = re.findall(r"StaticText =(.*?)(?: \[[a-z,]+\])? \(", seen)
+    return "macOS asks on the screen: \"%s\". Until the user answers it, a file panel would hang the app" % (said[0].strip() if said else "?")
+
 def words(c): return "%s is in use: %s (%s)" % (c.get("app"), c.get("what"), c.get("who"))
 
 def silent(path):

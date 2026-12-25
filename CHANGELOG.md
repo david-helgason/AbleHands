@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.150 (2026-12-25)
+
+- Ableton Live, control script 65: `layers` puts several instruments on one track, sets each one's volume and pan, and takes one out onto its own track again.
+- `bounce-track` tries again when Live gives a bounce up, which it does whenever a MIDI port comes or goes meanwhile. It used to report the bounce as done.
+- `export` and `live-save-as` refuse, with the reason, while macOS is asking a question on the screen: the file panel would hang Live.
+- Fixed: `params` with `to` could turn a knob on a track marked "(yours)".
+
 ## 0.3.149 (2026-12-25)
 
 - Ableton Live, control script 64: new command `sidechain` lets one track duck another. It points a Compressor at a track, a return or a single pad of a drum

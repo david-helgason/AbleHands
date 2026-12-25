@@ -32,6 +32,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Set volume, pan, mute, solo and sends**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
+- **Layer several instruments on one track, set each layer's volume and pan, and take one out onto its own track again**<br>`ask layers`
 - **Let one track duck another: point a Compressor's side chain at a track, or at one pad of its drum kit**<br>[`sidechain`](commands/sidechain) · `ask sidechain`
 - **Move a device along its track or to another one, with its settings**<br>`ask move_device`
 - **Read how loud each track is and how hard the audio engine works**<br>`ask meters` · `ask load`
@@ -146,6 +147,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `insert`, `remove` | a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later) insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N\|NAME |
 | `knobs` | several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume") |
 | `launch` | Session clips: track=NAME slot=N starts that clip (it loops if the clip loops); stop=true stops the track's clip; all=true with stop stops every clip. playing_slot in the answer: -2 stopped by a stop, -1 none |
+| `layers` | several instruments on one track, all played by its notes: track=NAME lists them. add=OTHER TRACK [name=TEXT] moves that track's sound and effects in as a new layer (its notes stay behind, silent); out=N\|NAME name=NEW TRACK takes a layer out onto a track of its own; layer=N\|NAME set={volume "-6 dB", pan -1..1, mute, solo, name} changes one. A rack called "Layers" holds them; effects after it work on all of them |
 | `load` | how hard Live's audio engine works: average and peak, in percent of the time it has; tracks=true adds each track's share, heaviest first |
 | `macro` | a knob of the track's first device (a rack's macro, e.g. "Technique", "Dynamics"): track=NAME [name=TEXT value=N]; without name, lists the knobs. "Track Volume" is any track's own fader; variation=N recalls a rack's stored settings |
 | `main` | Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence) |

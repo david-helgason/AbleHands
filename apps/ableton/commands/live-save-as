@@ -50,6 +50,8 @@ if state.get("file"):
     os.makedirs(os.path.join(project, "Ableton Project Info"))
     shutil.copyfile(state["file"], final)
 else:
+    asked = busy.system_question()
+    if asked: finish(1, asked)
     title = state.get("set") or "Untitled"
     before = [l for l in hands("where").splitlines() if 'Window "Save"' in l]
     if before: finish(1, "a save panel is already open")

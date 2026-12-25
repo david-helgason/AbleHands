@@ -41,6 +41,8 @@ busy.folder_for(out)
 if stems: track = "All Individual Tracks"
 other = busy.claim("live", "an export")
 if other: finish(1, why=busy.words(other), busy=other)
+asked = busy.system_question()
+if asked: finish(1, why=asked)
 state = json.loads(subprocess.run([os.path.join(here, "ask"), "state"], capture_output=True, text=True).stdout or "{}")
 if not state.get("ok"): finish(1, why="the AbleHands script in Live does not answer")
 if state.get("playing"): finish(1, why="Live is playing or recording: export when it has stopped")
