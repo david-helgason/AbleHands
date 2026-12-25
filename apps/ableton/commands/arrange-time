@@ -49,6 +49,7 @@ if __name__ == "__main__":
     if kind != "signature":
         was["last_event"] = ends()
         if was["last_event"] <= at: ask({"ask": "where", "beat": was["beat"]}); finish(1, why="no clip lies after beat %g: the last one ends at %g" % (at, was["last_event"]))
+        if kind == "delete": length = min(length, was["last_event"] - at)      # Live selects nothing far beyond the end
         theirs = [c["track"] for c in ask({"ask": "yours", "content": True}).get("content", []) if any(x["end"] > at for x in c["arrangement"])]
         if theirs and "--with-yours" not in sys.argv: ask({"ask": "where", "beat": was["beat"]}); finish(1, yours=theirs, why="this would change what the user has on " + ", ".join(theirs))
     other = busy.claim("live", "arrange-time " + kind)
@@ -73,6 +74,7 @@ if __name__ == "__main__":
         wrong = row({"insert": "Create > Insert Silence", "delete": "Edit > Delete Time", "duplicate": "Edit > Duplicate Time"}[kind])
         if wrong: fail(wrong)
         end = was["last_event"]; want = moved(kind, at, length, end) if end >= at + length or kind == "insert" else None
+        ask({"ask": "where", "loop_start": 0, "loop_length": 1})       # the loop brace counts too, when it stands beyond the last clip
         for _ in range(8):
             got = ends()
             if (abs(got - want) < 0.01 if want is not None else got <= at + 0.01): break

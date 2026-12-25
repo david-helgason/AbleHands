@@ -69,7 +69,7 @@ were made are in `reference/`.
 - **Live's menu can change the whole Arrangement in the background:** with the Arrangement shown, set the loop's place by script, then Edit > Select Loop
   selects those beats on every track, and Insert Silence, Delete Time, Duplicate Time and Consolidate act on them. A new time signature opens a text field that must
   be confirmed; Live's script reads the signature at the playhead only.
-- **`last_event` is the playhead when that stands beyond the last clip.** Move it to the start before reading where the song ends. Automation alone does not count.
+- **`last_event` is the playhead, or the loop's end, when that stands beyond the last clip.** Move both to the start before reading where the song ends. Automation alone does not count.
 - **An export leaves muted clips out, and a track's playing Session clip too when Live is stopped.** So `render --fast` mutes what lies on the seats and unmutes
   it afterwards; nothing is deleted (tried with a sounding, a muted and a playing Session clip, and with the render stopped halfway). In real time `render`
   still replaces the clips on the seats.

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.3.132 (2026-12-25)
+
+- Ableton Live: `arrange-time delete` no longer reports a failure when it takes away the end of the song; the time was removed all along.
+
 ## 0.3.131 (2026-12-25)
 
 - Ableton Live: `arrange-time` adds empty beats anywhere in the Arrangement, removes or repeats a stretch of it, and sets or removes a time signature change, as
