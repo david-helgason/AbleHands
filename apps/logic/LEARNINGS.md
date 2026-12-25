@@ -80,6 +80,8 @@ Longer measurements and how they were made are in `reference/`.
 - A new track is inserted below the selected one.
 - **Rows of the Track, View and Window menus change their names when the menu is opened:** "Hide/Show Selected Tracks" becomes "Hide Selected Track",
   "View > Mixer" becomes "Hide Mixer". A recipe that uses one names every form.
+- **Logic can lock a track:** Track > Configure Track Header… has a box Protect, which puts a lock button ("Track Protect") into every header. The box
+  takes a press; the lock button itself did not turn on when pressed on a track without regions, as other header buttons. Not used.
 - **Sort Tracks by Instrument Name is the A to Z order of the names on the headers.** Track Name, in the same menu, did nothing.
 - **A looped region is millions of points wide.** Its menu opens at its start, not at its middle, and so does that of any region longer than the window.
 - **A region's right-click menu** (`choose-path` with `"own_menu": true`) holds what the menu bar does not: Split at Playhead, Join, Repeat, Trim, Convert.

@@ -1,5 +1,16 @@
 # Changes
 
+## 0.3.130 (2026-12-25)
+
+- Ableton Live: tracks the user edits. `yours mark TRACK` puts " (yours)" at the end of a track's name; from then on every question that would change its clips,
+  notes, sounds, fader or controls is refused, with `"yours": true` in the answer. The user can also type or remove the mark in Live. Programs go on using the
+  name without the mark. Playing the track (mute, solo, style, starting clips) stays possible.
+- `yours changes` says what the user changed on those tracks since the last look: notes added and removed, clips moved, sounds, fader, controls.
+- `render` in real time refuses while a track is marked, since it would replace its clips; `--fast` leaves them and names them under `yours_not_heard`.
+- Logic Pro: the same mark. `rename-track` a track to "NAME (yours)": recipes and commands that find a track by its name no longer find it, and `clear-regions`,
+  which deletes the regions of the whole project, stops before doing anything.
+- The control script is version 56: run `apps/ableton/commands/reload`, or restart Live after installing it.
+
 ## 0.3.129 (2026-12-25)
 
 - Ableton Live: `render --fast` keeps the clips that lie on the instrument tracks. Before, it deleted them all, in the Arrangement and in Session slots. Now it

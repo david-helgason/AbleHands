@@ -65,6 +65,13 @@ for what, job in {"channel 17": {"notes": [[0, 60, 90, 1, 17]]}, "pitch 200": {"
 sustain = function("apps/ableton/commands/render", "sustain")
 notes = [[60, 0, 1, 90], [64, 1, 1, 90], [60, 2, 1, 90], [67, 6, 1, 90]]
 check("pedal: held to its lift, cut where the key is struck again", sustain(notes, [[0, 127], [4, 0]]), [[60, 0, 2, 90], [64, 1, 3, 90], [60, 2, 2, 90], [67, 6, 1, 90]])
+differences = function("apps/ableton/commands/yours", "differences")
+def track(at=0, notes=(), fader="0.0 dB"): return {"arrangement": [{"name": "A", "at": at, "end": at + 4, "muted": False, "notes": [list(n) for n in notes]}], "session": [], "devices": ["X"], "controls": {"Track Volume": fader}}
+one, two = [60, 0, 1, 90, 0], [62, 1, 1, 90, 0]
+check("the user's track: nothing changed", differences(track(0, [one]), track(0, [one])), [])
+check("the user's track: a note changed", differences(track(0, [one]), track(0, [two])), [{"clip": "A", "at": 0, "notes_added": [two], "notes_removed": [one]}])
+check("the user's track: a clip moved", differences(track(0, [one]), track(8, [one])), [{"clip": "A", "moved": {"at": [0, 8]}}])
+check("the user's track: the fader moved", differences(track(), track(fader="-3.0 dB")), [{"control": "Track Volume", "was": "0.0 dB", "is": "-3.0 dB"}])
 check("pedal: none", sustain(notes, []), notes)
 check("pedal: pressed after the key was let go", sustain(notes, [[1.5, 127], [3.5, 0]])[0], [60, 0, 1, 90])
 check("pedal: never lifted", sustain(notes, [[0, 127]])[1], [64, 1, 6, 90])

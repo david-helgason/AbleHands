@@ -1,12 +1,19 @@
 {
  "name": "Delete every region in the project",
  "risk": "final",
- "what": "Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds, mixer settings and track automation stay.",
+ "what": "Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds, mixer settings and track automation stay. Stops before anything when a track is marked (yours) in its name.",
  "needs": [],
  "needs_front": true,
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-regions": "6a4df3dd"}}],
  "unsettled": "Seen on Logic 13.0.1: with the project window main, Edit > Select > All selects the regions in the Tracks area and Edit > Delete removes them. Both rows are greyed with Logic behind. With no region selected Edit > Delete deletes the selected track (seen 2026-12-24, in a project without regions): so both rows are pressed only when there is a region, and Delete only once one is selected. The Edit menu changes with the keyboard focus: with the Mixer open it has no Edit > Select > All for regions, so the Mixer is hidden first (and left hidden).",
  "steps": [
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 0,
+   "note": "a track whose name ends in (yours) is the user's: its regions must stay",
+   "find": {"kind": "LayoutItem", "name_has": "(yours)", "nth": 1, "in": [{"kind": "Group", "name": "Tracks header"}]}
+  },
   {
    "do": "ensure",
    "note": "with the Mixer open the keyboard focus is there and the Edit menu is the Mixer's (no Select > All for regions)",

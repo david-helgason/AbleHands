@@ -33,7 +33,8 @@ takes) and the recorded file goes to the Trash. Seats are switched to monitoring
 own clips) and back to In afterwards. Live's main volume plays no part: the recording is taken
 before it. In real time the clips that lie on the instrument tracks, in the Arrangement and in Session
 slots, are REPLACED and not put back; with --fast they are only muted for the export and stay as they
-were. A solo, a muted "Mix" and the loop are taken off for the render and put back ("set_aside" in the answer);
+were. Tracks the user marked as theirs ("(yours)" in the name) are never replaced: with any in the set a
+render needs --fast, and "yours_not_heard" names them, since the file plays the notes given. A solo, a muted "Mix" and the loop are taken off for the render and put back ("set_aside" in the answer);
 "all_silent" says that the file holds no sound. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
@@ -199,6 +200,8 @@ for c in job.get("companions", []):                  # second tracks for short n
 state = ask({"ask": "state"}); have = [t["name"] for t in state["tracks"]]
 unknown = [s for s in seats if s not in have]
 if unknown: fail("the set has no track called " + ", ".join(unknown))
+theirs = [t["name"] for t in state["tracks"] if t.get("yours")]      # the user's own tracks: never written to
+if theirs and "--fast" not in sys.argv: fail("the user edits " + ", ".join(theirs) + ": a render in real time would replace the clips there; use --fast, which leaves them")
 all_seats = [t["name"] for t in state["tracks"] if t.get("midi") and t.get("devices")]   # a MIDI track with no instrument makes no sound and cannot play into Mix
 muted = [t["name"] for t in state["tracks"] if t.get("midi") and t.get("mute")] + [c["name"] for c in job.get("companions", [])]
 for _ in range(3):
@@ -264,7 +267,7 @@ if fast:
             for c in r["clips"]:
                 if c["muted"]: continue
                 quiet.append((name, c["at"]))
-                if not ask({"ask": "clips", "track": name, "act": "mute", "at": c["at"], "on": True}).get("ok"): fail("%s: its clip at beat %g could not be muted" % (name, c["at"]))
+                if not ask({"ask": "clips", "track": name, "act": "mute", "at": c["at"], "on": True, "anyway": True}).get("ok"): fail("%s: its clip at beat %g could not be muted" % (name, c["at"]))
         for name, notes in seats.items():
             if not notes: continue
             r = ask({"ask": "stage", "track": name, "length": end + tail * tempo / 60.0, "notes": notes, "moves": [[m[0], m[2], m[3]] for m in moves if m[1] == name]}, "60")
@@ -278,7 +281,7 @@ if fast:
         signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)
         ask({"ask": "unstage"}, "60")
         for name, at in quiet:
-            if not ask({"ask": "clips", "track": name, "act": "mute", "at": at, "on": False}).get("ok"): still_muted.append([name, at])
+            if not ask({"ask": "clips", "track": name, "act": "mute", "at": at, "on": False, "anyway": True}).get("ok"): still_muted.append([name, at])
         if still_muted: print("clips left muted (track, beat): %s" % still_muted, file=sys.stderr)
     if not out.get("done"): fail("export: " + str(out.get("why")))
     silent = None
@@ -286,7 +289,8 @@ if fast:
         silent = sorted(n for n in seats if seats[n] and (n not in out["seat_files"] or busy.silent(out["seat_files"][n])))     # under -80 dBFS
     print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "took": round(time.time() - began, 1), "staging": round(staged, 1), "export": out.get("export_seconds"), "seats": sorted(seats),
                       "unplaced_channels": job.get("unplaced_channels", []), "styles_played_as_normal": job.get("styles_played_as_normal", []),
-                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files"), "all_silent": busy.silent(args[1]), "set_aside": set_aside}, ensure_ascii=False))
+                      "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files"), "all_silent": busy.silent(args[1]), "set_aside": set_aside,
+                      **({"yours_not_heard": theirs} if theirs else {})}, ensure_ascii=False))       # the file plays the notes given, not what the user has on those tracks
     sys.exit(0)
 r = {}
 def to_trash(path):                      # a raw take Live recorded for this render, never another file

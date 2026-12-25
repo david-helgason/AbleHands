@@ -45,6 +45,8 @@ Before you act:
 - **Claim the app** for work that takes several commands: `./busy.py take live "what" --minutes 10`, and `./busy.py
   release live` after. Commands that change the set or press things on screen claim it themselves, and refuse while
   another program holds it.
+- **Tracks ending in "(yours)" belong to the user:** nothing writes to them (`apps/ableton/commands/yours`). Every other track may be rewritten. Do not send
+  `anyway=true` unless the user asked for that change to that track.
 - **Look at what is open:** is it playing, whose set is it, does it have unsaved work? Try things in a scratch set
   (`live-open --new NAME`).
 - Do not pick sounds for the user unless asked. Say what is missing.

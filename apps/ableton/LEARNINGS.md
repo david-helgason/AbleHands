@@ -64,6 +64,8 @@ were made are in `reference/`.
   leaves Live recording. One render at a time: two would share the tracks.
 - **A render leaves** its notes in the Arrangement on the seats, and any "SEAT short" track it had to make. None is heard
   live. Nothing breaks if the set is not saved.
+- **Live has no lock for a track that a script could set.** Freezing comes closest, and it also stops the script. So the user's tracks are marked in their names
+  (`yours`), and the control script refuses to write to them. The mark cannot stop the user from editing other tracks.
 - **An export leaves muted clips out, and a track's playing Session clip too when Live is stopped.** So `render --fast` mutes what lies on the seats and unmutes
   it afterwards; nothing is deleted (tried with a sounding, a muted and a playing Session clip, and with the render stopped halfway). In real time `render`
   still replaces the clips on the seats.

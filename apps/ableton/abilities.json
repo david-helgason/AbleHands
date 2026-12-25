@@ -28,7 +28,8 @@
    ["Read how loud each track is and how hard the audio engine works", ["ask:meters", "ask:load"]]
   ]},
   {"group": "Tracks, clips and notes", "items": [
-   ["Make, rename, duplicate and delete tracks", ["ask:new", "ask:rename", "ask:duplicate", "ask:delete"]],
+   ["Hand tracks to the user, keep everything else off them, and say what they changed there", ["yours", "ask:yours"]],
+    ["Make, rename, duplicate and delete tracks", ["ask:new", "ask:rename", "ask:duplicate", "ask:delete"]],
    ["Choose where a track's signal comes from and goes", ["ask:route", "ask:monitor", "ask:arm"]],
    ["Write notes into a clip or the Arrangement", ["ask:clip", "ask:arrange"]],
    ["Read, quantize and transpose the notes of a clip", ["ask:notes", "ask:edit"]],

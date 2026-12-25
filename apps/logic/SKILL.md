@@ -16,6 +16,8 @@ the result. This file is how to work. The rest is in two places; read them when 
 
 - **[`ABILITIES.md`](ABILITIES.md): what can be done.** Every recipe with its arguments and every command, grouped by what
   a person would ask for. Look here before writing anything new. It is long: search it for the word you need.
+- **Tracks ending in "(yours)" belong to the user:** do not change them. Mark one with `rename-track` ("Violins I" to "Violins I (yours)"), take it back by
+  renaming it again. Finding a track by its plain name then fails, which is meant; do not go round it by the number.
 - **[`LEARNINGS.md`](LEARNINGS.md): what Logic does.** What will trip you, by subject. Read the section that fits before you touch
   that part of Logic, and first when something behaves strangely.
 

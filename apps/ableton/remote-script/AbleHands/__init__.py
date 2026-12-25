@@ -14,6 +14,7 @@ Questions ("ask"):
                               write notes into a Session clip (and start it)
   arrange track=NAME start=BEAT length=BEATS notes=[...] [replace=true]   the same into the Arrangement
                               (replace: first remove the track's clips; with no notes, only that)
+  yours   [mark=NAME] [release=NAME] [content=true]   the tracks the user edits (" (yours)" ends their name); nothing else writes to them
   monitor track=NAME state=In|Auto|Off
   sound   track=NAME name=TEXT [in=sounds|instruments|packs]  replace the track's devices by a browser sound
   browse  in=packs [path=[...]]                               list names in Live's browser
@@ -28,14 +29,15 @@ Questions ("ask"):
   explore code=PYTHON          learning only, and only while a marker file exists (see below)
   play / stop / tempo bpm=N
 """
-import json, socket
+import json, re, socket
 
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 55
+VERSION = 56
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
+YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
 
 
 def create_instance(c_instance):
@@ -73,12 +75,12 @@ class AbleHands(ControlSurface):
         for t in self.song().tracks:
             try:
                 if not t.has_midi_input or not len(t.devices): continue
-                n = self._seat_channels().get(t.name)
+                n = self._seat_channels().get(self._called(t))
                 if n is None: continue
                 for controller, knob in KNOB_CONTROLLERS.items():
                     p = next((p for p in t.devices[0].parameters if p.name == knob), None)
                     if p is not None and Live.MidiMap.map_midi_cc(midi_map_handle, p, n, controller, Live.MidiMap.MapMode.absolute, True):
-                        self._mapped.append([t.name, n + 1, controller, knob])
+                        self._mapped.append([self._called(t), n + 1, controller, knob])
             except Exception as e:
                 self.log_message("AbleHands: midi map, %s: %r" % (t.name, e))
 
@@ -90,7 +92,7 @@ class AbleHands(ControlSurface):
             try:
                 if not t.has_midi_input: continue
                 name = t.input_routing_channel.display_name
-                if name.startswith("Ch. "): known[t.name] = int(name[4:]) - 1
+                if name.startswith("Ch. "): known[self._called(t)] = int(name[4:]) - 1
             except Exception:
                 pass
         return known
@@ -147,7 +149,8 @@ class AbleHands(ControlSurface):
     # --- looking ---
 
     def _track(self, t):
-        d = {"name": t.name, "midi": bool(t.has_midi_input), "devices": [x.name for x in t.devices]}
+        d = {"name": self._called(t), "midi": bool(t.has_midi_input), "devices": [x.name for x in t.devices]}
+        if self._is_yours(t): d["yours"] = True
         if t.has_midi_input:
             d["input"] = t.input_routing_type.display_name
             d["channel"] = t.input_routing_channel.display_name
@@ -169,10 +172,7 @@ class AbleHands(ControlSurface):
         return "Ch. %d" % int(n)
 
     def _find(self, seat):
-        for t in self.song().tracks:
-            if t.name == seat["name"]:
-                return t
-        return None
+        return self._named(seat["name"])
 
     def _seat_report(self, seat):
         t = self._find(seat)
@@ -201,7 +201,7 @@ class AbleHands(ControlSurface):
         def listed(t):
             return [{"name": c.name, "at": round(c.start_time, 4), "end": round(c.end_time, 4), "kind": "MIDI" if c.is_midi_clip else "audio", "muted": bool(c.muted),
                      "looping": bool(c.looping), **({} if c.is_midi_clip else {"warping": bool(c.warping)})} for c in t.arrangement_clips]
-        if not do: return {"ok": True, "track": t.name, "clips": listed(t)}
+        if not do: return {"ok": True, "track": self._called(t), "clips": listed(t)}
         if do not in ("move", "copy", "split", "trim", "join", "mute"): return no("act is one of move, copy, split, trim, join, mute")
         if t.is_frozen: return no("%s is frozen" % t.name)
         def in_way(t, a, b, but=()): return [c.name or "a clip" for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001 and c not in but]
@@ -271,7 +271,7 @@ class AbleHands(ControlSurface):
             else: target.duplicate_clip_to_arrangement(c, to); t.delete_clip(c)
         else:
             for i in range(times): target.duplicate_clip_to_arrangement(c, to + i * long)
-        return {"ok": True, "track": target.name, "clips": listed(target)}
+        return {"ok": True, "track": self._called(target), "clips": listed(target)}
 
     @staticmethod
     def _not_plain(c):
@@ -284,11 +284,11 @@ class AbleHands(ControlSurface):
     def _unused(self, q):
         song = self.song()
         empty = [t for t in song.tracks if not t.is_foldable and not any(s.has_clip for s in t.clip_slots) and not len(t.arrangement_clips)]
-        names = [t.name for t in empty]; gone = []
+        names = [self._called(t) for t in empty]; gone = []
         for name in q.get("delete") or []:
-            if names.count(name) != 1 or [t.name for t in song.tracks].count(name) != 1: return {"ok": False, "why": "%s is not the name of just one track without clips; nothing deleted" % name, "unused": names}
+            if names.count(name) != 1 or [self._called(t) for t in song.tracks].count(name) != 1: return {"ok": False, "why": "%s is not the name of just one track without clips; nothing deleted" % name, "unused": names}
         for name in q.get("delete") or []:
-            song.delete_track([t.name for t in song.tracks].index(name)); gone.append(name)
+            song.delete_track([self._called(t) for t in song.tracks].index(name)); gone.append(name)
         return {"ok": True, "unused": [n for n in names if n not in gone], "deleted": gone}
 
     # --- changing ---
@@ -330,7 +330,84 @@ class AbleHands(ControlSurface):
         return None
 
     def _named(self, name):
-        return next((t for t in self.song().tracks if t.name == name), None)
+        """The track of that name; a track marked as the user's is found with and without the mark."""
+        tracks = list(self.song().tracks)
+        return next((t for t in tracks if t.name == name), None) or next((t for t in tracks if self._is_yours(t) and self._plain(t.name) == name), None)
+
+    # --- the user's tracks: marked by " (yours)" at the end of the track's name, here or by hand in Live ---
+
+    @staticmethod
+    def _plain(name): return re.sub(r"\s*\(yours\)\s*$", "", name, flags=re.I)
+
+    def _is_yours(self, t): return self._plain(t.name) != t.name
+
+    def _called(self, t):
+        """A track's name without the mark, as programs know it (with it, when another track has the plain name)."""
+        plain = self._plain(t.name)
+        return t.name if plain == t.name or any(x.name == plain for x in self.song().tracks) else plain
+
+    # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
+    # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
+    WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
+              "clips": ("act",), "clipset": ("set",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "device": ("set",), "params": ("set",), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
+
+    def _hands_off(self, q):
+        """Why a question may not be carried out: it would change a track the user has marked as theirs. None when it may. anyway=true passes: for the user's own
+        word about that track, and for a change that is put back at once (a render's muted clips)."""
+        ask = q.get("ask")
+        if q.get("anyway"): return None
+        names = []
+        if ask in self.WRITES and (self.WRITES[ask] is None or any(k in q for k in self.WRITES[ask])) and not (ask == "take" and not q.get("on")):
+            if not (ask == "clips" and q["act"] == "copy"): names.append(q.get("track"))
+            if q.get("to_track"): names.append(q["to_track"])
+            elif ask == "clips" and q["act"] == "copy": names.append(q.get("track"))
+        if ask == "unused": names += q.get("delete") or []
+        if ask == "macro" and q.get("name") == self.FADER and "value" in q: names.append(q.get("track"))
+        if ask == "record": names.append(q.get("into", "Render"))
+        found = [self._named(n) for n in names if isinstance(n, str)]
+        if ask == "scenes" and "remove" in q:
+            i = next((i for i, sc in enumerate(self.song().scenes) if (i == q["remove"] if isinstance(q["remove"], int) else sc.name == q["remove"])), None)
+            if i is not None: found += [t for t in self.song().tracks if not t.is_foldable and t.clip_slots[i].has_clip]
+        for t in found:
+            if t is not None and self._is_yours(t): return "%s is the user's track (marked in its name): left as it is" % self._called(t)
+        return None
+
+    def _content(self, t):
+        """What a track holds, for telling later what the user changed: clips with their notes, sounds, fader, pan and the devices' controls (not those that
+        automation or a player moves)."""
+        def clip(c):
+            d = {"name": c.name, "from": round(c.loop_start, 4), "to": round(c.loop_end, 4), "looping": bool(c.looping), "muted": bool(c.muted)}
+            if c.is_midi_clip:
+                d["notes"] = sorted([n.pitch, round(n.start_time, 4), round(n.duration, 4), round(n.velocity, 1), int(n.mute)] for n in c.get_notes_extended(0, 128, -100000.0, 200000.0))
+            else: d["file"] = c.file_path; d["gain"] = round(c.gain, 4)
+            return d
+        out = {"track": self._called(t), "arrangement": [dict(clip(c), at=round(c.start_time, 4), end=round(c.end_time, 4)) for c in t.arrangement_clips],
+               "session": [dict(clip(s.clip), slot=i) for i, s in enumerate(t.clip_slots) if s.has_clip], "devices": [d.name for d in t.devices], "controls": {}}
+        m = t.mixer_device
+        def note(name, p):
+            if not int(p.automation_state): out["controls"][name] = str(p)
+        if t.has_audio_output: note("Track Volume", m.volume); note("Pan", m.panning)
+        for r, p in zip(self.song().return_tracks, m.sends): note("Send " + r.name, p)
+        for i, d in enumerate(t.devices):
+            for p in d.parameters:
+                if i or p.name not in KNOB_CONTROLLERS.values(): note("%s: %s" % (d.name, p.name), p)
+        return out
+
+    def _yours(self, q):
+        for key, on in (("mark", True), ("release", False)):
+            if key not in q: continue
+            t = self._named(q[key])
+            if t is None: return {"ok": False, "why": "no track called %s" % q[key]}
+            plain = self._plain(t.name)
+            if on and not self._is_yours(t): t.name = plain + YOURS
+            elif not on and self._is_yours(t):
+                if any(x.name == plain for x in self.song().tracks): return {"ok": False, "why": "another track is called %s" % plain}
+                t.name = plain
+        mine = [t for t in self.song().tracks if self._is_yours(t)]
+        out = {"ok": True, "yours": [self._called(t) for t in mine]}
+        if q.get("content"): out["content"] = [self._content(t) for t in mine if not isinstance(q["content"], str) or self._called(t) == q["content"]]
+        return out
 
     @staticmethod
     def _amount(text):
@@ -375,13 +452,14 @@ class AbleHands(ControlSurface):
             elif t.input_routing_channel.display_name != "Ch. %d" % q["channel"]:
                 self._route(t, "input_routing_channel", "Ch. %d" % q["channel"]); did.append("channel %d" % q["channel"])
             if t.current_monitoring_state != 0: t.current_monitoring_state = 0
-        t.mixer_device.volume.value = float(q["volume"]) if q.get("volume") is not None else seat.mixer_device.volume.value
-        t.mixer_device.panning.value = seat.mixer_device.panning.value
+        if not self._is_yours(t): t.mixer_device.volume.value = float(q["volume"]) if q.get("volume") is not None else seat.mixer_device.volume.value
+        if not self._is_yours(t): t.mixer_device.panning.value = seat.mixer_device.panning.value
         if t.output_routing_type.display_name != seat.output_routing_type.display_name:
             self._route(t, "output_routing_type", seat.output_routing_type.display_name)
         if not len(t.devices) or t.devices[0].name != q["sound"]:
             found = self._search(self.application().browser.sounds, q["sound"], 0, [0])
             if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["sound"]}
+            if self._is_yours(t): return {"ok": False, "yours": True, "why": "%s is the user's track (marked in its name): its sound stays" % q["name"]}
             for i in reversed(range(len(t.devices))): t.delete_device(i)
             self.song().view.selected_track = t
             self.application().browser.load_item(found); did.append("loaded %s" % found.name)
@@ -507,7 +585,7 @@ class AbleHands(ControlSurface):
         return answer
 
     YESNO = ("on", "off", "do", "loop", "metronome", "punch_in", "punch_out", "overdub", "reenable", "delete", "clear", "stop", "all", "fire", "replace", "over",
-             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted")
+             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted", "anyway")
 
     def _wrong(self, q):
         """What is wrong with the form of a question, or None. Text like "off" counts as yes in Python: it becomes what it says, anything else is refused."""
@@ -529,12 +607,12 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "clipset", "place", "edit", "clips", "unused", "audio", "warp", "insert", "remove", "automate")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "audio", "warp", "insert", "remove", "automate")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
         single step. Only for what edits tracks and clips: a knob turned while playing would fill the undo history."""
-        if q.get("ask") not in self.ONE_STEP: return self._answer(q)
+        if q.get("ask") not in self.ONE_STEP or (q["ask"] == "yours" and "mark" not in q and "release" not in q): return self._answer(q)
         self.song().begin_undo_step()
         try: return self._answer(q)
         finally: self.song().end_undo_step()
@@ -543,6 +621,10 @@ class AbleHands(ControlSurface):
         ask = q.get("ask")
         wrong = self._wrong(q)
         if wrong: return {"ok": False, "why": wrong}
+        theirs = self._hands_off(q)
+        if theirs: return {"ok": False, "yours": True, "why": theirs}
+        if ask == "yours": return self._yours(q)   # the user's own tracks, marked " (yours)" in the track's name: lists them; mark=NAME, release=NAME; content=true|NAME adds all they hold.
+            # Whatever would change a marked track is refused with "yours": true in the answer, unless the question says anyway=true
         if ask == "state": return self._state()   # tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter
         if ask == "ready": return self._ready(q["seats"])   # how the set measures against a seat plan: seats=[...]. Changes nothing; used by live-ready
         if ask == "setup": return self._setup(q["seats"])   # makes the tracks of a seat plan and sets their input, channel, monitoring and instrument: seats=[...]; used by live-ready --fix and live-seats
@@ -597,11 +679,11 @@ class AbleHands(ControlSurface):
             # track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] moves=[[beat, KNOB, value], ...]
             # The seat itself is left alone: Arrangement automation cannot be deleted by a script, but a track can.
             import Live
-            song = self.song(); names = [x.name for x in song.tracks]
-            if q["track"] not in names: return {"ok": False, "why": "no track called %s" % q["track"]}
+            song = self.song(); own = self._named(q["track"])
+            if own is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             # Read before the copy is made: an ask with something missing leaves no half-made copy.
             float(q["length"]); [(int(n[0]), float(n[1]), float(n[2])) for n in q["notes"]]
-            i = names.index(q["track"]); stood = dict((m[1], getattr(self._knob(song.tracks[i], m[1]), "value", None)) for m in q.get("moves", []))
+            i = list(song.tracks).index(own); stood = dict((m[1], getattr(self._knob(song.tracks[i], m[1]), "value", None)) for m in q.get("moves", []))
             song.duplicate_track(i); t = song.tracks[i + 1]
             t.name = q["track"] + " ~export"; t.mute = False; t.current_monitoring_state = 1      # Auto: plays its clips, not the live notes
             for old_clip in list(t.arrangement_clips): t.delete_clip(old_clip)
@@ -669,18 +751,19 @@ class AbleHands(ControlSurface):
                 for d in t.devices: params += list(d.parameters)
                 names = [p.name for p in params if int(p.automation_state) != 0]
                 names += ["Send " + r.name for r, p in zip(self.song().return_tracks, t.mixer_device.sends) if int(p.automation_state) != 0]
-                if names: found.append([t.name, names])
+                if names: found.append([self._called(t), names])
             return {"ok": True, "automated": found, "automation_arm": bool(self.song().session_automation_record)}
         if ask == "knobs":        # several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume")
-            missing = []
+            missing = []; left = []
             for track, name, value in q["set"]:
                 t = self._named(track)
+                if name == self.FADER and t is not None and self._is_yours(t) and not q.get("anyway"): left.append(track); continue
                 p = self._knob(t, name) if t is not None else None
                 if p is None: missing.append("%s/%s" % (track, name))
                 else: self._turn(p, max(p.min, min(p.max, float(value))))
-            return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else ""}
+            return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else "", **({"left_alone": left} if left else {})}
         if ask == "meters":    # how loud each track is right now (0..1), by name
-            return {"ok": True, "meters": {t.name: round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
+            return {"ok": True, "meters": {self._called(t): round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
         if ask == "remap":     # build the controller map again (after tracks or sounds changed) and say what the last map held
             self.request_rebuild_midi_map()
             return {"ok": True, "was_mapped": getattr(self, "_mapped", None)}
@@ -740,8 +823,8 @@ class AbleHands(ControlSurface):
                 if item is None: return {"ok": False, "why": "nothing called %s there" % step}
             return {"ok": True, "names": [c.name + ("/" if c.is_folder else "") for c in item.children][:400]}
         if ask == "delete":       # deletes a track: track=NAME (a return track too, by its full name, "C-NAME")
-            for i, t in enumerate(self.song().tracks):
-                if t.name == q["track"]: self.song().delete_track(i); return {"ok": True}
+            t = self._named(q["track"])
+            if t is not None: self.song().delete_track(list(self.song().tracks).index(t)); return {"ok": True}
             for i, t in enumerate(self.song().return_tracks):
                 if t.name == q["track"]: self.song().delete_return_track(i); return {"ok": True}
             return {"ok": False, "why": "no track called %s" % q["track"]}
@@ -790,7 +873,7 @@ class AbleHands(ControlSurface):
             return {"ok": True, "result": repr(space["result"])[:60000]}
         if ask in ("solo", "arm"):   # solo or record arm: track=NAME [on=true|false]; solo with only=true takes every other track's solo off
             every = list(self.song().tracks) + (list(self.song().return_tracks) if ask == "solo" else [])     # a solo on a return silences the tracks too
-            t = next((x for x in every if x.name == q["track"]), None)
+            t = self._named(q["track"]) or next((x for x in every if x.name == q["track"]), None)
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             if ask == "arm" and not t.can_be_armed: return {"ok": False, "why": "%s cannot be armed" % t.name}
             if "on" in q:
@@ -798,7 +881,7 @@ class AbleHands(ControlSurface):
                     for other in every:
                         if other != t and other.solo: other.solo = False
                 setattr(t, ask, bool(q["on"]))
-            return {"ok": True, ask: bool(getattr(t, ask)), "soloed": [x.name for x in every if x.solo]}
+            return {"ok": True, ask: bool(getattr(t, ask)), "soloed": [self._called(x) for x in every if x.solo]}
         if ask == "where":        # the transport: playhead (beats), playing, loop, song length, last event, time signature, metronome, tempo, count-in. Sets what is given first: beat=N
             # (playhead) loop=true|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true|false launch="1 bar" (Session launch grid, "none" to
             # "1/32") record_quantize="1/16" scale=["D", "Minor"] swing=0.3 punch_in= punch_out= overdub= (Arrangement MIDI overdub) reenable=true (automation that
@@ -1327,7 +1410,7 @@ class AbleHands(ControlSurface):
             app = self.application()
             r = {"ok": True, "average": getattr(app, "average_process_usage", None), "peak": getattr(app, "peak_process_usage", None)}
             if q.get("tracks"):   # each track's share, heaviest first (Live's own measure of it; near 0 while stopped)
-                r["tracks"] = sorted(([t.name, round(getattr(t, "performance_impact", 0.0), 4)] for t in self.song().tracks), key=lambda x: -x[1])
+                r["tracks"] = sorted(([self._called(t), round(getattr(t, "performance_impact", 0.0), 4)] for t in self.song().tracks), key=lambda x: -x[1])
             return r
         if ask == "play":      # [beat=N]: from that beat; [arrangement=true]: first give the Arrangement back the tracks that Session clips took over
             song = self.song()

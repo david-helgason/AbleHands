@@ -36,6 +36,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 
 ### Tracks, clips and notes
 
+- **Hand tracks to the user, keep everything else off them, and say what they changed there**<br>[`yours`](commands/yours) · `ask yours`
 - **Make, rename, duplicate and delete tracks**<br>`ask new` · `ask rename` · `ask duplicate` · `ask delete`
 - **Choose where a track's signal comes from and goes**<br>`ask route` · `ask monitor` · `ask arm`
 - **Write notes into a clip or the Arrangement**<br>`ask clip` · `ask arrange`
@@ -99,6 +100,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/set-info`](commands/set-info) | What a Live set file holds, read from the file itself: Live need not run, and nothing is changed | `set-info` |
 | [`apps/ableton/commands/sounds-ready`](commands/sounds-ready) | Wait until the sounds really sound: a freshly loaded one can stay silent for a minute or two | `sounds-ready` |
 | [`apps/ableton/commands/stems`](commands/stems) | Split a recording into stems with Live's own separation | `stems` |
+| [`apps/ableton/commands/yours`](commands/yours) | The tracks of the open Live set that the user edits, and what they changed there | `yours` |
 
 ## Questions to the script inside Live
 
@@ -165,4 +167,5 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `volume` | a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB). "automated" in the answer: the fader has automation, and a value set here holds over it until where with reenable=true |
 | `warp` | pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first beat, unlooped |
 | `where` | the transport: playhead (beats), playing, loop, song length, last event, time signature, metronome, tempo, count-in. Sets what is given first: beat=N (playhead) loop=true\|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true\|false launch="1 bar" (Session launch grid, "none" to "1/32") record_quantize="1/16" scale=["D", "Minor"] swing=0.3 punch_in= punch_out= overdub= (Arrangement MIDI overdub) reenable=true (automation that was overridden by hand takes over again). The answer shows the playhead and loop as they were before this call: Live moves them after it returns, so ask again to see the result |
+| `yours` | the user's own tracks, marked " (yours)" in the track's name: lists them; mark=NAME, release=NAME; content=true\|NAME adds all they hold. Whatever would change a marked track is refused with "yours": true in the answer, unless the question says anyway=true |
 | `zoom` | the Arrangement's or Session's view: direction=up\|down\|left\|right [steps=N] [view=Arranger] [scroll=true: move instead of zooming]. Live accepts it; the effect has not been looked at |

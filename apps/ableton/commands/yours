@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""The tracks of the open Live set that the user edits, and what they changed there.
+
+    apps/ableton/commands/yours                       which tracks are theirs
+    apps/ableton/commands/yours mark TRACK...         hand tracks to the user: " (yours)" goes at the end of the name
+    apps/ableton/commands/yours release TRACK...      take them back
+    apps/ableton/commands/yours changes [--who NAME] [--keep] [--follow SECONDS]
+
+Every other track belongs to the program that writes the music. A marked track is never written to:
+the control script refuses it ("yours": true in the answer). The mark is the track's name, so it is
+kept in the set, and the user can also type it or take it away in Live.
+"changes" says what is different on the marked tracks since the last look: notes added and removed,
+clips, sounds, fader, pan and the devices' controls. The first look at a track only remembers it.
+Each --who keeps a memory of its own (default "AbleHands"), so two programs do not take each other's
+news; --keep does not move the memory on. --follow looks every so many seconds and prints one JSON
+line per look that found something, until it is stopped. Changes made while nobody looks are found
+at the next look, also after Live was closed. Notes are [pitch, beat in the clip, length, velocity,
+muted]. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
+import hashlib, json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--who", "--keep", "--follow")
+here = os.path.dirname(os.path.realpath(__file__))
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "20"], capture_output=True, text=True)
+    a = json.loads(r.stdout or "{}")
+    if r.returncode: print(json.dumps({"done": False, "why": a.get("why") or r.stderr.strip()})); sys.exit(2)
+    return a
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+def opt(name, default): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+def differences(old, new):
+    """What changed on one track between two looks, as a list of plain statements and notes; empty when nothing did."""
+    out = []
+    for place, key in (("arrangement", "at"), ("session", "slot")):
+        was = {c[key]: c for c in old[place]}; now = {c[key]: c for c in new[place]}
+        gone = [k for k in was if k not in now]; come = [k for k in now if k not in was]
+        plain = lambda c: {k: v for k, v in c.items() if k not in ("at", "end", "slot")}
+        for k in list(gone):                       # the same clip somewhere else: moved
+            to = next((n for n in come if plain(now[n]) == plain(was[k])), None)
+            if to is not None: out.append({"clip": was[k]["name"], "moved": {key: [k, to]}}); gone.remove(k); come.remove(to)
+        for k in gone: out.append({"clip": was[k]["name"], "removed": {key: k}})
+        for k in come: out.append(dict({"clip": now[k]["name"], "added": {key: k}}, **({"notes": now[k]["notes"]} if "notes" in now[k] else {})))
+        for k in sorted(set(was) & set(now)):
+            a, b = was[k], now[k]; d = {}
+            for field in sorted((set(a) | set(b)) - {"notes"}):
+                if a.get(field) != b.get(field): d[field] = [a.get(field), b.get(field)]
+            left = [list(n) for n in a.get("notes", [])]; more = []
+            for n in b.get("notes", []):
+                if list(n) in left: left.remove(list(n))
+                else: more.append(list(n))
+            if more: d["notes_added"] = more
+            if left: d["notes_removed"] = left
+            if d: out.append(dict({"clip": b["name"], key: k}, **d))
+    if old["devices"] != new["devices"]: out.append({"devices": [old["devices"], new["devices"]]})
+    for name in sorted(set(old["controls"]) & set(new["controls"])):       # one that is new or gone came with its device
+        if old["controls"][name] != new["controls"][name]: out.append({"control": name, "was": old["controls"][name], "is": new["controls"][name]})
+    return out
+
+def memory():
+    state = ask({"ask": "state"}); which = state.get("file") or state.get("set") or "untitled"
+    folder = os.path.expanduser("~/Library/Application Support/AbleHands/yours"); os.makedirs(folder, exist_ok=True)
+    return os.path.join(folder, hashlib.sha1((which + "\n" + opt("--who", "AbleHands")).encode()).hexdigest()[:16] + ".json")
+def look():
+    path = memory(); known = json.load(open(path)) if os.path.exists(path) else {}
+    a = ask({"ask": "yours", "content": True})
+    if not a.get("ok"): finish(1, why=a.get("why"))
+    now = {c["track"]: c for c in a["content"]}
+    changed = {n: d for n, d in ((n, differences(known[n], c)) for n, c in now.items() if n in known) if d}
+    new = [n for n in now if n not in known]; back = [n for n in known if n not in now]
+    if "--keep" not in sys.argv and now != known:
+        with open(path + ".new", "w") as f: json.dump(now, f)
+        os.replace(path + ".new", path)
+    return {"yours": a["yours"], "changed": changed, "first_look": new, "no_longer_yours": back}
+
+if __name__ == "__main__":
+    words = [w for i, w in enumerate(sys.argv) if i and not w.startswith("--") and sys.argv[i - 1] not in ("--who", "--follow")]
+    what = words[0] if words else "list"
+    if what == "list": a = ask({"ask": "yours"}); finish(0 if a.get("ok") else 1, **{k: v for k, v in a.items() if k != "ok"})
+    if what in ("mark", "release"):
+        if len(words) < 2: finish(1, why="name the track")
+        other = busy.claim("live", "marking tracks")
+        if other: finish(1, why=busy.words(other))
+        for name in words[1:]:
+            a = ask({"ask": "yours", what: name})
+            if not a.get("ok"): finish(1, why=a.get("why"))
+        finish(0, yours=a["yours"])
+    if what != "changes": finish(1, why="say mark, release or changes")
+    every = busy.number("--follow", 0)
+    if not every: finish(0, **look())
+    while True:
+        seen = look()
+        if seen["changed"] or seen["first_look"] or seen["no_longer_yours"]: print(json.dumps(dict(at=time.strftime("%H:%M:%S"), **seen), ensure_ascii=False), flush=True)
+        time.sleep(max(1.0, every))
