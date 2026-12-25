@@ -1,0 +1,91 @@
+{
+ "name": "Put empty bars into the song",
+ "risk": "changes",
+ "what": "Moves everything from the start of bar 'bar' on to bar 'to_bar', on every track: regions (one that lies across the place is cut in two), markers and automation. Between the two bars it is empty afterwards. The cycle range is set to these bars for it, and Cycle is off afterwards. One undo takes it all back.",
+ "needs": [
+  "bar",
+  "to_bar"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1 with MIDI regions, a marker and pan automation; audio regions, tempo and signature changes were not tried. A note held across the place is not cut and rings on into the empty bars. The project's end stays where it is (project-end). Logic asks nothing.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "show-regions": "6a4df3dd"
+   }
+  }
+ ],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-regions"
+  },
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "from_bar": "{{bar}}",
+    "to_bar": "{{to_bar}}",
+    "state": "1"
+   }
+  },
+  {
+   "do": "choose-path",
+   "note": "with regions selected only those would move",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Select > Deselect All"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Cut/Insert Time > Insert Silence at Locators"
+  },
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "from_bar": "{{bar}}",
+    "to_bar": "{{to_bar}}",
+    "state": "0"
+   }
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Insert Silence Between Locators (Global)",
+   "is": "enabled"
+  }
+ ]
+}

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.122 (2026-12-25)
+
+- Logic: new recipe `insert-bars` puts empty bars into the song; regions on every track, markers and automation move on together.
+- Logic: new recipe `copy-notes` copies the notes of some bars to another bar, as often as asked, without the clipboard.
+
 ## 0.3.121 (2026-12-25)
 
 - Logic: new recipe `project-end` moves the end of the project to a bar. The playhead and an import go no further than that.

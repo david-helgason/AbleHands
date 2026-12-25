@@ -46,6 +46,8 @@
   {"group": "Regions", "items": [
    ["Move a region to another track and bar", ["move-region"]],
    ["Quantize, transpose, loop, mute or rename one region", ["region-quantize", "region-transpose", "region-loop", "rename-region"]],
+   ["Put empty bars into the song: regions, markers and automation all move on", ["insert-bars"]],
+   ["Copy the notes of some bars to another place, several times if you like", ["copy-notes"]],
    ["Cut a region in two at a bar, join a track's regions, repeat a region", ["region-split", "regions-join", "region-repeat"]],
    ["Keep only some bars of a region; spread a region over tracks by note or MIDI channel", ["region-crop", "region-separate"]],
    ["Turn loops into real regions; name a region after its track", ["region-loops-to-copies", "region-name-by-track"]],

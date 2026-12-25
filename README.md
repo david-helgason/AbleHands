@@ -431,7 +431,7 @@ by the report.
 - **Logic-only, and harmless elsewhere:** `select` (a Mixer strip), `--each-track`, the check
   that a project was saved, and two audio-device alerts the tool answers by itself.
 - **Live-only:** `download-pack`, and the way the tool reads Live's pop-up menus.
-- **How far it is tested:** Logic has 117 recipes, each run live at least once. Live is
+- **How far it is tested:** Logic has 119 recipes, each run live at least once. Live is
   driven mostly by its script, checked by renders and meter readings. WhatsApp has three
   recipes. On other apps only looking has been tried. Nobody but the author has yet installed the
   plugin, sent a recipe back, or proven a recipe on a second version of an app.

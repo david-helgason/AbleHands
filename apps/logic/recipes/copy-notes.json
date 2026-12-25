@@ -1,0 +1,251 @@
+{
+ "name": "Copy the notes of some bars to another place",
+ "risk": "changes",
+ "what": "Copies the notes that the region 'region' on track number 'number', called 'track', has from the start of bar 'from_bar' to the start of bar 'to_bar', to bar 'at_bar', 'copies' times in a row. They come into one new region on the same track, which has the old one's name. The clipboard is not used. The locators and the playhead are moved for it, and Cycle is off afterwards.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "from_bar",
+  "to_bar",
+  "at_bar",
+  "copies"
+ ],
+ "check": [
+  "from_bar < to_bar",
+  "1 <= copies"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. Bars without notes give an empty region. Only for a project in 4/4: the check of the window's three places counts on it. Two regions of the same name on the track stop it before anything is done.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "select-region": "dad0b7fa"
+   }
+  }
+ ],
+ "if_it_fails": {
+  "from": 5,
+  "to": 11,
+  "steps": [
+   {
+    "do": "press",
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Copy MIDI Events"
+      }
+     ]
+    },
+    "any_window": true
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "state": "0"
+   },
+   "note": "the window takes its bars from the locators and the playhead"
+  },
+  {
+   "do": "run",
+   "recipe": "playhead",
+   "with": {
+    "bar": "{{at_bar}}",
+    "beat": "1"
+   }
+  },
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Copy MIDI Events…"
+  },
+  {
+   "do": "wait",
+   "timeout": 5,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "expect",
+   "note": "the left locator",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 0",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Left Locator:"
+      }
+     },
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ],
+    "value": "{{from_bar_position}}"
+   },
+   "any_window": true
+  },
+  {
+   "do": "expect",
+   "note": "the right locator",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 0",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Right Locator:"
+      }
+     },
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ],
+    "value": "{{to_bar_position}}"
+   },
+   "any_window": true
+  },
+  {
+   "do": "expect",
+   "note": "the destination",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 0",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Destination:"
+      }
+     },
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ],
+    "value": "{{at_bar_position}}"
+   },
+   "any_window": true
+  },
+  {
+   "do": "choose",
+   "find": {
+    "kind": "PopUpButton",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ]
+   },
+   "to": "Copy Merge",
+   "any_window": true
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "TextField",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ]
+   },
+   "to": "{{copies}}",
+   "confirm": true,
+   "any_window": true
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Create new Region",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ]
+   },
+   "is": "1",
+   "any_window": true
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Copy MIDI Events"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Window",
+    "name": "Copy MIDI Events"
+   },
+   "any_window": true
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Copy Events",
+   "is": "enabled"
+  }
+ ]
+}

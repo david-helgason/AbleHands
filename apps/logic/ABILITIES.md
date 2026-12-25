@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 117 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 119 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -56,6 +56,8 @@ Seen on Logic Pro 13.0.1, on one Mac. All 117 recipes were run and checked. What
 
 - **Move a region to another track and bar**<br>[`move-region`](recipes/move-region.json)
 - **Quantize, transpose, loop, mute or rename one region**<br>[`region-quantize`](recipes/region-quantize.json) · [`region-transpose`](recipes/region-transpose.json) · [`region-loop`](recipes/region-loop.json) · [`rename-region`](recipes/rename-region.json)
+- **Put empty bars into the song: regions, markers and automation all move on**<br>[`insert-bars`](recipes/insert-bars.json)
+- **Copy the notes of some bars to another place, several times if you like**<br>[`copy-notes`](recipes/copy-notes.json)
 - **Cut a region in two at a bar, join a track's regions, repeat a region**<br>[`region-split`](recipes/region-split.json) · [`regions-join`](recipes/regions-join.json) · [`region-repeat`](recipes/region-repeat.json)
 - **Keep only some bars of a region; spread a region over tracks by note or MIDI channel**<br>[`region-crop`](recipes/region-crop.json) · [`region-separate`](recipes/region-separate.json)
 - **Turn loops into real regions; name a region after its track**<br>[`region-loops-to-copies`](recipes/region-loops-to-copies.json) · [`region-name-by-track`](recipes/region-name-by-track.json)
@@ -139,6 +141,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`clear-regions`](recipes/clear-regions.json)&nbsp;⚠️ |  | Selects all regions (Edit > Select > All) and deletes them (Edit > Delete), then checks that no track has a region left. Tracks, sounds, mixer settings and track automation stay. | 13.0.1 |
 | [`close-library`](recipes/close-library.json) |  | Closes the Library (Browser) pane if it is open. Logic is slower while it is open. | 13.0.1 |
 | [`close-project`](recipes/close-project.json)&nbsp;⚠️ | `changes` | Closes the open project. changes = Don’t Save or Save answers the Save question, which comes up only when the project has unsaved changes. | 13.0.1 |
+| [`copy-notes`](recipes/copy-notes.json) | `number` `track` `region` `from_bar` `to_bar` `at_bar` `copies` | Copies the notes that the region 'region' on track number 'number', called 'track', has from the start of bar 'from_bar' to the start of bar 'to_bar', to bar 'at_bar', 'copies' times in a row. They come into one new region on the same track, which has the old one's name. The clipboard is not used. The locators and the playhead are moved for it, and Cycle is off afterwards. | 13.0.1 |
 | [`count-in`](recipes/count-in.json) | `state` | The control bar's Count In button: state 1 (on) or 0 (off). With it on, Record waits a bar before recording starts. | 13.0.1 |
 | [`count-in-length`](recipes/count-in-length.json) | `length` | Record > Count-in: 'length' is a row of that menu: None, 1 Bar, 2 Bars … 6 Bars, or beats such as 3/4. | 13.0.1 |
 | [`cycle`](recipes/cycle.json) | `from_bar` `to_bar` `state` | Sets the left locator to the start of from_bar and the right locator to the start of to_bar, and turns Cycle on (state 1) or off (0). With Cycle on, Play loops that range. | 13.0.1 |
@@ -161,6 +164,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`hide-tracks`](recipes/hide-tracks.json) | `first` `last` `before` | Hides tracks 'first' to 'last' from the Tracks area. They keep their numbers and go on sounding. 'before' is the number before 'first' (0 for track 1) and is checked not to be selected. unhide-tracks brings all hidden tracks back. | 13.0.1 |
 | [`import-midi`](recipes/import-midi.json) | `folder` `file` `tempo` | File > Import > MIDI File, goes to the home folder in the panel's sidebar, opens Music > Logic > `folder` in the list, selects `file` and presses Import: keep MIDI files in ~/Music/Logic/`folder`. Then answers Logic's tempo question with `tempo`: No keeps the project's tempo, Import Tempo takes the file's. | 13.0.1 |
 | [`import-midi-at`](recipes/import-midi-at.json) | `bar` `folder` `file` `tempo` | Puts the playhead exactly on bar `bar`, then imports `file` from ~/Music/Logic/`folder` there. `tempo` answers Logic's tempo question: No keeps the project's tempo, Import Tempo takes the file's. Each part becomes a new track. | 13.0.1 |
+| [`insert-bars`](recipes/insert-bars.json) | `bar` `to_bar` | Moves everything from the start of bar 'bar' on to bar 'to_bar', on every track: regions (one that lies across the place is cut in two), markers and automation. Between the two bars it is empty afterwards. The cycle range is set to these bars for it, and Cycle is off afterwards. One undo takes it all back. | 13.0.1 |
 | [`insert-plug-in`](recipes/insert-plug-in.json) | `track` `number` `before` `path` `plug_in` | Puts an audio plug-in on track 'track' (strip number 'number') right before the plug-in 'before', as its slot shows it. 'path' is the way through the menu (Dynamics > Limiter > Stereo), 'plug_in' the full name, checked in the window that opens, which is closed again. | 13.0.1 |
 | [`key-signature`](recipes/key-signature.json) | `key` | Chooses `key` (as the pop-up words it: "C Major", "D Minor") in the control bar and reads it back: the project's key signature at the playhead. | 13.0.1 |
 | [`load-patch`](recipes/load-patch.json) | `track` `patch` | Selects the track, finds the patch in the Browser by name and picks it, so the patch replaces the track's sound. | 13.0.1 |

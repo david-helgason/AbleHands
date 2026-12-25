@@ -328,6 +328,12 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
   from the other side, so `strip-send` walks to the level place by place: exact, and twice as fast. Both take -∞.
 - The playhead's bar and beat leave division and tick alone: go to the beginning first, then set the bar.
 - A MIDI import starts at the playhead, not at bar 1 (`import-midi-at` puts it there first).
+- **The Tracks area's own Edit menu has whole-song edits** that the main menu bar lacks while the Mixer has the keyboard: Cut/Insert Time and Copy MIDI
+  Events. "Insert Silence at Locators" with nothing selected moves everything (`insert-bars`). Cut Section and Copy Section use the clipboard, so no
+  recipe uses them; whether Repeat Section does is not known.
+- The Copy MIDI Events window takes its bars from the locators, also with Cycle off, and its destination from the playhead (`copy-notes`).
+- Opening the Marker List puts "Score Set Creation" on top of Undo. Take that back first, or undo before looking at the markers.
+- In a find, `value` and `nth` together count only the controls with that value. Find a field by its label (`right_of`) to check what it holds.
 - The project's end is the ruler's "End Marker" (`project-end`): ticks from bar 1, times 2^32. Each set moves it one beat, about 0.1 ms each. It
   takes bar 20000, has no row in Undo, may stand inside a region, and an import that runs past it moves it. "Start Marker" refuses every value.
 - After a cut Logic leaves only the second part selected. An audio region's second part is called NAME.1, or counts on when the name ends in a number.
