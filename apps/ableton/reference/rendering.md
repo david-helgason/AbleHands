@@ -71,10 +71,10 @@ along, and then it stays on the track whatever happens to the clip. So the seats
 
 ## What goes into a render
 
-- **Notes** as JSON, in the same form as `apps/logic/commands/render` takes (`{"notes": [[start s, pitch, velocity, length s, channel, style], …]}`),
-  so one file serves both apps.
-- **A style** becomes the knob position the seat plan gives it, and short styles go to the seat's second track. A style the sound has
-  nothing for is played as normal and named under `styles_played_as_normal`. A seat has one style at a time.
+- **Notes** as JSON by track: `{"tempo": 120, "seats": {"Flute": [[pitch, beat, length, velocity], …]}, "moves": […]}`. They are played as given.
+  Which style a note has, how loud it is and how early a knob turns is decided by whoever writes the file, not here.
+- **A style** is a knob move, to the position the seat plan lists for it, or the notes go to the seat's second track (`"companions"` makes it).
+  A seat has one style at a time.
 - **A MIDI file:** each channel goes to the seat the plan gives it; the others are named under `unplaced_channels`. Live's script
   interface has no tempo changes over time, so every note is placed by its real time in seconds and Live runs at 120. Checked: 4 beats at 120,
   4 beats at 60 and a 3 s tail gave 9.09 s.
@@ -146,7 +146,7 @@ To make entries land together, a note could be placed early by its seat's figure
 ## Balancing an example
 
 `apps/ableton/examples/showpiece.json` (296 notes, 38 s) uses most of this: pizzicato, tremolo, staccato, spiccato, and a chord faded out by
-controller 11, which the render turns into moves of the knob "Dynamics". It takes about 45 s with `render … --tail 3`.
+moves of the knob "Dynamics". It takes about 45 s with `render … --tail 3`.
 
 Short notes are far louder than long ones at the same velocity. What sat right there: pizzicato and brass staccato at 60 to 75, harp about 40, a flute
 tune about 45. A horn line had to lie above the string pad to be heard.

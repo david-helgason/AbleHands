@@ -61,7 +61,7 @@ Five forced quits on a scratch set:
   (Technique when absent), "floor" (the lowest key that sounds; 36 for the quartet racks) and its style positions.
 - **The `style` question** takes `"track": {name, sound, port, channel, volume}`, makes the track if it is not there, sets the
   knob and mutes the seat's other tracks, which are those whose names start with "SEAT ".
-- `render` plays a note below a track's "floor" on the seat's own sound and names its style in `styles_played_as_normal`.
+- A track's "floor" in the plan is the lowest key that sounds there: a note below it belongs on the seat's own track.
 - **A duplicated track keeps its MIDI input** even while the port does not exist. A new track gets one only while it does; a stand-in
   source of the same name is enough (`HANDS_MIDI_PORT="NAME" chsend 600`, from `apps/logic/tools/chsend.swift`).
 - The quartet's long notes take their loudness from the knob "Dynamics", so whoever plays them live must send it.

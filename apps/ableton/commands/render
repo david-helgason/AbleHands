@@ -2,7 +2,7 @@
 """Render notes through the Live set's seats to an audio file, with no export dialog:
 
     apps/ableton/commands/render NOTES.json OUT.wav [--tail SECONDS]
-    apps/ableton/commands/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE] [--plain-velocity]
+    apps/ableton/commands/render SONG.mid   OUT.wav [--tail SECONDS] [--seats FILE]
     add --fast for Live's own export instead of a real-time recording (several times faster; with
     --seat-files also one file per seat in the folder "OUT seats" and "silent_seats" in the answer; needs
     the screen unlocked and look-only off; see "Rendering and export" in LEARNINGS.md)
@@ -13,17 +13,12 @@ NOTES.json: {"tempo": 96, "seats": {"Flute": [[pitch, start beat, length in beat
 SONG.mid:   a standard MIDI file; each MIDI channel goes to the seat that the seat plan (or
             --seats FILE) gives that channel. Its tempo changes are kept: the notes are placed by
             their real time, and Live runs at a fixed 120.
-A NOTES.json in the format of apps/logic/commands/render ({"notes": [[start s, pitch, velocity, length s, channel,
-style], ...]}) is taken too: placed by real time; a style name becomes the Technique knob of a
-quartet seat where seats.json has a position for it, anything else is played as normal and named
-in the answer.
-The quartet racks' long notes ignore velocity; their loudness is the Dynamics knob. So a note's
-velocity is turned into that knob just before the note (the loudest note of a chord counts),
-unless --plain-velocity is given. Dynamics moves of the file itself (or controllers 1 and 11 in
-the Logic format) come on top, for swells inside a note.
+Everything is played as given: which style, how loud and when a knob turns is for whoever writes the
+notes. Some sounds ignore velocity (the quartet racks' long notes: their loudness is the knob
+"Dynamics"), so the file must carry the knob moves; --plain-velocity is accepted and means nothing now.
 The answer names under "silent_seats" every seat that had notes and never sounded.
 A sustain pedal is heard too: "pedal": {"Piano": [[beat, value], ...]} (down from 64), or controller
-64 in a MIDI file or in "controls". The notes are lengthened as the pedal would hold them.
+64 in a MIDI file. The notes are lengthened as the pedal would hold them.
 "moves" turn a knob of a seat's first device at a beat while the recording runs (about a tenth of
 a second exact), and the knobs are put back afterwards.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
@@ -101,56 +96,6 @@ def midi_file(path, plan):
     for tick, ch, v in sorted(feet, key=lambda e: e[0]):
         if ch in by_channel: pedal.setdefault(by_channel[ch], []).append([seconds(tick) * 2.0, v])
     return {"tempo": 120, "seats": seats, "pedal": pedal, "unplaced_channels": sorted(lost)}
-def timed_notes(data, plan):
-    """The format apps/logic/commands/render takes ({"notes": [[start s, pitch, velocity, length s, channel, style], ...],
-    "controls": [[s, controller, value, channel], ...]}) as a job: real time, in beats at 120. A style name
-    becomes a position of the seat's Technique knob where seats.json lists one for the seat's sound
-    (the nearest listed name; otherwise "normal"/"bright", 64); controllers 1 and 11 become its Dynamics knob."""
-    by_channel = {s["channel"]: s for s in plan["seats"]}; styles = plan.get("styles", {})
-    WORDS = (("pizz", "pizzicato"), ("spicc", "spiccato"), ("staccatiss", "staccatissimo"), ("stacc", "staccato"), ("short", "staccato"),
-             ("trem", "tremolo"), ("flutter", "flutter-tongue"), ("growl", "flutter-tongue"), ("flaut", "flautando"), ("harmonic", "flautando"),
-             ("pont", "sul ponticello"), ("sord", "muted"), ("mute", "muted"), ("stopped", "muted"), ("sfz", "sforzando"), ("sforz", "sforzando"), ("marcato", "sforzando"), ("accent", "sforzando"), ("tasto", "sul tasto"), ("vibrato", "vibrato"), ("hollow", "hollow"), ("air", "air"))
-    def position(table, style, pitch):
-        """(track ending, knob position, knob, the other track's table) for a style name; None when the sound has nothing like it.
-        A table's own numbers are the seat's track; a key that holds a table ("short", "quartet") is a further
-        track "SEAT KEY" with its own sound, knob and, with "floor", lowest key that sounds."""
-        low = (style or "").lower().strip(); main = table.get("knob", "Technique")
-        if not low or any(w in low for w in ("sustain", "legato", "normal", "arco")): return "", table.get("normal", 64), main, None
-        for word, name in ((low, low),) + WORDS:
-            if word in low:
-                if isinstance(table.get(name), (int, float)): return "", table[name], main, None
-                for key, other in table.items():
-                    if isinstance(other, dict) and isinstance(other.get(name), (int, float)) and name != "floor" and pitch >= other.get("floor", 0):
-                        return " " + key, other[name], other.get("knob", "Technique"), other
-        return None
-    seats = {}; moves = []; lost = set(); now = {}; unknown = set(); companions = {}
-    for n in sorted(data["notes"]):
-        seat = by_channel.get(int(n[4]))
-        if seat is None: lost.add(int(n[4])); continue
-        table = styles.get(seat["sound"]); track = seat["name"]
-        if table is not None:
-            style = n[5] if len(n) > 5 else ""; got = position(table, style, int(n[1]))
-            if got is None: unknown.add(style); got = ("", table.get("normal", 64), table.get("knob", "Technique"), None)
-            track = seat["name"] + got[0]
-            if got[0]: companions[track] = {"seat": seat["name"], "name": track, "sound": got[3]["sound"], "volume": got[3].get("volume")}
-            if now.get(track) != got[1]:
-                moves.append([max(0.0, n[0] * 2.0 - 0.3), track, got[2], got[1]]); now[track] = got[1]
-        seats.setdefault(track, []).append([int(n[1]), round(n[0] * 2.0, 4), round(max(n[3], 0.01) * 2.0, 4), int(n[2])])
-    pedal = {}
-    for c in sorted(data.get("controls", []), key=lambda c: c[0]):
-        seat = by_channel.get(int(c[3]))
-        if seat is None or int(c[1]) != 64: continue
-        for track in [seat["name"]] + [t for t, x in companions.items() if x["seat"] == seat["name"]]:
-            pedal.setdefault(track, []).append([c[0] * 2.0, c[2]])
-    last = {}
-    for c in sorted(data.get("controls", [])):
-        seat = by_channel.get(int(c[3]))
-        if seat is None or int(c[1]) not in (1, 11) or seat["sound"] not in styles or seat["sound"] in plan.get("velocity_sounds", []): continue
-        if c[0] - last.get(seat["name"], -9) < 0.3: continue          # at most three knob moves a second for a seat
-        last[seat["name"]] = c[0]; moves.append([c[0] * 2.0, seat["name"], "Dynamics", int(c[2])])
-    for m in data.get("moves", []): moves.append([m[0] * 2.0, m[1], m[2], m[3]])     # the file's own knob moves: [second, seat, knob, value]
-    return {"tempo": 120, "seats": seats, "pedal": pedal, "moves": moves, "unplaced_channels": sorted(lost), "styles_played_as_normal": sorted(unknown),
-            "companions": list(companions.values())}
 def sustain(notes, events):
     """What a sustain pedal does, written into the note lengths: a note let go while the pedal is down
     lasts until it lifts, or until the same key is struck again. events: [[beat, value], ...], down from 64."""
@@ -170,7 +115,7 @@ plan_file = sys.argv[sys.argv.index("--seats") + 1] if "--seats" in sys.argv els
 if args[0].lower().endswith((".mid", ".midi")): job = midi_file(args[0], busy.read(plan_file))
 else:
     job = busy.read(args[0])
-    if "notes" in job: job = timed_notes(job, busy.read(plan_file))
+    if "notes" in job and "seats" not in job: fail("this is the notes format of apps/logic/commands/render: here the notes go by track (\"seats\") and styles are knob moves (\"moves\")")
 def shape(job):
     """What is wrong with the notes, or None. Asked before the set is touched: a bad note used to stop a render halfway, with the set changed."""
     if not isinstance(job.get("seats"), dict): return "the notes need \"seats\": {TRACK: [[pitch, beat, length, velocity], ...]}"
@@ -239,15 +184,6 @@ for name in ([] if fast else all_seats):
 if fast: end = max((n[1] + n[2] for notes in seats.values() for n in notes), default=0.0)
 if end <= 0: fail("no notes")
 moves = [list(m) for m in job.get("moves", [])]
-if "--plain-velocity" not in sys.argv:              # the quartets' long notes ignore velocity: loudness is their Dynamics knob
-    styles = busy.read(plan_file).get("styles", {}); by_velocity = busy.read(plan_file).get("velocity_sounds", []); lead = 0.12 * tempo / 60.0
-    sound = {t["name"]: (t.get("devices") or [""])[0] for t in state["tracks"]}
-    for name, notes in seats.items():
-        if sound.get(name) not in styles or sound[name] in by_velocity: continue   # "velocity_sounds": these follow velocity themselves
-        now = None
-        for start in sorted({round(n[1], 2) for n in notes}):
-            loud = max(n[3] for n in notes if round(n[1], 2) == start)
-            if now is None or abs(loud - now) >= 4: moves.append([max(0.0, start - lead), name, "Dynamics", loud]); now = loud
 moves.sort(); before = {}; absent = set()
 for beat, seat, knob, value in moves:           # remember where each knob stood
     if (seat, knob) not in before and (seat, knob) not in absent:
@@ -288,7 +224,7 @@ if fast:
     if out.get("seat_files") is not None:        # with --seat-files: one file per seat beside the mix, and from them which seats never sounded
         silent = sorted(n for n in seats if seats[n] and (n not in out["seat_files"] or busy.silent(out["seat_files"][n])))     # under -80 dBFS
     print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "took": round(time.time() - began, 1), "staging": round(staged, 1), "export": out.get("export_seconds"), "seats": sorted(seats),
-                      "unplaced_channels": job.get("unplaced_channels", []), "styles_played_as_normal": job.get("styles_played_as_normal", []),
+                      "unplaced_channels": job.get("unplaced_channels", []), 
                       "knob_moves": len(moves), "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": silent, "seat_files": out.get("seat_files"), "all_silent": busy.silent(args[1]), "set_aside": set_aside,
                       **({"yours_not_heard": theirs} if theirs else {})}, ensure_ascii=False))       # the file plays the notes given, not what the user has on those tracks
     sys.exit(0)
@@ -368,6 +304,6 @@ def cut_lead(path):
 cut_lead(args[1])
 print(json.dumps({"done": True, "file": args[1], "seconds": round(end * 60.0 / tempo + tail, 1), "seats": sorted(seats),
                   "unplaced_channels": job.get("unplaced_channels", []),
-                  "styles_played_as_normal": job.get("styles_played_as_normal", []), "knob_moves": len(moves) + len([1 for m in job.get("moves", []) if m[0] <= 0]),
+                  "knob_moves": len(moves) + len([1 for m in job.get("moves", []) if m[0] <= 0]),
                   "knobs_not_there": sorted("%s/%s" % k for k in absent), "silent_seats": sorted(n for n in seats if seats[n] and heard.get(n, 0.0) <= 0.0),
                   "all_silent": busy.silent(args[1]), "set_aside": set_aside}, ensure_ascii=False))

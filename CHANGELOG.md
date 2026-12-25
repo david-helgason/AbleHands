@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.134 (2026-12-25)
+
+- Ableton Live: `render` plays the notes as given. It no longer turns velocity into moves of the knob "Dynamics", nor style names into knob positions: that is
+  music, and belongs to the program that writes the notes. Files with `"seats"` and `"moves"` render as before (compared: no difference). The notes format of
+  Logic's `render` is refused with a word on what to send. `--plain-velocity` is still accepted and does nothing.
+- The example `showpiece.json` carries its knob moves itself now.
+
 ## 0.3.133 (2026-12-25)
 
 - Ableton Live: `arrange-time delete` also says that it worked when it takes away the last clip and the song then ends earlier (0.3.132 missed that case).

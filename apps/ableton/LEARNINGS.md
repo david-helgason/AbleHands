@@ -84,7 +84,7 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 ## Loudness and timing
 
 - **Faders:** 0.85 is 0 dB and 1.0 is +6 dB. From 0.85 down to 0.4 each 0.15 is 6 dB. The full table is in [rendering.md](reference/rendering.md).
-- **The quartet racks ignore velocity.** Their loudness is the knob "Dynamics", so `render` turns velocity into it. The orchestral
+- **The quartet racks ignore velocity.** Their loudness is the knob "Dynamics", so a file for `render` must carry moves of that knob. The orchestral
   packs' own racks follow velocity and have no such knob.
 - **Short notes are far louder than long ones at the same velocity:** pizzicato at 100 peaked 15 dB over a full tremolo section.
 - **Sounds bloom late.** Every sampled seat starts within 25 ms of its note, but violins need 0.15 to 0.2 s and violas a

@@ -58,7 +58,7 @@ violin's vibrato hid them.
 | Timpani (half-second peaks) | -46 | -41 | -27 | -20 | -17 | 0.7 |
 
 A trumpet section reached 0 dBFS at velocity 127 with the fader at +6 dB. Loud keys (110 and up) come out 6 to 12 dB above the quartets.
-The seat plan lists these sounds under `velocity_sounds`, and `render` then leaves velocity alone.
+The seat plan lists these sounds under `velocity_sounds`, for the program that writes the notes.
 
 **Ranges of the woodwind solos:** Flute up to key 100 (103 silent), Oboe up to 91 (93 silent), Clarinet 48 to 91 (47 and 92 silent), Bassoon up to 76 (77 silent).
 
@@ -88,8 +88,7 @@ knob moves the chains' volumes.
 | Violin | -35 | -32 | -28 | -27 | -24 |
 
 Velocity 20 to 127, controller 1 and controller 11 change nothing. The short racks do follow velocity (knob "Velocity Sens.").
-So `render` turns each long note's velocity into the seat's Dynamics a little before the note; the loudest note of a chord counts, and
-`--plain-velocity` turns it off.
+So whoever writes the notes also sends the loudness as moves of that knob. A move 0.12 s before the note was early enough.
 
 **From a MIDI keyboard:** the script maps controller 1 to "Dynamics" and controller 16 to "Technique" on each quartet seat's channel, and builds the
 map again when seats or sounds change (the `remap` question lists it). Live accepted the map. **Not tried with real controllers:** Live sends
