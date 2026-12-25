@@ -2,8 +2,8 @@
 """One question to the AbleHands script inside Live:   apps/ableton/commands/ask '{"ask": "state"}'   or   apps/ableton/commands/ask state
 Prints the JSON answer; exit 2 when nothing answers. A question or an answer too long for one
 message (about 8000 bytes) travels in a file under ~/Library/Application Support/AbleHands/long,
-removed again here."""
-import json, os, socket, sys, tempfile
+removed again here, with any over an hour old that nobody came for."""
+import json, os, socket, sys, tempfile, time
 q = sys.argv[1] if len(sys.argv) > 1 else "state"
 q = json.loads(q) if q.lstrip().startswith("{") else {"ask": q}
 text = json.dumps(q).encode(); mine = None
@@ -18,6 +18,10 @@ try:
     a = json.loads(got)
     if isinstance(a, dict) and "answer_in_file" in a:
         got = open(a["answer_in_file"]).read(); os.remove(a["answer_in_file"])
+        for old in os.scandir(os.path.dirname(a["answer_in_file"])):       # answers whose asker had stopped waiting
+            if old.name.endswith(".json") and old.is_file() and time.time() - old.stat().st_mtime > 3600:
+                try: os.remove(old.path)
+                except OSError: pass
     print(got)
 except OSError: print('{"ok": false, "why": "the AbleHands script in Live does not answer"}'); sys.exit(2)
 finally:

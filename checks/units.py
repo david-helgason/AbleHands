@@ -114,20 +114,21 @@ del env["ABLEHANDS_BUSY_PID"]
 json.dump({"app": "live", "who": "Musicologist", "what": "gone", "pid": 999999}, open(claim, "w"))
 check("busy: a dead program's claim lapses", py("print(busy.holder('live'))").stdout.strip(), "None")
 # many at once, with a dead claim lying there: exactly one may win
+# each says when it is up, all are let go together, and none ends before every one has answered: a claim ends with its program, so on a slow Mac a late one could win fairly
 many = """
-import time
-go = %r
-while time.time() < go: pass
-won = busy.claim('live', 'race') is None
-print(int(won), flush=True)
-time.sleep(0.6 if won else 0)"""
+print('up', flush=True); sys.stdin.readline()
+print(int(busy.claim('live', 'race') is None), flush=True); sys.stdin.readline()"""
 import time
 worst = 1
 for _ in range(15):
     json.dump({"app": "live", "who": "x", "what": "gone", "pid": 999999}, open(claim, "w"))
-    go = time.time() + 0.5
-    ps = [subprocess.Popen([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import busy\n%s" % (root, many % go)], stdout=subprocess.PIPE, text=True, env=env) for _ in range(6)]
-    worst = max(worst, sum(int(p.communicate()[0].strip() or 0) for p in ps))
+    ps = [subprocess.Popen([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import busy\n%s" % (root, many)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env) for _ in range(6)]
+    for p in ps: p.stdout.readline()
+    for p in ps: p.stdin.write("\n"); p.stdin.flush()
+    won = [int(p.stdout.readline().strip() or 0) for p in ps]
+    for p in ps: p.communicate("\n")
+    worst = max(worst, sum(won)) if sum(won) else 0
+    if not worst: break
 check("busy: one winner among six that start together", worst, 1)
 
 # a claim taken again by hand is extended, and a documented option is one the command takes
@@ -272,6 +273,24 @@ check("sampler: attacks without a number", wanted(["--attacks", "a.wav", "T"]), 
 check("sampler: attacks, clear ones, on pads", wanted(["a.wav", "T", "--attacks", "0.3", "--pads"]), ("a.wav", "T", {"slices": "attacks", "sensitivity": 0.3}, True))
 check("sampler: cuts", wanted(["a.wav", "T", "--at", "0.5,1.5"]), ("a.wav", "T", {"slices": [0.5, 1.5]}, False))
 check("sampler: two ways at once, pads without slices, no number, no track", [wanted(["a.wav", "T"] + x) for x in (["--at", "1", "--parts", "3"], ["--pads"], ["--parts"], ["--parts", "x"])] + [wanted(["a.wav"])], [None] * 5)
+def methods(path, cls, *names, **known):
+    """A class with only these of its methods: the control script's questions that need no Live."""
+    tree = ast.parse(open(os.path.join(root, path)).read()); node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls)
+    node.bases = []; node.body = [n for n in node.body if isinstance(n, ast.FunctionDef) and n.name in names]
+    space = dict(known); exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space); return space[cls]()
+class Track:
+    def __init__(self, name, group=None, folder=False): self.name, self.group_track, self.is_grouped, self.is_foldable = name, group, group is not None, folder
+outer = Track("Strings", folder=True); inner = Track("Low", outer, True); song = [outer, Track("Violins", outer), inner, Track("Cellos", inner), Track("Drums")]
+live = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_inside", "_marked", "_is_yours", "_plain", "_named", "_hands_off", "_called", re=re)
+live.song = lambda: type("Song", (), {"tracks": song}); live.WRITES = {"delete": None, "volume": ("value",)}; live.FADER = "Track Volume"
+check("groups: everything inside, also two deep", [t.name for t in live._inside(outer)], ["Violins", "Low", "Cellos"])
+check("groups: nothing in a plain track", live._inside(song[4]), [])
+check("groups: none is the user's", [live._is_yours(t) for t in song], [False] * 5)
+song[3].name = "Cellos (yours)"
+check("groups: one that holds the user's track is not deleted", [bool(live._hands_off({"ask": "delete", "track": n})) for n in ("Strings", "Low", "Violins", "Drums")], [True, True, False, False])
+song[3].name = "Cellos"; outer.name = "Strings (yours)"
+check("groups: a marked one takes in all it holds", [live._is_yours(t) for t in song], [True] * 4 + [False])
+check("groups: and guards it", [bool(live._hands_off({"ask": "volume", "track": n, "value": 1})) for n in ("Cellos", "Drums")], [True, False])
 sounding = function("apps/ableton/commands/clip-audio", "sounding"); beeps = [0.0] * 5 + [0.5] * 5 + [0.0] * 2 + [0.5] * 3 + [0.0] * 5      # a value every 0.1 s
 near = lambda parts: [[round(a, 3), round(b, 3)] for a, b in parts]
 check("clip-audio: short gaps stay", near(sounding(beeps, 0.1, -40, 0.3, 0, 0)), [[0.5, 1.5]])

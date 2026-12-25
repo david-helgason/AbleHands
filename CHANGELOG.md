@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.154 (2026-12-25)
+
+- Ableton Live: long answers that nobody waited for are cleared away after an hour; they used to pile up in `~/Library/Application Support/AbleHands/long`.
+- The guards around groups of tracks have checks that need no Live.
+- The check that only one of several programs can claim an app no longer fails on a busy Mac.
+
 ## 0.3.153 (2026-12-25)
 
 - Ableton Live, control script 70: new command `extract-groove` takes the timing and accents of a clip as a groove for other clips. `groove` renames one in the pool (`to`).
