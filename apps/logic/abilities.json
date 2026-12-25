@@ -48,6 +48,7 @@
    ["Quantize, transpose, loop, mute or rename one region", ["region-quantize", "region-transpose", "region-loop", "rename-region"]],
    ["Transpose a region by any number of semitones; make it louder, softer, earlier or later as a whole; fine-tune a recording", ["region-number"]],
    ["Fade a recording in and out, bring it to a peak or loudness, cut the silence out of it", ["region-fades", "region-normalize", "region-remove-silence"]],
+   ["Make a recording playable from notes: whole and in tune over the keyboard, or cut at its attacks with a piece on each key", ["region-to-sampler", "region-slices-to-sampler"]],
    ["Stretch a region over more or fewer bars: half speed, double speed or anything between, for notes and for audio", ["region-stretch"]],
    ["Put empty bars into the song: regions, markers and automation all move on", ["insert-bars"]],
    ["Make an empty region for someone to play or draw in; double a part on another track with a linked copy that follows the original's notes", ["empty-region", "region-alias"]],

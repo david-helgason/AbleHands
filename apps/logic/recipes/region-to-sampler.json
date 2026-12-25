@@ -1,0 +1,76 @@
+{
+ "name": "Make a recording playable on the keys",
+ "risk": "changes",
+ "what": "Puts the audio region 'region' on track number 'number', called 'track', on the keys of a new Sampler instrument on a new track called 'name': note 60 (C3) plays it as it is, higher and lower notes faster and higher, slower and lower. The new track gets a region with that one note, and the recording's own region is muted.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "name"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, by the sound: note 60 gave the recording back exactly, an octave up twice and an octave down half as fast. The copy of the recording is kept in the project (Media/Samples). Logic chooses where the new track goes. A region with notes stops it: the menu row is grey.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"new-sampler-sheet": "8e74ca61", "new-sampler-track": "7dbca050"}}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 2,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "StaticText",
+     "value": "Convert Regions to New Sampler Track",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "new-sampler-sheet"
+  },
+  {
+   "do": "use",
+   "block": "new-sampler-track",
+   "with": {
+    "zones": "Regions",
+    "one_shot": "0",
+    "low": "C-2\t(0)",
+    "high": "C8\t(120)",
+    "even": "1"
+   }
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{name}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name_has": "“{{name}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}

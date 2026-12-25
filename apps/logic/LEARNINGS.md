@@ -65,6 +65,9 @@ Longer measurements and how they were made are in `reference/`.
 
 - **An empty region** comes from Functions > Create MIDI Region: one bar, at the playhead, on the selected track, named after the track ("Insert" in Undo).
   Edit > Trim > Fill within Locators then gives it its length. On bars that hold a region already the new one lies over it.
+- **Track > Convert Regions to New Sampler Track…** opens a sheet that remembers every choice, so the block `new-sampler-track` makes each of them. With "Map evenly" one piece
+  covers the whole key range and keeps its own pitch at the middle of it: keys 0 to 120 put that on note 60. The sheet's labels beside its boxes are not all found by
+  their text ("Create '1Shot' Zones"), so the boxes are counted. Copies of the sound go to the project's Media/Samples and stay there after an undo.
 - **An alias** (Functions > Region Alias > Make Alias) is put at the playhead on the selected track, which may be another than the original's. It follows the
   original's notes; the inspector's Transpose on the original reaches it only when written into the notes (`region-settings-to-notes`). Recordings have none.
 - **Edit > Delete with no region selected deletes the selected track.** Select > All selects nothing in a project

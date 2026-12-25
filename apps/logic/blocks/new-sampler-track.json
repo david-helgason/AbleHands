@@ -1,0 +1,143 @@
+{
+ "name": "Make a sampler track in its sheet",
+ "what": "In the sheet that new-sampler-sheet opened: a new track called 'name'. 'zones' is Regions (all of it as one piece) or Transient Markers (a piece from every attack); 'one_shot' 1 plays a piece to its end however short its note; 'low' and 'high' are the keys used, as the sheet's rows call them; 'even' 1 spreads the pieces over all of them. The sheet keeps what was last chosen, so every choice is made.",
+ "needs": [
+  "name",
+  "zones",
+  "one_shot",
+  "low",
+  "high",
+  "even"
+ ],
+ "steps": [
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{zones}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "Sampler",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "note": "the upper box: Create '1Shot' Zones",
+   "find": {
+    "kind": "CheckBox",
+    "nth": "1",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "is": "{{one_shot}}"
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Instrument Name:"
+    },
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "to": "{{name}}"
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "nth": "1",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "to": "{{low}}"
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "nth": "2",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "to": "{{high}}"
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "note": "the lower box: Map evenly across trigger note range",
+   "find": {
+    "kind": "CheckBox",
+    "nth": "2",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "is": "{{even}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "timeout": 30,
+   "note": "the new track",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{name}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

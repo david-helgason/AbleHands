@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.145 (2026-12-25)
+
+- Logic: `region-to-sampler` puts a recording on the keys of a new Sampler track, in tune from note 60; `region-slices-to-sampler` cuts it at its attacks and puts
+  one piece on each key from note 36. The same as `sampler` does in Ableton Live. New shared blocks `new-sampler-sheet`, `new-sampler-track`.
+
 ## 0.3.144 (2026-12-25)
 
 - Ableton Live: new command `sampler` makes a recording playable from notes: whole, or cut at its attacks, in equal parts or at given seconds, also as drum pads.

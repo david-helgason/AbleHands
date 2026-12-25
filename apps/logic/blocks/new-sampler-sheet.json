@@ -1,0 +1,49 @@
+{
+ "name": "Open the sheet for a new sampler track",
+ "what": "Opens the sheet of Track > Convert Regions to New Sampler Track… for the audio region 'region' on track number 'number', called 'track'. No track may be called 'name' yet.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "name"
+ ],
+ "steps": [
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 1,
+   "note": "no track may have that name yet",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{name}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "menu",
+   "row": "Track > Convert Regions to New Sampler Track…"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "StaticText",
+    "value": "Convert Regions to New Sampler Track",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  }
+ ]
+}
