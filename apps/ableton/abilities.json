@@ -25,6 +25,7 @@
    ["Set volume, pan, mute, solo and sends", ["ask:volume", "ask:pan", "ask:mute", "ask:solo", "ask:sends", "ask:main"]],
    ["Read or turn any control of any device", ["ask:params", "ask:device", "ask:knobs", "ask:macro"]],
    ["Add, remove or switch off one of Live's own devices", ["ask:insert", "ask:remove", "ask:bypass"]],
+   ["Move a device along its track or to another one, with its settings", ["ask:move_device"]],
    ["Read how loud each track is and how hard the audio engine works", ["ask:meters", "ask:load"]]
   ]},
   {"group": "Tracks, clips and notes", "items": [
@@ -36,6 +37,7 @@
    ["Read all notes back out of the Arrangement, with edits made in Live", ["read-notes"]],
    ["Draw a control's changes over a Session clip", ["ask:automate", "ask:automated"]],
    ["Copy a Session clip into the Arrangement", ["ask:place"]],
+   ["Keep several versions of a track's part and go back and forth between them", ["ask:versions"]],
    ["Add empty bars, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere", ["arrange-time"]],
     ["Make an empty clip; move, copy, split, trim, join, stretch, mute and delete clips in the Arrangement; copy the notes of some beats elsewhere", ["ask:clips"]],
     ["Set one Arrangement clip's name, color and groove, and a recording's gain in dB, transpose, tuning and warp mode", ["ask:clips"]],

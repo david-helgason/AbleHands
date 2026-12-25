@@ -32,6 +32,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Set volume, pan, mute, solo and sends**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
+- **Move a device along its track or to another one, with its settings**<br>`ask move_device`
 - **Read how loud each track is and how hard the audio engine works**<br>`ask meters` · `ask load`
 
 ### Tracks, clips and notes
@@ -44,6 +45,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](commands/read-notes)
 - **Draw a control's changes over a Session clip**<br>`ask automate` · `ask automated`
 - **Copy a Session clip into the Arrangement**<br>`ask place`
+- **Keep several versions of a track's part and go back and forth between them**<br>`ask versions`
 - **Add empty bars, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere**<br>[`arrange-time`](commands/arrange-time)
 - **Make an empty clip; move, copy, split, trim, join, stretch, mute and delete clips in the Arrangement; copy the notes of some beats elsewhere**<br>`ask clips`
 - **Set one Arrangement clip's name, color and groove, and a recording's gain in dB, transpose, tuning and warp mode**<br>`ask clips`
@@ -145,6 +147,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `marks` | Arrangement locators: list them; add={"beat": N, "name": TEXT}; remove=NAME; go=NAME moves the playhead there |
 | `meters` | how loud each track is right now (0..1), by name |
 | `monitor` | a track's monitoring: track=NAME state=In\|Auto\|Off (a track on In does not play its own clips) |
+| `move_device` | a device to another place, with its settings: track=NAME device=N\|NAME [to_track=NAME] [at=N, 0 is first; without it the last place] |
 | `mute` | mutes or unmutes a track: track=NAME [on=true\|false]; without on, reads |
 | `new` | a new track at the end: kind=midi\|audio\|return [name=TEXT]. Live puts a letter before a return's name ("C-NAME"). Seats are made by setup |
 | `pan` | a track's place between left (-1) and right (1): track=NAME [value=N] |
@@ -173,6 +176,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `unstage` | remove every "~export" copy again |
 | `unused` | tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip |
 | `version` | the version of this script that is running |
+| `versions` | several versions of a MIDI track's part, kept on Live's take lanes, which make no sound: track=NAME lists them, and says which one the track plays now. keep=NAME puts what the track has in the Arrangement on a new lane of that name; use=NAME puts a kept version back on the track. What the track plays must be kept before another version replaces it; drop=true lets it go. A script cannot delete a lane: do that in Live |
 | `volume` | a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB). "automated" in the answer: the fader has automation, and a value set here holds over it until where with reenable=true |
 | `warp` | pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first beat, unlooped |
 | `where` | the transport: playhead (beats), playing, loop, song length, last event, time signature, metronome, tempo, count-in. Sets what is given first: beat=N (playhead) loop=true\|false loop_start=BEATS loop_length=BEATS signature=[4, 4] metronome=true\|false launch="1 bar" (Session launch grid, "none" to "1/32") record_quantize="1/16" scale=["D", "Minor"] swing=0.3 punch_in= punch_out= overdub= (Arrangement MIDI overdub) reenable=true (automation that was overridden by hand takes over again). The answer shows the playhead and loop as they were before this call: Live moves them after it returns, so ask again to see the result |

@@ -126,6 +126,10 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 
 - **Left alone, Live takes a run of script changes as one undo step,** even when they are seconds apart. The questions that edit tracks
   and clips now mark their own step, so one undo takes back one of them. Knobs, faders, sounds and routing do not, and still run together.
+- **Take lanes hold versions of a part** (`versions`): they make no sound. A script can make and name a lane and put new clips on it, but not delete one.
+  Do not hand a lane's clip to the track's own calls: copying one gave a clip of the track instead, and deleting one deleted a clip of the track. So versions are
+  written note by note.
+- **Bounce Track in Place makes no file when every clip is muted,** and says nothing; `bounce-track` now refuses that instead of waiting ten minutes.
 - **Live never holds the same pitch twice at one place.** Of two notes that start together one stays, and a later one cuts the earlier short. So there is no
   need for Logic's Delete Duplicates, but quantizing can lose notes: `edit` then says how many (`lost`).
 - **An Arrangement clip has no settable start.** `clips` moves one by copying it to the new beat and deleting the old one. It cuts one by

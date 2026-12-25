@@ -29,8 +29,9 @@ names = [t["name"] for t in state["tracks"]]
 if names.count(track) != 1: finish(1, why="%d tracks are called %s" % (names.count(track), track))
 COPY = "AbleHands bounce"
 if COPY in names: finish(1, why="a track called %s is left from before: delete it first" % COPY)
-if not any("at" in c for c in ask({"ask": "notes", "track": track}).get("clips", [])) and not ask({"ask": "audio", "track": track}).get("clips"):
-    finish(1, why="%s has nothing in the Arrangement" % track)
+there = ask({"ask": "clips", "track": track}).get("clips", [])
+if not there: finish(1, why="%s has nothing in the Arrangement" % track)
+if all(c["muted"] for c in there): finish(1, why="every clip of %s is muted: Live would bounce nothing" % track)
 r = ask({"ask": "duplicate", "track": track, "name": COPY})
 if not r.get("ok"): finish(1, why=r.get("why"))
 def fail(why): ask({"ask": "delete", "track": COPY}); finish(1, why=why)

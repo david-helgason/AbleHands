@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 61
+VERSION = 62
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -368,6 +368,48 @@ class AbleHands(ControlSurface):
             for i in range(times): target.duplicate_clip_to_arrangement(c, to + i * long)
         return {"ok": True, "track": self._called(target), "clips": listed(target)}
 
+    def _versions(self, q):
+        import Live
+        no = lambda why: {"ok": False, "why": why}; t = self._named(q["track"])
+        if t is None: return no("no track called %s" % q["track"])
+        if not t.has_midi_input: return no("%s holds recordings: only a MIDI track's part is kept in versions" % self._called(t))
+        if not hasattr(t, "take_lanes"): return no("this Live has no take lanes for scripts (needs 12.2)")
+        if "keep" in q and "use" in q: return no("keep or use, one at a time")
+        def notes(c):
+            return sorted((n.pitch, round(n.start_time - c.start_marker, 4), round(n.duration, 4), round(n.velocity, 1), bool(n.mute), round(n.probability, 4), round(n.velocity_deviation, 1), round(n.release_velocity, 1))
+                          for n in c.get_notes_extended(0, 128, c.start_marker, c.end_time - c.start_time))
+        def part(clips): return sorted((round(c.start_time, 4), round(c.end_time, 4), c.name, bool(c.muted), notes(c)) for c in clips)
+        def copy(clips, home):
+            for c in clips:
+                k = home.create_midi_clip(c.start_time, c.end_time - c.start_time); k.name = c.name; k.color_index = c.color_index; k.muted = bool(c.muted)
+                found = [Live.Clip.MidiNoteSpecification(pitch=n[0], start_time=n[1], duration=n[2], velocity=n[3], mute=n[4], probability=n[5], velocity_deviation=n[6], release_velocity=n[7]) for n in notes(c)]
+                if found: k.add_new_notes(tuple(found))
+        lanes = [l for l in t.take_lanes if len(l.arrangement_clips)]; now = part(t.arrangement_clips)
+        def told():
+            mine = part(t.arrangement_clips)
+            return {"ok": True, "track": self._called(t), "versions": [{"name": l.name, "clips": len(l.arrangement_clips), "notes": sum(len(notes(c)) for c in l.arrangement_clips), "now": part(l.arrangement_clips) == mine}
+                                                                       for l in t.take_lanes if len(l.arrangement_clips)]}
+        if "keep" not in q and "use" not in q: return told()
+        if t.is_frozen: return no("%s is frozen" % self._called(t))
+        for c in t.arrangement_clips:
+            why = self._not_plain(c) or ("%s changes controls over time, which a kept version would lose" % (c.name or "a clip") if c.has_envelopes else None)
+            if why: return no(why)
+        if "keep" in q:
+            name = str(q["keep"]).strip()
+            if not name: return no("a version needs a name")
+            if not now: return no("%s has no clips in the Arrangement" % self._called(t))
+            if any(l.name == name for l in lanes): return no("a version called %s is already there" % name)
+            free = [l for l in t.take_lanes if not len(l.arrangement_clips)]
+            lane = free[0] if free else t.create_take_lane()
+            lane.name = name; copy(t.arrangement_clips, lane)
+            return told() if part(lane.arrangement_clips) == now else no("the version was not copied right: take it back with undo")
+        found = [l for l in lanes if l.name == q["use"]]
+        if len(found) != 1: return no("%d versions are called %s; there: %s" % (len(found), q["use"], ", ".join(l.name for l in lanes) or "none"))
+        if now and not q.get("drop") and not any(part(l.arrangement_clips) == now for l in lanes): return no("what %s plays now is not kept: keep it first, or give drop=true" % self._called(t))
+        for c in list(t.arrangement_clips): t.delete_clip(c)
+        copy(found[0].arrangement_clips, t)
+        return told() if part(t.arrangement_clips) == part(found[0].arrangement_clips) else no("the version was not put back right: take it back with undo")
+
     def _sampler(self, q):
         import os
         song = self.song(); t = self._named(q["track"]); no = lambda why: {"ok": False, "why": why}
@@ -508,7 +550,7 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set",), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
     def _hands_off(self, q):
@@ -766,7 +808,7 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "to_notes", "audio", "warp", "insert", "remove", "automate")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "to_notes", "audio", "warp", "insert", "remove", "automate")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
@@ -1439,6 +1481,24 @@ class AbleHands(ControlSurface):
             else: return {"ok": False, "why": "kind is midi, audio or return"}
             if q.get("name"): t.name = q["name"]
             return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
+        if ask == "versions": return self._versions(q)   # several versions of a MIDI track's part, kept on Live's take lanes, which make no sound: track=NAME lists them, and
+            # says which one the track plays now. keep=NAME puts what the track has in the Arrangement on a new lane of that name; use=NAME puts a kept version back on the
+            # track. What the track plays must be kept before another version replaces it; drop=true lets it go. A script cannot delete a lane: do that in Live
+        if ask == "move_device":   # a device to another place, with its settings: track=NAME device=N|NAME [to_track=NAME] [at=N, 0 is first; without it the last place]
+            t = self._named(q["track"]); target = self._named(q["to_track"]) if q.get("to_track") else t
+            if t is None or target is None: return {"ok": False, "why": "no track called %s" % (q["track"] if t is None else q["to_track"])}
+            names = [d.name for d in t.devices]; which = q["device"]; found = [i for i, n in enumerate(names) if (i == which if isinstance(which, int) else n == which)]
+            if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": names}
+            d = t.devices[found[0]]; other = [x for x in target.devices if x != d]
+            if d.type == 1 and target != t:
+                if not target.has_midi_input: return {"ok": False, "why": "%s is an instrument, and %s takes no notes" % (d.name, self._called(target))}
+                if any(x.type == 1 for x in other): return {"ok": False, "why": "%s already has an instrument" % self._called(target)}
+            if d.type == 4 and not target.has_midi_input: return {"ok": False, "why": "%s works on notes, and %s takes none" % (d.name, self._called(target))}
+            at = int(q.get("at", len(other)))
+            if not 0 <= at <= len(other): return {"ok": False, "why": "at is 0 to %d" % len(other)}
+            self.song().move_device(d, target, at + (1 if target == t and at > found[0] else 0))
+            r = {"ok": True, "devices": [x.name for x in t.devices]}
+            return r if target == t else dict(r, to_devices=[x.name for x in target.devices])
         if ask == "sampler": return self._sampler(q)   # a recording to be played by notes, in Live's Simpler: track=NAME path=/full/path. A new track of that name is made;
             # a MIDI track without a sound, or with a Simpler, is used as it is. slices="attacks" [sensitivity=0..1] | N (equal parts) | [SECONDS, ...] (cuts there): one note per
             # slice from 36 up. Without slices the whole recording, as it is on note 60, higher and lower on others. Then track=NAME pads=true, without path, puts each slice

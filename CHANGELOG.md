@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.146 (2026-12-25)
+
+- Ableton Live, control script 62: `versions` keeps several versions of a MIDI track's part on Live's silent take lanes and puts any of them back; `move_device`
+  moves a device along its track or to another one, with its settings.
+- Ableton Live: `bounce-track` says so at once when all of a track's clips are muted; it used to wait ten minutes.
+
 ## 0.3.145 (2026-12-25)
 
 - Logic: `region-to-sampler` puts a recording on the keys of a new Sampler track, in tune from note 60; `region-slices-to-sampler` cuts it at its attacks and puts
