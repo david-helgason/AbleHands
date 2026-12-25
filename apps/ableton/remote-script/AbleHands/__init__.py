@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 63
+VERSION = 64
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -409,6 +409,28 @@ class AbleHands(ControlSurface):
                 if c.has_groove: users.setdefault(c.groove.name, {}).setdefault(self._called(t), 0); users[c.groove.name][self._called(t)] += 1
         return {"ok": True, "amount": round(song.groove_amount * 100, 1), "pool": [dict({k: round(getattr(x, a[0]), 1) for k, a in ranges.items()}, name=x.name, base=self.BASES[int(x.base)], clips=users.get(x.name, {})) for x in pool()]}
 
+    def _sidechain(self, q):
+        no = lambda why, **more: dict({"ok": False, "why": why}, **more); t = self._named(q["track"])
+        if t is None: return no("no track called %s" % q["track"])
+        fit = [(i, d) for i, d in enumerate(t.devices) if hasattr(d, "available_input_routing_types")]
+        if "device" in q: fit = [(i, d) for i, d in fit if (i == q["device"] if isinstance(q["device"], int) else d.name == q["device"])]
+        if len(fit) != 1: return no("%d devices of %s let a script choose their side chain (of Live's own only Compressor does)%s" % (len(fit), self._called(t), ": say which with device" if fit else ""), devices=[d.name for d in t.devices])
+        i, d = fit[0]; switch = next(p for p in d.parameters if p.name == "S/C On"); names = lambda xs: [x.display_name for x in xs]
+        pick = lambda xs, name: [x for x in xs if x.display_name == name]
+        if "from" in q and "channel" in q and q["from"] != d.input_routing_type.display_name: return no("Live offers the new source's channels only a moment later: ask for the channel in a second question")
+        if "from" in q:
+            if q["from"] == t.name: return no("%s cannot be its own side chain: that is what on=false does" % self._called(t))
+            found = pick(d.available_input_routing_types, q["from"])
+            if len(found) != 1: return no("%d sources are called %s" % (len(found), q["from"]), offered=names(d.available_input_routing_types))
+        if "channel" in q:
+            tap = pick(d.available_input_routing_channels, q["channel"])
+            if len(tap) != 1: return no("%d channels are called %s" % (len(tap), q["channel"]), offered=names(d.available_input_routing_channels))
+        if "from" in q: d.input_routing_type = found[0]
+        if "channel" in q: d.input_routing_channel = tap[0]
+        if "on" in q: self._turn(switch, 1.0 if q["on"] else 0.0)
+        return {"ok": True, "device": d.name, "at": i, "on": bool(switch.value), "from": d.input_routing_type.display_name, "channel": d.input_routing_channel.display_name,
+                **({"offered": names(d.available_input_routing_types), "channels": names(d.available_input_routing_channels)} if q.get("offered") else {})}
+
     def _pad_to_track(self, q):
         import Live
         song = self.song(); no = lambda why: {"ok": False, "why": why}; t = self._named(q["track"]); note = int(q["note"]); name = str(q.get("name") or "").strip()
@@ -620,7 +642,7 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "sidechain": ("from", "channel", "on"), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set",), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
     def _hands_off(self, q):
@@ -878,7 +900,7 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "to_notes", "audio", "warp", "insert", "remove", "automate")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "to_notes", "audio", "warp", "insert", "remove", "automate")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
@@ -1555,6 +1577,9 @@ class AbleHands(ControlSurface):
             # amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random,
             # quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool. A clip gets one by clips act=set or
             # clipset. A script cannot take a groove out of the pool
+        if ask == "sidechain": return self._sidechain(q)   # what a Compressor listens to: track=NAME [device=N|NAME]. from=NAME takes another track, a return or Main; channel=NAME (in a
+            # second question, once the source is set) its place there: "Pre FX", "Post FX", "Post Mixer", or one pad of a Drum Rack ("Kit | Kick | Post FX"); on=true|false;
+            # offered=true lists both. The other devices with a side chain can only be switched on (params, "S/C On"), not pointed at a source
         if ask == "pad_to_track": return self._pad_to_track(q)   # one pad of a Drum Rack onto a MIDI track of its own, with its sound and its notes in the Arrangement: track=NAME
             # note=N name=NAME. The rack keeps the pad, now without notes there; Session clips stay as they are
         if ask == "versions": return self._versions(q)   # several versions of a MIDI track's part, kept on Live's take lanes, which make no sound: track=NAME lists them, and

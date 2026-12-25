@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Let one track duck another: point a Compressor in Ableton Live at the track it listens to.
+
+    apps/ableton/commands/sidechain TRACK                         says what TRACK's Compressor listens to
+    apps/ableton/commands/sidechain TRACK FROM                    listens to track FROM (or a return, or Main) and switches the side chain on
+    apps/ableton/commands/sidechain TRACK FROM --pad Kick         ... only to that pad of FROM's Drum Rack
+    apps/ableton/commands/sidechain TRACK FROM --tap pre          taken before FROM's devices; post (as a rule) after them, mixer after its fader
+    apps/ableton/commands/sidechain TRACK --off                   the Compressor listens to its own track again
+    ... --device N|NAME                                           which Compressor, when TRACK has several
+
+TRACK needs a Compressor first (ask insert); how hard it works is up to its knobs (ask params:
+Threshold, Ratio, Attack, Release, S/C Gain). Gate, Glue Compressor and the others with a side
+chain cannot be pointed at a source by a script. No screen is needed. The set is left unsaved.
+One JSON line: {"done", "device", "on", "from", "channel"}; exit 0 done, 1 refused, 2 Live or the script does not answer."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--pad", "--tap", "--off", "--device")
+here = os.path.dirname(os.path.realpath(__file__)); TAPS = {"pre": "Pre FX", "post": "Post FX", "mixer": "Post Mixer"}
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+
+def wanted(args):
+    """{"track", "from", "pad", "tap", "off", "device"} from the command line, or None when it does not fit together."""
+    args = list(args); w = {"off": "--off" in args}; args = [a for a in args if a != "--off"]
+    for key in ("pad", "tap", "device"):
+        if "--" + key in args:
+            i = args.index("--" + key)
+            if i + 1 >= len(args): return None
+            w[key] = args[i + 1]; del args[i:i + 2]
+    if not 1 <= len(args) <= 2 or any(a.startswith("--") for a in args): return None
+    w["track"] = args[0]
+    if len(args) == 2: w["from"] = args[1]
+    if w.get("tap", "post") not in TAPS or (("pad" in w or "tap" in w) and "from" not in w) or (w["off"] and "from" in w): return None
+    if w.get("device", "").isdigit(): w["device"] = int(w["device"])
+    return w
+
+def channel(offered, tap, pad):
+    """The names in Live's list that fit: the whole track's ("Post FX"), or one pad's ("Kit | Kick | Post FX"), not those of a rack inside the pad."""
+    if pad is None: return [c for c in offered if c == TAPS[tap]]
+    return [c for c in offered if c.endswith(" | %s | %s" % (pad, TAPS[tap])) and c.count(" | ") == 2 + pad.count(" | ")]
+
+def pads(offered): return [c.split(" | ")[1] for c in offered if c.count(" | ") == 2 and c.endswith(" | Post FX")]
+
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode and not r.stdout.strip(): finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    a = json.loads(r.stdout)
+    if not a.get("ok"): finish(2 if "does not answer" in a.get("why", "") else 1, **{k: v for k, v in a.items() if k != "ok"})
+    return a
+
+if __name__ == "__main__":
+    w = wanted(sys.argv[1:])
+    if not w: sys.exit(__doc__)
+    q = dict({"ask": "sidechain", "track": w["track"]}, **({"device": w["device"]} if "device" in w else {}))
+    if w["off"] or "from" in w:
+        other = busy.claim("live", "setting a side chain")
+        if other: sys.exit(busy.words(other))
+    if w["off"]: a = ask(dict(q, on=False))
+    elif "from" in w:
+        was = ask(q); tap, pad = w.get("tap", "post"), w.get("pad"); ask(dict(q, **{"from": w["from"]})); end = time.time() + 5
+        while True:                                # Live lists the new source's channels a moment later
+            time.sleep(0.2); offered = ask(dict(q, offered=True))["channels"]; fit = channel(offered, tap, pad)
+            if len(fit) == 1 or time.time() > end: break
+        if len(fit) != 1:
+            ask(dict(q, **{"from": was["from"]})); time.sleep(0.3)
+            if was["channel"]: ask(dict(q, channel=was["channel"]))
+            finish(1, why="%d places in %s fit %s; it listens to %s as before" % (len(fit), w["from"], pad or TAPS[tap], was["from"]), **({"pads": pads(offered)} if pad else {}))
+        ask(dict(q, channel=fit[0], on=True)); time.sleep(0.2); a = ask(q)
+        if (a["from"], a["channel"], a["on"]) != (w["from"], fit[0], True): finish(1, why="Live did not keep it", **{k: a[k] for k in ("on", "from", "channel")})
+    else: a = ask(q)
+    a.pop("ok", None); finish(0, **a)

@@ -16,11 +16,11 @@ for f in glob.glob(os.path.join(root, "**", "*"), recursive=True):
         try: ast.parse(open(f, encoding="utf-8").read(), f)
         except SyntaxError as e: wrong.append("%s: %s" % (os.path.relpath(f, root), e))
 
-def function(path, name):
+def function(path, name, **known):
     """One function of a command, run by itself (the command does things when imported)."""
     tree = ast.parse(open(os.path.join(root, path)).read())
     node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name)
-    space = {}; exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space)
+    space = dict(known); exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), space)
     return space[name]
 
 import tempfile, wave; sys.path.insert(0, root); import busy
@@ -259,6 +259,13 @@ if os.path.exists(hands):
             except ValueError as e: return str(e)
         check("made of others: the scripts refuse a loop", "ends up running itself" in refused("loop"), True)
 
+TAPS = {"pre": "Pre FX", "post": "Post FX", "mixer": "Post Mixer"}
+wanted = function("apps/ableton/commands/sidechain", "wanted", TAPS=TAPS); channel = function("apps/ableton/commands/sidechain", "channel", TAPS=TAPS)
+check("sidechain: a pad of another track, on the second Compressor", wanted(["A", "B", "--pad", "Kick", "--device", "1"]), {"off": False, "pad": "Kick", "device": 1, "track": "A", "from": "B"})
+check("sidechain: off, and only asked", [wanted(["A", "--off"]), wanted(["A"])], [{"off": True, "track": "A"}, {"off": False, "track": "A"}])
+check("sidechain: off with a source, a pad without one, an unknown tap, no track", [wanted(["A", "B", "--off"]), wanted(["A", "--pad", "Kick"]), wanted(["A", "B", "--tap", "x"]), wanted([])], [None] * 4)
+OFFERED = ["Pre FX", "Post FX", "Post Mixer", "Kit | Kick | Post FX", "Kit | Kick | Kick | Drift | Post FX", "Kit | Kick 2 | Post FX", "Kit | Kick | Pre FX"]
+check("sidechain: the whole track, and a pad but not the rack inside it", [channel(OFFERED, "post", None), channel(OFFERED, "post", "Kick"), channel(OFFERED, "post", "Drift")], [["Post FX"], ["Kit | Kick | Post FX"], []])
 wanted = function("apps/ableton/commands/sampler", "wanted")
 check("sampler: whole", wanted(["a.wav", "T"]), ("a.wav", "T", {}, False))
 check("sampler: attacks without a number", wanted(["--attacks", "a.wav", "T"]), ("a.wav", "T", {"slices": "attacks"}, False))

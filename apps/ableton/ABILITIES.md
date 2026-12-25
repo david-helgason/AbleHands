@@ -32,6 +32,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Set volume, pan, mute, solo and sends**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
+- **Let one track duck another: point a Compressor's side chain at a track, or at one pad of its drum kit**<br>[`sidechain`](commands/sidechain) · `ask sidechain`
 - **Move a device along its track or to another one, with its settings**<br>`ask move_device`
 - **Read how loud each track is and how hard the audio engine works**<br>`ask meters` · `ask load`
 
@@ -109,6 +110,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/render`](commands/render) | Render notes through the Live set's seats to an audio file, with no export dialog | `render` |
 | [`apps/ableton/commands/sampler`](commands/sampler) | Make a recording playable: load it into Live's Simpler on a track, whole or cut into slices | `sampler` |
 | [`apps/ableton/commands/set-info`](commands/set-info) | What a Live set file holds, read from the file itself: Live need not run, and nothing is changed | `set-info` |
+| [`apps/ableton/commands/sidechain`](commands/sidechain) | Let one track duck another: point a Compressor in Ableton Live at the track it listens to | `sidechain` |
 | [`apps/ableton/commands/sounds-ready`](commands/sounds-ready) | Wait until the sounds really sound: a freshly loaded one can stay silent for a minute or two | `sounds-ready` |
 | [`apps/ableton/commands/stems`](commands/stems) | Split a recording into stems with Live's own separation | `stems` |
 | [`apps/ableton/commands/yours`](commands/yours) | The tracks of the open Live set that the user edits, and what they changed there | `yours` |
@@ -169,6 +171,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `sends` | a track's sends to the return tracks: track=NAME -> {return name: [value 0..1, what Live shows]}; set={RETURN NAME: VALUE} sets first (0.5 shows -20.0 dB) |
 | `setup` | makes the tracks of a seat plan and sets their input, channel, monitoring and instrument: seats=[...]; used by live-ready --fix and live-seats |
 | `show` | what the window shows: track=NAME selects a track (with slot=N or at=BEAT also opens that clip in the clip editor); view=Arranger\|Session\|Detail\|Detail/Clip\|Detail/DeviceChain\|Browser shows a part, hide=NAME hides one, focus="Session" puts Live's keyboard there (menu rows for a clip are greyed while it is elsewhere). Lists the views and which are showing. Does not bring Live forward |
+| `sidechain` | what a Compressor listens to: track=NAME [device=N\|NAME]. from=NAME takes another track, a return or Main; channel=NAME (in a second question, once the source is set) its place there: "Pre FX", "Post FX", "Post Mixer", or one pad of a Drum Rack ("Kit \| Kick \| Post FX"); on=true\|false; offered=true lists both. The other devices with a side chain can only be switched on (params, "S/C On"), not pointed at a source |
 | `sound` | put a sound from Live's browser on a track in place of its devices: track=NAME and name=TEXT [in=sounds\|instruments\|...] or path=[PLACE, FOLDER, ..., NAME] |
 | `stage` | for an export: a copy of a seat's track ("NAME ~export") that carries notes and knob moves in the Arrangement. track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] moves=[[beat, KNOB, value], ...] The seat itself is left alone: Arrangement automation cannot be deleted by a script, but a track can. |
 | `state` | tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter |

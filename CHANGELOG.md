@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.149 (2026-12-25)
+
+- Ableton Live, control script 64: new command `sidechain` lets one track duck another. It points a Compressor at a track, a return or a single pad of a drum
+  kit, as `plug-in-side-chain` does in Logic.
+
 ## 0.3.148 (2026-12-25)
 
 - Logic: `region-process` puts a recording through one plug-in into a new file, with its settings, tail and level, and the old sound kept as a take if asked.

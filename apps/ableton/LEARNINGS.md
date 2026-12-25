@@ -131,6 +131,10 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   written note by note.
 - **Grooves come from the browser** (`groove`): packs > Core Library > Grooves, 219 files, and the User Library's own. Loading one puts it in the set's pool, from
   where `clips` can put it on a clip. A script cannot take one out of the pool again, only undo the loading. The amount for the whole set goes to 131 %.
+- **Only Compressor lets a script choose what its side chain listens to** (`sidechain`). Gate, Glue Compressor, Auto Filter, Multiband Dynamics and Roar have the switch
+  ("S/C On" in `params`) but no call for the source. One pad of a Drum Rack can be the source too ("Kit | Kick | Post FX"). Live lists a new source's channels only
+  after the call that chose it, so the channel takes a second question. Proven by sound: a tone went 20 dB down under every beep of another track, also in the file
+  that `bounce-track` makes.
 - **Live's own call for a pad onto a track copies the sound and no notes** and leaves the pad in the rack. `pad_to_track` takes the Arrangement's notes over as well,
   to the note the pad plays (60 as a rule). A choke group is lost, since it works only inside one rack: the pads of a sliced recording share one, so pieces that
   cut each other off then ring on. The answer says so.
