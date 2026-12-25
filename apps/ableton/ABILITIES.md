@@ -69,7 +69,8 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Run Live's own export: WAV, AIFF or FLAC, any track**<br>[`export`](commands/export)
 - **Give one track as an audio file and leave the set as it was**<br>[`bounce-track`](commands/bounce-track)
 - **Split a recording into vocals, drums, bass and the rest**<br>[`stems`](commands/stems)
-- **Turn a recording into notes, by Live's own estimate**<br>[`audio-to-notes`](commands/audio-to-notes)
+- **Make a recording playable from notes, whole or cut into slices at its attacks, in equal parts or at given seconds, also as drum pads**<br>[`sampler`](commands/sampler) · `ask sampler`
+- **Turn a recording into notes, by Live's own estimate**<br>[`audio-to-notes`](commands/audio-to-notes) · `ask to_notes`
 - **Put a recording into the set, and pin it to the grid**<br>`ask audio` · `ask warp`
 
 For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off.
@@ -102,6 +103,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/read-notes`](commands/read-notes) | The notes as they now stand in Live's Arrangement, per seat, so that edits made in Live can come back | `read-notes` |
 | [`apps/ableton/commands/reload`](commands/reload) | Loads the installed script's new code into the running Live without restarting it (needs the explore marker file; see remote-script/AbleHands/__init__.py) | `reload` |
 | [`apps/ableton/commands/render`](commands/render) | Render notes through the Live set's seats to an audio file, with no export dialog | `render` |
+| [`apps/ableton/commands/sampler`](commands/sampler) | Make a recording playable: load it into Live's Simpler on a track, whole or cut into slices | `sampler` |
 | [`apps/ableton/commands/set-info`](commands/set-info) | What a Live set file holds, read from the file itself: Live need not run, and nothing is changed | `set-info` |
 | [`apps/ableton/commands/sounds-ready`](commands/sounds-ready) | Wait until the sounds really sound: a freshly loaded one can stay silent for a minute or two | `sounds-ready` |
 | [`apps/ableton/commands/stems`](commands/stems) | Split a recording into stems with Live's own separation | `stems` |
@@ -155,6 +157,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `remap` | build the controller map again (after tracks or sounds changed) and say what the last map held |
 | `rename` | renames a track: track=NAME to=NEW NAME; refused when a track of the new name exists |
 | `route` | where a track's signal comes from and goes: track=NAME; sets input=, input_channel=, output=, output_channel= by their names in Live; offered=true lists the choices |
+| `sampler` | a recording to be played by notes, in Live's Simpler: track=NAME path=/full/path. A new track of that name is made; a MIDI track without a sound, or with a Simpler, is used as it is. slices="attacks" [sensitivity=0..1] \| N (equal parts) \| [SECONDS, ...] (cuts there): one note per slice from 36 up. Without slices the whole recording, as it is on note 60, higher and lower on others. Then track=NAME pads=true, without path, puts each slice on a pad of its own, with its own devices. Answers slices [[note, from second, to second]]. Without path: how the track's Simpler is set. |
 | `scenes` | Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME\|N starts every clip of a row; remove=NAME\|N deletes one; keep=NAME makes a new scene of the clips that are playing now |
 | `sends` | a track's sends to the return tracks: track=NAME -> {return name: [value 0..1, what Live shows]}; set={RETURN NAME: VALUE} sets first (0.5 shows -20.0 dB) |
 | `setup` | makes the tracks of a seat plan and sets their input, channel, monitoring and instrument: seats=[...]; used by live-ready --fix and live-seats |
@@ -166,6 +169,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `style` | which of a seat's tracks plays, and its style knob: seat=NAME position=N [knob=NAME, default Technique] [track={name, sound, port, channel[, volume]}]: a second (third ...) track of the seat, named "SEAT something", made when first asked for. ("short" is the older name of "track".) Every other track of the seat is muted; they all keep receiving the notes, so a held note goes on. |
 | `take` | record what is played into one MIDI track, in the Arrangement: track=NAME on=true [beat=N] starts; on=false stops; without "on" (a moment later) gives the notes Only that track is armed while the take runs, and Automation Arm is off, so no knob move is written. The loop, punch in and out and record quantization are off meanwhile ("set_aside") and put back. Notes are [pitch, beat in the Arrangement, length, velocity]. |
 | `tempo` | sets the tempo: bpm=N |
+| `to_notes` | Live's own conversion of a recording into notes, on a new track: track=NAME slot=N (Session) or at=BEAT (Arrangement) kind=melody\|harmony\|drums. Live goes on working after the answer: the new track comes first, then its clip |
 | `unstage` | remove every "~export" copy again |
 | `unused` | tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip |
 | `version` | the version of this script that is running |

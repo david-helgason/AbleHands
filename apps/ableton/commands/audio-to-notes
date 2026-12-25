@@ -13,13 +13,11 @@ and onsets came out right, long notes were split in two and lasted longer than p
 chords, harmony gave only one note of each chord; on timpani, drums found the hits but its pitches
 are kick (36), snare (38) and hat (42), not the drums played.
 
-Runs with Live behind other apps. It presses the menu row Create > Convert ... to New MIDI Track
-(bin/hands: Accessibility), so the set must have a window with its name in the title. It makes two
-temporary tracks and removes them again; the set is left unsaved."""
+No screen is needed. It makes two temporary tracks and removes them again; the set is left unsaved."""
 import json, os, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__, "--kind", "--tempo")
-here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
+here = os.path.dirname(os.path.realpath(__file__))
 other = busy.claim("live", "audio to notes")
 if other: sys.exit(busy.words(other))
 def finish(code, **answer):
@@ -37,7 +35,6 @@ path = os.path.abspath(args[0])
 if not os.path.isfile(path): finish(1, why="no file " + path)
 state = ask({"ask": "state"})
 if state.get("playing"): finish(1, why="Live is playing or recording (a render?): try when it has stopped")
-title = state.get("set") or "Untitled"
 SOURCE = "AbleHands audio to notes"
 if any(t["name"] == SOURCE for t in state["tracks"]): finish(1, why="a track called %s is left from before: delete it first" % SOURCE)
 r = ask({"ask": "new", "kind": "audio", "name": SOURCE})
@@ -48,15 +45,9 @@ def clean():
     for name in made + [SOURCE]: ask({"ask": "delete", "track": name})
 for q in ({"ask": "audio", "track": SOURCE, "slot": 0, "path": path},
           {"ask": "warp", "track": SOURCE, "slot": 0, "points": [[0, 0], [1, tempo / 60.0]]},
-          {"ask": "show", "track": SOURCE, "slot": 0, "focus": "Session"}):      # the row is greyed unless Live's keyboard is on the clip
+          {"ask": "to_notes", "track": SOURCE, "slot": 0, "kind": kind}):
     r = ask(q)
     if not r.get("ok"): clean(); finish(1, why=r.get("why"))
-if not r.get("focused"): clean(); finish(1, why="the AbleHands script in Live is older than this command: install it with apps/ableton/commands/live-setup, then restart Live")
-time.sleep(0.5)
-row = "Create > Convert %s to New MIDI Track" % kind.capitalize()
-x = subprocess.run([H, "--app", "com.ableton.live", "menu", row, "--project", title], capture_output=True, text=True)
-if "pressed menu row" not in x.stdout:
-    clean(); finish(1, why=(x.stdout + x.stderr).strip().splitlines()[-1])
 notes = None
 for _ in range(120):                      # Live makes the track, then fills its clip
     time.sleep(1.0)

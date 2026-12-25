@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.144 (2026-12-25)
+
+- Ableton Live: new command `sampler` makes a recording playable from notes: whole, or cut at its attacks, in equal parts or at given seconds, also as drum pads.
+- Ableton Live: `audio-to-notes` works without the window, so also with the screen locked. Control script 61 (`sampler`, `to_notes`).
+
 ## 0.3.143 (2026-12-25)
 
 - Ableton Live, control script 60: `clips` can make an empty MIDI clip (`act=new`) and delete one clip (`act=delete`). `edit` can add to all velocities (`louder`)

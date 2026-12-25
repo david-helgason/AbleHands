@@ -259,6 +259,12 @@ if os.path.exists(hands):
             except ValueError as e: return str(e)
         check("made of others: the scripts refuse a loop", "ends up running itself" in refused("loop"), True)
 
+wanted = function("apps/ableton/commands/sampler", "wanted")
+check("sampler: whole", wanted(["a.wav", "T"]), ("a.wav", "T", {}, False))
+check("sampler: attacks without a number", wanted(["--attacks", "a.wav", "T"]), ("a.wav", "T", {"slices": "attacks"}, False))
+check("sampler: attacks, clear ones, on pads", wanted(["a.wav", "T", "--attacks", "0.3", "--pads"]), ("a.wav", "T", {"slices": "attacks", "sensitivity": 0.3}, True))
+check("sampler: cuts", wanted(["a.wav", "T", "--at", "0.5,1.5"]), ("a.wav", "T", {"slices": [0.5, 1.5]}, False))
+check("sampler: two ways at once, pads without slices, no number, no track", [wanted(["a.wav", "T"] + x) for x in (["--at", "1", "--parts", "3"], ["--pads"], ["--parts"], ["--parts", "x"])] + [wanted(["a.wav"])], [None] * 5)
 sounding = function("apps/ableton/commands/clip-audio", "sounding"); beeps = [0.0] * 5 + [0.5] * 5 + [0.0] * 2 + [0.5] * 3 + [0.0] * 5      # a value every 0.1 s
 near = lambda parts: [[round(a, 3), round(b, 3)] for a, b in parts]
 check("clip-audio: short gaps stay", near(sounding(beeps, 0.1, -40, 0.3, 0, 0)), [[0.5, 1.5]])

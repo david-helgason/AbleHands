@@ -23,9 +23,9 @@ were made are in `reference/`.
 
 - **With the screen locked** everything done by the script still works: `render` in real time, `live-open`, `live-save`,
   `live-seats`, `live-style`, `live-sound`. What presses Live's window does not: `export`, `render --fast`, `bounce-track`, `stems`,
-  `collect`, `audio-to-notes`, `live-port`, `live-audio`, `live-setup`, and `live-save-as` on a set never saved.
+  `collect`, `live-port`, `live-audio`, `live-setup`, and `live-save-as` on a set never saved.
 - **Live need not be in front.** Only `live-setup` and changing something with `live-audio` bring it forward for a moment
-  and then put back the app that was there. `export`, `audio-to-notes` and `live-audio` also work with the window small, minimized,
+  and then put back the app that was there. `export` and `live-audio` also work with the window small, minimized,
   hidden or in full screen; a full-screen Live on a desktop that is not showing cannot be reached, and they stop and say so.
 - **A script cannot** save a set, export audio, open a given set, or delete Arrangement automation. It loads Live's own devices
   and presets, no plug-ins and no Max devices.
@@ -152,6 +152,13 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 
 ## Audio files and warping
 
+- **A recording becomes an instrument without the window:** a script loads any file into Simpler (`sampler`). Live likes to take a short recording for a loop and then
+  plays it at the set's tempo; `sampler` switches that warping off, and the notes give the recording back exactly (checked against the file, also an octave up).
+- **Live finds a file's attacks after it has loaded it,** 1 to 8 s later, and writes them to a `.asd` file beside the recording. Simpler takes 64 slices; the last
+  one then holds all the rest. A slice that cuts off another one starts 1 ms late.
+- **Turning a Simpler into drum pads in the same step that loads its recording crashed Live 12.4.17.** In the next question, a moment later, it worked every time.
+- **Converting a recording to notes needs no menu:** the script has a call for it. Live numbers the new track's name by its place ("31-Melody to MIDI"), so the name
+  changes when a track before it goes.
 - An audio file comes into Session warped, looping and at gain 0.4, which is 0 dB. Live writes a `FILE.asd` beside the source file.
 - **Warping pins a recording to the grid:** six clicks at uneven times came out exactly 2 s apart. Between two points the tempo must be 20 to
   999. Finding the beats is not part of it.

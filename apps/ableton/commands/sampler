@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Make a recording playable: load it into Live's Simpler on a track, whole or cut into slices.
+
+    apps/ableton/commands/sampler FILE TRACK                      the whole recording, as it is on note 60, higher and lower on others
+    apps/ableton/commands/sampler FILE TRACK --attacks [0..1]     a slice from every attack Live hears; less than 1 keeps only the clear ones
+    apps/ableton/commands/sampler FILE TRACK --parts N            N slices of the same length (2 to 64)
+    apps/ableton/commands/sampler FILE TRACK --at 0.5,1.25,3      cuts at these seconds
+    ... --pads                                                    each slice on a drum pad with a sound chain of its own
+
+Slices are played by the notes from 36 up. The recording keeps its own speed at any tempo. TRACK is made when there is none of that name; a MIDI
+track without a sound, or with a Simpler, is used as it is; one that plays something else is left
+alone. One JSON line: {"done", "track", "seconds", "slices": [[note, from second, to second], ...]};
+exit 0 done, 1 refused, 2 Live or the script does not answer.
+
+Live needs a moment to find the attacks in a file it has not seen (8 s for 7 minutes) and keeps
+what it found in FILE.asd beside the file. Simpler takes 64 slices: "full" says that the last one
+holds the rest of the recording. No screen is needed. The set is left unsaved."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--attacks", "--parts", "--at", "--pads")
+here = os.path.dirname(os.path.realpath(__file__))
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+
+def wanted(args):
+    """The two names and what the options ask for, or None when they do not fit together."""
+    args = list(args); pads = "--pads" in args; args = [a for a in args if a != "--pads"]; more = {}
+    ways = [w for w in ("--attacks", "--parts", "--at") if w in args]
+    if len(ways) > 1 or (pads and not ways): return None
+    try:
+        for way in ways:
+            i = args.index(way); value = args[i + 1] if i + 1 < len(args) else None
+            if way == "--attacks":
+                more["slices"] = "attacks"
+                try: more["sensitivity"] = float(value)
+                except (TypeError, ValueError): value = None
+            elif way == "--parts": more["slices"] = int(value)
+            else: more["slices"] = [float(x) for x in value.split(",")]
+            del args[i:i + (1 if value is None else 2)]
+    except (TypeError, ValueError, AttributeError): return None
+    return (args[0], args[1], more, pads) if len(args) == 2 and not any(a.startswith("--") for a in args) else None
+
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode and not r.stdout.strip(): finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    a = json.loads(r.stdout)
+    if not a.get("ok"): finish(2 if "does not answer" in a.get("why", "") else 1, why=a.get("why"))
+    return a
+
+if __name__ == "__main__":
+    got = wanted(sys.argv[1:])
+    if not got: sys.exit(__doc__)
+    path, track, more, pads = got; path = os.path.abspath(path)
+    other = busy.claim("live", "loading a recording into a sampler")
+    if other: sys.exit(busy.words(other))
+    known = os.path.exists(path + ".asd")
+    a = ask(dict({"ask": "sampler", "track": track, "path": path}, **more))
+    if more.get("slices") == "attacks":
+        end = time.time() + (3 if known else 15 + a["seconds"] / 5)
+        while len(a["slices"]) < 2 and time.time() < end and (known or not os.path.exists(path + ".asd")):
+            time.sleep(0.5); a = ask({"ask": "sampler", "track": track})
+        time.sleep(0.5); a = ask({"ask": "sampler", "track": track})
+    if pads: a = ask({"ask": "sampler", "track": track, "pads": True})
+    a.pop("ok", None); a.pop("made", None); a.pop("file", None)
+    finish(0, **a, **({"full": True} if more.get("slices") == "attacks" and len(a["slices"]) >= 64 else {}))

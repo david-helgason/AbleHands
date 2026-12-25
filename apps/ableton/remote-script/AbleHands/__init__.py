@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 60
+VERSION = 61
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -368,6 +368,59 @@ class AbleHands(ControlSurface):
             for i in range(times): target.duplicate_clip_to_arrangement(c, to + i * long)
         return {"ok": True, "track": self._called(target), "clips": listed(target)}
 
+    def _sampler(self, q):
+        import os
+        song = self.song(); t = self._named(q["track"]); no = lambda why: {"ok": False, "why": why}
+        def simpler(t): return next((d for d in t.devices if d.class_name == "OriginalSimpler"), None)
+        def told(t, d):
+            x = d.sample; rate = float(x.sample_rate); r = {"ok": True, "track": self._called(t), "file": x.file_path, "seconds": round(x.length / rate, 3)}
+            if int(d.playback_mode) != 2: return dict(r, plays="whole")
+            cuts = list(x.slices); ends = cuts[1:] + [x.end_marker]
+            return dict(r, plays="slices", slices=[[36 + i, round(a / rate, 4), round(b / rate, 4)] for i, (a, b) in enumerate(zip(cuts, ends))])
+        if "path" not in q:
+            if t is None: return no("no track called %s" % q["track"])
+            d = simpler(t)
+            if d is None or d.sample is None: return no("%s has no Simpler with a recording" % self._called(t))
+            if not q.get("pads"): return told(t, d)
+            if t.is_frozen: return no("%s is frozen" % self._called(t))
+            if int(d.playback_mode) != 2: return no("the Simpler on %s plays its recording whole: slice it first" % self._called(t))
+            import Live
+            r = told(t, d); Live.Conversions.sliced_simpler_to_drum_rack(song, d)
+            return dict(r, pads=True)
+        ways = q.get("slices"); cuts = isinstance(ways, (list, tuple)); count = isinstance(ways, (int, float)) and not isinstance(ways, bool)
+        if not os.path.isfile(q["path"]): return no("no file at %s" % q["path"])
+        if not (ways is None or ways == "attacks" or cuts or count): return no('slices is "attacks", a number of equal parts, or a list of seconds')
+        if count and not (int(ways) == ways and 2 <= ways <= 64): return no("equal parts: 2 to 64")
+        if cuts and not (1 <= len(ways) <= 63 and all(float(a) < float(b) for a, b in zip(ways, ways[1:])) and float(ways[0]) >= 0): return no("cuts: 1 to 63 seconds, each later than the one before")
+        if not 0 <= float(q.get("sensitivity", 1)) <= 1: return no("sensitivity is 0 to 1")
+        if q.get("pads"): return no("two steps: slice first, then ask again with pads=true and no path")      # in one step Live 12.4.17 crashed
+        made = t is None
+        if not made:
+            if not t.has_midi_input: return no("%s is not a MIDI track" % self._called(t))
+            if t.is_frozen: return no("%s is frozen" % self._called(t))
+            other = [d.name for d in t.devices if d.type == 1 and d.class_name != "OriginalSimpler"]
+            if other: return no("%s already plays %s: name another track" % (self._called(t), other[0]))
+        else: t = song.create_midi_track(-1); t.name = q["track"]
+        d = simpler(t); added = d is None
+        def back(why):
+            if made: song.delete_track(list(song.tracks).index(t))
+            elif added and d is not None: t.delete_device(list(t.devices).index(d))
+            return no(why)
+        if added: t.insert_device("Simpler"); d = simpler(t)
+        try: d.replace_sample(q["path"])
+        except Exception: return back("Live takes %s for no audio file" % os.path.basename(q["path"]))
+        x = d.sample; rate = float(x.sample_rate)
+        if cuts and float(ways[-1]) >= x.length / rate: return back("a cut at %g s, but the recording is %.3f s long" % (ways[-1], x.length / rate))
+        x.warping = False      # Live may take it for a loop and play it faster or slower, to the set's tempo
+        d.playback_mode = 0 if ways is None else 2
+        if ways == "attacks": x.slicing_style = 0; x.slicing_sensitivity = float(q.get("sensitivity", 1))
+        elif count: x.slicing_style = 2; x.slicing_region_count = int(ways)
+        elif cuts:
+            x.slicing_style = 3; x.clear_slices()
+            for a in ways:
+                if float(a) > 0: x.insert_slice(int(round(float(a) * rate)))
+        return dict(told(t, d), made=made)
+
     @staticmethod
     def _places(c):
         """Where in its file a recording's clip plays: [beat in the Arrangement, second in the file] at its start, at every warp marker inside and at its end."""
@@ -455,7 +508,7 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set",), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
     def _hands_off(self, q):
@@ -713,7 +766,7 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "audio", "warp", "insert", "remove", "automate")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "to_notes", "audio", "warp", "insert", "remove", "automate")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
@@ -1386,6 +1439,21 @@ class AbleHands(ControlSurface):
             else: return {"ok": False, "why": "kind is midi, audio or return"}
             if q.get("name"): t.name = q["name"]
             return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
+        if ask == "sampler": return self._sampler(q)   # a recording to be played by notes, in Live's Simpler: track=NAME path=/full/path. A new track of that name is made;
+            # a MIDI track without a sound, or with a Simpler, is used as it is. slices="attacks" [sensitivity=0..1] | N (equal parts) | [SECONDS, ...] (cuts there): one note per
+            # slice from 36 up. Without slices the whole recording, as it is on note 60, higher and lower on others. Then track=NAME pads=true, without path, puts each slice
+            # on a pad of its own, with its own devices. Answers slices [[note, from second, to second]]. Without path: how the track's Simpler is set.
+        if ask == "to_notes":      # Live's own conversion of a recording into notes, on a new track: track=NAME slot=N (Session) or at=BEAT (Arrangement) kind=melody|harmony|drums.
+            # Live goes on working after the answer: the new track comes first, then its clip
+            import Live
+            t = self._named(q["track"]); kinds = {"melody": "melody_to_midi", "harmony": "harmony_to_midi", "drums": "drums_to_midi"}
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            if q.get("kind", "melody") not in kinds: return {"ok": False, "why": "kind is melody, harmony or drums"}
+            found = [s.clip for i, s in enumerate(t.clip_slots) if s.has_clip and i == q.get("slot")] + [c for c in t.arrangement_clips if "at" in q and abs(c.start_time - float(q["at"])) < 0.001]
+            if len(found) != 1 or found[0].is_midi_clip: return {"ok": False, "why": "no recording there"}
+            if not Live.Conversions.is_convertible_to_midi(self.song(), found[0]): return {"ok": False, "why": "Live cannot turn this recording into notes"}
+            Live.Conversions.audio_to_midi_clip(self.song(), found[0], getattr(Live.Conversions.AudioToMidiType, kinds[q.get("kind", "melody")]))
+            return {"ok": True}
         if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
             # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes.
             # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Notes keep their probability, velocity spread and release velocity

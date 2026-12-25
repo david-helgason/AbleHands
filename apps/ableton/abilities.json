@@ -59,7 +59,8 @@
    ["Run Live's own export: WAV, AIFF or FLAC, any track", ["export"]],
    ["Give one track as an audio file and leave the set as it was", ["bounce-track"]],
    ["Split a recording into vocals, drums, bass and the rest", ["stems"]],
-   ["Turn a recording into notes, by Live's own estimate", ["audio-to-notes"]],
+   ["Make a recording playable from notes, whole or cut into slices at its attacks, in equal parts or at given seconds, also as drum pads", ["sampler", "ask:sampler"]],
+   ["Turn a recording into notes, by Live's own estimate", ["audio-to-notes", "ask:to_notes"]],
    ["Put a recording into the set, and pin it to the grid", ["ask:audio", "ask:warp"]]
   ]}
  ],
