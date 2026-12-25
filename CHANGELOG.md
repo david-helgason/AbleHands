@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.128 (2026-12-25)
+
+- Ableton Live: `clips` moves, copies, splits, trims, joins and mutes clips in the Arrangement, as the region recipes do in Logic. It refuses what Live lets no
+  script do: cutting a recording that is not warped or a clip that repeats its loop, and joining recordings.
+- Ableton Live: `unused` lists the tracks without clips and deletes the ones you name.
+- Ableton Live: each question that edits tracks or clips is one step of Live's undo. Before, one undo could take back a whole run of them.
+- The control script is version 55: run `apps/ableton/commands/reload`, or restart Live after installing it.
+
 ## 0.3.127 (2026-12-25)
 
 - Logic: steps that several recipes repeated are shared blocks now: `select-tracks`, `region-menu`, `tracks-menu`, `save-panel`, `bounce-sheet`, `tempo-window`

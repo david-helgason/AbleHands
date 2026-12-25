@@ -43,6 +43,8 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](commands/read-notes)
 - **Draw a control's changes over a Session clip**<br>`ask automate` · `ask automated`
 - **Copy a Session clip into the Arrangement**<br>`ask place`
+- **Move, copy, split, trim, join and mute clips in the Arrangement**<br>`ask clips`
+- **List the tracks that hold no clip, and delete the ones you name**<br>`ask unused`
 - **Set a clip's colour, launch mode and launch quantization**<br>`ask clipset`
 - **Add, start, keep and remove scenes**<br>`ask scenes`
 
@@ -114,6 +116,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `bypass` | switches a device on or off: track=NAME [device=N\|NAME, default 0] [on=true\|false] (on=false is bypassed). Lists the track's devices and which are on |
 | `capture` | Live's Capture MIDI: the notes just played into armed or monitored tracks become a clip. Without do=true only says whether Live has any |
 | `clip` | writes notes into a Session clip: track=NAME slot=0 length=BEATS notes=[[pitch, start, duration, velocity], ...]. delete=true empties the slot ("deleted" is false when it was empty), or with at=BEAT removes the Arrangement clip that starts there |
+| `clips` | the Arrangement's clips of a track: track=NAME lists them. act=move\|copy at=BEAT to=BEAT [to_track=NAME] [times=N, copy] [over=true]; act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=mute at=BEAT [on=true\|false] |
 | `clipset` | how a Session clip starts and looks: track=NAME [slot=N] set={color 0..69, launch_mode (Trigger, Gate, Toggle, Repeat), launch_quantization (Global, None, "8 Bars" to "1/32"), legato, muted, looping, velocity_amount 0..1, groove: NAME from the groove pool}; checks all before changing any. Without slot, only color, on the track. A groove can be changed, not removed; follow actions are not offered to scripts |
 | `companion` | a further track for a seat, for short notes or another sound, muted when made: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]; used by live- seats and render |
 | `delete` | deletes a track: track=NAME (a return track too, by its full name, "C-NAME") |
@@ -157,6 +160,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `take` | record what is played into one MIDI track, in the Arrangement: track=NAME on=true [beat=N] starts; on=false stops; without "on" (a moment later) gives the notes Only that track is armed while the take runs, and Automation Arm is off, so no knob move is written. The loop, punch in and out and record quantization are off meanwhile ("set_aside") and put back. Notes are [pitch, beat in the Arrangement, length, velocity]. |
 | `tempo` | sets the tempo: bpm=N |
 | `unstage` | remove every "~export" copy again |
+| `unused` | tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip |
 | `version` | the version of this script that is running |
 | `volume` | a track's fader: track=NAME [value=0..1]   (0.85 is 0 dB, 1.0 is +6 dB). "automated" in the answer: the fader has automation, and a value set here holds over it until where with reenable=true |
 | `warp` | pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first beat, unlooped |

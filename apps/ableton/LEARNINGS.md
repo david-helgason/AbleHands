@@ -103,8 +103,12 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 
 ## Tracks, clips and recording
 
-- **Undo is Live's, not the script's.** Several changes come back as one step, and undo can reach past things asked for
-  minutes before. To take back one thing, remove it by its own question.
+- **Left alone, Live takes a run of script changes as one undo step,** even when they are seconds apart. The questions that edit tracks
+  and clips now mark their own step, so one undo takes back one of them. Knobs, faders, sounds and routing do not, and still run together.
+- **An Arrangement clip has no settable start.** `clips` moves one by copying it to the new beat and deleting the old one. It cuts one by
+  copying it to an empty place far to the right, setting the copy's two ends, and copying that back.
+- **A recording that is not warped cannot be cut by a script:** the copy gets its whole length back. A clip that repeats its loop cannot either.
+- **Live never keeps two notes of one pitch at one place in a clip,** also after a quantize: nothing needs deleting as in Logic.
 - **Capture with Live stopped changes the set's tempo:** 120 became 100.5. Read the tempo first if it matters. "could" stays
   true after music has been played, so it does not say that anything new is waiting.
 - **A new track offers its list of inputs a moment later,** so setting one up takes two passes.

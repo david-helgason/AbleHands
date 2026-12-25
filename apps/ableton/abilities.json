@@ -35,6 +35,8 @@
    ["Read all notes back out of the Arrangement, with edits made in Live", ["read-notes"]],
    ["Draw a control's changes over a Session clip", ["ask:automate", "ask:automated"]],
    ["Copy a Session clip into the Arrangement", ["ask:place"]],
+   ["Move, copy, split, trim, join and mute clips in the Arrangement", ["ask:clips"]],
+   ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],
    ["Set a clip's colour, launch mode and launch quantization", ["ask:clipset"]],
    ["Add, start, keep and remove scenes", ["ask:scenes"]]
   ]},
