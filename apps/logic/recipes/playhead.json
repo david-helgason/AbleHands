@@ -6,7 +6,7 @@
   "bar",
   "beat"
  ],
- "unsettled": "Seen on Logic 13.0.1, Logic behind and stopped. Not tried while playing, nor a bar beyond the project end.",
+ "unsettled": "Seen on Logic 13.0.1, Logic behind and stopped. Not tried while playing. A bar beyond the project's end stops it, and the playhead goes back.",
  "check": [
   "1 <= beat"
  ],
@@ -38,6 +38,7 @@
   },
   {
    "do": "set",
+   "note": "the playhead goes no further than the project's end (bar 129 in a new project): the bar must lie before it",
    "find": {
     "kind": "Slider",
     "name": "bar",

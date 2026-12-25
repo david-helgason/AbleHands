@@ -2480,7 +2480,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.119"
+let toolVersion = "0.3.120"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2640,6 +2640,34 @@ func itemsOf(_ step: [String: Any], _ arguments: [String: String]) throws -> [[S
     }
 }
 func shownItem(_ item: [String: String]) -> String { item.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.count > 40 ? String($0.value.prefix(40)) + "…" : $0.value)" }.joined(separator: ", ") }
+
+/// The values the tool gives a recipe itself. A recipe inside another gets its own, read when its turn comes:
+/// by then there may be more tracks.
+func withOwnValues(_ given: [String: String], for file: String, _ run: Run) -> [String: String] {
+    var out = given
+    // {{home_folder}}: the name of the user's home folder, as the sidebar of an open panel shows it.
+    if out["home_folder"] == nil { out["home_folder"] = (NSHomeDirectory() as NSString).lastPathComponent }
+    if out["project"] == nil, let project = run.project { out["project"] = project }
+    // {{X_position}} for every argument X that ends in "bar" and is a whole number: Logic's own
+    // number for the start of that bar (seen in the Bounce dialog: 3840 ticks a bar in 4/4, bar 1 is
+    // the tenth bar of Logic's time line, and the sliders count in 1/2^32 of a tick).
+    for (key, value) in given where key.hasSuffix("bar") {
+        if let bar = Int(value) { out[key + "_position"] = String((bar + 9) * 3840 * 4_294_967_296) }
+    }
+    // {{next_track}}: the number a newly added track will get (tracks in the header now, plus one).
+    // {{last_track}}: the number of the last track now (a new track is added below the selected one).
+    // Read only for a recipe that uses them.
+    let own = FileManager.default.contents(atPath: file).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["steps"] as? [[String: Any]] ?? []
+    let text = plainText((try? unfold(own, of: file).steps) ?? own)
+    guard text.contains("next_track}}") || text.contains("last_track}}"), out["next_track"] == nil || out["last_track"] == nil else { return out }
+    projectText = run.project
+    let header = searchNearest(windowsRead(), try! Find(["kind": "Group", "name": "Tracks header"]))
+    let tracks = header.flatMap { search([$0], try! Find(["kind": "LayoutItem", "name_has": "Track "])) }.filter { ($0.name ?? "").hasPrefix("Track ") }
+    if out["next_track"] == nil { out["next_track"] = String(tracks.count + 1) }
+    if out["last_track"] == nil { out["last_track"] = String(tracks.count) }
+    forgetReading()
+    return out
+}
 
 /// The whole tree of what would be done, as lines. Every recipe in it is handed to `visit` with its arguments. Needs no app.
 func outline(_ steps: [[String: Any]], _ arguments: [String: String], of file: String, inside trail: [String], visit: (String, [String: String]) throws -> Void = { _, _ in }) throws -> [String] {
@@ -2894,7 +2922,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
                     let it = try called(raw, arguments, from: file)
                     say("  \(label)  run \(it.name)")
                     sayDepth += 1; defer { sayDepth -= 1 }
-                    if runRecipe(it.file, it.arguments, run, firstRun: firstRun, allowFinal: allowFinal) != 0 { throw Trouble(message: "the recipe \(it.name) stopped") }
+                    if runRecipe(it.file, withOwnValues(it.arguments, for: it.file, run), run, firstRun: firstRun, allowFinal: allowFinal) != 0 { throw Trouble(message: "the recipe \(it.name) stopped") }
                     continue
                 case "each":
                     let items = try itemsOf(raw, arguments)
@@ -3160,30 +3188,11 @@ func command(_ verb: String, _ arguments: [String]) -> Never {
             for name in names {
                 print("track: \(name)")
                 recipeArguments["track"] = name
-                worst = max(worst, runRecipe(file, recipeArguments, run, firstRun: firstRun, allowFinal: allowFinal))
+                worst = max(worst, runRecipe(file, withOwnValues(recipeArguments, for: file, run), run, firstRun: firstRun, allowFinal: allowFinal))
             }
             exit(worst)
         }
-        if recipeArguments["project"] == nil, let project = run.project { recipeArguments["project"] = project }
-        // {{home_folder}}: the name of the user's home folder, as the sidebar of an open panel shows it.
-        if recipeArguments["home_folder"] == nil { recipeArguments["home_folder"] = (NSHomeDirectory() as NSString).lastPathComponent }
-        // {{X_position}} for every argument X that ends in "bar" and is a whole number: Logic's own
-        // number for the start of that bar (seen in the Bounce dialog: 3840 ticks a bar in 4/4, bar 1 is
-        // the tenth bar of Logic's time line, and the sliders count in 1/2^32 of a tick).
-        for (key, value) in recipeArguments where key.hasSuffix("bar") {
-            if let bar = Int(value) { recipeArguments[key + "_position"] = String((bar + 9) * 3840 * 4_294_967_296) }
-        }
-        if recipeArguments["next_track"] == nil, !eachTrack {
-            // {{next_track}}: the number a newly added track will get (tracks in the header now, plus one).
-            projectText = run.project
-            let header = searchNearest(windowsRead(), try! Find(["kind": "Group", "name": "Tracks header"]))
-            let tracks = header.flatMap { search([$0], try! Find(["kind": "LayoutItem", "name_has": "Track "])) }.filter { ($0.name ?? "").hasPrefix("Track ") }
-            recipeArguments["next_track"] = String(tracks.count + 1)
-            // {{last_track}}: the number of the last track now (a new track is added below the selected one).
-            if recipeArguments["last_track"] == nil { recipeArguments["last_track"] = String(tracks.count) }
-            forgetReading()
-        }
-        exit(runRecipe(file, recipeArguments, run, firstRun: firstRun, allowFinal: allowFinal))
+        exit(runRecipe(file, withOwnValues(recipeArguments, for: file, run), run, firstRun: firstRun, allowFinal: allowFinal))
     }
     if verb == "menu" {
         guard let row = bare.first else { fail("menu needs a row, like \"View > Show Browser\"") }

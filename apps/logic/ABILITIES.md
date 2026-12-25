@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 115 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 116 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -88,7 +88,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 115 recipes were run and checked. What
 ### In and out
 
 - **Turn a notes file into audio played by the orchestra**<br>[`render`](commands/render)
-- **Import a MIDI file, and put each part on its seat**<br>[`import-midi`](recipes/import-midi.json) · [`seat-import`](commands/seat-import)
+- **Import a MIDI file, at a bar if you like, and put each part on its seat**<br>[`import-midi`](recipes/import-midi.json) · [`import-midi-at`](recipes/import-midi-at.json) · [`seat-import`](commands/seat-import)
 - **Bounce some bars to a WAVE file**<br>[`bounce`](recipes/bounce.json)
 - **Write every track to its own file**<br>[`export-tracks`](recipes/export-tracks.json)
 - **Export the selected regions as MIDI**<br>[`export-selection-midi`](recipes/export-selection-midi.json)
@@ -159,6 +159,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`has-region`](recipes/has-region.json) | `number` `track` | Passes if track number `number`, named `track`, holds exactly one region in the Tracks area. Changes nothing. | 13.0.1 |
 | [`hide-tracks`](recipes/hide-tracks.json) | `first` `last` `before` | Hides tracks 'first' to 'last' from the Tracks area. They keep their numbers and go on sounding. 'before' is the number before 'first' (0 for track 1) and is checked not to be selected. unhide-tracks brings all hidden tracks back. | 13.0.1 |
 | [`import-midi`](recipes/import-midi.json) | `folder` `file` `tempo` | File > Import > MIDI File, goes to the home folder in the panel's sidebar, opens Music > Logic > `folder` in the list, selects `file` and presses Import: keep MIDI files in ~/Music/Logic/`folder`. Then answers Logic's tempo question with `tempo`: No keeps the project's tempo, Import Tempo takes the file's. | 13.0.1 |
+| [`import-midi-at`](recipes/import-midi-at.json) | `bar` `folder` `file` `tempo` | Puts the playhead exactly on bar `bar`, then imports `file` from ~/Music/Logic/`folder` there. `tempo` answers Logic's tempo question: No keeps the project's tempo, Import Tempo takes the file's. Each part becomes a new track. | 13.0.1 |
 | [`insert-plug-in`](recipes/insert-plug-in.json) | `track` `number` `before` `path` `plug_in` | Puts an audio plug-in on track 'track' (strip number 'number') right before the plug-in 'before', as its slot shows it. 'path' is the way through the menu (Dynamics > Limiter > Stereo), 'plug_in' the full name, checked in the window that opens, which is closed again. | 13.0.1 |
 | [`key-signature`](recipes/key-signature.json) | `key` | Chooses `key` (as the pop-up words it: "C Major", "D Minor") in the control bar and reads it back: the project's key signature at the playhead. | 13.0.1 |
 | [`load-patch`](recipes/load-patch.json) | `track` `patch` | Selects the track, finds the patch in the Browser by name and picks it, so the patch replaces the track's sound. | 13.0.1 |
@@ -205,9 +206,9 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`region-quantize`](recipes/region-quantize.json) | `number` `track` `region` `grid` | Selects the region `region` on track `number` “`track`” alone and sets its Quantize to `grid`, as the menu names it ("1/8 Note", "1/16 Note", "Off"). | 13.0.1 |
 | [`region-repeat`](recipes/region-repeat.json) | `number` `track` `region` | Puts a copy of the region 'region' on track number 'number', called 'track', right after it. The copy has the same name: rename it, or join them with regions-join. For a region that just goes round use region-loop. | 13.0.1 |
 | [`region-separate`](recipes/region-separate.json) | `number` `track` `region` `by` | Splits the MIDI region 'region' on track number 'number', called 'track', into one region for each note ('by' = Note Pitch) or each MIDI channel ('by' = MIDI Channel). Each gets a track of its own, new ones with the same sound for those that need one. | 13.0.1 |
-| [`region-split`](recipes/region-split.json) | `number` `track` `region` `bar` `beat` `second` `long_notes` | Cuts the region 'region' on track number 'number', called 'track', at bar 'bar', beat 'beat', and calls the second part 'second' (Logic gives both parts the old name, and nothing could tell them apart; pick a name that does not start with the old one). 'long_notes' is what happens to notes that sound across the cut: Keep, Shorten or Split. The playhead stays at the cut. | 13.0.1 |
+| [`region-split`](recipes/region-split.json) | `number` `track` `region` `bar` `beat` `second` `long_notes` | Cuts the region 'region' on track number 'number', called 'track', at bar 'bar', beat 'beat', and calls the second part 'second' (Logic gives both parts of a MIDI region the old name, and nothing could tell them apart; pick a name that does not start with the old one). 'long_notes' is what happens to notes that sound across the cut: Keep, Shorten or Split. The playhead stays at the cut. | 13.0.1 |
 | [`region-transpose`](recipes/region-transpose.json) | `number` `track` `region` `semitones` `shown` | Selects the region `region` on track `number` “`track`” alone and sets its Transpose to `semitones`, an octave step as the menu names it ("+12", "-24", "0"), with `shown` the same number as the stepper beside it holds it ("12", "-24", "0"). The menu offers octaves only. `semitones` is the menu row as written (+12, 0, -24); `shown` is what the field then reads (12, 0, -24). | 13.0.1 |
-| [`regions-join`](recipes/regions-join.json) | `number` `track` | Joins all MIDI regions on track number 'number', called 'track', into one, which has the first one's name. Audio regions are not tried: Logic makes a new file of those. | 13.0.1 |
+| [`regions-join`](recipes/regions-join.json) | `number` `track` | Joins all regions on track number 'number', called 'track', into one. A MIDI region has the first one's name; Logic picks the name of an audio region. Careful with audio cut from one recording: what was deleted between two pieces is heard again after the join. | 13.0.1 |
 | [`remove-plug-in`](recipes/remove-plug-in.json) | `track` `number` `plug_in` | Removes the plug-in 'plug_in' (the name its slot shows) from track 'track', strip number 'number', with its settings. One undo step brings it back. The instrument's slot counts too: without it the track is silent. | 13.0.1 |
 | [`remove-send`](recipes/remove-send.json) | `track` `number` `bus` | Removes the send to bus 'bus' (a number) from track 'track', strip number 'number'. The other sends keep their places and levels. One undo step (Change Send in Channel Strip) brings it back. | 13.0.1 |
 | [`rename-region`](recipes/rename-region.json) | `number` `track` `region` `to` | Selects the region `region` on track `number` “`track`” alone and names it `to`. Sends keystrokes to Logic (select all, the name, Return), into the region's own name field only. | 13.0.1 |

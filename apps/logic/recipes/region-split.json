@@ -1,7 +1,7 @@
 {
  "name": "Cut a region in two",
  "risk": "changes",
- "what": "Cuts the region 'region' on track number 'number', called 'track', at bar 'bar', beat 'beat', and calls the second part 'second' (Logic gives both parts the old name, and nothing could tell them apart; pick a name that does not start with the old one). 'long_notes' is what happens to notes that sound across the cut: Keep, Shorten or Split. The playhead stays at the cut.",
+ "what": "Cuts the region 'region' on track number 'number', called 'track', at bar 'bar', beat 'beat', and calls the second part 'second' (Logic gives both parts of a MIDI region the old name, and nothing could tell them apart; pick a name that does not start with the old one). 'long_notes' is what happens to notes that sound across the cut: Keep, Shorten or Split. The playhead stays at the cut.",
  "needs": [
   "number",
   "track",
@@ -12,8 +12,17 @@
   "long_notes"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "unsettled": "Seen on Logic 13.0.1 with MIDI and audio regions (Logic itself calls the second part of an audio region NAME.1).",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "select-region": "dad0b7fa"
+   }
+  }
+ ],
  "if_it_fails": {
   "from": 4,
   "to": 5,
@@ -129,50 +138,11 @@
   {
    "do": "wait",
    "timeout": 5,
-   "note": "there is no second part: the cut must lie inside the region",
+   "note": "Logic leaves only the second part selected. The first still is when nothing was cut: the cut must lie inside the region",
    "find": {
     "kind": "LayoutItem",
     "name_has": "{{region}}",
-    "nth": 2,
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Track {{number}} “{{track}}”"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   }
-  },
-  {
-   "do": "choose-path",
-   "note": "other selected regions would get the change too",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "Select > Deselect All"
-  },
-  {
-   "do": "select",
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "{{region}}",
-    "nth": 2,
+    "selected": false,
     "in": [
      {
       "kind": "LayoutArea",
@@ -187,9 +157,20 @@
   },
   {
    "do": "wait",
+   "note": "one region is selected, the second part. None is when the cut fell outside the region, and nothing was cut",
    "find": {
-    "kind": "Button",
-    "name": "Region, {{region}}"
+    "kind": "LayoutItem",
+    "selected": true,
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
    }
   },
   {

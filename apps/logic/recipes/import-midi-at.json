@@ -1,0 +1,33 @@
+{
+ "name": "Import a MIDI file at a bar",
+ "risk": "changes",
+ "what": "Puts the playhead exactly on bar {{bar}}, then imports {{file}} from ~/Music/Logic/{{folder}} there. {{tempo}} answers Logic's tempo question: No keeps the project's tempo, Import Tempo takes the file's. Each part becomes a new track.",
+ "needs": [
+  "bar",
+  "folder",
+  "file",
+  "tempo"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, Logic stopped. The bar must lie before the project's end (bar 129 in a new project).",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "playhead",
+   "with": {
+    "bar": "{{bar}}",
+    "beat": "1"
+   }
+  },
+  {
+   "do": "run",
+   "recipe": "import-midi",
+   "with": {
+    "folder": "{{folder}}",
+    "file": "{{file}}",
+    "tempo": "{{tempo}}"
+   }
+  }
+ ]
+}

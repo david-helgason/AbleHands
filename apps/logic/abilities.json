@@ -75,7 +75,7 @@
   ]},
   {"group": "In and out", "items": [
    ["Turn a notes file into audio played by the orchestra", ["render"]],
-   ["Import a MIDI file, and put each part on its seat", ["import-midi", "seat-import"]],
+   ["Import a MIDI file, at a bar if you like, and put each part on its seat", ["import-midi", "import-midi-at", "seat-import"]],
    ["Bounce some bars to a WAVE file", ["bounce"]],
    ["Write every track to its own file", ["export-tracks"]],
    ["Export the selected regions as MIDI", ["export-selection-midi"]]

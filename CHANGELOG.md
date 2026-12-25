@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.120 (2026-12-25)
+
+- Logic: new recipe `import-midi-at`: the import starts exactly at the bar you name.
+- Logic: `region-split` also cuts audio regions, whose second part Logic names itself.
+- Logic: `regions-join` is tried with audio regions; its text says what comes back when a piece between them was deleted.
+- A recipe run inside another gets the values the tool works out itself, such as the number of a new track or the place of a bar. Before, the inner
+  recipe stopped at the step that used one.
+
 ## 0.3.119 (2026-12-25)
 
 - Logic: `playhead` lands exactly on the beat. It used to keep the fraction of a beat the playhead stood on, so a cut by `region-split` or a point by

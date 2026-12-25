@@ -1,13 +1,13 @@
 {
  "name": "Join all regions of a track",
  "risk": "changes",
- "what": "Joins all MIDI regions on track number 'number', called 'track', into one, which has the first one's name. Audio regions are not tried: Logic makes a new file of those.",
+ "what": "Joins all regions on track number 'number', called 'track', into one. A MIDI region has the first one's name; Logic picks the name of an audio region. Careful with audio cut from one recording: what was deleted between two pieces is heard again after the join.",
  "needs": [
   "number",
   "track"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
+ "unsettled": "Seen on Logic 13.0.1 with MIDI regions, and with audio regions cut from one file. Not tried: audio regions from different files.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd"}}],
  "steps": [
   {

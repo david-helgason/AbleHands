@@ -327,6 +327,11 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
   exactly (`strip-volume-db`; under -30 dB the places are up to 2 dB apart). A send knob moves one place for each set and stops one off when it comes
   from the other side, so `strip-send` walks to the level place by place: exact, and twice as fast. Both take -∞.
 - The playhead's bar and beat leave division and tick alone: go to the beginning first, then set the bar.
+- A MIDI import starts at the playhead, not at bar 1 (`import-midi-at` puts it there first).
+- After a cut Logic leaves only the second part selected. An audio region's second part is called NAME.1, or counts on when the name ends in a number.
+- Joining audio pieces of one recording writes no new file: Logic shows the recording again from the first piece to the last, so what was deleted between
+  them is heard again (measured on a bounce). To keep the gap, bounce the track instead.
+- Regions of 120 bars, and cuts far off the screen, work like short ones.
 
 ## Permission
 
