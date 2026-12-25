@@ -1,0 +1,40 @@
+{
+ "name": "Show all hidden tracks again",
+ "risk": "changes",
+ "what": "Brings every hidden track back. When none is hidden the menu row is greyed, and the recipe says so.",
+ "needs": [],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "steps": [
+  {
+   "do": "menu",
+   "note": "the view that shows hidden tracks is turned off, or they stay on screen",
+   "row": "Track > Toggle Hide View",
+   "only_if": {
+    "kind": "CheckBox",
+    "name_has": "Show/Hide Hidden Tracks",
+    "value": "1"
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "note": "the button is there only once a track is hidden, so it is enough that it is not on",
+   "find": {
+    "kind": "CheckBox",
+    "name_has": "Show/Hide Hidden Tracks",
+    "value": "1"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Unhide All Tracks"
+  },
+  {
+   "do": "expect",
+   "row": "Track > Unhide All Tracks",
+   "is": "greyed"
+  }
+ ]
+}

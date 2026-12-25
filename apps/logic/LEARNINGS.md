@@ -78,6 +78,14 @@ Longer measurements and how they were made are in `reference/`.
 - **Track headers tell the truth but take no press:** Mute, Solo, Record Enable and Has Focus read right
   (`CheckBox "Solo" =1`) and do nothing when pressed. Use the Mixer strip (`strip-mute`, `strip-solo`).
 - A new track is inserted below the selected one.
+- **A menu row that counts keeps its old name.** After work with two tracks it says "Rename 2 Tracks" and "Delete 2 Tracks" for a single one, even in
+  the next project, until the Track menu is opened. A row that is not found is therefore looked for again with the menu opened, and a recipe can name
+  both forms: `"Track > Delete Track|Delete # Tracks"`.
+- **Strips are not counted like tracks.** Tracks in a folded stack and hidden tracks have no strip in the Mixer but keep their numbers. The tool takes
+  the strip at the place where that track's header stands. A folder stack arrives folded, a summing stack open.
+- **The buttons for hidden tracks take no press**, neither the one over the headers nor those on them: `hide-tracks` uses the menu.
+- **Bounce in place skips muted regions and says nothing when nothing is left.** After a bounce to a new track the old regions are muted, so a second
+  bounce of that track gives no track. The audio file stays in the project's Media folder even when the project is closed without saving. While it works, a window called "Logic Pro" shows.
 - **A track stack cannot be folded or opened from outside:** its triangle takes a press and does nothing. Its tracks are
   numbered on like all others; making one adds the stack as a track before them.
 - **Plug-ins** (`plug-ins` lists and changes them) stand on the strip in the order of the sound, from the top down: MIDI plug-ins, the instrument, then

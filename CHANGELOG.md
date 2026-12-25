@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.116 (2026-12-25)
+
+- Logic: new recipes `track-stack` and `flatten-stack` (put tracks into a stack, take it apart), `hide-tracks` and `unhide-tracks`, and `bounce-in-place`
+  (a track to audio inside the project, on a new track or in its place).
+- Logic: renaming a track works again after several tracks were selected together (Logic's menu kept saying "Rename 2 Tracks").
+- Logic: a track is found by its number also when a stack above it is folded or tracks are hidden.
+- A menu row can be given in two forms, with # for a number: `"Track > Delete Track|Delete # Tracks"`.
+
 ## 0.3.115 (2026-12-25)
 
 - Logic: `plug-ins "song" Bass save-preset Compressor "My name"` keeps a plug-in's settings as a preset of your own, and `preset` loads it on any track. A preset

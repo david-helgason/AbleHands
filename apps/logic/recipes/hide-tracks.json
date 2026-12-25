@@ -1,0 +1,154 @@
+{
+ "name": "Hide tracks",
+ "risk": "changes",
+ "what": "Hides tracks 'first' to 'last' from the Tracks area. They keep their numbers and go on sounding. 'before' is the number before 'first' (0 for track 1) and is checked not to be selected. unhide-tracks brings all hidden tracks back.",
+ "needs": [
+  "first",
+  "last",
+  "before"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-mixer": "c6f8eb65"}}],
+ "steps": [
+  {
+   "do": "menu",
+   "note": "the view that shows hidden tracks is turned off, or they stay on screen",
+   "row": "Track > Toggle Hide View",
+   "only_if": {
+    "kind": "CheckBox",
+    "name_has": "Show/Hide Hidden Tracks",
+    "value": "1"
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "note": "the button is there only once a track is hidden, so it is enough that it is not on",
+   "find": {
+    "kind": "CheckBox",
+    "name_has": "Show/Hide Hidden Tracks",
+    "value": "1"
+   }
+  },
+  {
+   "do": "use",
+   "block": "show-mixer"
+  },
+  {
+   "do": "expect",
+   "note": "the run must end at the last track",
+   "timeout": 0,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last}} “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "numbers": "{{first}}-{{last}}"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{first}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 0,
+   "note": "the track before the run must not be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{before}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Hide/Show Selected Tracks"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 5,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{first}} “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 5,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last}} “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

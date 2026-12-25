@@ -1473,7 +1473,14 @@ func menuRow(_ trail: String, evenGreyed: Bool = false) throws -> AXUIElement {
     let parts = trail.components(separatedBy: " > ")
     for (depth, part) in parts.enumerated() {
         let rows = depth == 0 ? children(current) : children(current).flatMap(children)
-        func called(_ row: AXUIElement, _ name: String) -> Bool { (text(attribute(row, kAXTitleAttribute)) ?? "").caseInsensitiveCompare(name) == .orderedSame }
+        // "Delete Track|Delete # Tracks": either name, # being any whole number. Such a row counts what is selected, and says so only once its menu was opened.
+        func called(_ row: AXUIElement, _ name: String) -> Bool {
+            let title = text(attribute(row, kAXTitleAttribute)) ?? ""
+            return title.caseInsensitiveCompare(name) == .orderedSame || name.split(separator: "|").contains { one in
+                let shape = title.split(separator: " ").map { $0.allSatisfy(\.isNumber) ? "#" : String($0) }.joined(separator: " ")
+                return title.caseInsensitiveCompare(one) == .orderedSame || (one.contains("#") && shape.caseInsensitiveCompare(one) == .orderedSame)
+            }
+        }
         var hits = rows.filter { called($0, part) }
         // "Cycle Off: Merge": the row Merge under the greyed heading Cycle Off, up to the next heading or line. For menus that hold a name twice.
         if hits.isEmpty, let colon = part.range(of: ": "), rows.filter({ called($0, String(part[..<colon.lowerBound])) }).count == 1,
@@ -1540,6 +1547,15 @@ func runStep(_ step: [String: Any], _ run: Run) throws -> String {
 }
 
 var inRecipe = false     // a step of a recipe, not a single command: those answer at once
+/// Where track N's strip stands in Logic's Mixer. Tracks in a folded stack and hidden tracks have no strip there but keep their
+/// numbers, so the strips are counted as the track headers are: the strip of the third header is the third one. Without such a header
+/// the number itself is the place; the step after a select checks which track it was.
+func stripPlace(_ number: Int) -> Int {
+    var headers = Find(); headers.kind = "Group"; headers.name = "Tracks header"
+    guard let area = try? resolve(headers) else { return number }
+    let shown = children(area.element).filter { (attribute($0, kAXRoleAttribute) as? String) == "AXLayoutItem" }
+    return shown.firstIndex { (text(attribute($0, kAXDescriptionAttribute)) ?? "").hasPrefix("Track \(number) “") }.map { $0 + 1 } ?? number
+}
 func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
     var step = given
     guard var verb = step["do"] as? String else { throw Trouble(message: "a step needs \"do\"") }
@@ -1625,7 +1641,8 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             do { row = try menuRow(trail, evenGreyed: (step["even_greyed"] as? Bool) ?? false); return true } catch let trouble as Trouble { last = trouble; return false } catch { return false }
         }
         // A submenu never opened since the app started can also have no rows at all (Project Alternatives).
-        let neverOpened = trail.components(separatedBy: " > ").count > 2 && last.message.hasSuffix("matched 0 rows")
+        // And a row that counts keeps its old name: after work with two tracks it says "Rename 2 Tracks" until the menu is opened again.
+        let neverOpened = trail.contains(" > ") && last.message.hasSuffix("matched 0 rows")
         if row == nil, last.message.hasSuffix("is greyed") || neverOpened, !run.dry, logic().app.isActive {
             // Logic refreshes a menu's rows only when the menu is opened, so a row can read greyed
             // though it is not. Open its top menu (a press that only answers once the menu closes,
@@ -2090,9 +2107,11 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         if let raw = step["numbers"] as? String {
             let ends = raw.split(separator: "-").compactMap { Int($0) }
             let strips = children(found.element).filter { (attribute($0, kAXRoleAttribute) as? String) == "AXLayoutItem" }
-            guard ends.count == 2, ends[0] >= 1, ends[0] <= ends[1], ends[1] <= strips.count else { throw Trouble(message: "\(find.words) has \(strips.count) strips, no numbers \(raw)") }
+            guard ends.count == 2, ends[0] >= 1, ends[0] <= ends[1] else { throw Trouble(message: "numbers are A-B, not \"\(raw)\"") }
+            let first = stripPlace(ends[0]), last = stripPlace(ends[1])
+            guard last <= strips.count else { throw Trouble(message: "\(find.words) has \(strips.count) strips, no numbers \(raw)") }
             if run.dry { return "would select strips \(raw) together" }
-            let result = AXUIElementSetAttributeValue(found.element, kAXSelectedChildrenAttribute as CFString, Array(strips[(ends[0] - 1)...(ends[1] - 1)]) as CFArray)
+            let result = AXUIElementSetAttributeValue(found.element, kAXSelectedChildrenAttribute as CFString, Array(strips[(first - 1)...(last - 1)]) as CFArray)
             guard result == .success else { throw Trouble(message: "strips \(raw) could not be selected together (Accessibility error \(result.rawValue))") }
             log("did  select together  strips \(raw)")
             return "asked \(appName) to select strips \(raw) together"
@@ -2103,8 +2122,9 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         if let raw = step["number"] {
             guard let number = Int("\(raw)") else { throw Trouble(message: "number is a whole number, not \"\(raw)\"") }
             let strips = children(found.element).filter { (attribute($0, kAXRoleAttribute) as? String) == "AXLayoutItem" }
-            guard number >= 1, number <= strips.count else { throw Trouble(message: "\(find.words) has \(strips.count) strips, no number \(number)") }
-            found = (found.path + "/\(number - 1)", strips[number - 1])
+            let place = stripPlace(number)
+            guard place >= 1, place <= strips.count else { throw Trouble(message: "\(find.words) has \(strips.count) strips, no number \(number)") }
+            found = (found.path + "/\(place - 1)", strips[place - 1])
         }
         for _ in 0..<4 where (attribute(found.element, kAXRoleAttribute) as? String) != "AXLayoutItem" {
             guard let up = attribute(found.element, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
@@ -2431,7 +2451,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.115"
+let toolVersion = "0.3.116"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

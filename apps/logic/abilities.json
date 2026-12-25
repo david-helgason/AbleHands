@@ -13,6 +13,9 @@
   ]},
   {"group": "Tracks and sounds", "items": [
    ["Add, rename and delete tracks", ["new-track", "rename-track", "delete-track", "delete-tracks"]],
+   ["Put tracks into a stack, or take a stack apart", ["track-stack", "flatten-stack"]],
+   ["Hide tracks, and show them all again", ["hide-tracks", "unhide-tracks"]],
+   ["Turn a track into audio inside the project, on a new track or in its place", ["bounce-in-place"]],
    ["Make a second track with the same sound and mixer settings", ["duplicate-track"]],
    ["Load a sound by name, from the Library or the strip's own menu", ["load-patch", "load-setting", "close-library"]],
    ["Save a track's whole sound as a patch under a name of your own, to load on any track", ["save-patch", "load-patch"]],

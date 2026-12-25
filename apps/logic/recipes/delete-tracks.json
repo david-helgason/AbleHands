@@ -100,7 +100,7 @@
   },
   {
    "do": "menu",
-   "row": "Track > Delete Track"
+   "row": "Track > Delete Track|Delete # Tracks"
   },
   {
    "do": "press",

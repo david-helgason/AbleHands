@@ -1,0 +1,206 @@
+{
+ "name": "Put tracks into a stack",
+ "risk": "changes",
+ "what": "Puts tracks 'first' to 'last' into a track stack. 'type' is 'Summing stack' (their sound goes through the stack's own strip, which can hold effects) or 'Folder stack' (they are only grouped). 'before' is the number before 'first' (0 for track 1) and is checked not to be selected. The stack becomes track 'first', and its tracks and all below it are numbered one higher. rename-track names it, flatten-stack takes it apart.",
+ "needs": [
+  "first",
+  "last",
+  "before",
+  "type"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-mixer": "c6f8eb65"}}],
+ "if_it_fails": {
+  "from": 8,
+  "to": 11,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-mixer"
+  },
+  {
+   "do": "expect",
+   "note": "the run must end at the last track",
+   "timeout": 0,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last}} “",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutArea",
+    "name": "Mixer",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "numbers": "{{first}}-{{last}}"
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{first}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{last}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 0,
+   "note": "the track before the run must not be selected",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "Track {{before}} “",
+    "selected": true,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Create Track Stack…"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 5,
+   "find": {
+    "kind": "Button",
+    "name": "Create",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{type}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{type}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ],
+    "value": "1"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "find": {
+    "kind": "Button",
+    "name": "Create",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "track 'first' is a stack now: only a stack has the triangle",
+   "timeout": 10,
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "Track {{first}} “"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

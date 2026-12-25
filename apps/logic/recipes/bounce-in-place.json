@@ -1,0 +1,177 @@
+{
+ "name": "Bounce a track to audio inside the project",
+ "risk": "changes",
+ "what": "Renders the regions of track number 'number', called 'track', to an audio file and puts it on a track called 'name'. 'where' is 'New Track' (Logic then mutes the old regions) or 'Replace Track'. The audio is part of the project. A track with no regions, or only muted ones, is refused: Logic closes the question and does nothing.",
+ "needs": [
+  "number",
+  "track",
+  "name",
+  "where"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "select-track": "16a9f7f3"
+   }
+  }
+ ],
+ "if_it_fails": {
+  "from": 3,
+  "to": 8,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-track"
+  },
+  {
+   "do": "menu",
+   "row": "File > Bounce > Tracks in Place…"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{where}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{where}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ],
+    "value": "1"
+   }
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "to": "{{name}}"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "value": "{{name}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "timeout": 8,
+   "note": "Logic shows its progress in a window of its own",
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 3600,
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  },
+  {
+   "do": "expect",
+   "timeout": 8,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": " “{{name}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   },
+   "note": "no such track came: the track has no regions, or all of them are muted"
+  }
+ ]
+}

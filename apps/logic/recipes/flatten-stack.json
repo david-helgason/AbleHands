@@ -1,0 +1,60 @@
+{
+ "name": "Take a track stack apart",
+ "risk": "changes",
+ "what": "Takes the stack 'track', track number 'number', apart: its tracks stay and are numbered one lower, the stack and the effects on its own strip go. Undo brings it back.",
+ "needs": [
+  "number",
+  "track"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-track"
+  },
+  {
+   "do": "wait",
+   "note": "this track is no stack: only a stack has the triangle",
+   "timeout": 1,
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "name_has": "Track {{number}} “"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Track > Flatten Stack"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "timeout": 10,
+   "find": {
+    "kind": "LayoutItem",
+    "name": "Track {{number}} “{{track}}”",
+    "holds": [
+     {
+      "kind": "DisclosureTriangle"
+     }
+    ],
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}
