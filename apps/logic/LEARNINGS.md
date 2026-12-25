@@ -332,6 +332,11 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
   Events. "Insert Silence at Locators" with nothing selected moves everything (`insert-bars`). Cut Section and Copy Section use the clipboard, so no
   recipe uses them; whether Repeat Section does is not known.
 - The Copy MIDI Events window takes its bars from the locators, also with Cycle off, and its destination from the playhead (`copy-notes`).
+- **Tempo changes go through Tempo Operations** (the Tempo List's Options menu): it takes its bars from the locators as it opens. Its numbers, like those of
+  every list, are one slider for each digit; a set moves the number by one unit of that digit. Setting the ones, then each place after them, gives any
+  tempo exactly. In the Tempo List itself the row is drawn anew after every step, so its number is a poor way in.
+- **A song with several tempos refuses the control bar's tempo** with an alert 0.1 s later, and goes on showing the refused number.
+- The import panel never ungreys a file that was deleted and made again: 40 seconds of waiting change nothing, opening the panel again does.
 - Opening the Marker List puts "Score Set Creation" on top of Undo. Take that back first, or undo before looking at the markers.
 - In a find, `value` and `nth` together count only the controls with that value. Find a field by its label (`right_of`) to check what it holds.
 - The project's end is the ruler's "End Marker" (`project-end`): ticks from bar 1, times 2^32. Each set moves it one beat, about 0.1 ms each. It

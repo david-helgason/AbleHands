@@ -59,6 +59,7 @@
    ["Take back or redo the last change, only if it is the one you name", ["undo", "redo"]]
   ]},
   {"group": "Tempo, bars and markers", "items": [
+   ["Give some bars a tempo of their own, or slow down or speed up over some bars", ["tempo-bars", "tempo-curve"]],
    ["Set the tempo, key and time signature", ["tempo", "key-signature", "time-signature"]],
    ["Move the playhead to a bar or beat, or to the next marker", ["go-to-bar", "playhead", "go-to-marker"]],
    ["Make the project longer or shorter", ["project-end"]],

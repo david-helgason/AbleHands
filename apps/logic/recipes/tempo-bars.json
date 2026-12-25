@@ -1,0 +1,292 @@
+{
+ "name": "Give some bars a tempo of their own",
+ "risk": "changes",
+ "what": "Sets the tempo to 'tempo' beats per minute (up to four decimals) from the start of bar 'from_bar' to the start of bar 'to_bar'; there the tempo goes back to what it was. The locators are set to these bars for it, and Cycle is off afterwards.",
+ "needs": [
+  "from_bar",
+  "to_bar",
+  "tempo"
+ ],
+ "check": [
+  "from_bar < to_bar"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. For a new tempo from a bar on, let 'to_bar' be the project's end. The Tempo List has to be opened for it and is closed again.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25"
+  }
+ ],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "cycle",
+   "with": {
+    "state": "0"
+   },
+   "note": "the window takes its bars from the locators when it opens"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/listEditorsButton",
+    "name": "List Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "RadioButton",
+    "name": "Tempo"
+   },
+   "is": "1"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Options",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tempo",
+      "nth": 1
+     }
+    ]
+   },
+   "to": "Tempo Operations…"
+  },
+  {
+   "do": "wait",
+   "timeout": 5,
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "choose",
+   "find": {
+    "kind": "PopUpButton",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ],
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Operation:"
+    }
+   },
+   "to": "Create Constant Tempo",
+   "any_window": true
+  },
+  {
+   "do": "expect",
+   "note": "the first bar",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 0",
+    "value": "{{from_bar_position}}",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Position:"
+      }
+     },
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "each",
+   "of": [
+    {
+     "part": "2"
+    },
+    {
+     "part": "3"
+    },
+    {
+     "part": "4"
+    },
+    {
+     "part": "5"
+    },
+    {
+     "part": "6"
+    }
+   ],
+   "gives": [
+    "part"
+   ],
+   "note": "each part of the number counts in its own unit, and Logic moves it one unit at a time: from the ones down to the last place",
+   "steps": [
+    {
+     "do": "set",
+     "up_to": true,
+     "only_if": {
+      "kind": "Slider",
+      "name": "Segment {{part}}",
+      "in": [
+       {
+        "kind": "Group",
+        "right_of": {
+         "kind": "StaticText",
+         "value": "Tempo:"
+        }
+       },
+       {
+        "kind": "Window",
+        "name_has": "Tempo Operations"
+       }
+      ]
+     },
+     "find": {
+      "kind": "Slider",
+      "name": "Segment {{part}}",
+      "in": [
+       {
+        "kind": "Group",
+        "right_of": {
+         "kind": "StaticText",
+         "value": "Tempo:"
+        }
+       },
+       {
+        "kind": "Window",
+        "name_has": "Tempo Operations"
+       }
+      ]
+     },
+     "to": "{{tempo}}",
+     "any_window": true
+    }
+   ]
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Slider",
+    "name": "Segment 2",
+    "in": [
+     {
+      "kind": "Group",
+      "right_of": {
+       "kind": "StaticText",
+       "value": "Tempo:"
+      }
+     },
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ],
+    "value": "{{tempo}}"
+   },
+   "any_window": true
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "press",
+   "note": "Cancel only closes the window: what was applied stays",
+   "find": {
+    "kind": "Button",
+    "name": "Cancel",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 5,
+   "find": {
+    "kind": "Window",
+    "name_has": "Tempo Operations"
+   },
+   "any_window": true
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/listEditorsButton",
+    "name": "List Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Tempo Operations",
+   "is": "enabled"
+  }
+ ],
+ "if_it_fails": {
+  "from": 6,
+  "to": 10,
+  "steps": [
+   {
+    "do": "press",
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name_has": "Tempo Operations"
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

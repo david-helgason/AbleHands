@@ -2064,15 +2064,22 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         // Logic's faders and knobs take a set as one step towards the value: keep stepping until
         // the control reads the value, or stops moving.
         if let goal = Double("\(to)"), attribute(found.element, kAXValueAttribute) is NSNumber {
-            var last = Double(value(of: found.element)) ?? goal
+            // A row Logic draws anew after each step (the Tempo List) takes its controls along: found again, or said to be gone.
+            func reads() throws -> Double {
+                if let number = Double(value(of: found.element)) { return number }
+                forgetReading()
+                if let again = try? resolve(find), let number = Double(value(of: again.element)) { found = again; return number }
+                throw Trouble(message: "\(find.words) went away while it was set towards \(to): what it holds now is not known")
+            }
+            var last = try reads()
             var steps = 0
             while last != goal && steps < 100_000 {      // the ruler's End Marker moves a beat at a time
                 guard AXUIElementSetAttributeValue(found.element, kAXValueAttribute as CFString, NSNumber(value: goal)) == .success else { break }
-                let now = Double(value(of: found.element)) ?? last
-                if now == last { usleep(30_000); if (Double(value(of: found.element)) ?? last) == last { break } }
+                let now = try reads()
+                if now == last { usleep(30_000); if try reads() == last { break } }
                 let was = last
-                last = Double(value(of: found.element)) ?? now
-                if abs(last - goal) > abs(was - goal) { break }     // away from the goal: a beat past the bar's last wraps round and takes the bar along
+                last = try reads()
+                if abs(last - goal) >= abs(was - goal) { break }    // no nearer: a beat past the bar's last wraps round and takes the bar along, and a digit swings between 120 and 121 on the way to 120.5
                 steps += 1
             }
             // "up_to": true accepts the control stopping short of the value (a field Logic caps, such
@@ -2480,7 +2487,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.122"
+let toolVersion = "0.3.123"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

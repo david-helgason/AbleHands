@@ -5,8 +5,26 @@
  "needs": [
   "bpm"
  ],
- "verified": [{"app": "13.0.1"}],
- "unsettled": "Seen on Logic 13.0.1: the control bar's Tempo slider takes a set with Logic behind; like the faders it moves a step per set, so the tool repeats. Whole numbers only so far.",
+ "verified": [
+  {
+   "app": "13.0.1"
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1: the control bar's Tempo slider takes a set with Logic behind; like the faders it moves a step per set, so the tool repeats. Whole numbers only (tempo-bars takes fractions). A song with several tempos refuses with an alert, which is answered.",
+ "if_it_fails": {
+  "from": 2,
+  "to": 4,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "find": {
+     "kind": "Button",
+     "name": "OK"
+    }
+   }
+  ]
+ },
  "steps": [
   {
    "do": "set",
@@ -27,7 +45,50 @@
    "to": "{{bpm}}"
   },
   {
+   "do": "press",
+   "note": "never pressed: this only gives an alert the moment it needs to appear (about 0.1 s)",
+   "only_if": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "alert"
+     }
+    ]
+   },
+   "only_if_wait": 0.3,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "alert"
+     }
+    ]
+   }
+  },
+  {
    "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 0,
+   "note": "a song with several tempos keeps them and says so in an alert, while the display shows the refused number: use tempo-bars there",
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "alert"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "a song with several tempos takes none here: use tempo-bars",
    "find": {
     "kind": "Slider",
     "name": "Tempo",

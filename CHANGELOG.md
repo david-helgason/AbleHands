@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.123 (2026-12-25)
+
+- Logic: new recipes `tempo-bars` (some bars get a tempo of their own, fractions included) and `tempo-curve` (slow down or speed up over some bars).
+- Logic: `tempo` says so when a song with several tempos refuses the change. Before, it reported success and left Logic's alert standing. It takes 0.3 s longer.
+- Setting a number whose control goes away on the way is no longer taken for done, and one that swings around its goal is left at once.
+- Logic: `insert-bars` is tried with audio regions and tempo changes; both move along.
+
 ## 0.3.122 (2026-12-25)
 
 - Logic: new recipe `insert-bars` puts empty bars into the song; regions on every track, markers and automation move on together.
