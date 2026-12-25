@@ -1,0 +1,277 @@
+{
+ "name": "Cut a region in two",
+ "risk": "changes",
+ "what": "Cuts the region 'region' on track number 'number', called 'track', at bar 'bar', beat 'beat', and calls the second part 'second' (Logic gives both parts the old name, and nothing could tell them apart; pick a name that does not start with the old one). 'long_notes' is what happens to notes that sound across the cut: Keep, Shorten or Split. The playhead stays at the cut.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "bar",
+  "beat",
+  "second",
+  "long_notes"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "if_it_fails": {
+  "from": 4,
+  "to": 5,
+  "steps": [
+   {
+    "do": "press",
+    "any_window": true,
+    "only_if": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Notes Crossing Split Point"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Notes Crossing Split Point"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "playhead",
+   "with": {
+    "bar": "{{bar}}",
+    "beat": "{{beat}}"
+   }
+  },
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Split > Split at Playhead"
+  },
+  {
+   "do": "press",
+   "any_window": true,
+   "note": "asked only when a note sounds across the cut",
+   "only_if": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Notes Crossing Split Point"
+     }
+    ]
+   },
+   "only_if_wait": 1.5,
+   "find": {
+    "kind": "RadioButton",
+    "name": "{{long_notes}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Notes Crossing Split Point"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "any_window": true,
+   "only_if": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Notes Crossing Split Point"
+     }
+    ]
+   },
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Notes Crossing Split Point"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "timeout": 5,
+   "note": "there is no second part: the cut must lie inside the region",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "nth": 2,
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "note": "other selected regions would get the change too",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Select > Deselect All"
+  },
+  {
+   "do": "select",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "nth": 2,
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   }
+  },
+  {
+   "do": "choose-path",
+   "note": "opens the name as a text field over the region. Logic keeps that field out of its group's children, so the keys below name the group it sits in",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Functions",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Rename Regions/Cells/Scenes"
+  },
+  {
+   "do": "key",
+   "find": {
+    "kind": "Group",
+    "name": "Tracks contents"
+   },
+   "key": "select-all"
+  },
+  {
+   "do": "type",
+   "find": {
+    "kind": "Group",
+    "name": "Tracks contents"
+   },
+   "text": "{{second}}"
+  },
+  {
+   "do": "key",
+   "find": {
+    "kind": "Group",
+    "name": "Tracks contents"
+   },
+   "key": "return",
+   "note": "takes the name"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{second}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "and the first part has its old name",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}

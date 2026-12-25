@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 106 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 109 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -55,6 +55,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 106 recipes were run and checked. What
 
 - **Move a region to another track and bar**<br>[`move-region`](recipes/move-region.json)
 - **Quantize, transpose, loop, mute or rename one region**<br>[`region-quantize`](recipes/region-quantize.json) · [`region-transpose`](recipes/region-transpose.json) · [`region-loop`](recipes/region-loop.json) · [`rename-region`](recipes/rename-region.json)
+- **Cut a region in two at a bar, join a track's regions, repeat a region**<br>[`region-split`](recipes/region-split.json) · [`regions-join`](recipes/regions-join.json) · [`region-repeat`](recipes/region-repeat.json)
 - **Set how a region is played: staccato, pizzicato, tremolo**<br>[`region-articulation`](recipes/region-articulation.json)
 - **Delete one region, or all of them**<br>[`delete-region`](recipes/delete-region.json)&nbsp;⚠️ · [`clear-regions`](recipes/clear-regions.json)&nbsp;⚠️
 - **Check that a track holds exactly one region**<br>[`has-region`](recipes/has-region.json)
@@ -195,7 +196,10 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`region-articulation`](recipes/region-articulation.json) | `region` `number` `track` `articulation` | Gives all notes of one region a playing style (Sustain, Staccato, Spiccato, Pizzicato, Tremolo...; the names the track's instrument offers). Selects the region, opens the Piano Roll, selects all its notes and picks the articulation in the Piano Roll's inspector. Works for Studio Strings and Studio Horns tracks. This is what bounces and playback follow; the pop-up in the instrument's own window is not kept. | 13.0.1 |
 | [`region-loop`](recipes/region-loop.json) | `number` `track` `region` `loop` `mute` | Selects the region `region` on track `number` “`track`” alone and sets Loop to `loop` and Mute to `mute` (1 or 0 each). | 13.0.1 |
 | [`region-quantize`](recipes/region-quantize.json) | `number` `track` `region` `grid` | Selects the region `region` on track `number` “`track`” alone and sets its Quantize to `grid`, as the menu names it ("1/8 Note", "1/16 Note", "Off"). | 13.0.1 |
+| [`region-repeat`](recipes/region-repeat.json) | `number` `track` `region` | Puts a copy of the region 'region' on track number 'number', called 'track', right after it. The copy has the same name: rename it, or join them with regions-join. For a region that just goes round use region-loop. | 13.0.1 |
+| [`region-split`](recipes/region-split.json) | `number` `track` `region` `bar` `beat` `second` `long_notes` | Cuts the region 'region' on track number 'number', called 'track', at bar 'bar', beat 'beat', and calls the second part 'second' (Logic gives both parts the old name, and nothing could tell them apart; pick a name that does not start with the old one). 'long_notes' is what happens to notes that sound across the cut: Keep, Shorten or Split. The playhead stays at the cut. | 13.0.1 |
 | [`region-transpose`](recipes/region-transpose.json) | `number` `track` `region` `semitones` `shown` | Selects the region `region` on track `number` “`track`” alone and sets its Transpose to `semitones`, an octave step as the menu names it ("+12", "-24", "0"), with `shown` the same number as the stepper beside it holds it ("12", "-24", "0"). The menu offers octaves only. `semitones` is the menu row as written (+12, 0, -24); `shown` is what the field then reads (12, 0, -24). | 13.0.1 |
+| [`regions-join`](recipes/regions-join.json) | `number` `track` | Joins all MIDI regions on track number 'number', called 'track', into one, which has the first one's name. Audio regions are not tried: Logic makes a new file of those. | 13.0.1 |
 | [`remove-plug-in`](recipes/remove-plug-in.json) | `track` `number` `plug_in` | Removes the plug-in 'plug_in' (the name its slot shows) from track 'track', strip number 'number', with its settings. One undo step brings it back. The instrument's slot counts too: without it the track is silent. | 13.0.1 |
 | [`remove-send`](recipes/remove-send.json) | `track` `number` `bus` | Removes the send to bus 'bus' (a number) from track 'track', strip number 'number'. The other sends keep their places and levels. One undo step (Change Send in Channel Strip) brings it back. | 13.0.1 |
 | [`rename-region`](recipes/rename-region.json) | `number` `track` `region` `to` | Selects the region `region` on track `number` “`track`” alone and names it `to`. Sends keystrokes to Logic (select all, the name, Return), into the region's own name field only. | 13.0.1 |

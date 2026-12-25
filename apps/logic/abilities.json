@@ -45,6 +45,7 @@
   {"group": "Regions", "items": [
    ["Move a region to another track and bar", ["move-region"]],
    ["Quantize, transpose, loop, mute or rename one region", ["region-quantize", "region-transpose", "region-loop", "rename-region"]],
+   ["Cut a region in two at a bar, join a track's regions, repeat a region", ["region-split", "regions-join", "region-repeat"]],
    ["Set how a region is played: staccato, pizzicato, tremolo", ["region-articulation"]],
    ["Delete one region, or all of them", ["delete-region", "clear-regions"]],
    ["Check that a track holds exactly one region", ["has-region"]],

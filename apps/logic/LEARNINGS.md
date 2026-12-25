@@ -78,6 +78,12 @@ Longer measurements and how they were made are in `reference/`.
 - **Track headers tell the truth but take no press:** Mute, Solo, Record Enable and Has Focus read right
   (`CheckBox "Solo" =1`) and do nothing when pressed. Use the Mixer strip (`strip-mute`, `strip-solo`).
 - A new track is inserted below the selected one.
+- **Rows of the Track, View and Window menus change their names when the menu is opened:** "Hide/Show Selected Tracks" becomes "Hide Selected Track",
+  "View > Mixer" becomes "Hide Mixer". A recipe that uses one names every form.
+- **A region's right-click menu** (`choose-path` with `"own_menu": true`) holds what the menu bar does not: Split at Playhead, Join, Repeat, Trim, Convert.
+  Notes across a cut are asked about in a window of its own, which is no dialog ("Notes Crossing Split Point").
+- **Only the mouse can do these:** a track's color (the squares have no names, take a press and ignore it), a track's icon (every picture has a name, the
+  choice moves to it and is not taken) and track alternatives (their button on the header takes no press).
 - **A menu row that counts keeps its old name.** After work with two tracks it says "Rename 2 Tracks" and "Delete 2 Tracks" for a single one, even in
   the next project, until the Track menu is opened. A row that is not found is therefore looked for again with the menu opened, and a recipe can name
   both forms: `"Track > Delete Track|Delete # Tracks"`.

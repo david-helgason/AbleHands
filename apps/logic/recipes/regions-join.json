@@ -1,0 +1,95 @@
+{
+ "name": "Join all regions of a track",
+ "risk": "changes",
+ "what": "Joins all MIDI regions on track number 'number', called 'track', into one, which has the first one's name. Audio regions are not tried: Logic makes a new file of those.",
+ "needs": [
+  "number",
+  "track"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-regions"
+  },
+  {
+   "do": "choose-path",
+   "note": "other selected regions would get the change too",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Edit",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "Select > Deselect All"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Select > All Following of Same Track"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "Bounce or Join > Join"
+  },
+  {
+   "do": "expect",
+   "timeout": 10,
+   "note": "exactly one region is left",
+   "find": {
+    "kind": "LayoutItem",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.117 (2026-12-25)
+
+- Logic: new recipes `region-split` (cut a region in two at a bar and beat, and name the second part), `regions-join` and `region-repeat`.
+- Logic: `hide-tracks` works again once Logic's Track menu has been opened (the row then has another name).
+
 ## 0.3.116 (2026-12-25)
 
 - Logic: new recipes `track-stack` and `flatten-stack` (put tracks into a stack, take it apart), `hide-tracks` and `unhide-tracks`, and `bounce-in-place`

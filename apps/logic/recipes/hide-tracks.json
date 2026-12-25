@@ -118,7 +118,7 @@
   },
   {
    "do": "menu",
-   "row": "Track > Hide/Show Selected Tracks"
+   "row": "Track > Hide/Show Selected Tracks|Hide Selected Track|Hide Selected Tracks"
   },
   {
    "do": "expect",
