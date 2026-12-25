@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.124 (2026-12-25)
+
+- Logic: new recipe `signature-at` changes the time signature from a bar on.
+- Logic: `copy-notes`, `tempo-bars` and `tempo-curve` work in songs with any time signatures; `project-end` notices when it does not fit the song.
+- Logic: `qualify` now also tries the recipes that need notes, plug-ins, sends or several tracks, on a small MIDI file it writes itself: 73 recipes instead
+  of 26, in about three minutes. `--short` leaves these out.
+
 ## 0.3.123 (2026-12-25)
 
 - Logic: new recipes `tempo-bars` (some bars get a tempo of their own, fractions included) and `tempo-curve` (slow down or speed up over some bars).

@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 121 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 122 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -72,6 +72,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 121 recipes were run and checked. What
 
 - **Give some bars a tempo of their own, or slow down or speed up over some bars**<br>[`tempo-bars`](recipes/tempo-bars.json) · [`tempo-curve`](recipes/tempo-curve.json)
 - **Set the tempo, key and time signature**<br>[`tempo`](recipes/tempo.json) · [`key-signature`](recipes/key-signature.json) · [`time-signature`](recipes/time-signature.json)
+- **Change the time signature from a bar on**<br>[`signature-at`](recipes/signature-at.json)
 - **Move the playhead to a bar or beat, or to the next marker**<br>[`go-to-bar`](recipes/go-to-bar.json) · [`playhead`](recipes/playhead.json) · [`go-to-marker`](recipes/go-to-marker.json)
 - **Make the project longer or shorter**<br>[`project-end`](recipes/project-end.json)
 - **Make a named marker**<br>[`name-marker`](recipes/name-marker.json)
@@ -165,7 +166,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`hide-tracks`](recipes/hide-tracks.json) | `first` `last` `before` | Hides tracks 'first' to 'last' from the Tracks area. They keep their numbers and go on sounding. 'before' is the number before 'first' (0 for track 1) and is checked not to be selected. unhide-tracks brings all hidden tracks back. | 13.0.1 |
 | [`import-midi`](recipes/import-midi.json) | `folder` `file` `tempo` | File > Import > MIDI File, goes to the home folder in the panel's sidebar, opens Music > Logic > `folder` in the list, selects `file` and presses Import: keep MIDI files in ~/Music/Logic/`folder`. Then answers Logic's tempo question with `tempo`: No keeps the project's tempo, Import Tempo takes the file's. | 13.0.1 |
 | [`import-midi-at`](recipes/import-midi-at.json) | `bar` `folder` `file` `tempo` | Puts the playhead exactly on bar `bar`, then imports `file` from ~/Music/Logic/`folder` there. `tempo` answers Logic's tempo question: No keeps the project's tempo, Import Tempo takes the file's. Each part becomes a new track. | 13.0.1 |
-| [`insert-bars`](recipes/insert-bars.json) | `bar` `to_bar` | Moves everything from the start of bar 'bar' on to bar 'to_bar', on every track: regions (one that lies across the place is cut in two), markers, tempo changes and automation. Between the two bars it is empty afterwards. The cycle range is set to these bars for it, and Cycle is off afterwards. One undo takes it all back. | 13.0.1 |
+| [`insert-bars`](recipes/insert-bars.json) | `bar` `to_bar` | Moves everything from the start of bar 'bar' on to bar 'to_bar', on every track: regions (one that lies across the place is cut in two), markers, tempo and time signature changes, and automation. Between the two bars it is empty afterwards. The cycle range is set to these bars for it, and Cycle is off afterwards. One undo takes it all back. | 13.0.1 |
 | [`insert-plug-in`](recipes/insert-plug-in.json) | `track` `number` `before` `path` `plug_in` | Puts an audio plug-in on track 'track' (strip number 'number') right before the plug-in 'before', as its slot shows it. 'path' is the way through the menu (Dynamics > Limiter > Stereo), 'plug_in' the full name, checked in the window that opens, which is closed again. | 13.0.1 |
 | [`key-signature`](recipes/key-signature.json) | `key` | Chooses `key` (as the pop-up words it: "C Major", "D Minor") in the control bar and reads it back: the project's key signature at the playhead. | 13.0.1 |
 | [`load-patch`](recipes/load-patch.json) | `track` `patch` | Selects the track, finds the patch in the Browser by name and picks it, so the patch replaces the track's sound. | 13.0.1 |
@@ -197,7 +198,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`plug-in-switch`](recipes/plug-in-switch.json) | `track` `setting` `nth` `to` | Sets a setting of a plug-in that is a box, such as a Compressor's Limiter On, to 'to' (1 or 0). | 13.0.1 |
 | [`plug-in-touch`](recipes/plug-in-touch.json) | `track` `number` `plug_in` `kind` `setting` `nth` `to` | Opens the plug-in whose slot shows 'plug_in' on strip 'number', called 'track', sets 'setting' to 'to' and closes the window again. 'kind' is number or switch; 'setting' and 'nth' are as in plug-in-number. | 13.0.1 |
 | [`plug-in-with-settings`](recipes/plug-in-with-settings.json) | `track` `number` `path` `plug_in` `slot` `settings` | Adds a plug-in to track 'track' (strip number 'number'), opens it, makes every setting in the list 'settings' and closes it. 'path' and 'plug_in' are as in add-plug-in, 'slot' is what its slot shows then (Space D for Space Designer). A setting is {"kind": "number", "setting": "Threshold", "nth": 1, "to": -20}; kind is number, choice, switch or either-or. | 13.0.1 |
-| [`project-end`](recipes/project-end.json) | `bar` | Moves the end of the project to the start of bar `bar`. The playhead goes no further than the end, and what lies behind it is not played. Regions stay where they are. | 13.0.1 |
+| [`project-end`](recipes/project-end.json) | `bar` | Moves the end of the project to the start of bar `bar`. The playhead goes no further than the end, and what lies behind it is not played. Regions stay where they are. The playhead goes to bar 1. | 13.0.1 |
 | [`read-audio-settings`](recipes/read-audio-settings.json) |  | Opens Settings > Audio, reads the output device, the I/O buffer size and the resulting latency, and closes the window. Changes nothing. | 13.0.1 |
 | [`read-list`](recipes/read-list.json) | `list` | Opens the List Editors, chooses `list` (Marker, Tempo, Signature or Event) and prints the table's controls: each row's cells and values. Changes nothing in the project; the list editor stays open on that tab. | 13.0.1 |
 | [`read-markers`](recipes/read-markers.json) |  | Opens the Marker List in a window of its own, prints it (each marker's position as bar beat division tick, and its name, in order) and closes it again. The command `markers` prints it readably. Changes nothing. | 13.0.1 |
@@ -227,6 +228,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`send-position`](recipes/send-position.json) | `track` `number` `bus` `position` | Sets where the send to bus 'bus' (a number) of track 'track', strip number 'number', takes its signal: 'position' is Pre Fader (the fader no longer changes it), Post Fader or Post Pan. | 13.0.1 |
 | [`send-to-other-bus`](recipes/send-to-other-bus.json) | `track` `number` `bus` `to_bus` | Moves the send of track 'track' (strip number 'number') from bus 'bus' to bus 'to_bus' (numbers), in the same place and with its level. Refuses when the strip already has a send to that bus. | 13.0.1 |
 | [`show-regions`](recipes/show-regions.json) |  | Turns Logic's automation view off when it hides the regions. With automation showing, the Tracks area lists no lanes and no regions to this tool, so a region looks absent though it is there. Does nothing when the lanes are listed. No automation is changed. | 13.0.1 |
+| [`signature-at`](recipes/signature-at.json) | `bar` `signature` | From the start of bar 'bar' on the time signature is 'signature' (3/4, 4/4, 5/4, 6/8, 7/8 or 12/8), up to the next change. For the whole song use time-signature. The playhead stays at that bar. | 13.0.1 |
 | [`solo-mode`](recipes/solo-mode.json) | `state` | The control bar's Solo button: state 1 (on) or 0 (off). While it is on only the selected regions play. | 13.0.1 |
 | [`sort-tracks`](recipes/sort-tracks.json) | `by` | Puts the tracks in the order 'by': Instrument Name (the names on the track headers, A to Z), Creation Date, 'Used, Unused' (tracks with regions first), MIDI Channel, Audio Channel or Output Channel. Track Name is in Logic's menu too and did nothing here. The tracks get new numbers. Undo brings the old order back. | 13.0.1 |
 | [`stop`](recipes/stop.json) |  | Presses Stop unless Logic is already stopped. | 13.0.1 |

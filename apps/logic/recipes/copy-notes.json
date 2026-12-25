@@ -16,7 +16,7 @@
   "1 <= copies"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1. Bars without notes give an empty region. Only for a project in 4/4: the check of the window's three places counts on it. Two regions of the same name on the track stop it before anything is done.",
+ "unsettled": "Seen on Logic 13.0.1. Bars without notes give an empty region. Two regions of the same name on the track stop it before anything is done.",
  "verified": [
   {
    "app": "13.0.1",
@@ -107,22 +107,18 @@
    "do": "expect",
    "note": "the left locator",
    "find": {
-    "kind": "Slider",
-    "name": "Segment 0",
+    "kind": "Group",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Left Locator:"
+    },
+    "name": "\t{{from_bar}}\t1\t1\t1",
     "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Left Locator:"
-      }
-     },
      {
       "kind": "Window",
       "name": "Copy MIDI Events"
      }
-    ],
-    "value": "{{from_bar_position}}"
+    ]
    },
    "any_window": true
   },
@@ -130,22 +126,18 @@
    "do": "expect",
    "note": "the right locator",
    "find": {
-    "kind": "Slider",
-    "name": "Segment 0",
+    "kind": "Group",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Right Locator:"
+    },
+    "name": "\t{{to_bar}}\t1\t1\t1",
     "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Right Locator:"
-      }
-     },
      {
       "kind": "Window",
       "name": "Copy MIDI Events"
      }
-    ],
-    "value": "{{to_bar_position}}"
+    ]
    },
    "any_window": true
   },
@@ -153,22 +145,18 @@
    "do": "expect",
    "note": "the destination",
    "find": {
-    "kind": "Slider",
-    "name": "Segment 0",
+    "kind": "Group",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Destination:"
+    },
+    "name": "\t{{at_bar}}\t1\t1\t1",
     "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Destination:"
-      }
-     },
      {
       "kind": "Window",
       "name": "Copy MIDI Events"
      }
-    ],
-    "value": "{{at_bar_position}}"
+    ]
    },
    "any_window": true
   },

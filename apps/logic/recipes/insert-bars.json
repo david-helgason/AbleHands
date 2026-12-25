@@ -1,13 +1,13 @@
 {
  "name": "Put empty bars into the song",
  "risk": "changes",
- "what": "Moves everything from the start of bar 'bar' on to bar 'to_bar', on every track: regions (one that lies across the place is cut in two), markers, tempo changes and automation. Between the two bars it is empty afterwards. The cycle range is set to these bars for it, and Cycle is off afterwards. One undo takes it all back.",
+ "what": "Moves everything from the start of bar 'bar' on to bar 'to_bar', on every track: regions (one that lies across the place is cut in two), markers, tempo and time signature changes, and automation. Between the two bars it is empty afterwards. The cycle range is set to these bars for it, and Cycle is off afterwards. One undo takes it all back.",
  "needs": [
   "bar",
   "to_bar"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1 with MIDI and audio regions, a marker, tempo changes and pan automation; signature changes were not tried. A note held across the place is not cut and rings on into the empty bars. The project's end stays where it is (project-end). Logic asks nothing.",
+ "unsettled": "Seen on Logic 13.0.1 with MIDI and audio regions, a marker, tempo and time signature changes, and pan automation. A note held across the place is not cut and rings on into the empty bars. The project's end stays where it is (project-end). Logic asks nothing.",
  "verified": [
   {
    "app": "13.0.1",

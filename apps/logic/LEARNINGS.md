@@ -335,6 +335,9 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - **Tempo changes go through Tempo Operations** (the Tempo List's Options menu): it takes its bars from the locators as it opens. Its numbers, like those of
   every list, are one slider for each digit; a set moves the number by one unit of that digit. Setting the ones, then each place after them, gives any
   tempo exactly. In the Tempo List itself the row is drawn anew after every step, so its number is a poor way in.
+- **A bar's place in ticks holds only for 4/4.** Logic's position fields say the bar itself in their name (tab, bar, tab, 1, tab, 1, tab, 1): check that instead.
+  The ruler's "Playhead thumb" counts ten bars more than its "End Marker".
+- **The control bar's Time Signature acts at the playhead.** Logic asks whether the whole project is meant, but only while the song has one signature.
 - **A song with several tempos refuses the control bar's tempo** with an alert 0.1 s later, and goes on showing the refused number.
 - The import panel never ungreys a file that was deleted and made again: 40 seconds of waiting change nothing, opening the panel again does.
 - Opening the Marker List puts "Score Set Creation" on top of Undo. Take that back first, or undo before looking at the markers.

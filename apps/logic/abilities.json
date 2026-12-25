@@ -61,6 +61,7 @@
   {"group": "Tempo, bars and markers", "items": [
    ["Give some bars a tempo of their own, or slow down or speed up over some bars", ["tempo-bars", "tempo-curve"]],
    ["Set the tempo, key and time signature", ["tempo", "key-signature", "time-signature"]],
+   ["Change the time signature from a bar on", ["signature-at"]],
    ["Move the playhead to a bar or beat, or to the next marker", ["go-to-bar", "playhead", "go-to-marker"]],
    ["Make the project longer or shorter", ["project-end"]],
    ["Make a named marker", ["name-marker"]],

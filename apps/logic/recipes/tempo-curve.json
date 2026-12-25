@@ -105,17 +105,13 @@
    "do": "expect",
    "note": "the first bar",
    "find": {
-    "kind": "Slider",
-    "name": "Segment 0",
-    "value": "{{from_bar_position}}",
+    "kind": "Group",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Position:"
+    },
+    "name": "\t{{from_bar}}\t1\t1\t1",
     "in": [
-     {
-      "kind": "Group",
-      "right_of": {
-       "kind": "StaticText",
-       "value": "Position:"
-      }
-     },
      {
       "kind": "Window",
       "name_has": "Tempo Operations"

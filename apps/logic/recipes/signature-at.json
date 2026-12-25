@@ -1,0 +1,94 @@
+{
+ "name": "Change the time signature from a bar on",
+ "risk": "changes",
+ "what": "From the start of bar 'bar' on the time signature is 'signature' (3/4, 4/4, 5/4, 6/8, 7/8 or 12/8), up to the next change. For the whole song use time-signature. The playhead stays at that bar.",
+ "needs": [
+  "bar",
+  "signature"
+ ],
+ "check": [
+  "2 <= bar"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The recipes that work out a bar's place for 4/4 (bounce, project-end) do not fit a song with such changes.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25"
+  }
+ ],
+ "steps": [
+  {
+   "do": "run",
+   "recipe": "playhead",
+   "with": {
+    "beat": "1"
+   }
+  },
+  {
+   "do": "choose",
+   "command": true,
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Time Signature",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "to": "{{signature}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "only_if": {
+    "kind": "Button",
+    "name": "Insert new signature",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "alert"
+     }
+    ]
+   },
+   "only_if_wait": 1.5,
+   "note": "Logic asks whether the whole project is meant, but only while the song has a single signature",
+   "find": {
+    "kind": "Button",
+    "name": "Insert new signature",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "alert"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 5,
+   "find": {
+    "kind": "Window",
+    "name": "alert"
+   },
+   "any_window": true
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Time Signature",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ],
+    "value": "{{signature}}"
+   }
+  }
+ ]
+}

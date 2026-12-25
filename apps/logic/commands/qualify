@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Qualify the Logic recipes for this Logic version, on a throwaway project:
 
-    apps/logic/commands/qualify [--no-record]
+    apps/logic/commands/qualify [--short] [--no-record]
 
 Start with Logic running and no project open, and leave the Mac alone while it runs (several steps
 need Logic in front). It makes a project "AbleHands qualify DATE" in ~/Music/Logic, runs on it every
-recipe that works on an empty project, and closes it without saving further changes. A recipe not yet
+recipe that works on an empty project, then imports a small MIDI file of its own and runs those that need
+notes, plug-ins, sends or several tracks (not with --short), and closes it without saving further changes. A recipe not yet
 proven on this version is run with --first-run and, when it passes, recorded as verified (in your own
-copy when the tool is an installed plugin). Recipes that need regions, files or other things an empty
-project has not are listed as not tried. One line per recipe; exit 0 all passed, 1 some failed."""
+copy when the tool is an installed plugin). Recipes that need other things (certain
+sounds, a player, your own files) are listed as not tried. One line per recipe; exit 0 all passed, 1 some failed."""
 import glob, json, os, plistlib, subprocess, sys, time
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
 sys.path.insert(0, os.path.join(here, "../../..")); import busy
 sys.path.insert(0, os.path.join(here, "../../../checks")); import blocks
-if any(a not in ("--no-record",) for a in sys.argv[1:]): sys.exit(__doc__)
+if any(a not in ("--no-record", "--short") for a in sys.argv[1:]): sys.exit(__doc__)
 other = busy.claim("logic", "qualifying the recipes")
 if other: sys.exit(busy.words(other))
 try: version = plistlib.load(open("/Applications/Logic Pro.app/Contents/Info.plist", "rb"))["CFBundleShortVersionString"]
@@ -38,6 +39,57 @@ def run(recipe, project=NAME, final=False, **args):
     print(("ok    " if ok else "FAIL  ") + recipe + " " + " ".join("%s=%s" % kv for kv in args.items()) + ("" if ok else "  :: " + " | ".join(said)), flush=True)
     return ok
 
+def number(n):
+    out = [n & 127]
+    while n > 127: n >>= 7; out.insert(0, n & 127 | 128)
+    return bytes(out)
+
+def midi_file(path):
+    """Eight bars of whole notes in 4/4, on a track called "qa a"."""
+    events = bytes([0, 0xff, 3, 4]) + b"qa a" + b"".join(number(0) + bytes([0x90, 60 + n % 3, 80]) + number(1920) + bytes([0x80, 60 + n % 3, 0]) for n in range(8)) + bytes([0, 0xff, 0x2f, 0])
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    open(path, "wb").write(b"MThd" + bytes([0, 0, 0, 6, 0, 0, 0, 1, 1, 0xe0]) + b"MTrk" + len(events).to_bytes(4, "big") + events)
+
+def notes():
+    """What needs notes, plug-ins, sends or several tracks. Tracks 1 and 2 are "qa one" and "qa two"; the notes come in as track 3."""
+    folder, name = "AbleHands qualify", "qa " + time.strftime("%H%M%S") + ".mid"      # a new name each time: Logic's panel greys a file made again under an old one
+    path = os.path.expanduser("~/Music/Logic/%s/%s" % (folder, name))
+    run("time-signature", signature="4/4"); run("tempo", bpm=120); run("cycle", from_bar=1, to_bar=2, state=0)
+    midi_file(path)
+    try: came = run("import-midi-at", bar=1, folder=folder, file=name, tempo="No")
+    finally:
+        os.remove(path)
+        try: os.rmdir(os.path.dirname(path))
+        except OSError: pass      # the Finder may have left something in it
+    if not came: return
+    at = dict(number=3, track="qa notes"); a = dict(at, region="qa a"); one = dict(track="qa one", number=1)
+    run("rename-track", number=3, name="qa notes"); run("has-region", **at)
+    run("rename-region", to="qa b", **a); run("undo", what="Renaming"); run("redo", what="Renaming"); run("rename-region", **dict(a, region="qa b", to="qa a"))
+    run("region-loop", loop=1, mute=0, **a); run("region-loop", loop=0, mute=0, **a)
+    run("region-transpose", semitones="+12", shown=12, **a); run("region-transpose", semitones=0, shown=0, **a); run("region-quantize", grid="1/16 Note", **a)
+    run("region-split", bar=3, beat=1, second="qb", long_notes="Keep", **a); run("regions-join", **at)
+    run("region-repeat", **a); run("regions-join", **at); run("region-crop", from_bar=1, to_bar=7, **a)
+    run("copy-notes", from_bar=1, to_bar=3, at_bar=20, copies=2, **a); run("regions-join", **at)
+    run("insert-bars", bar=3, to_bar=5); run("regions-join", **at)
+    run("region-name-by-track", **a); run("move-region", region="qa notes", from_number=3, from_track="qa notes", to_number=2, to_track="qa two", bar=2)
+    run("move-region", region="qa notes", from_number=2, from_track="qa two", to_number=3, to_track="qa notes", bar=1)
+    run("project-end", bar=60); run("tempo-bars", from_bar=30, to_bar=32, tempo=90.5); run("tempo-curve", from_bar=34, to_bar=35, from_tempo=120, to_tempo=80, keep=0)
+    run("signature-at", bar=40, signature="3/4")
+    run("go-to-bar", bar=9); run("name-marker", name="qa mark"); run("read-markers"); run("go-to-bar", bar=1); run("go-to-marker", which="Next", bar=9)
+    run("go-to-marker-number", number=1, bar=9); run("delete-marker")
+    run("add-plug-in", path="Dynamics > Compressor > Stereo", plug_in="Compressor", **one); run("insert-plug-in", before="Compressor", path="Dynamics > Limiter > Stereo", plug_in="Limiter", **one)
+    run("plug-in-bypass", plug_in="Compressor", state=1, **one); run("plug-in-bypass", plug_in="Compressor", state=0, **one)
+    run("remove-plug-in", plug_in="Limiter", **one); run("remove-plug-in", plug_in="Compressor", **one)
+    run("add-send", bus=20, **one); run("strip-send", send=1, db=-12, then=1, **one); run("send-bypass", bus=20, state=1, **one); run("send-bypass", bus=20, state=0, **one)
+    run("send-position", bus=20, position="Pre Fader", **one); run("send-to-other-bus", bus=20, to_bus=21, **one); run("remove-send", bus=21, **one)
+    run("strip-automation", track="qa one", state=0); run("strip-automation", track="qa one", state=1)
+    run("bounce-region", name="qa sound", old="Leave", **dict(a, region="qa notes")); run("bounce-in-place", name="qa placed", where="New Track", **at)
+    run("track-stack", first=1, last=2, before=0, type="Folder stack"); run("undo", what="Create Track Stack")
+    run("hide-tracks", first=1, last=2, before=0); run("unhide-tracks")
+    run("duplicate-track", name="qa twin", **one); run("sort-tracks", by="Creation Date")
+    run("automation-show"); run("automation-hide"); run("show-regions")
+    run("clear-regions", final=True)
+
 print("Logic Pro %s; project \"%s\"" % (version, NAME))
 if not run("new-project", project="Untitled", tracks=2, name=NAME): sys.exit(1)
 try:
@@ -51,10 +103,11 @@ try:
     run("strip-mute", track="qa two", state=1); run("strip-mute", track="qa two", state=0); run("strip-solo", track="qa two", state=1); run("strip-solo", track="qa two", state=0)
     run("read-midi-input", track="qa one"); run("read-audio-settings"); run("play"); run("stop")
     run("save-project")
+    if "--short" not in sys.argv: notes()
 finally:
     run("close-project", final=True, changes="Don’t Save")
 tried = set(results)
 untried = sorted(os.path.basename(f)[:-5] for f in glob.glob(os.path.join(here, "../recipes", "*.json")) if os.path.basename(f)[:-5] not in tried)
 failed = sorted(r for r, ok in results.items() if not ok)
-print("\n%d passed, %d failed%s. Not tried (they need regions, files or more): %s" % (len(tried) - len(failed), len(failed), ": " + ", ".join(failed) if failed else "", ", ".join(untried)))
+print("\n%d passed, %d failed%s. Not tried (they need certain sounds, files or more): %s" % (len(tried) - len(failed), len(failed), ": " + ", ".join(failed) if failed else "", ", ".join(untried)))
 sys.exit(1 if failed else 0)
