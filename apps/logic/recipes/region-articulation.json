@@ -8,10 +8,13 @@
   "track",
   "articulation"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-regions": "6a4df3dd"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd", "tracks-menu": "9ba75dfb"}}],
  "unsettled": "Seen on Logic 13.0.1: two Groups are named \"Piano Roll\"; the one holding CheckBox \"Collapse Mode\" has the editor's own Edit menu (Select > All). The inspector's pop-up sits below StaticText \"Articulation\" and changes only selected notes. Notes are LayoutItems \"Note at …\" with settable AXSelected (a press does not select). Key-switch notes (24 and up) inside an imported region do nothing.",
  "steps": [
-  {"do": "use", "block": "show-regions"},
+  {
+   "do": "use",
+   "block": "show-regions"
+  },
   {
    "do": "ensure",
    "note": "with the Mixer open the region is not reliably the editor's subject",
@@ -29,25 +32,13 @@
    "is": "0"
   },
   {
-   "do": "choose-path",
-   "note": "the Tracks area's own Edit menu: the main Edit menu acts on whichever pane has the keyboard focus (the Piano Roll, when it is open)",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Select > Deselect All"
    },
-   "to": "Select > Deselect All"
+   "note": "the Tracks area's own Edit menu: the main Edit menu acts on whichever pane has the keyboard focus (the Piano Roll, when it is open)"
   },
   {
    "do": "select",

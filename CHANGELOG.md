@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.127 (2026-12-25)
+
+- Logic: steps that several recipes repeated are shared blocks now: `select-tracks`, `region-menu`, `tracks-menu`, `save-panel`, `bounce-sheet`, `tempo-window`
+  and `tempo-window-apply`. The recipes do the same steps as before; each changed one was run again. When Logic changes such a part, one file is repaired.
+- Fixed: `delete-tracks` stopped at once with "last_track and last are whole numbers" since 0.3.120.
+- `qualify` also tries `delete-tracks`, `export-selection-midi`, `region-separate` and `region-loops-to-copies`.
+
 ## 0.3.126 (2026-12-25)
 
 - Logic: `region-settings-to-notes` writes a region's quantize and transpose into its notes; what is heard stays the same.

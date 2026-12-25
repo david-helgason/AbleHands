@@ -8,32 +8,20 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1 with MIDI regions, and with audio regions cut from one file. Not tried: audio regions from different files.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd", "tracks-menu": "9ba75dfb"}}],
  "steps": [
   {
    "do": "use",
    "block": "show-regions"
   },
   {
-   "do": "choose-path",
-   "note": "other selected regions would get the change too",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Select > Deselect All"
    },
-   "to": "Select > Deselect All"
+   "note": "other selected regions would get the change too"
   },
   {
    "do": "choose-path",

@@ -13,19 +13,10 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1 with MIDI and audio regions (Logic itself calls the second part of an audio region NAME.1).",
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-25",
-   "blocks": {
-    "select-region": "dad0b7fa"
-   }
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "f5c4779c", "tracks-menu": "9ba75dfb"}}],
  "if_it_fails": {
-  "from": 4,
-  "to": 5,
+  "from": 3,
+  "to": 4,
   "steps": [
    {
     "do": "press",
@@ -64,26 +55,10 @@
   },
   {
    "do": "use",
-   "block": "select-region"
-  },
-  {
-   "do": "choose-path",
-   "own_menu": true,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "{{region}}",
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Track {{number}} “{{track}}”"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   },
-   "to": "Split > Split at Playhead"
+   "block": "region-menu",
+   "with": {
+    "to": "Split > Split at Playhead"
+   }
   },
   {
    "do": "press",
@@ -174,25 +149,13 @@
    }
   },
   {
-   "do": "choose-path",
-   "note": "opens the name as a text field over the region. Logic keeps that field out of its group's children, so the keys below name the group it sits in",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Functions",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "Rename Regions/Cells/Scenes"
    },
-   "to": "Rename Regions/Cells/Scenes"
+   "note": "opens the name as a text field over the region. Logic keeps that field out of its group's children, so the keys below name the group it sits in"
   },
   {
    "do": "key",

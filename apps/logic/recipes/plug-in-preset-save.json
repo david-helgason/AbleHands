@@ -10,10 +10,10 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1. Works in the window that plug-in-open opened, and leaves it open. The panel is the system's: its fields have identifiers in every language, the menu row goes by its English name.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"save-panel": "a8caa835"}}],
  "if_it_fails": {
   "from": 2,
-  "to": 7,
+  "to": 3,
   "steps": [
    {
     "do": "press",
@@ -49,57 +49,12 @@
    "note": "the preset menu has no name: it stands right of the power button, which is a checkbox at some times and a plain button at others"
   },
   {
-   "do": "wait",
-   "in_dialog": true,
-   "timeout": 10,
-   "find": {
-    "kind": "TextField",
-    "id": "saveAsNameTextField"
-   }
-  },
-  {
-   "do": "wait",
-   "in_dialog": true,
-   "timeout": 3,
-   "note": "only this plug-in's own folder",
-   "find": {
-    "kind": "PopUpButton",
-    "id": "where popup",
-    "value": "{{plug_in}}"
-   }
-  },
-  {
-   "do": "fill",
-   "in_dialog": true,
-   "to": "{{name}}"
-  },
-  {
-   "do": "press",
-   "in_dialog": true,
-   "error_ok": true,
-   "find": {
-    "kind": "Button",
-    "id": "OKButton"
-   }
-  },
-  {
-   "do": "press",
-   "in_dialog": true,
-   "note": "a preset of this name is already there",
-   "only_if": {
-    "kind": "Button",
-    "name": "Replace"
+   "do": "use",
+   "block": "save-panel",
+   "with": {
+    "folder": "{{plug_in}}"
    },
-   "only_if_wait": 1.5,
-   "find": {
-    "kind": "Button",
-    "name": "{{if_exists}}",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   }
+   "note": "only this plug-in's own folder"
   },
   {
    "do": "wait",

@@ -1,0 +1,100 @@
+{
+ "name": "Open the Tempo Operations window",
+ "what": "Opens the Tempo Operations window from the Tempo List, chooses the operation 'operation', and checks that it starts at bar 'from_bar': it takes its bars from the locators.",
+ "needs": [
+  "operation",
+  "from_bar"
+ ],
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/listEditorsButton",
+    "name": "List Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "RadioButton",
+    "name": "Tempo"
+   },
+   "is": "1"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "MenuButton",
+    "name": "Options",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tempo",
+      "nth": 1
+     }
+    ]
+   },
+   "to": "Tempo Operations…"
+  },
+  {
+   "do": "wait",
+   "timeout": 5,
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "choose",
+   "find": {
+    "kind": "PopUpButton",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ],
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Operation:"
+    }
+   },
+   "to": "{{operation}}",
+   "any_window": true
+  },
+  {
+   "do": "expect",
+   "note": "the first bar",
+   "find": {
+    "kind": "Group",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Position:"
+    },
+    "name": "\t{{from_bar}}\t1\t1\t1",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  }
+ ]
+}

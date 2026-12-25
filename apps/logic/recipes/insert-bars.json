@@ -8,16 +8,7 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1 with MIDI and audio regions, a marker, tempo and time signature changes, and pan automation. A note held across the place is not cut and rings on into the empty bars. The project's end stays where it is (project-end). Logic asks nothing.",
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-25",
-   "blocks": {
-    "show-regions": "6a4df3dd"
-   }
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd", "tracks-menu": "9ba75dfb"}}],
  "steps": [
   {
    "do": "use",
@@ -33,45 +24,21 @@
    }
   },
   {
-   "do": "choose-path",
-   "note": "with regions selected only those would move",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Select > Deselect All"
    },
-   "to": "Select > Deselect All"
+   "note": "with regions selected only those would move"
   },
   {
-   "do": "choose-path",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "Cut/Insert Time > Insert Silence at Locators"
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Cut/Insert Time > Insert Silence at Locators"
+   }
   },
   {
    "do": "run",

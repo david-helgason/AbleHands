@@ -8,30 +8,14 @@
   "by"
  ],
  "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "f5c4779c"}}],
  "steps": [
   {
    "do": "use",
-   "block": "select-region"
-  },
-  {
-   "do": "choose-path",
-   "own_menu": true,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "{{region}}",
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Track {{number}} “{{track}}”"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   },
-   "to": "Convert > Separate by {{by}}"
+   "block": "region-menu",
+   "with": {
+    "to": "Convert > Separate by {{by}}"
+   }
   },
   {
    "do": "expect",

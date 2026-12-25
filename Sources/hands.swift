@@ -2487,7 +2487,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.126"
+let toolVersion = "0.3.127"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2668,8 +2668,10 @@ func withOwnValues(_ given: [String: String], for file: String, _ run: Run) -> [
     // {{next_track}}: the number a newly added track will get (tracks in the header now, plus one).
     // {{last_track}}: the number of the last track now (a new track is added below the selected one).
     // Read only for a recipe that uses them.
-    let own = FileManager.default.contents(atPath: file).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }?["steps"] as? [[String: Any]] ?? []
-    let text = plainText((try? unfold(own, of: file).steps) ?? own)
+    let whole = FileManager.default.contents(atPath: file).flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] } ?? [:]
+    let own = whole["steps"] as? [[String: Any]] ?? []
+    // "check" names an argument without braces: "last_track <= last".
+    let text = plainText((try? unfold(own, of: file).steps) ?? own) + (whole["check"] as? [String] ?? []).joined(separator: " ").split(separator: " ").map { "\($0)}}" }.joined()
     guard text.contains("next_track}}") || text.contains("last_track}}"), out["next_track"] == nil || out["last_track"] == nil else { return out }
     projectText = run.project
     let header = searchNearest(windowsRead(), try! Find(["kind": "Group", "name": "Tracks header"]))

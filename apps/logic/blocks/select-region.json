@@ -27,25 +27,13 @@
    "is": "1"
   },
   {
-   "do": "choose-path",
-   "note": "other selected regions would get the change too",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Select > Deselect All"
    },
-   "to": "Select > Deselect All"
+   "note": "other selected regions would get the change too"
   },
   {
    "do": "select",

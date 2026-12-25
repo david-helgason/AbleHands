@@ -10,10 +10,10 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"bounce-sheet": "b09f617d", "select-track": "16a9f7f3"}}],
  "if_it_fails": {
   "from": 3,
-  "to": 8,
+  "to": 6,
   "steps": [
    {
     "do": "press",
@@ -90,74 +90,8 @@
    }
   },
   {
-   "do": "set",
-   "in_dialog": true,
-   "find": {
-    "kind": "TextField",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   },
-   "to": "{{name}}"
-  },
-  {
-   "do": "expect",
-   "in_dialog": true,
-   "find": {
-    "kind": "TextField",
-    "value": "{{name}}",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   }
-  },
-  {
-   "do": "press",
-   "in_dialog": true,
-   "error_ok": true,
-   "find": {
-    "kind": "Button",
-    "name": "OK",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "gone": true,
-   "any_window": true,
-   "timeout": 3600,
-   "only_if": {
-    "kind": "Window",
-    "name": "Logic Pro"
-   },
-   "only_if_wait": 3,
-   "note": "Logic shows its progress in a window of its own; a short bounce is over before it is seen",
-   "find": {
-    "kind": "Window",
-    "name": "Logic Pro"
-   }
-  },
-  {
-   "do": "expect",
-   "timeout": 10,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": " “{{name}}”",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   },
+   "do": "use",
+   "block": "bounce-sheet",
    "note": "no such track came: the track has no regions, all of them are muted, or bounce-region made the track (bounce-region works on it again)"
   }
  ]

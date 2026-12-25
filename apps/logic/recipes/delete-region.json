@@ -7,7 +7,7 @@
   "number",
   "track"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-regions": "6a4df3dd"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd", "tracks-menu": "9ba75dfb"}}],
  "unsettled": "Seen on Logic 13.0.1: the main Edit > Delete acts on the pane with the keyboard focus, so the Mixer and the editors are closed first; regions are deselected through the Tracks area's own Edit menu.",
  "steps": [
   {
@@ -40,26 +40,17 @@
    },
    "is": "0"
   },
-  {"do": "use", "block": "show-regions"},
   {
-   "do": "choose-path",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "Select > Deselect All"
+   "do": "use",
+   "block": "show-regions"
+  },
+  {
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Select > Deselect All"
+   }
   },
   {
    "do": "select",

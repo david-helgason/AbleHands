@@ -9,10 +9,10 @@
   "old"
  ],
  "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"bounce-sheet": "b09f617d", "region-menu": "f5c4779c"}}],
  "if_it_fails": {
-  "from": 3,
-  "to": 10,
+  "from": 2,
+  "to": 7,
   "steps": [
    {
     "do": "press",
@@ -41,26 +41,10 @@
  "steps": [
   {
    "do": "use",
-   "block": "select-region"
-  },
-  {
-   "do": "choose-path",
-   "own_menu": true,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "{{region}}",
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Track {{number}} “{{track}}”"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   },
-   "to": "Bounce or Join > Bounce In Place…"
+   "block": "region-menu",
+   "with": {
+    "to": "Bounce or Join > Bounce In Place…"
+   }
   },
   {
    "do": "wait",
@@ -131,74 +115,8 @@
    }
   },
   {
-   "do": "set",
-   "in_dialog": true,
-   "find": {
-    "kind": "TextField",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   },
-   "to": "{{name}}"
-  },
-  {
-   "do": "expect",
-   "in_dialog": true,
-   "find": {
-    "kind": "TextField",
-    "value": "{{name}}",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   }
-  },
-  {
-   "do": "press",
-   "in_dialog": true,
-   "error_ok": true,
-   "find": {
-    "kind": "Button",
-    "name": "OK",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "gone": true,
-   "any_window": true,
-   "timeout": 3600,
-   "only_if": {
-    "kind": "Window",
-    "name": "Logic Pro"
-   },
-   "only_if_wait": 3,
-   "note": "Logic shows its progress in a window of its own; a short bounce is over before it is seen",
-   "find": {
-    "kind": "Window",
-    "name": "Logic Pro"
-   }
-  },
-  {
-   "do": "expect",
-   "timeout": 10,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": " “{{name}}”",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   },
+   "do": "use",
+   "block": "bounce-sheet",
    "note": "no such track came: the track has no regions, or all of them are muted"
   }
  ],

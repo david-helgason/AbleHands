@@ -14,13 +14,7 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1. The first step is already a little way along the curve (118 to 60 over two bars starts at 114.4), and with keep at 1 the last one is 'to_tempo' itself. The curve is Logic's plain one: the shapes in the Curve Type pop-up have no names. The Tempo List has to be opened for it and is closed again.",
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-25"
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"tempo-window": "bc612ca1", "tempo-window-apply": "af759587"}}],
  "steps": [
   {
    "do": "run",
@@ -31,94 +25,11 @@
    "note": "the window takes its bars from the locators when it opens"
   },
   {
-   "do": "ensure",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/listEditorsButton",
-    "name": "List Editors",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {
-   "do": "ensure",
-   "find": {
-    "kind": "RadioButton",
-    "name": "Tempo"
-   },
-   "is": "1"
-  },
-  {
-   "do": "choose-path",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Options",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tempo",
-      "nth": 1
-     }
-    ]
-   },
-   "to": "Tempo Operations…"
-  },
-  {
-   "do": "wait",
-   "timeout": 5,
-   "find": {
-    "kind": "Button",
-    "name": "Apply",
-    "in": [
-     {
-      "kind": "Window",
-      "name_has": "Tempo Operations"
-     }
-    ]
-   },
-   "any_window": true
-  },
-  {
-   "do": "choose",
-   "find": {
-    "kind": "PopUpButton",
-    "in": [
-     {
-      "kind": "Window",
-      "name_has": "Tempo Operations"
-     }
-    ],
-    "right_of": {
-     "kind": "StaticText",
-     "value": "Operation:"
-    }
-   },
-   "to": "Create Tempo Curve",
-   "any_window": true
-  },
-  {
-   "do": "expect",
-   "note": "the first bar",
-   "find": {
-    "kind": "Group",
-    "right_of": {
-     "kind": "StaticText",
-     "value": "Position:"
-    },
-    "name": "\t{{from_bar}}\t1\t1\t1",
-    "in": [
-     {
-      "kind": "Window",
-      "name_has": "Tempo Operations"
-     }
-    ]
-   },
-   "any_window": true
+   "do": "use",
+   "block": "tempo-window",
+   "with": {
+    "operation": "Create Tempo Curve"
+   }
   },
   {
    "do": "each",
@@ -339,72 +250,27 @@
    "any_window": true
   },
   {
-   "do": "press",
-   "find": {
-    "kind": "Button",
-    "name": "Apply",
-    "in": [
-     {
-      "kind": "Window",
-      "name_has": "Tempo Operations"
-     }
-    ]
-   },
-   "any_window": true
-  },
-  {
-   "do": "press",
-   "note": "Cancel only closes the window: what was applied stays",
-   "find": {
-    "kind": "Button",
-    "name": "Cancel",
-    "in": [
-     {
-      "kind": "Window",
-      "name_has": "Tempo Operations"
-     }
-    ]
-   },
-   "any_window": true
-  },
-  {
-   "do": "wait",
-   "gone": true,
-   "timeout": 5,
-   "find": {
-    "kind": "Window",
-    "name_has": "Tempo Operations"
-   },
-   "any_window": true
-  },
-  {
-   "do": "ensure",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/listEditorsButton",
-    "name": "List Editors",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "0"
-  },
-  {
-   "do": "expect",
-   "row": "Edit > Undo Tempo Operations",
-   "is": "enabled"
+   "do": "use",
+   "block": "tempo-window-apply"
   }
  ],
  "if_it_fails": {
-  "from": 6,
-  "to": 14,
+  "from": 2,
+  "to": 9,
   "steps": [
    {
     "do": "press",
     "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Window",
+       "name_has": "Tempo Operations"
+      }
+     ]
+    },
+    "only_if": {
      "kind": "Button",
      "name": "Cancel",
      "in": [

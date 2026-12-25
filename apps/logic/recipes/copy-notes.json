@@ -17,16 +17,7 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1. Bars without notes give an empty region. Two regions of the same name on the track stop it before anything is done.",
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-25",
-   "blocks": {
-    "select-region": "dad0b7fa"
-   }
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa", "tracks-menu": "9ba75dfb"}}],
  "if_it_fails": {
   "from": 5,
   "to": 11,
@@ -69,24 +60,12 @@
    "block": "select-region"
   },
   {
-   "do": "choose-path",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "Copy MIDI Events…"
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Copy MIDI Events…"
+   }
   },
   {
    "do": "wait",

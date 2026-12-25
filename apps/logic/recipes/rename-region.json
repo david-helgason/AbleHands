@@ -9,29 +9,20 @@
   "region",
   "to"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-region": "dad0b7fa"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa", "tracks-menu": "9ba75dfb"}}],
  "steps": [
-  {"do": "use", "block": "select-region"},
   {
-   "do": "choose-path",
-   "note": "opens the name as a text field over the region. Logic keeps that field out of its group's children, so the keys below name the group it sits in",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Functions",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "Rename Regions/Cells/Scenes"
    },
-   "to": "Rename Regions/Cells/Scenes"
+   "note": "opens the name as a text field over the region. Logic keeps that field out of its group's children, so the keys below name the group it sits in"
   },
   {
    "do": "key",

@@ -1,0 +1,63 @@
+{
+ "name": "Save under a name in the open panel",
+ "what": "In the save panel that is open: checks that it shows the folder 'folder', fills in 'name' and saves. When a file of that name is there, 'if_exists' is the button pressed (Replace or Cancel).",
+ "needs": [
+  "folder",
+  "name",
+  "if_exists"
+ ],
+ "steps": [
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "id": "saveAsNameTextField"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 3,
+   "find": {
+    "kind": "PopUpButton",
+    "id": "where popup",
+    "value": "{{folder}}"
+   }
+  },
+  {
+   "do": "fill",
+   "in_dialog": true,
+   "to": "{{name}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "find": {
+    "kind": "Button",
+    "id": "OKButton"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "something of this name is already there",
+   "only_if": {
+    "kind": "Button",
+    "name": "Replace"
+   },
+   "only_if_wait": 1.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{if_exists}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  }
+ ]
+}

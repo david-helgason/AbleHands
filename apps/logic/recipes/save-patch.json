@@ -9,10 +9,10 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1. The panel opens in the folder for the track's kind; for anything but Instrument this stops and cancels. The panel is the system's: its fields have identifiers in every language, the menu row goes by its English name.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track-named": "7945b29d"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"save-panel": "a8caa835", "select-track-named": "7945b29d"}}],
  "if_it_fails": {
   "from": 3,
-  "to": 10,
+  "to": 6,
   "steps": [
    {
     "do": "press",
@@ -102,57 +102,12 @@
    "to": "Save Patch for Selected Track…"
   },
   {
-   "do": "wait",
-   "in_dialog": true,
-   "timeout": 10,
-   "find": {
-    "kind": "TextField",
-    "id": "saveAsNameTextField"
-   }
-  },
-  {
-   "do": "wait",
-   "in_dialog": true,
-   "timeout": 3,
-   "note": "only Logic's own folder for instrument patches",
-   "find": {
-    "kind": "PopUpButton",
-    "id": "where popup",
-    "value": "Instrument"
-   }
-  },
-  {
-   "do": "fill",
-   "in_dialog": true,
-   "to": "{{name}}"
-  },
-  {
-   "do": "press",
-   "in_dialog": true,
-   "error_ok": true,
-   "find": {
-    "kind": "Button",
-    "id": "OKButton"
-   }
-  },
-  {
-   "do": "press",
-   "in_dialog": true,
-   "note": "a patch of this name is already there",
-   "only_if": {
-    "kind": "Button",
-    "name": "Replace"
+   "do": "use",
+   "block": "save-panel",
+   "with": {
+    "folder": "Instrument"
    },
-   "only_if_wait": 1.5,
-   "find": {
-    "kind": "Button",
-    "name": "{{if_exists}}",
-    "in": [
-     {
-      "kind": "Sheet"
-     }
-    ]
-   }
+   "note": "only Logic's own folder for instrument patches"
   },
   {
    "do": "wait",

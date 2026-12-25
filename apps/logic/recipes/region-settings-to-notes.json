@@ -7,31 +7,19 @@
   "region"
  ],
  "unsettled": "Seen on Logic 13.0.1 with quantize and transpose, by the notes of an exported MIDI file: the same before and after. Logic calls it Normalize in its Undo row.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa", "tracks-menu": "9ba75dfb"}}],
  "steps": [
   {
    "do": "use",
    "block": "select-region"
   },
   {
-   "do": "choose-path",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Functions",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "MIDI Region Parameters > Apply All Parameters Permanently"
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "MIDI Region Parameters > Apply All Parameters Permanently"
+   }
   },
   {
    "do": "expect",

@@ -1,0 +1,35 @@
+{
+ "name": "Choose from a region's own menu",
+ "what": "Selects the region called 'region' on track number 'number', called 'track', and no other, and chooses 'to' in its own menu, the one a right click opens.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "to"
+ ],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "choose-path",
+   "own_menu": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name": "Track {{number}} “{{track}}”"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   },
+   "to": "{{to}}"
+  }
+ ]
+}

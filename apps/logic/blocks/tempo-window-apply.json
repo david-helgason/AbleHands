@@ -1,0 +1,66 @@
+{
+ "name": "Apply and close the Tempo Operations window",
+ "what": "Presses Apply in the open Tempo Operations window, closes it and the Tempo List, and checks that the tempo changed.",
+ "needs": [],
+ "steps": [
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "press",
+   "note": "Cancel only closes the window: what was applied stays",
+   "find": {
+    "kind": "Button",
+    "name": "Cancel",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "Tempo Operations"
+     }
+    ]
+   },
+   "any_window": true
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 5,
+   "find": {
+    "kind": "Window",
+    "name_has": "Tempo Operations"
+   },
+   "any_window": true
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/listEditorsButton",
+    "name": "List Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "expect",
+   "row": "Edit > Undo Tempo Operations",
+   "is": "enabled"
+  }
+ ]
+}

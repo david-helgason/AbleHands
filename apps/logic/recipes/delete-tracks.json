@@ -8,7 +8,7 @@
   "before"
  ],
  "needs_front": true,
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-mixer": "c6f8eb65"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-tracks": "957b722a"}}],
  "unsettled": "Seen on Logic 13.0.1: several Mixer strips can be selected together, and Track > Delete Track then removes all the selected tracks.",
  "check": [
   "before < first",
@@ -16,87 +16,9 @@
   "last_track <= last"
  ],
  "steps": [
-  {"do": "use", "block": "show-mixer"},
   {
-   "do": "expect",
-   "note": "the run must end at the last track",
-   "timeout": 0,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "Track {{last}} “",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "select",
-   "find": {
-    "kind": "LayoutArea",
-    "name": "Mixer",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Mixer"
-     }
-    ]
-   },
-   "numbers": "{{first}}-{{last}}"
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "Track {{first}} “",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "wait",
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "Track {{last}} “",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "expect",
-   "gone": true,
-   "timeout": 0,
-   "note": "the track before the run must not be selected",
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "Track {{before}} “",
-    "selected": true,
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks header"
-     }
-    ]
-   }
-  },
-  {
-   "do": "raise",
-   "find": {
-    "kind": "Window",
-    "name_has": "- Tracks"
-   }
+   "do": "use",
+   "block": "select-tracks"
   },
   {
    "do": "menu",

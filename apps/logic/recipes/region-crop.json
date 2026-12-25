@@ -9,7 +9,7 @@
   "to_bar"
  ],
  "unsettled": "Seen on Logic 13.0.1 with MIDI regions. The proof is Logic's Undo row, since a region does not say how long it is.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "f5c4779c"}}],
  "steps": [
   {
    "do": "run",
@@ -22,26 +22,10 @@
   },
   {
    "do": "use",
-   "block": "select-region"
-  },
-  {
-   "do": "choose-path",
-   "own_menu": true,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "{{region}}",
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Track {{number}} “{{track}}”"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   },
-   "to": "Trim > Crop Regions/Cells Outside Locators/Playable Range or Marquee Selection"
+   "block": "region-menu",
+   "with": {
+    "to": "Trim > Crop Regions/Cells Outside Locators/Playable Range or Marquee Selection"
+   }
   },
   {
    "do": "run",

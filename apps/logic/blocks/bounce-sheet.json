@@ -1,0 +1,80 @@
+{
+ "name": "Name a bounce in place and start it",
+ "what": "In the open Bounce in Place sheet: fills in 'name', starts the bounce, waits until it is over, and checks that a track of that name came.",
+ "needs": [
+  "name"
+ ],
+ "steps": [
+  {
+   "do": "set",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   },
+   "to": "{{name}}"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "value": "{{name}}",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "find": {
+    "kind": "Button",
+    "name": "OK",
+    "in": [
+     {
+      "kind": "Sheet"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 3600,
+   "only_if": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   },
+   "only_if_wait": 3,
+   "note": "Logic shows its progress in a window of its own; a short bounce is over before it is seen",
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  },
+  {
+   "do": "expect",
+   "timeout": 10,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": " “{{name}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   },
+   "note": "no such track came: nothing sounded in it, or everything was muted"
+  }
+ ]
+}

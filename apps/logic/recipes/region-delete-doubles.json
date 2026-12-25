@@ -7,40 +7,19 @@
   "region"
  ],
  "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file: of two notes with different velocities the one later in the list stayed, there the softer one. With a quantize set, notes that fall together on the grid count as doubled, also when they were played apart. Run again at once it says done with nothing left to delete: the proof is Logic's Undo row.",
- "verified": [
-  {
-   "app": "13.0.1",
-   "macos": "27.2",
-   "date": "2026-12-25",
-   "blocks": {
-    "select-region": "dad0b7fa"
-   }
-  }
- ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa", "tracks-menu": "9ba75dfb"}}],
  "steps": [
   {
    "do": "use",
    "block": "select-region"
   },
   {
-   "do": "choose-path",
-   "find": {
-    "kind": "MenuButton",
-    "name": "Edit",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Tracks",
-      "holds": [
-       {
-        "kind": "Button",
-        "name": "Leave Folder"
-       }
-      ]
-     }
-    ]
-   },
-   "to": "Delete MIDI Events > Duplicates"
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "Edit",
+    "to": "Delete MIDI Events > Duplicates"
+   }
   },
   {
    "do": "expect",

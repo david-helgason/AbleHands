@@ -1,0 +1,30 @@
+{
+ "name": "Choose from a menu of the Tracks area",
+ "what": "Chooses 'to' in the menu 'menu' (Edit, Functions or View) above the tracks. The main menu bar's Edit acts on whichever pane has the keyboard; this one always acts on the regions.",
+ "needs": [
+  "menu",
+  "to"
+ ],
+ "steps": [
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "MenuButton",
+    "name": "{{menu}}",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks",
+      "holds": [
+       {
+        "kind": "Button",
+        "name": "Leave Folder"
+       }
+      ]
+     }
+    ]
+   },
+   "to": "{{to}}"
+  }
+ ]
+}
