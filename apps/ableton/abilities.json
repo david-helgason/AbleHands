@@ -37,7 +37,7 @@
    ["Draw a control's changes over a Session clip", ["ask:automate", "ask:automated"]],
    ["Copy a Session clip into the Arrangement", ["ask:place"]],
    ["Add empty bars, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere", ["arrange-time"]],
-    ["Move, copy, split, trim, join and mute clips in the Arrangement", ["ask:clips"]],
+    ["Move, copy, split, trim, join, stretch and mute clips in the Arrangement; copy the notes of some beats elsewhere", ["ask:clips"]],
    ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],
    ["Set a clip's colour, launch mode and launch quantization", ["ask:clipset"]],
    ["Add, start, keep and remove scenes", ["ask:scenes"]]

@@ -8,13 +8,14 @@
   "by"
  ],
  "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "f5c4779c"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71"}}],
  "steps": [
   {
    "do": "use",
    "block": "region-menu",
    "with": {
-    "to": "Convert > Separate by {{by}}"
+    "menu": "Edit",
+    "to": "Separate MIDI Events > Separate by {{by}}"
    }
   },
   {

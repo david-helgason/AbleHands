@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 56
+VERSION = 57
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -202,9 +202,38 @@ class AbleHands(ControlSurface):
             return [{"name": c.name, "at": round(c.start_time, 4), "end": round(c.end_time, 4), "kind": "MIDI" if c.is_midi_clip else "audio", "muted": bool(c.muted),
                      "looping": bool(c.looping), **({} if c.is_midi_clip else {"warping": bool(c.warping)})} for c in t.arrangement_clips]
         if not do: return {"ok": True, "track": self._called(t), "clips": listed(t)}
-        if do not in ("move", "copy", "split", "trim", "join", "mute"): return no("act is one of move, copy, split, trim, join, mute")
+        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes"): return no("act is one of move, copy, split, trim, join, mute, stretch, copy_notes")
         if t.is_frozen: return no("%s is frozen" % t.name)
         def in_way(t, a, b, but=()): return [c.name or "a clip" for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001 and c not in but]
+        import Live
+        def spec(n, at, long, mute=False):
+            return Live.Clip.MidiNoteSpecification(pitch=n.pitch, start_time=at, duration=long, velocity=n.velocity, mute=bool(n.mute or mute), probability=n.probability,
+                                                   velocity_deviation=n.velocity_deviation, release_velocity=n.release_velocity)
+        if do == "copy_notes":
+            a, b, at, times = float(q["from"]), float(q["to"]), float(q["at"]), int(q.get("times", 1)); target = self._named(q["to_track"]) if q.get("to_track") else t
+            if target is None: return no("no track called %s" % q["to_track"])
+            if not a < b or a < 0 or at < 0 or times < 1: return no("from and to are beats, from before to; at is a beat from 0 on; times is 1 or more")
+            if not t.has_midi_input or not target.has_midi_input: return no("notes can only be copied between MIDI tracks")
+            if target.is_frozen: return no("%s is frozen" % target.name)
+            end = at + (b - a) * times; found = []
+            for c in t.arrangement_clips:
+                if c.start_time > b - 0.0001 or c.end_time < a + 0.0001: continue
+                why = self._not_plain(c)
+                if why: return no(why)
+                off = c.start_time - c.start_marker; lo, hi = max(a, c.start_time), min(b, c.end_time)
+                found += [(n, n.start_time + off - a, min(n.duration, hi - n.start_time - off), c.muted) for n in c.get_notes_extended(0, 128, lo - off, hi - lo)
+                          if n.start_time + off >= lo - 0.0001]
+            if not found: return no("no note starts between beats %g and %g" % (a, b))
+            under = [c for c in target.arrangement_clips if c.start_time < end - 0.0001 and c.end_time > at + 0.0001]
+            if len(under) > 1 or (under and not (under[0].start_time <= at + 0.0001 and under[0].end_time >= end - 0.0001)):
+                return no("the clips there cover only a part of beats %g to %g: %s; make one clip hold them all (act=join) or pick an empty place" % (at, end, ", ".join(c.name or "a clip" for c in under)))
+            if under:
+                home = under[0]; why = self._not_plain(home)
+                if why: return no(why)
+                base = at - home.start_time + home.start_marker
+            else: home = target.create_midi_clip(at, end - at); home.name = str(q.get("name") or "notes"); base = 0.0
+            home.add_new_notes(tuple(spec(n, base + i * (b - a) + place, long, mute) for i in range(times) for n, place, long, mute in found))
+            return {"ok": True, "notes": len(found) * times, "into": "a new clip" if not under else home.name, "track": self._called(target), "clips": listed(target)}
         if do == "join":
             a, b = float(q["from"]), float(q["to"])
             old = [c for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001]
@@ -214,13 +243,11 @@ class AbleHands(ControlSurface):
             for c in old:
                 why = self._not_plain(c)
                 if why: return no(why)
-            import Live
             old.sort(key=lambda c: c.start_time); start, end, notes = old[0].start_time, old[-1].end_time, []
             for c in old:
                 for n in c.get_notes_extended(0, 128, c.start_marker, c.end_time - c.start_time):
                     at = n.start_time - c.start_marker + c.start_time
-                    notes.append(Live.Clip.MidiNoteSpecification(pitch=n.pitch, start_time=at - start, duration=min(n.duration, c.end_time - at), velocity=n.velocity, mute=bool(n.mute or c.muted),
-                                                                 probability=n.probability, velocity_deviation=n.velocity_deviation, release_velocity=n.release_velocity))
+                    notes.append(spec(n, at - start, min(n.duration, c.end_time - at), c.muted))
             name, color = old[0].name, old[0].color_index
             for c in old: t.delete_clip(c)
             new = t.create_midi_clip(start, end - start); new.name = name; new.color_index = color
@@ -231,6 +258,22 @@ class AbleHands(ControlSurface):
         c = found[0]; start, end = c.start_time, c.end_time; long = end - start
         if do == "mute":
             c.muted = bool(q.get("on", True)); return {"ok": True, "clips": listed(t)}
+        if do == "stretch":
+            new_long = float(q["long"]); f = new_long / long
+            if not c.is_midi_clip: return no("%s is a recording: only MIDI clips are stretched" % (c.name or "the clip"))
+            if new_long <= 0: return no("long is a number of beats above 0")
+            if abs(f - 1) < 1e-9: return no("the clip is already %g beats long" % long)
+            if c.has_envelopes: return no("%s changes controls over time, which the stretched clip would lose" % (c.name or "the clip"))
+            why = self._not_plain(c)
+            if why: return no(why)
+            way = in_way(t, start, start + new_long, (c,))
+            if way and not q.get("over"): return no("in the way there: %s; give over=true to write over it" % ", ".join(way))
+            notes = [spec(n, (n.start_time - c.start_marker) * f, min(n.duration, end - start - n.start_time + c.start_marker) * f) for n in c.get_notes_extended(0, 128, c.start_marker, long)
+                     if n.start_time >= c.start_marker - 0.0001]
+            name, color, muted = c.name, c.color_index, bool(c.muted)
+            t.delete_clip(c); new = t.create_midi_clip(start, new_long); new.name = name; new.color_index = color; new.muted = muted
+            if notes: new.add_new_notes(tuple(notes))
+            return {"ok": True, "times": round(f, 6), "notes": len(notes), "clips": listed(t)}
         far = max(song.last_event_time, end) + 64.0      # an empty place beyond everything, where a piece is cut before it goes home
         def piece(a, b):
             """A copy of the clip's part from beat a to beat b, at `far`."""
@@ -359,9 +402,9 @@ class AbleHands(ControlSurface):
         if q.get("anyway"): return None
         names = []
         if ask in self.WRITES and (self.WRITES[ask] is None or any(k in q for k in self.WRITES[ask])) and not (ask == "take" and not q.get("on")):
-            if not (ask == "clips" and q["act"] == "copy"): names.append(q.get("track"))
+            if not (ask == "clips" and q["act"] in ("copy", "copy_notes")): names.append(q.get("track"))
             if q.get("to_track"): names.append(q["to_track"])
-            elif ask == "clips" and q["act"] == "copy": names.append(q.get("track"))
+            elif ask == "clips" and q["act"] in ("copy", "copy_notes"): names.append(q.get("track"))
         if ask == "unused": names += q.get("delete") or []
         if ask == "macro" and q.get("name") == self.FADER and "value" in q: names.append(q.get("track"))
         if ask == "record": names.append(q.get("into", "Render"))
@@ -613,9 +656,23 @@ class AbleHands(ControlSurface):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
         single step. Only for what edits tracks and clips: a knob turned while playing would fill the undo history."""
         if q.get("ask") not in self.ONE_STEP or (q["ask"] == "yours" and "mark" not in q and "release" not in q): return self._answer(q)
-        self.song().begin_undo_step()
+        song = self.song(); due = getattr(self, "_playhead", None)      # due: an edit just before this one has yet to put it back
+        was = None if song.is_playing else song.current_song_time if due is None else due
+        song.begin_undo_step()
         try: return self._answer(q)
-        finally: self.song().end_undo_step()
+        finally:
+            song.end_undo_step()
+            if was is not None: self._stay(was)
+
+    def _stay(self, was):
+        """Live, when stopped, moves the playhead to the start of a clip that a script adds to the Arrangement, a moment after the answer. This puts it back,
+        unless the playhead has been set or playing has started since."""
+        self._playhead = was; self._stays = mine = getattr(self, "_stays", 0) + 1
+        def back():
+            if mine != self._stays: return      # a later edit puts it back
+            song = self.song(); at, self._playhead = getattr(self, "_playhead", None), None
+            if at is not None and not song.is_playing and abs(song.current_song_time - at) > 0.0001: song.current_song_time = at
+        self.schedule_message(2, back)
 
     def _answer(self, q):
         ask = q.get("ask")
@@ -903,7 +960,7 @@ class AbleHands(ControlSurface):
             for key, attr in (("punch_in", "punch_in"), ("punch_out", "punch_out"), ("overdub", "arrangement_overdub")):
                 if key in q: setattr(song, attr, bool(q[key]))
             if q.get("reenable"): song.re_enable_automation()
-            if "beat" in q: song.current_song_time = float(q["beat"])
+            if "beat" in q: song.current_song_time = float(q["beat"]); self._playhead = None
             if "beat" in q and not song.is_playing: song.start_time = float(q["beat"])   # so that play starts there
             launches = ["none", "8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]
             records = ["none", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"]
@@ -1168,7 +1225,9 @@ class AbleHands(ControlSurface):
             for i in range(times): t.duplicate_clip_to_arrangement(c, at + i * step)
             return {"ok": True, "from": at, "to": end, "clips": [[x.start_time, x.end_time] for x in t.arrangement_clips]}
         if ask == "clips": return self._clips(q)   # the Arrangement's clips of a track: track=NAME lists them. act=move|copy at=BEAT to=BEAT [to_track=NAME] [times=N, copy] [over=true];
-            # act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=mute at=BEAT [on=true|false]
+            # act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=mute at=BEAT [on=true|false];
+            # act=stretch at=BEAT long=BEATS [over=true] makes a MIDI clip that long, its notes in proportion; act=copy_notes from=BEAT to=BEAT at=BEAT [to_track=NAME] [times=N] [name=TEXT]
+            # copies the notes that start there into the clip that lies at the new place, or into a new one
         if ask == "unused": return self._unused(q)   # tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip
         if ask == "warp":         # pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first
             # beat, unlooped

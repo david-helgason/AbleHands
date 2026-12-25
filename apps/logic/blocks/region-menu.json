@@ -1,10 +1,11 @@
 {
- "name": "Choose from a region's own menu",
- "what": "Selects the region called 'region' on track number 'number', called 'track', and no other, and chooses 'to' in its own menu, the one a right click opens.",
+ "name": "Choose from the Tracks area's menus for one region",
+ "what": "Selects the region called 'region' on track number 'number', called 'track', and no other, and chooses 'to' in the menu 'menu' (Edit or Functions) above the tracks. Not in the region's own menu: an audio region with a fade-in shows the fade's menu there.",
  "needs": [
   "number",
   "track",
   "region",
+  "menu",
   "to"
  ],
  "steps": [
@@ -13,23 +14,12 @@
    "block": "select-region"
   },
   {
-   "do": "choose-path",
-   "own_menu": true,
-   "find": {
-    "kind": "LayoutItem",
-    "name_has": "{{region}}",
-    "in": [
-     {
-      "kind": "LayoutArea",
-      "name": "Track {{number}} “{{track}}”"
-     },
-     {
-      "kind": "Group",
-      "name": "Tracks contents"
-     }
-    ]
-   },
-   "to": "{{to}}"
+   "do": "use",
+   "block": "tracks-menu",
+   "with": {
+    "menu": "{{menu}}",
+    "to": "{{to}}"
+   }
   }
  ]
 }

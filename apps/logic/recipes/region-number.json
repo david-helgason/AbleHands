@@ -2,7 +2,7 @@
  "name": "Set a number of one region",
  "risk": "changes",
  "needs_front": true,
- "what": "Sets 'setting' of the MIDI region 'region' on track number 'number', called 'track', to the whole number 'value': Transpose in semitones (-96 to 96), Velocity Offset (-99 to 99) or Delay in ticks. 0 takes it away. The notes themselves stay as they are; region-settings-to-notes writes the settings into them.",
+ "what": "Sets 'setting' of the region 'region' on track number 'number', called 'track', to 'value'. MIDI region: Transpose in semitones (-96 to 96), Velocity Offset (-99 to 99). Audio region: Transpose (-36 to 36), Fine Tune in cents (-50 to 50), Gain in dB (-30 to 30, in tenths). Both: Delay in ticks. 0 takes it away. The notes or the recording themselves stay as they are; region-settings-to-notes writes a MIDI region's settings into its notes.",
  "needs": [
   "number",
   "track",
@@ -10,8 +10,17 @@
   "setting",
   "value"
  ],
- "unsettled": "Seen on Logic 13.0.1: the numbers can only be stepped, one at a time, and show a moment late; 100 steps take about 3 s. A number past the limit leaves the setting at the limit and the recipe fails. region-transpose picks from Logic's own list of octaves and is quicker for those.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "unsettled": "Seen on Logic 13.0.1: the numbers can only be stepped, and show a moment late; 100 steps take about 3 s (10 dB of gain is 100 steps). A number past the limit leaves the setting at the limit and the recipe fails. Transposing audio turns the track's Flex mode on. region-transpose picks from Logic's own list of octaves and is quicker for those.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "select-region": "dad0b7fa"
+   }
+  }
+ ],
  "steps": [
   {
    "do": "use",

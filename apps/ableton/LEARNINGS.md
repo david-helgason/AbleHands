@@ -69,6 +69,12 @@ were made are in `reference/`.
 - **Live's menu can change the whole Arrangement in the background:** with the Arrangement shown, set the loop's place by script, then Edit > Select Loop
   selects those beats on every track, and Insert Silence, Delete Time, Duplicate Time and Consolidate act on them. A new time signature opens a text field that must
   be confirmed; Live's script reads the signature at the playhead only.
+- **Adding a clip to the Arrangement moves the playhead** to that clip a moment later when Live is stopped (making and duplicating do, deleting does not;
+  while playing nothing moves). Setting it back in the same call is too early. From version 57 on the script puts it back about 0.2 s later.
+- **`insert` without `at` puts a device last where it is allowed:** a MIDI effect goes before the instrument, sounds and audio effects after; a second
+  instrument is refused. It works while Live plays. The first insert of a big device can keep Live from answering for some seconds and still be done: read the
+  track's devices before asking again.
+- **Delete a temporary track by its name, never as "the last one":** one deletion too many took a real track (Live's undo brought it back).
 - **`last_event` is the playhead, or the loop's end, when that stands beyond the last clip.** Move both to the start before reading where the song ends. Automation alone does not count.
 - **An export leaves muted clips out, and a track's playing Session clip too when Live is stopped.** So `render --fast` mutes what lies on the seats and unmutes
   it afterwards; nothing is deleted (tried with a sounding, a muted and a playing Session clip, and with the render stopped halfway). In real time `render`

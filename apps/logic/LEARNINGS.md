@@ -51,6 +51,10 @@ Longer measurements and how they were made are in `reference/`.
 
 ## Regions and automation
 
+- **An audio region with a fade-in shows the fade's menu, not its own,** when its menu is asked for ("Fade-In, Speed Up, Remove Fades…"). The rows
+  of a region's menu are all in the Edit and Functions menus above the tracks, some under other names; the recipes take them there (block `region-menu`).
+- **An audio region's inspector** takes the same steps as a MIDI region's: Gain in tenths of a dB (-30 to 30), Transpose (-36 to 36), Fine Tune (-50 to
+  50 cents), Fade-In Time and Fade-Out Time in milliseconds, one at a time (30 s for a fade of one second). Transposing turns the track's Flex mode on.
 - **Longer or shorter: two different things.** Edit > Length > Double, Halve or Change… moves the region's end: notes past it are out, and a longer
   region is filled by repeating what is there. A factor that is no number still did something: it left a copy of the region. Edit > Time Stretch >
   Time Stretch Region Length to Locators stretches notes and sound (`region-stretch`). The region stays where it starts; only the distance between the

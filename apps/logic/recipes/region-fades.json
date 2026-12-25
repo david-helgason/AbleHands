@@ -1,0 +1,63 @@
+{
+ "name": "Fade an audio region in and out",
+ "risk": "changes",
+ "what": "Sets how long the audio region 'region' on track number 'number', called 'track', fades in and out, in milliseconds: 'fade_in' and 'fade_out', whole numbers, 0 for none.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "fade_in",
+  "fade_out"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, by the level of a rendered file. The numbers can only be stepped by one: about 30 s for each second of fade.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "ensure",
+   "note": "the Region inspector itself may be closed",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "note": "only an audio region has fades",
+   "find": {
+    "kind": "Button",
+    "name": "Fades"
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Incrementor",
+    "name": "Fade-In Time"
+   },
+   "to": "{{fade_in}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Incrementor",
+    "name": "Fade-Out Time"
+   },
+   "to": "{{fade_out}}"
+  },
+  {
+   "do": "expect",
+   "note": "both numbers were read back while they were set; here only that they are still this region's",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   }
+  }
+ ]
+}

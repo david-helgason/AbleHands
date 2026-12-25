@@ -107,3 +107,4 @@ rather than adding a second one. Long measurements go to `reference/`, with one 
 - [`reference/sets-and-settings.md`](reference/sets-and-settings.md): sets, several tracks per seat, the settings window, ports, crashes, the set file.
 - [`reference/orchestra-sounds.md`](reference/orchestra-sounds.md): the orchestral sounds measured: styles, loudness, knobs, stage layout.
 - [`reference/packs.md`](reference/packs.md): finding, downloading and installing packs.
+- [`reference/effect-controls.json`](reference/effect-controls.json): the controls of 14 of Live's own effects: names, first values, choices, ranges.

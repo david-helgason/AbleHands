@@ -13,7 +13,7 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1 with MIDI and audio regions (Logic itself calls the second part of an audio region NAME.1).",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "f5c4779c", "tracks-menu": "9ba75dfb"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71", "tracks-menu": "9ba75dfb"}}],
  "if_it_fails": {
   "from": 3,
   "to": 4,
@@ -57,7 +57,8 @@
    "do": "use",
    "block": "region-menu",
    "with": {
-    "to": "Split > Split at Playhead"
+    "menu": "Edit",
+    "to": "Split > Regions at Playhead"
    }
   },
   {

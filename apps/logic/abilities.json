@@ -46,7 +46,8 @@
   {"group": "Regions", "items": [
    ["Move a region to another track and bar", ["move-region"]],
    ["Quantize, transpose, loop, mute or rename one region", ["region-quantize", "region-transpose", "region-loop", "rename-region"]],
-   ["Transpose a region by any number of semitones; make it louder, softer, earlier or later as a whole", ["region-number"]],
+   ["Transpose a region by any number of semitones; make it louder, softer, earlier or later as a whole; fine-tune a recording", ["region-number"]],
+   ["Fade a recording in and out", ["region-fades"]],
    ["Stretch a region over more or fewer bars: half speed, double speed or anything between, for notes and for audio", ["region-stretch"]],
    ["Put empty bars into the song: regions, markers and automation all move on", ["insert-bars"]],
    ["Copy the notes of some bars to another place, several times if you like", ["copy-notes"]],

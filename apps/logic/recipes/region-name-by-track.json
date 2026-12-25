@@ -7,13 +7,14 @@
   "region"
  ],
  "unsettled": "Seen on Logic 13.0.1 with a MIDI region.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "f5c4779c"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71"}}],
  "steps": [
   {
    "do": "use",
    "block": "region-menu",
    "with": {
-    "to": "Name and Color > Name Regions by Tracks"
+    "menu": "Functions",
+    "to": "Name Regions/Cells by Track Name"
    }
   },
   {

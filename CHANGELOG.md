@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.137 (2026-12-25)
+
+- Ableton Live, control script 57: `clips` can `stretch` a MIDI clip to a new length and `copy_notes` of some beats to another place or track. Editing clips no
+  longer moves the playhead.
+- Ableton Live: `reference/effect-controls.json` lists the controls of 14 of Live's own effects with their first values, choices and ranges.
+- Logic: `region-fades` fades an audio region in and out; `region-number` is proven for audio regions too (Gain, Fine Tune, Transpose, Delay).
+- Logic: seven region recipes also work on an audio region that has a fade-in; they take their row from the Edit or Functions menu above the tracks.
+
 ## 0.3.136 (2026-12-25)
 
 - Logic: `region-stretch` stretches a region over a given number of bars (half speed, double speed or anything between), notes or audio.
