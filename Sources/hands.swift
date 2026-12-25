@@ -1924,13 +1924,27 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             guard let goal = Double("\(step["to"]!)"), steps.contains(kAXIncrementAction as String), steps.contains(kAXDecrementAction as String),
                   var now = number(value(of: found.element)) else { throw Trouble(message: "\(find.words) cannot be set") }
             if run.dry { return "would step \(oneLine(found)) to \(to)" }
-            var count = 0, stuck = 0
+            var count = 0, stuck = 0, steady = 0, size = 0.0, bursts = true
             while now != goal && count < 20000 && stuck < 3 {
+                // Far away and moving evenly: many steps at once, then one look at where that led. A look after every step costs 30 ms in Logic.
+                let left = size > 0 ? Int((abs(goal - now) / size).rounded(.down)) : 0
+                if bursts && steady >= 4 && left > 8 {
+                    let many = min(left - 3, 50), aim = now + (now < goal ? 1 : -1) * Double(many) * size, action = now < goal ? kAXIncrementAction : kAXDecrementAction
+                    for _ in 0..<many { _ = AXUIElementPerformAction(found.element, action as CFString) }
+                    var seen = number(value(of: found.element)) ?? now, still = 0
+                    while abs(seen - aim) > size / 2 && still < 60 {
+                        usleep(5_000); let again = number(value(of: found.element)) ?? seen
+                        if again == seen { still += 1 } else { still = 0; seen = again }
+                    }
+                    if abs(seen - aim) > size / 2 { bursts = false }      // it does not count them all, or met its end: back to single steps
+                    now = seen; count += many; continue
+                }
                 _ = AXUIElementPerformAction(found.element, (now < goal ? kAXIncrementAction : kAXDecrementAction) as CFString)
                 // Logic's inspector shows the new number a moment later: stepping again before that goes one too far.
                 var next = number(value(of: found.element)) ?? now, waited = 0
                 while next == now && waited < 60 { usleep(5_000); waited += 1; next = number(value(of: found.element)) ?? now }
                 if next == now { stuck += 1 } else { stuck = 0 }
+                let moved = abs(next - now); if moved > 0 && abs(moved - size) < moved / 1000 { steady += 1 } else { steady = 0; size = moved }
                 if (now < goal) != (next < goal) && next != goal { now = next; break }   // stepped over it: the box counts in bigger steps
                 now = next; count += 1
             }
@@ -2493,7 +2507,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.137"
+let toolVersion = "0.3.138"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

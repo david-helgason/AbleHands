@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.138 (2026-12-25)
+
+- The tool's `set` takes many steps at once when a stepped number is far away and moves evenly, and reads where that led: 30 dB of gain in Logic takes 2.4 s
+  instead of 11, a fade of several seconds about 15 s instead of minutes. Near the goal it goes step by step as before.
+- Logic: three more shared blocks (`show-articulation-set`, `open-articulation-editor`, `show-region-panel`) take over what seven recipes each spelled out.
+
 ## 0.3.137 (2026-12-25)
 
 - Ableton Live, control script 57: `clips` can `stretch` a MIDI clip to a new length and `copy_notes` of some beats to another place or track. Editing clips no

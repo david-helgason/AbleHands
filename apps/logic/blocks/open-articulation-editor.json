@@ -1,0 +1,47 @@
+{
+ "name": "Open a track's articulation set for editing",
+ "what": "Opens the editor of the articulation set of the track 'track', whose Inspector shows it already (block show-articulation-set), at its Switches tab.",
+ "needs": [
+  "track"
+ ],
+ "steps": [
+  {
+   "do": "choose",
+   "command": true,
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Articulation Set",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "to": "Edit Articulation Set…"
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "{{track}} - "
+   }
+  },
+  {
+   "do": "ensure",
+   "any_window": true,
+   "find": {
+    "kind": "RadioButton",
+    "name": "Switches",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "{{track}} - "
+     }
+    ]
+   },
+   "is": "1"
+  }
+ ]
+}

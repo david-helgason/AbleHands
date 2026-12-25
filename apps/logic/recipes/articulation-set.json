@@ -7,90 +7,12 @@
   "number",
   "set"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-track": "16a9f7f3"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-articulation-set": "3fe25ada"}}],
  "unsettled": "Seen on Logic 13.0.1: a sound loaded as a channel strip setting has Articulation Set None; only a full patch brings its set. Sets copied out of patches by tools/patch-articulation-set.py appear in the pop-up under a AbleHands submenu, but only after Logic is restarted. The pop-up is in Inspector > Track > More.",
  "steps": [
   {
-   "do": "ensure",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/editorsButton",
-    "name": "Editors",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "0"
-  },
-  {
-   "do": "ensure",
-   "find": {
-    "kind": "CheckBox",
-    "id": "controlBar/inspectorButton",
-    "name": "Inspector",
-    "in": [
-     {
-      "kind": "Toolbar",
-      "name": "Control Bar"
-     }
-    ]
-   },
-   "is": "1"
-  },
-  {"do": "use", "block": "select-track"},
-  {
-   "do": "wait",
-   "note": "the Inspector must be showing this track",
-   "find": {
-    "kind": "Button",
-    "name": "Track, {{track}}"
-   }
-  },
-  {
-   "do": "ensure",
-   "find": {
-    "kind": "Button",
-    "name": "Track, {{track}}"
-   },
-   "is": "Expanded"
-  },
-  {
-   "do": "ensure",
-   "note": "the Region panel above has a More button of its own: closed, only the track's is left",
-   "find": {
-    "kind": "Button",
-    "name_has": "Region",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Inspector"
-     }
-    ],
-    "holds": [
-     {
-      "kind": "Button",
-      "name_has": "Region"
-     }
-    ]
-   },
-   "is": "Collapsed"
-  },
-  {
-   "do": "ensure",
-   "find": {
-    "kind": "Button",
-    "name": "More",
-    "in": [
-     {
-      "kind": "Group",
-      "name": "Inspector"
-     }
-    ]
-   },
-   "is": "Expanded"
+   "do": "use",
+   "block": "show-articulation-set"
   },
   {
    "do": "choose",

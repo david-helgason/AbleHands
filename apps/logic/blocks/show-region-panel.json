@@ -1,0 +1,24 @@
+{
+ "name": "Show a region's own settings",
+ "what": "Selects the region called 'region' on track number 'number', called 'track', and no other, and opens the Region part of the Inspector for it.",
+ "needs": [
+  "number",
+  "track",
+  "region"
+ ],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "ensure",
+   "note": "the Region inspector itself may be closed",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   },
+   "is": "Expanded"
+  }
+ ]
+}

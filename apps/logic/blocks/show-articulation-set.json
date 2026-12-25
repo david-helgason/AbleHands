@@ -1,0 +1,95 @@
+{
+ "name": "Show a track's Articulation Set pop-up",
+ "what": "Selects track number 'number', called 'track', and opens the Track part of the Inspector far enough to show its Articulation Set pop-up.",
+ "needs": [
+  "track",
+  "number"
+ ],
+ "steps": [
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/editorsButton",
+    "name": "Editors",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "id": "controlBar/inspectorButton",
+    "name": "Inspector",
+    "in": [
+     {
+      "kind": "Toolbar",
+      "name": "Control Bar"
+     }
+    ]
+   },
+   "is": "1"
+  },
+  {
+   "do": "use",
+   "block": "select-track"
+  },
+  {
+   "do": "wait",
+   "note": "the Inspector must be showing this track",
+   "find": {
+    "kind": "Button",
+    "name": "Track, {{track}}"
+   }
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "Track, {{track}}"
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "note": "the Region panel above has a More button of its own: closed, only the track's is left",
+   "find": {
+    "kind": "Button",
+    "name_has": "Region",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ],
+    "holds": [
+     {
+      "kind": "Button",
+      "name_has": "Region"
+     }
+    ]
+   },
+   "is": "Collapsed"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "More",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
+   },
+   "is": "Expanded"
+  }
+ ]
+}

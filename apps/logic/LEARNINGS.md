@@ -54,7 +54,7 @@ Longer measurements and how they were made are in `reference/`.
 - **An audio region with a fade-in shows the fade's menu, not its own,** when its menu is asked for ("Fade-In, Speed Up, Remove Fades…"). The rows
   of a region's menu are all in the Edit and Functions menus above the tracks, some under other names; the recipes take them there (block `region-menu`).
 - **An audio region's inspector** takes the same steps as a MIDI region's: Gain in tenths of a dB (-30 to 30), Transpose (-36 to 36), Fine Tune (-50 to
-  50 cents), Fade-In Time and Fade-Out Time in milliseconds, one at a time (30 s for a fade of one second). Transposing turns the track's Flex mode on.
+  50 cents), Fade-In Time and Fade-Out Time in milliseconds, one at a time (a fade of 7 s takes about 15 s to set). Transposing turns the track's Flex mode on.
 - **Longer or shorter: two different things.** Edit > Length > Double, Halve or Change… moves the region's end: notes past it are out, and a longer
   region is filled by repeating what is there. A factor that is no number still did something: it left a copy of the region. Edit > Time Stretch >
   Time Stretch Region Length to Locators stretches notes and sound (`region-stretch`). The region stays where it starts; only the distance between the
@@ -332,7 +332,7 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 ## Setting values
 
 - **Numbers in the Region inspector** (Transpose, Velocity Offset, Delay) take no typed value, only steps of one. The new number shows a moment
-  after the step, so wait for it before the next one; the text has a unit ("12 semitones"). Limits: Transpose -96 to 96, Velocity Offset -99 to 99.
+  after the step, so wait for it before the next one, or make up to 50 steps at once and look then (0.5 to 2 ms a step instead of 30: Logic counts them all); the text has a unit ("12 semitones"). Limits: Transpose -96 to 96, Velocity Offset -99 to 99.
   Asked for a number past the limit, `region-number` fails and leaves the setting at the limit.
 - **Never set a slider to the value it has:** the tempo field then falls to 5 bpm. The tool skips such sets.
 - Sliders move one step per set; the tool repeats.

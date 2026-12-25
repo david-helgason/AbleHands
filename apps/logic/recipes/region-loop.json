@@ -9,17 +9,11 @@
   "loop",
   "mute"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"select-region": "dad0b7fa"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-region-panel": "3352a3df"}}],
  "steps": [
-  {"do": "use", "block": "select-region"},
   {
-   "do": "ensure",
-   "note": "the Region inspector itself may be closed",
-   "find": {
-    "kind": "Button",
-    "name": "Region, {{region}}"
-   },
-   "is": "Expanded"
+   "do": "use",
+   "block": "show-region-panel"
   },
   {
    "do": "ensure",

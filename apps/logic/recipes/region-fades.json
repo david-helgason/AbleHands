@@ -10,21 +10,12 @@
   "fade_out"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1, by the level of a rendered file. The numbers can only be stepped by one: about 30 s for each second of fade.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-region": "dad0b7fa"}}],
+ "unsettled": "Seen on Logic 13.0.1, by the level of a rendered file. The numbers can only be stepped, a millisecond at a time: a fade of 7 seconds takes about 15 s to set.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-region-panel": "3352a3df"}}],
  "steps": [
   {
    "do": "use",
-   "block": "select-region"
-  },
-  {
-   "do": "ensure",
-   "note": "the Region inspector itself may be closed",
-   "find": {
-    "kind": "Button",
-    "name": "Region, {{region}}"
-   },
-   "is": "Expanded"
+   "block": "show-region-panel"
   },
   {
    "do": "ensure",
