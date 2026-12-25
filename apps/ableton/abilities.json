@@ -41,7 +41,9 @@
    ["Add empty bars, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere", ["arrange-time"]],
     ["Make an empty clip; move, copy, split, trim, join, stretch, mute and delete clips in the Arrangement; copy the notes of some beats elsewhere", ["ask:clips"]],
     ["Set one Arrangement clip's name, color and groove, and a recording's gain in dB, transpose, tuning and warp mode", ["ask:clips"]],
-    ["Bring a recording to a peak level, or cut the silence out of it", ["clip-audio"]],
+    ["Give clips a swing: find a groove in Live's library, load it, set how strongly it counts, see which clips carry it", ["ask:groove", "ask:clips"]],
+   ["Put one pad of a Drum Rack on a track of its own, with its sound and its notes", ["ask:pad_to_track"]],
+   ["Bring a recording to a peak level, or cut the silence out of it", ["clip-audio"]],
    ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],
    ["Set a clip's colour, launch mode and launch quantization", ["ask:clipset"]],
    ["Add, start, keep and remove scenes", ["ask:scenes"]]

@@ -2364,9 +2364,24 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         }
         if top == nil, !waitFor(2, { top = openMenu(); return top != nil }) { top = openMenu(wide: true) }      // better found late than left open
         guard let menu = top else { throw Trouble(message: "\(find.words) was pressed but no menu opened at its place") }
-        func giveUp(_ message: String) -> Trouble {
+        /// Closes the menu with nothing chosen and says whether it is gone. Logic's plug-in menu (the one with a
+        /// search field) answers a cancel and stays open, and no other menu opens until it is gone: opening the
+        /// app's own menu bar closes it, and that menu does take a cancel.
+        func letGo() -> Bool {
             _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
-            return Trouble(message: message + " (the menu was closed again, nothing chosen)")
+            if waitFor(1, { openMenu() == nil }) { return true }
+            guard let bar = attribute(root, kAXMenuBarAttribute), CFGetTypeID(bar) == AXUIElementGetTypeID(),
+                  // swiftlint:disable:next force_cast
+                  let top = children(bar as! AXUIElement).dropFirst().first else { return false }
+            DispatchQueue.global().async { _ = AXUIElementPerformAction(top, kAXPressAction as CFString) }
+            usleep(400_000)
+            for own in children(top) { _ = AXUIElementPerformAction(own, kAXCancelAction as CFString) }
+            log("did  open and close the menu bar, to close a menu that takes no cancel")
+            return waitFor(1.5, { openMenu() == nil })
+        }
+        func giveUp(_ message: String) -> Trouble {
+            let closed = letGo()
+            return Trouble(message: message + (closed ? " (the menu was closed again, nothing chosen)" : " (nothing chosen, but the menu is still open: close it before anything else)"))
         }
         var level = menu
         // A row may have " > " in its own name (Transposer's "Transpose > Scale"): then it is one row, not a way through submenus.
@@ -2392,8 +2407,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             if index == parts.count - 1, let look {
                 let state = look.hasSuffix("ticked") ? ((text(attribute(rows[0], "AXMenuItemMarkChar")) ?? "").isEmpty ? "unticked" : "ticked")
                     : ((attribute(rows[0], kAXEnabledAttribute) as? Bool) ?? true) ? "enabled" : "greyed"
-                _ = AXUIElementPerformAction(menu, kAXCancelAction as CFString)
-                _ = waitFor(1.5, { openMenu() == nil })
+                _ = letGo()
                 guard state == look else { throw Trouble(message: "the check failed: \(wanted) in the menu of \(find.words) is \(state), not \(look)") }
                 return "check passed: \(wanted) in the menu of \(find.words) is \(look)"
             }
@@ -2509,7 +2523,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.147"
+let toolVersion = "0.3.148"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

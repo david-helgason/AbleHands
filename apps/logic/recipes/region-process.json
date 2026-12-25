@@ -1,0 +1,311 @@
+{
+ "name": "Put a recording through a plug-in, for good",
+ "risk": "changes",
+ "what": "Renders the audio region 'region' on track number 'number', called 'track', through one plug-in into a new file, with Logic's Selection-Based Processing; the track's own plug-ins stay as they are and the region takes the new file's name (NAME_1). 'path' is the plug-in's way in the menu (Delay > Echo > Stereo); 'settings' is a list as in plug-in-with-settings ([] leaves the plug-in as it opens): [{\"kind\": \"number\", \"setting\": \"Gain\", \"nth\": 1, \"to\": \"-10\"}]. 'tail' 1 lets the sound ring out past the region's end; 'gain' is No Change, Loudness Compensation, Overload Protection or Normalize; 'new_take' 1 keeps the old sound as a take beneath the new one.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "path",
+  "settings",
+  "tail",
+  "gain",
+  "new_take"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1: a Gain of -10 dB gave a file exactly 10 dB lower, Normalize one that peaks at -0.1 dB, and Echo and ChromaVerb were there to be heard. With a new take the region is called \"NAME: 2 - NAME_1\". Only slot 1 of set A is used, and what was in the window's slots before is taken out. A region of notes is refused (Logic says no region is selected). The old file stays in the project.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"close-plug-in": "eaa3b42a", "region-menu": "3298be71"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 14,
+  "steps": [
+   {
+    "do": "close",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Window",
+     "name": "Selection-based Processing A"
+    },
+    "find": {
+     "kind": "Window",
+     "name": "Selection-based Processing A"
+    }
+   },
+   {
+    "do": "press",
+    "any_window": true,
+    "only_if": {
+     "kind": "Window",
+     "name": "Selection-Based Processing"
+    },
+    "find": {
+     "kind": "Button",
+     "nth": 1,
+     "in": [
+      {
+       "kind": "Window",
+       "name": "Selection-Based Processing"
+      }
+     ]
+    },
+    "note": "its close button has no name: it is the topmost one"
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "close",
+   "any_window": true,
+   "only_if": {
+    "kind": "Window",
+    "name": "Selection-Based Processing"
+   },
+   "find": {
+    "kind": "Window",
+    "name": "Selection-Based Processing"
+   },
+   "note": "its menu row is a switch: it would close the window if it were open"
+  },
+  {
+   "do": "use",
+   "block": "region-menu",
+   "with": {
+    "menu": "Functions",
+    "to": "Selection-Based Processing…"
+   }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "find": {
+    "kind": "StaticText",
+    "value": "1 region selected",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "any_window": true,
+   "note": "the window keeps the plug-ins of the last time",
+   "find": {
+    "kind": "Button",
+    "name": " ",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   },
+   "to": "Remove All Effect Plug-ins"
+  },
+  {
+   "do": "ensure",
+   "any_window": true,
+   "find": {
+    "kind": "CheckBox",
+    "name": "Split at Marquee Borders",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   },
+   "is": "0"
+  },
+  {
+   "do": "ensure",
+   "any_window": true,
+   "find": {
+    "kind": "CheckBox",
+    "name": "Create New Take",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   },
+   "is": "{{new_take}}"
+  },
+  {
+   "do": "ensure",
+   "any_window": true,
+   "find": {
+    "kind": "CheckBox",
+    "name": "Add Effect Tail",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   },
+   "is": "{{tail}}"
+  },
+  {
+   "do": "choose",
+   "any_window": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Gain:"
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   },
+   "to": "{{gain}}"
+  },
+  {
+   "do": "choose-path",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "list",
+      "nth": 1
+     },
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   },
+   "to": "{{path}}"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "find": {
+    "kind": "MenuButton",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-based Processing A"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "MenuButton",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-based Processing A"
+     }
+    ]
+   },
+   "to": "Controls"
+  },
+  {
+   "do": "each",
+   "of": "{{settings}}",
+   "gives": [
+    "kind",
+    "setting",
+    "nth",
+    "to"
+   ],
+   "steps": [
+    {
+     "do": "run",
+     "recipe": "plug-in-{{kind}}",
+     "one_of": [
+      "plug-in-number",
+      "plug-in-choice",
+      "plug-in-switch",
+      "plug-in-either-or"
+     ],
+     "with": {
+      "track": "Selection-based Processing A"
+     }
+    }
+   ]
+  },
+  {
+   "do": "use",
+   "block": "close-plug-in",
+   "with": {
+    "track": "Selection-based Processing A"
+   }
+  },
+  {
+   "do": "press",
+   "any_window": true,
+   "find": {
+    "kind": "Button",
+    "name": "Apply",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "Selection-Based Processing"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 120,
+   "note": "the region takes the new file's name when it is done",
+   "any_window": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name_has": "Track {{number}} “"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name": "Selection-Based Processing"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "find": {
+    "kind": "LayoutItem",
+    "name": "{{region}}",
+    "in": [
+     {
+      "kind": "LayoutArea",
+      "name_has": "Track {{number}} “"
+     },
+     {
+      "kind": "Group",
+      "name": "Tracks contents"
+     }
+    ]
+   }
+  }
+ ]
+}

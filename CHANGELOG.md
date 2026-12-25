@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.148 (2026-12-25)
+
+- Logic: `region-process` puts a recording through one plug-in into a new file, with its settings, tail and level, and the old sound kept as a take if asked.
+- Ableton Live, control script 63: `groove` finds, loads and sets grooves and says which clips carry them; `pad_to_track` puts one pad of a Drum Rack on a track
+  of its own, with its sound and its notes.
+- The tool: a wrong plug-in name left Logic's plug-in menu open, after which no other menu opened. The menu is now closed, and the message says if it could not be.
+
 ## 0.3.147 (2026-12-25)
 
 - Logic: `stem-splitter` splits a recording into vocals, drums, bass, guitar, piano and the rest, on new tracks, as `stems` does in Ableton Live.

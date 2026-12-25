@@ -34,7 +34,7 @@ import json, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 62
+VERSION = 63
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -368,6 +368,76 @@ class AbleHands(ControlSurface):
             for i in range(times): target.duplicate_clip_to_arrangement(c, to + i * long)
         return {"ok": True, "track": self._called(target), "clips": listed(target)}
 
+    BASES = ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")
+
+    def _groove(self, q):
+        song = self.song(); pool = lambda: list(song.groove_pool.grooves); no = lambda why: {"ok": False, "why": why}
+        def library():
+            core = [c for c in self.application().browser.packs.children if c.name == "Core Library"]
+            for place in [c for p in core for c in p.children if c.name == "Grooves"] + [c for c in self.application().browser.user_library.children if c.name == "Grooves"]:
+                left = [place]
+                while left:
+                    for c in left.pop(0).children:
+                        if c.name.lower().endswith(".agr"): yield c.name[:-4], c
+                        elif c.is_folder: left.append(c)
+        if "find" in q:
+            words = str(q["find"]).lower().split(); return {"ok": True, "grooves": [n for n, _ in library() if all(w in n.lower() for w in words)]}
+        ranges = {"timing": ("timing_amount", 0, 100), "random": ("random_amount", 0, 100), "quantize": ("quantization_amount", 0, 100), "velocity": ("velocity_amount", -100, 100)}
+        if "amount" in q and not 0 <= float(q["amount"]) <= 131: return no("amount is 0 to 131 percent")
+        if "set" in q:
+            g = [x for x in pool() if x.name == q.get("name")]
+            if len(g) != 1: return no("%d grooves in the pool are called %s; there: %s" % (len(g), q.get("name"), ", ".join(x.name for x in pool()) or "none"))
+            for k, v in q["set"].items():
+                if k == "base":
+                    if v not in self.BASES: return no("base is one of %s" % ", ".join(self.BASES))
+                elif k not in ranges: return no("%s is not one of timing, random, quantize, velocity, base" % k)
+                elif not ranges[k][1] <= float(v) <= ranges[k][2]: return no("%s is %d to %d" % ((k,) + ranges[k][1:]))
+        if "load" in q and not any(x.name == q["load"] for x in pool()):      # one that is there already is not loaded twice
+            found = [c for n, c in library() if n == q["load"]]
+            if len(found) != 1: return no("%d grooves in the library are called %s: look with find" % (len(found), q["load"]))
+            self.application().browser.load_item(found[0])
+            if not any(x.name == q["load"] for x in pool()): return no("Live did not put %s into the pool" % q["load"])
+        if "set" in q:
+            for k, v in q["set"].items():
+                if k == "base": g[0].base = type(g[0].base).values[self.BASES.index(v)]
+                else: setattr(g[0], ranges[k][0], float(v))
+        if "amount" in q: song.groove_amount = float(q["amount"]) / 100.0
+        users = {}
+        for t in song.tracks:
+            if t.is_foldable: continue
+            for c in list(t.arrangement_clips) + [s.clip for s in t.clip_slots if s.has_clip]:
+                if c.has_groove: users.setdefault(c.groove.name, {}).setdefault(self._called(t), 0); users[c.groove.name][self._called(t)] += 1
+        return {"ok": True, "amount": round(song.groove_amount * 100, 1), "pool": [dict({k: round(getattr(x, a[0]), 1) for k, a in ranges.items()}, name=x.name, base=self.BASES[int(x.base)], clips=users.get(x.name, {})) for x in pool()]}
+
+    def _pad_to_track(self, q):
+        import Live
+        song = self.song(); no = lambda why: {"ok": False, "why": why}; t = self._named(q["track"]); note = int(q["note"]); name = str(q.get("name") or "").strip()
+        if t is None: return no("no track called %s" % q["track"])
+        if not name: return no("the new track needs a name")
+        if self._named(name) is not None: return no("a track called %s is already there" % name)
+        rack = next((d for d in t.devices if d.can_have_drum_pads), None)
+        if rack is None: return no("%s has no Drum Rack" % self._called(t))
+        if t.is_frozen: return no("%s is frozen" % self._called(t))
+        pad = next((p for p in rack.drum_pads if p.note == note and p.chains), None)
+        if pad is None: return no("no sound on pad %d; there: %s" % (note, ", ".join("%d %s" % (p.note, p.name) for p in rack.drum_pads if p.chains)))
+        clips = [c for c in t.arrangement_clips if any(n.pitch == note for n in c.get_notes_extended(note, 1, c.start_marker, c.end_time - c.start_time))]
+        for c in clips:
+            why = self._not_plain(c)
+            if why: return no(why)
+        choke = int(getattr(pad.chains[0], "choke_group", 0)); to = int(getattr(pad.chains[0], "out_note", 60)); before = list(song.tracks)
+        Live.Conversions.create_midi_track_from_drum_pad(song, pad)
+        new = [x for x in song.tracks if x not in before]
+        if len(new) != 1: return no("Live made no track for the pad")
+        new = new[0]; new.name = name; moved = 0
+        for c in clips:
+            long = c.end_time - c.start_time; found = c.get_notes_extended(note, 1, c.start_marker, long)
+            k = new.create_midi_clip(c.start_time, long); k.name = c.name; k.color_index = c.color_index; k.muted = bool(c.muted)
+            k.add_new_notes(tuple(Live.Clip.MidiNoteSpecification(pitch=to, start_time=n.start_time - c.start_marker, duration=n.duration, velocity=n.velocity, mute=bool(n.mute), probability=n.probability,
+                                                                 velocity_deviation=n.velocity_deviation, release_velocity=n.release_velocity) for n in found))
+            c.remove_notes_extended(note, 1, c.start_marker, long); moved += len(found)
+        return {"ok": True, "track": name, "pad": pad.name, "devices": [d.name for d in new.devices], "plays_on": to, "notes": moved, "clips": len(clips),
+                **({"note": "in the rack its choke group %d cut other pads off and was cut off by them; alone it no longer does" % choke} if choke else {})}
+
     def _versions(self, q):
         import Live
         no = lambda why: {"ok": False, "why": why}; t = self._named(q["track"])
@@ -550,7 +620,7 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set",), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
     def _hands_off(self, q):
@@ -808,7 +878,7 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "to_notes", "audio", "warp", "insert", "remove", "automate")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "to_notes", "audio", "warp", "insert", "remove", "automate")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
@@ -1481,6 +1551,12 @@ class AbleHands(ControlSurface):
             else: return {"ok": False, "why": "kind is midi, audio or return"}
             if q.get("name"): t.name = q["name"]
             return {"ok": True, "name": t.name, "tracks": len(song.tracks), "returns": [r.name for r in song.return_tracks]}
+        if ask == "groove": return self._groove(q)   # the set's groove pool: says its grooves, their settings, the set's groove amount (0 to 131 %) and which clips carry which.
+            # amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random,
+            # quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool. A clip gets one by clips act=set or
+            # clipset. A script cannot take a groove out of the pool
+        if ask == "pad_to_track": return self._pad_to_track(q)   # one pad of a Drum Rack onto a MIDI track of its own, with its sound and its notes in the Arrangement: track=NAME
+            # note=N name=NAME. The rack keeps the pad, now without notes there; Session clips stay as they are
         if ask == "versions": return self._versions(q)   # several versions of a MIDI track's part, kept on Live's take lanes, which make no sound: track=NAME lists them, and
             # says which one the track plays now. keep=NAME puts what the track has in the Arrangement on a new lane of that name; use=NAME puts a kept version back on the
             # track. What the track plays must be kept before another version replaces it; drop=true lets it go. A script cannot delete a lane: do that in Live

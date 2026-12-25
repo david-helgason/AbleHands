@@ -68,6 +68,12 @@ Longer measurements and how they were made are in `reference/`.
 - **After a start of Logic, Stem Splitter… in the Functions menu does nothing** until the same row in the region's own menu (Processing) has been used once; tried after
   a restart too. `stem-splitter` takes the region's own menu, which a fade-in hides. The region is muted at the moment the stems appear, which tells the end. A find
   for "NAME" also takes "NAME, muted".
+- **Functions > Selection-Based Processing…** is a floating window, and its menu row is a switch: with the window open it closes it. It keeps the plug-ins of the last
+  time, so `region-process` first takes "Remove All Effect Plug-ins" from the button above the slots (the same menu copies and pastes settings with the clipboard:
+  not used). A plug-in put there opens in a dialog of its own, "Selection-based Processing A", where the usual `plug-in-…` recipes work. The region is done when it
+  has the new file's name. With no recording selected the window never says "1 region selected".
+- **The plug-in menu, the one with a search field, answers a cancel and stays open,** and while it is open no other menu opens ("was pressed but no menu opened at its
+  place"). A wrong plug-in name used to leave Logic like that. The tool now closes it by opening the app's menu bar, and says so when a menu would not close.
 - **Track > Convert Regions to New Sampler Track…** opens a sheet that remembers every choice, so the block `new-sampler-track` makes each of them. With "Map evenly" one piece
   covers the whole key range and keeps its own pitch at the middle of it: keys 0 to 120 put that on note 60. The sheet's labels beside its boxes are not all found by
   their text ("Create '1Shot' Zones"), so the boxes are counted. Copies of the sound go to the project's Media/Samples and stay there after an undo.

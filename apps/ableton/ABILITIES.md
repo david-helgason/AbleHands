@@ -49,6 +49,8 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Add empty bars, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere**<br>[`arrange-time`](commands/arrange-time)
 - **Make an empty clip; move, copy, split, trim, join, stretch, mute and delete clips in the Arrangement; copy the notes of some beats elsewhere**<br>`ask clips`
 - **Set one Arrangement clip's name, color and groove, and a recording's gain in dB, transpose, tuning and warp mode**<br>`ask clips`
+- **Give clips a swing: find a groove in Live's library, load it, set how strongly it counts, see which clips carry it**<br>`ask groove` · `ask clips`
+- **Put one pad of a Drum Rack on a track of its own, with its sound and its notes**<br>`ask pad_to_track`
 - **Bring a recording to a peak level, or cut the silence out of it**<br>[`clip-audio`](commands/clip-audio)
 - **List the tracks that hold no clip, and delete the ones you name**<br>`ask unused`
 - **Set a clip's colour, launch mode and launch quantization**<br>`ask clipset`
@@ -137,6 +139,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `notes`, `edit` | the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement). notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes. edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Notes keep their probability, velocity spread and release velocity |
 | `explore` | for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result). Off unless the file below exists (make it by hand while exploring, remove it afterwards). |
 | `find` | instruments, instrument presets and drum kits in the browser whose name holds every word: words=[...] [max=40] |
+| `groove` | the set's groove pool: says its grooves, their settings, the set's groove amount (0 to 131 %) and which clips carry which. amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random, quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool. A clip gets one by clips act=set or clipset. A script cannot take a groove out of the pool |
 | `heard` | the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list |
 | `insert`, `remove` | a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later) insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N\|NAME |
 | `knobs` | several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume") |
@@ -150,6 +153,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `move_device` | a device to another place, with its settings: track=NAME device=N\|NAME [to_track=NAME] [at=N, 0 is first; without it the last place] |
 | `mute` | mutes or unmutes a track: track=NAME [on=true\|false]; without on, reads |
 | `new` | a new track at the end: kind=midi\|audio\|return [name=TEXT]. Live puts a letter before a return's name ("C-NAME"). Seats are made by setup |
+| `pad_to_track` | one pad of a Drum Rack onto a MIDI track of its own, with its sound and its notes in the Arrangement: track=NAME note=N name=NAME. The rack keeps the pad, now without notes there; Session clips stay as they are |
 | `pan` | a track's place between left (-1) and right (1): track=NAME [value=N] |
 | `params` | any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N\|NAME] [match=TEXT] [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it] |
 | `place` | a Session clip copied into the Arrangement, end to end: track=NAME [slot=0] at=BEAT [times=1]. Refused over clips already there unless over=true, and for a clip with automation unless automation=true |
