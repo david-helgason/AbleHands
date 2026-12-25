@@ -31,7 +31,9 @@ The script inside Live puts the notes into the Arrangement, lets every seat play
 OUT.wav, after the 3 s of silence recorded ahead of the music are cut off. The raw take is then removed: "Render" is made anew (a script cannot remove single
 takes) and the recorded file goes to the Trash. Seats are switched to monitoring Auto for the render (a track on In does not play its
 own clips) and back to In afterwards. Live's main volume plays no part: the recording is taken
-before it. A solo, a muted "Mix" and the loop are taken off for the render and put back ("set_aside" in the answer);
+before it. In real time the clips that lie on the instrument tracks, in the Arrangement and in Session
+slots, are REPLACED and not put back; with --fast they are only muted for the export and stay as they
+were. A solo, a muted "Mix" and the loop are taken off for the render and put back ("set_aside" in the answer);
 "all_silent" says that the file holds no sound. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
@@ -254,10 +256,15 @@ if fast:
     # Live's own export instead of a recording: every seat with notes gets a copy ("NAME ~export")
     # that carries its notes and knob moves in the Arrangement, the track "Mix" is exported through
     # the export dialog (bin/hands: screen unlocked, look-only off), and the copies are removed.
-    began = time.time(); out = {}
+    began = time.time(); out = {}; quiet = []; still_muted = []
     try:
-        for name in all_seats:      # an export also plays the clips of a track on monitoring In (playing in real time does not): the seats' own Arrangement must be empty
-            ask({"ask": "arrange", "track": name, "replace": True, "notes": []})
+        for name in all_seats:      # an export also plays the clips of a track on monitoring In (playing in real time does not): what lies there is muted for it, and only that is unmuted again
+            r = ask({"ask": "clips", "track": name})
+            if not r.get("ok"): fail("%s: %s" % (name, r.get("why") or "the control script in Live is older than 55: run apps/ableton/commands/reload"))
+            for c in r["clips"]:
+                if c["muted"]: continue
+                quiet.append((name, c["at"]))
+                if not ask({"ask": "clips", "track": name, "act": "mute", "at": c["at"], "on": True}).get("ok"): fail("%s: its clip at beat %g could not be muted" % (name, c["at"]))
         for name, notes in seats.items():
             if not notes: continue
             r = ask({"ask": "stage", "track": name, "length": end + tail * tempo / 60.0, "notes": notes, "moves": [[m[0], m[2], m[3]] for m in moves if m[1] == name]}, "60")
@@ -270,6 +277,9 @@ if fast:
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)
         ask({"ask": "unstage"}, "60")
+        for name, at in quiet:
+            if not ask({"ask": "clips", "track": name, "act": "mute", "at": at, "on": False}).get("ok"): still_muted.append([name, at])
+        if still_muted: print("clips left muted (track, beat): %s" % still_muted, file=sys.stderr)
     if not out.get("done"): fail("export: " + str(out.get("why")))
     silent = None
     if out.get("seat_files") is not None:        # with --seat-files: one file per seat beside the mix, and from them which seats never sounded

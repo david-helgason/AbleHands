@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.129 (2026-12-25)
+
+- Ableton Live: `render --fast` keeps the clips that lie on the instrument tracks. Before, it deleted them all, in the Arrangement and in Session slots. Now it
+  mutes them for the export and unmutes exactly those afterwards, also when it is stopped halfway. It needs control script 55.
+- Not changed: `render` in real time still replaces the clips on those tracks, and its help now says so.
+
 ## 0.3.128 (2026-12-25)
 
 - Ableton Live: `clips` moves, copies, splits, trims, joins and mutes clips in the Arrangement, as the region recipes do in Logic. It refuses what Live lets no
