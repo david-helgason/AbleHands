@@ -298,6 +298,9 @@ check("clip-audio: longer ones are cut", near(sounding(beeps, 0.1, -40, 0.15, 0,
 check("clip-audio: what is kept around never overlaps", near(sounding(beeps, 0.1, -40, 0.15, 0.15, 0.1)), [[0.35, 1.6]])
 check("clip-audio: all silent", sounding(beeps, 0.1, 0, 0.1, 0, 0), [])
 between = function("apps/ableton/commands/clip-audio", "between"); places = [[0, 0], [12, 4], [16, 8]]      # [beat, second]
+fades = function("apps/ableton/commands/clip-audio", "faded")
+check("clip-audio: a fade in and out, both channels, the rest untouched", [round(v, 3) for v in fades([1.0] * 24, 2, 4, 0.5, 1.5, 2.0, 2.5)], [1, 1, 1, 1, 0, 0, .25, .25, .5, .5, .75, .75, 1, 1, 1, 1, .5, .5, 0, 0, 1, 1, 1, 1])
+check("clip-audio: no fade changes nothing", fades([0.3] * 8, 1, 4, 0, 0, 2, 2), [0.3] * 8)
 check("clip-audio: seconds to beats over a warp marker", [between(s, places, 1, 0) for s in (0.5, 4, 5, 8)], [1.5, 12, 13, 16])
 
 vm = """Physical footprint:         1.0G

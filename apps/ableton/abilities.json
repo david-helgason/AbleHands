@@ -49,7 +49,7 @@
     ["Take the feel of a clip as a groove for other clips", ["extract-groove", "ask:groove"]],
     ["Fade between two sets of tracks with the crossfader", ["ask:crossfade"]],
    ["Put one pad of a Drum Rack on a track of its own, with its sound and its notes", ["ask:pad_to_track"]],
-   ["Bring a recording to a peak level, or cut the silence out of it", ["clip-audio"]],
+   ["Bring a recording to a peak level, cut the silence out of it, or fade it in and out", ["clip-audio"]],
    ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],
    ["Set a clip's colour, launch mode and launch quantization", ["ask:clipset"]],
    ["Add, start, keep and remove scenes", ["ask:scenes"]]

@@ -75,6 +75,12 @@ were made are in `reference/`.
   the set's groove amount is 0. A script can give a clip another groove, not take it off.
 - **Live has no call for normalizing or for cutting out silence.** `clip-audio` measures the file itself; the script says where each beat of a clip lies in its
   file (its warp markers, a straight line between two), and `clips act=keep` leaves several parts of a clip in one undo step.
+- **Fades on a recording cannot be set by script, and Create Fade stays greyed for every selection a script can make.** `clip-audio fade` writes a
+  faded copy of the file and lets the clip play that one (`clips act=refile`); the recording stays as it is, and 0 and 0 gives it back. Measured in a
+  bounce: exact for unwarped clips and in the warp mode Complex. In the mode Beats a stretched clip repeats pieces of the file between two attacks,
+  back and forth, so in a long note the fade is uneven.
+- **An unwarped clip's end marker stays at the end of the file; its loop end is where it stops.** A new unwarped clip in a Session slot goes on giving
+  its warped length; in the Arrangement the length is right a moment later. So a new clip is made far out there, then copied home.
 - **A clip's gain** is 0 to 1 for a script and in dB only as text; `clips act=set` finds the place by halving, to 0.01 dB. At 50 cents Live may turn the tuning
   over into the next semitone, so `detune` stops at 49.
 - **`insert` without `at` puts a device last where it is allowed:** a MIDI effect goes before the instrument, sounds and audio effects after; a second

@@ -29,12 +29,12 @@ Questions ("ask"):
   explore code=PYTHON          learning only, and only while a marker file exists (see below)
   play / stop / tempo bpm=N
 """
-import json, re, socket
+import json, os, re, socket
 
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 70
+VERSION = 71
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -202,7 +202,7 @@ class AbleHands(ControlSurface):
             return [{"name": c.name, "at": round(c.start_time, 4), "end": round(c.end_time, 4), "kind": "MIDI" if c.is_midi_clip else "audio", "muted": bool(c.muted),
                      "looping": bool(c.looping), **({} if c.is_midi_clip else {"warping": bool(c.warping)})} for c in t.arrangement_clips]
         if not do: return {"ok": True, "track": self._called(t), "clips": listed(t)}
-        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set", "keep", "new", "delete"): return no("act is one of new, move, copy, split, trim, join, mute, stretch, copy_notes, set, keep, delete")
+        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set", "keep", "new", "delete", "refile"): return no("act is one of new, move, copy, split, trim, join, mute, stretch, copy_notes, set, keep, refile, delete")
         if t.is_frozen: return no("%s is frozen" % t.name)
         def in_way(t, a, b, but=()): return [c.name or "a clip" for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001 and c not in but]
         import Live
@@ -306,6 +306,42 @@ class AbleHands(ControlSurface):
             back = {v: k for k, v in modes.items()}
             return {"ok": True, "name": c.name, "color": c.color_index, "groove": c.groove.name if c.has_groove else None, **({} if c.is_midi_clip else {"gain": c.gain_display_string, "transpose": c.pitch_coarse, "detune": round(c.pitch_fine, 2),
                     "warp_mode": back.get(c.warp_mode, c.warp_mode), "warping": bool(c.warping), "file": c.file_path, "repeats": bool(c.looping and c.end_time - c.start_time > c.loop_end - c.loop_start + 0.0001), "places": self._places(c)})}
+        if do == "refile":
+            if c.is_midi_clip: return no("the clip at beat %g holds notes, not a recording" % start)
+            if c.looping and long > c.loop_end - c.loop_start + 0.0001: return no("%s repeats its loop" % (c.name or "the clip"))
+            if c.has_envelopes: return no("%s changes controls over time, which the new clip would lose" % (c.name or "the clip"))
+            if "path" in q:         # first question: the new clip is made in an empty Session slot; an unwarped one far out in the Arrangement, since in a slot Live reckons its length wrong
+                path = q["path"]; free = next((i for i, s in enumerate(t.clip_slots) if not s.has_clip), None)
+                if not os.path.isfile(path): return no("no file at %s" % path)
+                def same_look(n): n.gain = c.gain; n.pitch_coarse = c.pitch_coarse; n.pitch_fine = c.pitch_fine; n.name = c.name; n.color_index = c.color_index; n.muted = c.muted
+                if not c.warping:
+                    far = max(song.last_event_time, end) + 64.0; n = t.create_audio_clip(path, far); n.warping = False
+                    if abs(n.sample_length / float(n.sample_rate) - c.sample_length / float(c.sample_rate)) > 0.01: t.delete_clip(n); return no("the file is not as long as the clip's own")
+                    n.loop_end = c.loop_end; n.loop_start = c.loop_start; same_look(n)
+                    if c.has_groove: n.groove = c.groove
+                    return {"ok": True, "copy_at": far}
+                if free is None: return no("%s has no empty Session slot, which this needs for a moment" % t.name)
+                slot = t.clip_slots[free]; slot.create_audio_clip(path); n = slot.clip; why = None
+                if abs(n.sample_length / float(n.sample_rate) - c.sample_length / float(c.sample_rate)) > 0.01: why = "the file is not as long as the clip's own"
+                else:
+                    points = [[m.sample_time, m.beat_time] for m in c.warp_markers if m.sample_time <= n.sample_length / float(n.sample_rate)]
+                    why = self._answer({"ask": "warp", "track": t.name, "slot": free, "points": points}).get("why")
+                if why: slot.delete_clip(); return no(why)
+                n.warping = True; n.warp_mode = c.warp_mode; first, last = c.start_marker, c.start_marker + long; n.looping = False
+                if last > n.loop_start: n.loop_end = last; n.loop_start = first
+                else: n.loop_start = first; n.loop_end = last
+                n.start_marker = first; n.end_marker = last; same_look(n)
+                if c.has_groove: n.groove = c.groove
+                return {"ok": True, "slot": free}
+            if "copy_at" in q: n = next((x for x in t.arrangement_clips if abs(x.start_time - float(q["copy_at"])) < 0.001), None); gone = lambda: t.delete_clip(n)
+            else: slot = t.clip_slots[int(q["slot"])]; n = slot.clip; gone = slot.delete_clip      # second question, a moment later, when Live has reckoned the new clip's length: it takes the old one's place
+            if n is None or n.is_midi_clip: return no("no recording waits there")
+            path, before, got, much = n.file_path, self._places(c), self._places(n), n.length
+            same = abs(much - long) < 0.01 and len(got) == len(before) and all(abs(x[1] - y[1]) < 0.01 for x, y in zip(got[:-1], before[:-1]))
+            if same: t.duplicate_clip_to_arrangement(n, start)
+            gone()
+            if not same: return no("Live would play the new file for %g beats, or at other places, not as the clip's own over %g: nothing changed" % (much, long))
+            return {"ok": True, "file": path}
         if do == "stretch":
             new_long = float(q["long"]); f = new_long / long
             if not c.is_midi_clip: return no("%s is a recording: only MIDI clips are stretched" % (c.name or "the clip"))
@@ -644,7 +680,7 @@ class AbleHands(ControlSurface):
     @staticmethod
     def _places(c):
         """Where in its file a recording's clip plays: [beat in the Arrangement, second in the file] at its start, at every warp marker inside and at its end."""
-        if not c.warping: return [[round(c.start_time, 6), round(c.start_marker, 6)], [round(c.end_time, 6), round(c.end_marker, 6)]]
+        if not c.warping: return [[round(c.start_time, 6), round(c.loop_start, 6)], [round(c.end_time, 6), round(c.loop_end, 6)]]      # its end marker stays where the file ends
         marks = sorted((m.beat_time, m.sample_time) for m in c.warp_markers); off = c.start_time - c.start_marker      # beats in the clip, and what they are in the song
         def second(beat):
             i = max(0, min(len(marks) - 2, sum(1 for m in marks if m[0] <= beat) - 1)); (a, s), (b, u) = marks[i], marks[i + 1]
@@ -1626,7 +1662,9 @@ class AbleHands(ControlSurface):
             # act=stretch at=BEAT long=BEATS [over=true] makes a MIDI clip that long, its notes in proportion; act=copy_notes from=BEAT to=BEAT at=BEAT [to_track=NAME] [times=N] [name=TEXT]
             # copies the notes that start there into the clip that lies at the new place, or into a new one
             # act=set at=BEAT set={name, color 0..69, groove (one of the pool, cannot be taken off), and for a recording gain (dB), transpose (semitones), detune (cents), warp_mode}; without set, says how they are (a recording also
-            # with its file and places: [beat, second in the file]); act=keep at=BEAT parts=[[from, to], ...] leaves only these parts of a clip, each at its place
+            # with its file and places: [beat, second in the file]); act=keep at=BEAT parts=[[from, to], ...] leaves only these parts of a clip, each at its place;
+            # act=refile at=BEAT path=/full/path gives "slot" or "copy_at"; a moment later act=refile at=BEAT with that slot= or copy_at= lets a recording's clip play that other file, just as long, with all its
+            # settings and warp markers (clip-audio fade uses it)
         if ask == "unused": return self._unused(q)   # tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip
         if ask == "warp":         # pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first
             # beat, unlooped

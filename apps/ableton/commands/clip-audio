@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Bring a recording in Live's Arrangement to a level, or cut the silence out of it.
+"""Bring a recording in Live's Arrangement to a level, cut the silence out of it, or fade it in and out.
 
     apps/ableton/commands/clip-audio level TRACK BEAT [--peak -1]
     apps/ableton/commands/clip-audio strip TRACK BEAT [--below -40] [--silence 0.2] [--before 0.006] [--after 0.05]
+    apps/ableton/commands/clip-audio fade TRACK BEAT [--in MS] [--out MS]
 
 BEAT is where the clip starts (4 is bar 2 in 4/4). "level" sets the clip's gain so that the loudest
 peak of the part it plays comes to --peak dB; the file stays as it is. "strip" leaves only the
@@ -10,10 +11,13 @@ sounding parts, each at its place: quieter than --below dB for at least --silenc
 silent; --before and --after seconds are kept around each part. It measures the file, not what the
 clip's gain makes of it. A clip that repeats
 its loop is refused; "strip" also needs a warped one (Live cannot cut others by script).
+"fade" writes a copy of the file with the fades in it, into the set's folder (Samples/Processed/AbleHands),
+and lets the clip play that one; the recording itself stays as it is, and a later fade starts from it
+again, so --in 0 --out 0 gives the clip its own file back. The set must have been saved once.
 --dry only says what it would do. One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
-import array, json, math, os, subprocess, sys, tempfile
+import array, hashlib, json, math, os, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
-busy.options(__doc__, "--peak", "--below", "--silence", "--before", "--after", "--dry")
+busy.options(__doc__, "--peak", "--below", "--silence", "--before", "--after", "--in", "--out", "--dry")
 here = os.path.dirname(os.path.realpath(__file__))
 def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
 def opt(name, default): return float(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else default
@@ -24,8 +28,8 @@ def ask(q):
     if not a.get("ok"): finish(2 if "does not answer" in a.get("why", "") else 1, why=a.get("why"))
     return a
 
-def peaks(path, start, end):
-    """The loudest sample of every millisecond between two seconds of an audio file."""
+def samples(path):
+    """An audio file as 32-bit samples: (the bytes of a WAV file, where the samples start, where they end, channels, rate)."""
     out = tempfile.mktemp(suffix=".wav")
     try:
         r = subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEF32", path, out], capture_output=True, text=True)
@@ -33,12 +37,66 @@ def peaks(path, start, end):
         with open(out, "rb") as f: data = f.read()
     finally:
         if os.path.exists(out): os.remove(out)
-    form = data.index(b"fmt ") + 8; channels = int.from_bytes(data[form + 2:form + 4], "little"); rate = int.from_bytes(data[form + 4:form + 8], "little")
-    first = data.index(b"data", form) + 8; frame = 4 * channels
-    a = first + max(0, int(start * rate)) * frame; b = min(len(data), first + int(math.ceil(end * rate)) * frame)
+    form = data.index(b"fmt ") + 8; head = data.index(b"data", form)
+    first = head + 8; size = int.from_bytes(data[head + 4:first], "little")
+    return data, first, min(len(data), first + size), int.from_bytes(data[form + 2:form + 4], "little"), int.from_bytes(data[form + 4:form + 8], "little")
+
+def peaks(path, start, end):
+    """The loudest sample of every millisecond between two seconds of an audio file."""
+    data, first, last, channels, rate = samples(path); frame = 4 * channels
+    a = first + max(0, int(start * rate)) * frame; b = min(last, first + int(math.ceil(end * rate)) * frame)
     x = array.array("f"); x.frombytes(data[a:b - (b - a) % 4] if b > a else b"")
     step = max(1, rate // 1000)
     return [max(max(x[i:i + step * channels]), -min(x[i:i + step * channels])) for i in range(0, len(x), step * channels)], step / rate
+
+def faded(x, channels, rate, a, b, c, d):
+    """The samples with a straight rise from second a to b and a straight fall from c to d. What lies before a and after d is not played and stays as it is."""
+    for lo, hi, rise in ((a, b, True), (c, d, False)):
+        n = round((hi - lo) * rate); at = round(lo * rate)
+        for i in range(n):
+            k = (at + i) * channels
+            if k < 0 or k + channels > len(x): continue
+            g = i / n if rise else 1 - (i + 1) / n
+            for s in range(k, k + channels): x[s] *= g
+    return x
+
+def origin(path):
+    """The recording a faded copy was made from (a small file beside the copy names it), or the file itself."""
+    try:
+        with open(path + ".json") as f: first = json.load(f)["from"]
+        return first if os.path.isfile(first) else path
+    except (OSError, ValueError, KeyError): return path
+
+def fade(track, beat, clip, dry):
+    state = ask({"ask": "state"}); places = clip["places"]; rise, fall = opt("--in", 0.0), opt("--out", 0.0)
+    if rise < 0 or fall < 0: finish(1, why="a fade is 0 ms or longer")
+    own = origin(clip["file"]); start, end = places[0], places[-1]; each = state["tempo"] / 60000.0       # beats in a millisecond
+    long = (end[0] - start[0]) / each
+    if rise + fall > long + 0.5: finish(1, why="the fades last %g ms together, the clip only %g" % (rise + fall, round(long)))
+    if rise == fall == 0: new = own
+    else:
+        if os.path.splitext(own)[1].lower() not in (".wav", ".aif", ".aiff", ".flac"): finish(1, why="only .wav, .aif and .flac files: Live and macOS may start others at different places")
+        if not state.get("file"): finish(1, why="save the set once first: the faded copy goes into its folder")
+        points = [start[1], between(start[0] + rise * each, places, 0, 1), between(end[0] - fall * each, places, 0, 1), end[1]]
+        folder = os.path.join(os.path.dirname(state["file"]), "Samples", "Processed", "AbleHands")
+        code = hashlib.sha1(json.dumps([own, os.path.getmtime(own), [round(p, 5) for p in points]]).encode()).hexdigest()[:8]
+        new = os.path.join(folder, "%s faded %s.wav" % (os.path.splitext(os.path.basename(own))[0], code))
+    said = {"fade_in": rise, "fade_out": fall, "file": new}
+    if clip["warping"] and clip["warp_mode"] == "Beats" and new != own and abs((end[1] - start[1]) * 1000 / long - 1) > 0.01:
+        said["mind"] = "Live stretches this clip in the mode Beats, which repeats pieces of the file: in long notes the fade is uneven; warp_mode Complex (ask clips act=set) makes it exact"
+    if new == clip["file"]: finish(0, note="it was so already", **said)
+    if dry: finish(0, note="nothing done", **said)
+    if new != own and not os.path.isfile(new):
+        data, first, last, channels, rate = samples(own); x = array.array("f"); x.frombytes(data[first:last - (last - first) % 4])
+        os.makedirs(folder, exist_ok=True)
+        with open(new + ".part", "wb") as f: f.write(data[:first]); f.write(faded(x, channels, rate, *points).tobytes()); f.write(data[last:])
+        with open(new + ".json", "w") as f: json.dump({"from": own, "fade_in": rise, "fade_out": fall}, f)
+        os.replace(new + ".part", new)
+    where = ask({"ask": "clips", "track": track, "act": "refile", "at": beat, "path": new}); time.sleep(0.5)
+    ask({"ask": "clips", "track": track, "act": "refile", "at": beat, **{k: where[k] for k in ("slot", "copy_at") if k in where}}); time.sleep(0.3)
+    now = ask({"ask": "clips", "track": track, "act": "set", "at": beat})
+    if now["file"] != new: finish(1, why="Live plays another file than the new one")
+    finish(0, **said)
 
 def sounding(loud, each, below, silence, before, after):
     """The parts [from, to] in seconds from the first sample that are not silent."""
@@ -60,16 +118,17 @@ def between(x, places, frm, to):
         if x <= q[frm] or q is places[-1]: return p[to] + (x - p[frm]) * (q[to] - p[to]) / (q[frm] - p[frm])
 
 def main():
-    if len(sys.argv) < 4 or sys.argv[1] not in ("level", "strip"): sys.exit(__doc__)
+    if len(sys.argv) < 4 or sys.argv[1] not in ("level", "strip", "fade"): sys.exit(__doc__)
     do, track, beat = sys.argv[1], sys.argv[2], float(sys.argv[3]); dry = "--dry" in sys.argv
     if not dry:
         other = busy.claim("live", "clip-audio")
         if other: sys.exit(busy.words(other))
     clip = ask({"ask": "clips", "track": track, "act": "set", "at": beat})
     if "places" not in clip: finish(1, why="the clip at beat %g holds notes, not a recording" % beat)
-    if clip["repeats"]: finish(1, why="the clip repeats its loop: only clips that play straight through are measured")
+    if clip["repeats"]: finish(1, why="the clip repeats its loop: only clips that play straight through can be used")
     places = clip["places"]
     if any(q[1] <= p[1] for p, q in zip(places, places[1:])): finish(1, why="the clip does not play its file forwards")
+    if do == "fade": fade(track, beat, clip, dry)
     loud, each = peaks(clip["file"], places[0][1], places[-1][1])
     if not loud or max(loud) == 0: finish(1, why="there is no sound in this clip")
     peak = 20 * math.log10(max(loud))

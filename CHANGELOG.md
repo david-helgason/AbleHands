@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.155 (2026-12-26)
+
+- Ableton Live, control script 71: `clip-audio fade TRACK BEAT --in MS --out MS` fades a recording in the Arrangement in and out. It plays a faded copy of the file; the recording stays as it is, and 0 and 0 gives it back.
+- `clip-audio level` and `strip` take the right part of the file for clips that are not warped.
+
 ## 0.3.154 (2026-12-25)
 
 - Ableton Live: long answers that nobody waited for are cleared away after an hour; they used to pile up in `~/Library/Application Support/AbleHands/long`.
