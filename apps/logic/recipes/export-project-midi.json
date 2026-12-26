@@ -1,0 +1,60 @@
+{
+ "name": "Export every track's notes as one MIDI file",
+ "risk": "changes",
+ "what": "File > Export > All MIDI Tracks as MIDI File: saves the notes of the whole project, a track for each track, as {{name}}.mid in ~/Music/Logic. {{if_exists}} (Replace or Cancel) says what to do when there is a file of that name. The command read-notes does this and lists the notes.",
+ "needs": [
+  "name",
+  "if_exists"
+ ],
+ "needs_front": true,
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"save-panel": "a8caa835"}}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 3,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "id": "CancelButton"
+    },
+    "find": {
+     "kind": "Button",
+     "id": "CancelButton"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "menu",
+   "row": "File > Export > All MIDI Tracks as MIDI File…",
+   "timeout": 2
+  },
+  {
+   "do": "use",
+   "block": "save-panel",
+   "with": {
+    "folder": "Logic"
+   },
+   "note": "the panel opens where something was last saved; it must be ~/Music/Logic"
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 8,
+   "find": {
+    "kind": "Window",
+    "name_has": "Save MIDI File"
+   }
+  }
+ ],
+ "choices": {
+  "if_exists": [
+   "Replace",
+   "Cancel"
+  ]
+ }
+}

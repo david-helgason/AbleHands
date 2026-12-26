@@ -49,6 +49,8 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Write notes into a clip or the Arrangement**<br>`ask clip` · `ask arrange`
 - **Read, quantize and transpose the notes of a clip; make them louder, softer, earlier or later, or one velocity for all; give them a swing, make them shorter or legato, their velocities closer together or further apart; loosen them a little by chance; a velocity ramp, a loudest velocity, upside down, back to front; all of it also for one stretch**<br>`ask notes` · `ask edit`
 - **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](commands/read-notes)
+- **Draw a fader's, a send's or any device control's changes over a track in the Arrangement, without playing, and read them**<br>[`automate`](commands/automate)
+- **Fade the whole piece out at its end**<br>[`fade-out`](commands/fade-out)
 - **Draw a control's changes over a Session clip**<br>`ask automate` · `ask automated`
 - **Copy a Session clip into the Arrangement**<br>`ask place`
 - **Keep several versions of a track's part and go back and forth between them**<br>`ask versions`
@@ -97,12 +99,14 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/arrange-time`](commands/arrange-time) | Add, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere | `arrange-time` |
 | [`apps/ableton/commands/ask`](commands/ask) | One question to the AbleHands script inside Live: apps/ableton/commands/ask '{"ask": "state"}' or apps/ableton/commands/ask state Prints the JSON answer; exit 2 when nothing answers | `ask` |
 | [`apps/ableton/commands/audio-to-notes`](commands/audio-to-notes) | Turn an audio recording into notes with Live's own conversion | `audio-to-notes` |
+| [`apps/ableton/commands/automate`](commands/automate) | Draw a control's changes over Live's Arrangement, without playing, and read them | `automate` |
 | [`apps/ableton/commands/bounce-track`](commands/bounce-track) | One track of the Arrangement as an audio file, by Live's own Bounce Track in Place | `bounce-track` |
 | [`apps/ableton/commands/clip-audio`](commands/clip-audio) | Bring a recording in Live's Arrangement to a level, cut the silence out of it, fade it in and out, stretch it, or play it backwards | `clip-audio` |
 | [`apps/ableton/commands/collect`](commands/collect) | Copy the files a Live set refers to into its project folder (File > Collect All and Save), so the folder can be moved or handed to somebody else | `collect` |
 | [`apps/ableton/commands/commit-groove`](commands/commit-groove) | Write a clip's groove into the clip itself, so that it plays that way without the groove | `commit-groove` |
 | [`apps/ableton/commands/export`](commands/export) | Live's own export (File > Export Audio/Video...), driven through bin/hands: many times faster than real time, and Live need not be in front | `export` |
 | [`apps/ableton/commands/extract-groove`](commands/extract-groove) | Take the timing and the accents of a clip as a groove, so that other clips can play with the same feel | `extract-groove` |
+| [`apps/ableton/commands/fade-out`](commands/fade-out) | Fade everything out at the end of a piece in Live's Arrangement, without playing | `fade-out` |
 | [`apps/ableton/commands/freeze-track`](commands/freeze-track) | Freeze a track of the open Live set, so that it plays from audio and costs no computing, or unfreeze it | `freeze-track` |
 | [`apps/ableton/commands/group-tracks`](commands/group-tracks) | Put tracks of the open Live set into a group with a name, or take a group apart | `group-tracks` |
 | [`apps/ableton/commands/live-audio`](commands/live-audio) | Live's audio settings: read them, or change the output device or the buffer size | `live-audio` |
@@ -137,7 +141,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `solo`, `arm` | solo or record arm: track=NAME [on=true\|false]; solo with only=true takes every other track's solo off |
 | `arrange` | notes into the Arrangement: track=NAME start=BEAT length=BEATS notes=[[pitch, start, duration, velocity], ...] |
 | `audio` | an audio file on an audio track: track=NAME path=/full/path and slot=N (Session) or at=BEAT (Arrangement). [warp=true\|false] [gain=0..1] [name=TEXT]. Without path: lists the track's audio clips. delete=true with slot= or at= removes one. |
-| `automate` | a control's changes over a Session clip: track=NAME slot=N [device=N\|NAME\|"mixer", the default: Volume, Pan, a return's name for its send] control=NAME points=[[beat, value or "-24 dB"], ...] (ramps; step=true holds each until the next); clear=true removes; at=[beats] reads |
+| `automate` | a control's changes over a Session clip: track=NAME slot=N [device=N\|NAME\|"mixer", the default: Volume, Pan, a return's name for its send] control=NAME points=[[beat, value or "-24 dB"], ...] (ramps; step=true holds each until the next); clear=true removes; at=[beats] reads arrangement=true instead of slot=: the same over the Arrangement, points at the song's beats, clips there or not; until=BEAT holds the last value that far. a value "now" is where the control stands at present. now=true: what the control stands at under the playhead |
 | `automated` | which knobs carry automation (written by recording with Automation Arm on); the script cannot delete it |
 | `browse` | names under a browser place, to find what a pack calls its sounds: in=packs [path=["Orchestral Strings", ...]] |
 | `bus` | one audio track NAME (default "Mix") that every seat plays into, itself playing to Main |

@@ -10,9 +10,26 @@
   "setting",
   "value"
  ],
- "choices": {"setting": ["Transpose", "Velocity Offset", "Fine Tune", "Gain", "Delay"]},
+ "choices": {
+  "setting": [
+   "Transpose",
+   "Velocity Offset",
+   "Fine Tune",
+   "Gain",
+   "Delay"
+  ]
+ },
  "unsettled": "Seen on Logic 13.0.1: the numbers can only be stepped, and show a moment late. A number past the limit leaves the setting at the limit and the recipe fails. Transposing audio turns the track's Flex mode on. region-transpose picks from Logic's own list of octaves and is quicker for those.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-region-panel": "3352a3df"}}],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "show-region-panel": "3352a3df"
+   }
+  }
+ ],
  "steps": [
   {
    "do": "use",
@@ -23,7 +40,13 @@
    "find": {
     "kind": "Button",
     "name": "General",
-    "nth": 1
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
    },
    "is": "Expanded"
   },
@@ -32,7 +55,13 @@
    "find": {
     "kind": "Incrementor",
     "name": "{{setting}}",
-    "nth": 1
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
    },
    "to": "{{value}}"
   },

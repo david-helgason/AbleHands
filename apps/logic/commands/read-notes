@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""read-notes "text in window title" [--out FILE]
+The notes as they now stand in Logic's Tracks area, per track, so that edits made in Logic can come back. Prints one JSON line, {"ok", "tempo",
+"seats": {TRACK: [[pitch, beat, length, velocity], ...]}, "channels": {TRACK: channel}}: the form of apps/ableton/commands/read-notes, with beats
+counted from 0. What is heard is what is listed: loops are written out up to where they end (the project's end, if nothing stops them), a
+region's transpose counts, muted regions are left out. Tracks of one name come as one. Only the first tempo is given.
+Logic writes the notes to a MIDI file in ~/Music/Logic for it, which is removed again. Needs Logic in front. The project stays as it is."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--out")
+here = os.path.dirname(os.path.realpath(__file__))
+words = [a for i, a in enumerate(sys.argv[1:], 1) if a != "--out" and sys.argv[i - 1] != "--out"]
+if len(words) != 1: sys.exit(__doc__)
+if "--out" in sys.argv: busy.folder_for(sys.argv[sys.argv.index("--out") + 1])
+def stop(why): print(json.dumps({"ok": False, "why": why}, ensure_ascii=False)); sys.exit(1)
+other = busy.claim("logic", "read-notes")
+if other: stop(busy.words(other))
+name = "AbleHands notes %d" % time.time(); path = os.path.expanduser("~/Music/Logic/%s.mid" % name)
+try:
+    r = subprocess.run([os.path.join(here, "../../../bin/hands"), "run", os.path.join(here, "../recipes/export-project-midi.json"), "--project", words[0], "--arg", "name=" + name, "--arg", "if_exists=Cancel"],
+                       capture_output=True, text=True)
+    if r.returncode or not os.path.exists(path): stop(" ".join((r.stdout + r.stderr).split("FAILED: ")[-1].split("\n")[0].split()) or "Logic wrote no file")
+    r = subprocess.run([sys.executable, os.path.join(here, "../tools/mid2notes.py"), path, "--by-track"], capture_output=True, text=True)
+    if r.returncode: stop(r.stderr.strip())
+finally:
+    if os.path.exists(path): os.remove(path)
+answer = dict({"ok": True}, **json.loads(r.stdout))
+if "--out" in sys.argv:
+    with open(sys.argv[sys.argv.index("--out") + 1], "w") as f: json.dump(answer, f, ensure_ascii=False)
+print(json.dumps(answer, ensure_ascii=False))

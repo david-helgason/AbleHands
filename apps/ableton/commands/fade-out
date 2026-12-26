@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Fade everything out at the end of a piece in Live's Arrangement, without playing:
+
+    apps/ableton/commands/fade-out FROM TO [--dry]
+
+FROM and TO are beats, counted from 0 (4 is bar 2 in 4/4). Every track with a clip that sounds after FROM is drawn down from where its
+fader stands to silence at TO, and held there past the last clip. The faders themselves, and Main, stay where they are: Live's
+script reaches no automation on Main. Left out, and named with the reason: tracks of the user's own, frozen ones, and those whose
+fader is automated already. Muted tracks and muted clips are passed over. A script cannot take automation off again: it is one undo
+step for each track ("undo_steps"). One JSON line; exit 0 all faded, 1 some or none, 2 Live or the script does not answer."""
+import json, os, subprocess, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--dry")
+here = os.path.dirname(os.path.realpath(__file__))
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode and not r.stdout.strip(): finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    return json.loads(r.stdout)
+
+def main():
+    words = [w for w in sys.argv[1:] if not w.startswith("--")]
+    try: a, b = map(float, words)
+    except ValueError: sys.exit(__doc__)
+    if not 0 <= a < b: finish(1, why="FROM is before TO, both from 0 on")
+    other = busy.claim("live", "fade-out")
+    if other: sys.exit(busy.words(other))
+    state = ask({"ask": "state"}); found, end = [], b
+    if not state.get("ok"): finish(2, why=state.get("why"))
+    for t in state["tracks"]:
+        if ask({"ask": "mute", "track": t["name"]}).get("mute"): continue
+        clips = [c for c in ask({"ask": "clips", "track": t["name"]}).get("clips", []) if c["end"] > a and not c["muted"]]
+        if clips: found.append(t["name"]); end = max(end, *[c["end"] for c in clips])
+    if not found: finish(1, why="no clip sounds after beat %g" % a)
+    if "--dry" in sys.argv: finish(0, note="nothing done", tracks=found)
+    faded, left = [], {}
+    for name in found:
+        r = ask({"ask": "automate", "arrangement": True, "track": name, "control": "Volume", "points": [[a, "now"], [b, "-inf dB"]], "until": min(end + 16, a + 900)})
+        if r.get("ok"): faded.append(name)
+        else: left[name] = r.get("why")
+    finish(1 if left else 0, faded=faded, left_out=left, undo_steps=len(faded))
+if __name__ == "__main__": main()

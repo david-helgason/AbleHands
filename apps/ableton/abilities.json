@@ -41,6 +41,8 @@
    ["Write notes into a clip or the Arrangement", ["ask:clip", "ask:arrange"]],
    ["Read, quantize and transpose the notes of a clip; make them louder, softer, earlier or later, or one velocity for all; give them a swing, make them shorter or legato, their velocities closer together or further apart; loosen them a little by chance; a velocity ramp, a loudest velocity, upside down, back to front; all of it also for one stretch", ["ask:notes", "ask:edit"]],
    ["Read all notes back out of the Arrangement, with edits made in Live", ["read-notes"]],
+   ["Draw a fader's, a send's or any device control's changes over a track in the Arrangement, without playing, and read them", ["automate"]],
+   ["Fade the whole piece out at its end", ["fade-out"]],
    ["Draw a control's changes over a Session clip", ["ask:automate", "ask:automated"]],
    ["Copy a Session clip into the Arrangement", ["ask:place"]],
    ["Keep several versions of a track's part and go back and forth between them", ["ask:versions"]],

@@ -34,7 +34,7 @@ import json, os, random, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 79
+VERSION = 81
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -757,6 +757,85 @@ class AbleHands(ControlSurface):
             return "%s repeats its loop: a script cannot cut it" % (c.name or "the clip")
         return None
 
+    def _control(self, t, q):
+        """The control that device= and control= name, of a track: (it, None) or (None, the refusal)."""
+        which = q.get("device", "mixer"); key = q.get("control", "")
+        if which == "mixer":
+            m = t.mixer_device; named = {"Volume": m.volume, "Pan": m.panning}
+            named.update(dict((r.name, m.sends[i]) for i, r in enumerate(self.song().return_tracks)))
+            p = named.get(key); names = sorted(named)
+        else:
+            devices = list(t.devices); found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+            if len(found) != 1: return None, {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+            hit = [x for x in found[0].parameters if x.name == key]
+            p = hit[0] if len(hit) == 1 else None; names = [x.name for x in found[0].parameters]
+        return (p, None) if p is not None else (None, {"ok": False, "why": "no control called %r" % key, "controls": names})
+
+    def _along(self, q):
+        """automate over the Arrangement. A script may draw automation only in a Session clip, but a copy of that clip in the Arrangement leaves it on the track, and
+        there it stays when the copy goes. So: an empty clip that carries it, the track's own clips set aside beyond the end meanwhile and put back over it."""
+        import Live
+        song = self.song(); t = self._named(q["track"]); no = lambda why, **a: dict({"ok": False, "why": why}, **a)
+        if t is None: return no("no track called %s" % q["track"])
+        if t.is_foldable: return no("%s is a group and holds no clips: a script can automate its tracks, not the group" % t.name)
+        if not t.has_audio_output: return no("%s has no instrument: put one on first" % t.name)      # its fader would be a MIDI controller, which belongs to a clip
+        p, wrong = self._control(t, q)
+        if p is None: return wrong
+        key = q["control"]; points = []
+        if q.get("now"): return {"ok": True, "control": key, "beat": round(song.current_song_time, 4), "value": round(p.value, 4), "shown": str(p)}
+        for beat, value in q.get("points", []):
+            if value == "now":      # where it stands at present
+                if int(p.automation_state): return no("%s of %s is automated already, so it has no one present value: give a value" % (key, self._called(t)), automated=True)
+                value = p.value
+            elif isinstance(value, str):
+                value, why = self._to_shown(p, value)
+                if why: return no(why)
+            elif not p.min <= value <= p.max: return no("%s takes %s to %s" % (key, p.min, p.max))
+            points.append([float(beat), float(value)])
+        points.sort(key=lambda x: x[0])
+        if not points or points[0][0] < 0: return no("points are [beat, value], beats from 0 on")
+        if any(y[0] - x[0] < 0.001 for x, y in zip(points, points[1:])): return no("two points stand at one beat")
+        a = points[0][0]; end = float(q.get("until", points[-1][0]))
+        if end < points[-1][0]: return no("until is the last point's beat or later")
+        long = end - a
+        if q.get("step") and end - points[-1][0] < 0.01: return no("with step, until=BEAT says how long the last value holds")
+        if long < 0.01: return no("one point alone covers nothing: give a second one, or until=BEAT")
+        if long > 900: return no("that is %g beats; at most 900 in one go" % long)
+        free = next((i for i, s in enumerate(t.clip_slots) if not s.has_clip), None)
+        if free is None: return no("%s has no empty Session slot, which this needs for a moment" % t.name)
+        slot = t.clip_slots[free]
+        if t.has_midi_input: slot.create_clip(long); n = slot.clip
+        else:
+            slot.create_audio_clip(self._silence()); n = slot.clip      # Live lets a clip run on past its file's end
+            n.looping = False; n.loop_start = 0.0; n.loop_end = long; n.start_marker = 0.0; n.end_marker = long
+        e = n.create_automation_envelope(p); e.delete_events_in_range(-1.0, 100000.0)
+        if q.get("step"):
+            for (at, value), after in zip(points, [x[0] for x in points[1:]] + [end]):
+                if after > at: e.insert_step(at - a, after - at, value)
+        else:
+            for at, value in points + ([[end, points[-1][1]]] if end > points[-1][0] else []): e.create_event(Live.Envelope.EnvelopeEvent(at - a, value))
+        def look(c): return (round(c.start_time, 4), round(c.end_time, 4), c.name, bool(c.muted), len(c.get_notes_extended(0, 128, -100000.0, 200000.0)) if c.is_midi_clip else c.file_path)
+        before = sorted(look(c) for c in t.arrangement_clips); own = [c for c in t.arrangement_clips if c.start_time < end - 0.0001 and c.end_time > a + 0.0001]
+        far = max([song.last_event_time, end] + [c.end_time for c in own]) + 64.0; aside = []
+        for c in own: aside.append((t.duplicate_clip_to_arrangement(c, far), c.start_time)); far += c.end_time - c.start_time + 4.0
+        put = t.duplicate_clip_to_arrangement(n, a); right = abs(put.end_time - end) < 0.01
+        t.delete_clip(put); slot.delete_clip()
+        for k, at in aside: t.duplicate_clip_to_arrangement(k, at); t.delete_clip(k)
+        now = sorted(look(c) for c in t.arrangement_clips)
+        if now != before: return no("the track's clips are not as they were: take it back with undo", were=before, are=now)
+        if not right: return no("Live made the automation another length than %g beats: take it back with undo" % long)
+        return {"ok": True, "control": key, "from": a, "to": end, "under": len(own), "range": p.max - p.min, "overridden": int(p.automation_state) == 2, "points": [[at, round(v, 4), p.str_for_value(v)] for at, v in points]}
+
+    @staticmethod
+    def _silence():
+        """Four seconds of silence as a WAV file, made once: a recording track's empty clip needs a file. Of a long file (a minute) Live leaves the automation behind."""
+        path = os.path.expanduser("~/Library/Application Support/AbleHands/silence 4 s.wav")
+        if not os.path.isfile(path):
+            import wave
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with wave.open(path, "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(8000); f.writeframes(bytes(2 * 8000 * 4))
+        return path
+
     def _unused(self, q):
         song = self.song()
         empty = [t for t in song.tracks if not t.is_foldable and not any(s.has_clip for s in t.clip_slots) and not len(t.arrangement_clips)]
@@ -1219,7 +1298,7 @@ class AbleHands(ControlSurface):
         def back():
             if mine != self._stays: return      # a later edit puts it back
             song = self.song(); at, self._playhead = getattr(self, "_playhead", None), None
-            if at is not None and not song.is_playing and abs(song.current_song_time - at) > 0.0001: song.current_song_time = at
+            if at is not None and not song.is_playing and abs(song.current_song_time - at) > 0.0001: song.current_song_time = min(at, song.song_length)      # a deleted clip can have made the song shorter
         self.schedule_message(2, back)
 
     def _answer(self, q):
@@ -1737,21 +1816,15 @@ class AbleHands(ControlSurface):
             return {"ok": True, "device": found[0].name, "devices": [d.name for d in devices], "controls": [describe(p) for p in wanted]}
         if ask == "automate":     # a control's changes over a Session clip: track=NAME slot=N [device=N|NAME|"mixer", the default: Volume, Pan, a return's name for its send]
             # control=NAME points=[[beat, value or "-24 dB"], ...] (ramps; step=true holds each until the next); clear=true removes; at=[beats] reads
-            song = self.song(); t = self._named(q["track"])
+            # arrangement=true instead of slot=: the same over the Arrangement, points at the song's beats, clips there or not; until=BEAT holds the last value that far.
+            # a value "now" is where the control stands at present. now=true: what the control stands at under the playhead
+            if q.get("arrangement"): return self._along(q)
+            t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             slot = int(q.get("slot", 0))
-            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip: return {"ok": False, "why": "no Session clip in slot %d (Live's script reaches automation in Session clips only)" % slot}
-            c = t.clip_slots[slot].clip; which = q.get("device", "mixer"); key = q.get("control", "")
-            if which == "mixer":
-                m = t.mixer_device; named = {"Volume": m.volume, "Pan": m.panning}
-                named.update(dict((r.name, m.sends[i]) for i, r in enumerate(song.return_tracks)))
-                p = named.get(key); names = sorted(named)
-            else:
-                devices = list(t.devices); found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
-                if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
-                hit = [x for x in found[0].parameters if x.name == key]
-                p = hit[0] if len(hit) == 1 else None; names = [x.name for x in found[0].parameters]
-            if p is None: return {"ok": False, "why": "no control called %r" % key, "controls": names}
+            if not 0 <= slot < len(t.clip_slots) or not t.clip_slots[slot].has_clip: return {"ok": False, "why": "no Session clip in slot %d (arrangement=true is for the Arrangement)" % slot}
+            c = t.clip_slots[slot].clip; key = q.get("control", ""); p, wrong = self._control(t, q)
+            if p is None: return wrong
             if q.get("clear"):
                 c.clear_envelope(p); return {"ok": True, "cleared": key}
             points = []

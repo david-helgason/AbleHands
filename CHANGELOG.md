@@ -1,5 +1,17 @@
 # Changes
 
+## 0.3.163 (2026-12-26)
+
+- Logic: `save-project-copy` writes the project as it is now under another name and goes on in the open one; `project-alternative` goes to another alternative of the project.
+- Ableton Live, control script 80, new command `automate`: draws a fader's, a send's or any device control's changes over a track in the Arrangement, without playing and with the clips left as they are, and reads them back.
+- Ableton Live, control script 81, new command `fade-out FROM TO`: draws every track that sounds at the end down to silence.
+- Ableton Live: after a deletion that made the song shorter the playhead is put back at its end (that was an error in Live's log).
+- Logic: `import-track` brings a track of another project into the open one: its regions, its instrument and plug-ins, or both.
+- Logic: `read-notes` lists every track's notes as they now stand, in the form Live's `read-notes` gives; `export-project-midi` writes them all to one MIDI file.
+- Logic: `region-loop`, `region-transpose` and the other recipes that set a region's own controls look for them in the Inspector only. With the track list scrolled down, muting a region pressed a track's Mute button.
+- A step `ensure` may say `"error_ok": true`: Logic ticks a box in its Browser and reports the press as failed. What the box then shows decides.
+- When an app shows no windows because macOS is asking whether it may read a folder, `where`, `see` and every refusal now say so, with the question's own words. The tool never answers such a question: that is for the person at the Mac.
+
 ## 0.3.162 (2026-12-26)
 
 - Logic: `plug-ins … copy NAME TO_TRACK` and `move NAME TO_TRACK` bring an effect with all its settings to another track, and compare the settings afterwards.

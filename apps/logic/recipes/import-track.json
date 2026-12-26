@@ -1,0 +1,299 @@
+{
+ "name": "Bring a track in from another project",
+ "risk": "changes",
+ "what": "File > Import > Logic Projects…: adds the track {{track}} of the project {{from}} in ~/Music/Logic to the open one, as a new track below the selected one. 1 or 0 say what comes along: {{content}} its regions, {{sound}} its instrument and plug-ins with their settings, {{sends}} its sends, {{automation}} its automation. The other project stays as it is.",
+ "needs": [
+  "from",
+  "track",
+  "content",
+  "sound",
+  "sends",
+  "automation"
+ ],
+ "choices": {
+  "content": [
+   "1",
+   "0"
+  ],
+  "sound": [
+   "1",
+   "0"
+  ],
+  "sends": [
+   "1",
+   "0"
+  ],
+  "automation": [
+   "1",
+   "0"
+  ]
+ },
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. The name {{track}} must stand once in the other project and not at all in the open one (rename-track). A box that Logic does not offer, such as the regions of a track that has none, stops the recipe: give 0 for it. The new track stands below the selected one and is not selected. Sends and automation were not tried with a track that has them. Logic has no Undo for it: delete-track takes the new track away.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"panel-logic-folder": "ec7eb4ab"}}],
+ "if_it_fails": {
+  "from": 6,
+  "to": 10,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "name": "Cancel"
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "expect",
+   "note": "no track of this name may exist yet",
+   "gone": true,
+   "timeout": 0,
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{track}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "View > Browser",
+   "only_if": {
+    "kind": "Button",
+    "name": "Import Project Settings…"
+   },
+   "note": "a Browser that is open may still show another project's tracks"
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 5,
+   "find": {
+    "kind": "Button",
+    "name": "Import Project Settings…"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Import > Logic Projects…",
+   "timeout": 3
+  },
+  {
+   "do": "use",
+   "block": "panel-logic-folder"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "value": "{{from}}"
+   }
+  },
+  {
+   "do": "select",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "value": "{{from}}"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Import"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "only_if": {
+    "kind": "Window",
+    "name": "Project Alternatives"
+   },
+   "only_if_wait": 3,
+   "note": "a project with several alternatives: the one it was last saved in",
+   "find": {
+    "kind": "Button",
+    "name": "OK"
+   }
+  },
+  {
+   "do": "wait",
+   "timeout": 20,
+   "note": "the other project's tracks, in the Browser",
+   "find": {
+    "kind": "TextField",
+    "value": "{{track}}",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "All Files"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "is": "{{content}}",
+   "error_ok": true,
+   "note": "its regions",
+   "find": {
+    "kind": "CheckBox",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Row",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "Group",
+      "name": "All Files"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "is": "{{sound}}",
+   "error_ok": true,
+   "note": "its instrument and plug-ins",
+   "find": {
+    "kind": "CheckBox",
+    "nth": 3,
+    "in": [
+     {
+      "kind": "Row",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "Group",
+      "name": "All Files"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "is": "{{sends}}",
+   "error_ok": true,
+   "note": "its sends",
+   "find": {
+    "kind": "CheckBox",
+    "nth": 4,
+    "in": [
+     {
+      "kind": "Row",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "Group",
+      "name": "All Files"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "is": "{{automation}}",
+   "error_ok": true,
+   "note": "its automation",
+   "find": {
+    "kind": "CheckBox",
+    "nth": 7,
+    "in": [
+     {
+      "kind": "Row",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "Group",
+      "name": "All Files"
+     }
+    ]
+   }
+  },
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "Add",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "All Files"
+     }
+    ]
+   }
+  },
+  {
+   "do": "menu",
+   "row": "View > Browser"
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "timeout": 5,
+   "find": {
+    "kind": "Button",
+    "name": "Import Project Settings…"
+   }
+  },
+  {
+   "do": "expect",
+   "timeout": 10,
+   "note": "the new track",
+   "find": {
+    "kind": "LayoutItem",
+    "name_has": "“{{track}}”",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Tracks header"
+     }
+    ]
+   }
+  }
+ ]
+}

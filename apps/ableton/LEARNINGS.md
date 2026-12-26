@@ -123,7 +123,14 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **Automation in the Arrangement cannot be deleted by a script.** Deleting the clip leaves it, and so does a clip without
   automation put over it. The cure for a track that has it: delete the track and make it again. So `render --fast` writes
   into copies of the seats ("NAME ~export") and deletes the copies.
-- **A script can write automation only into a Session clip.** Copying the clip into the Arrangement (`place`) takes it along.
+- **A script can write automation only into a Session clip.** Copying the clip into the Arrangement (`place`) takes it along, onto the track: it stays there when the copy
+  is deleted and when a clip without automation is put over it. `automate` uses that: an empty clip carries the automation, and the track's own clips, set aside
+  beyond the end meanwhile, come back over it.
+- **On a MIDI track without an instrument it is the other way round:** its fader is a MIDI controller, which belongs to the clip and goes with it. Test automation on tracks that sound.
+- **Live leaves the automation behind when the Session clip plays a long file** (a minute; four seconds are fine). A clip may run on past its file's end, so a short silent file will do.
+- **The control under the playhead can be read while Live is stopped:** it follows a moment after the playhead was moved.
+- **Never replace or delete a sound file that Live has used since it was started:** it goes on with what it remembers of it (length, content), later sticks at
+  "Sample Analyzing..." 0 %, and crashed when that was cancelled. A changed file gets a new name.
 - New points replace what lay between the first and last of them; the rest stays, so `clear` first to start over. A ramp is straight
   in the control's raw value, not in dB or Hz.
 - **A control set by the script holds against automation,** playing or stopped, until Re-Enable Automation (`where` with `reenable`).
@@ -283,6 +290,7 @@ Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
 - **A device's own "Save Preset" button works with Live behind and without typing:** the file takes the device's name, so name the device first. Live then holds the
   name open for editing in its browser; moving its keyboard elsewhere (`show` with `focus`) closes that. Afterwards the device carries the preset's name.
 - **Saved sounds are only under `user_library` in the browser,** not among `sounds` or `instruments`. Live may sort one into a folder of its kind ("Orchestral").
+- **The tracks of another set are out of a script's reach:** the browser gives an `.als` file as one loadable item with nothing inside it, and loading it does nothing (no error either).
 - **Menu rows for a clip are greyed** while Live's keyboard is elsewhere: `show` with `"focus": "Session"` first.
 
 ## Not known yet

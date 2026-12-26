@@ -1,0 +1,75 @@
+{
+ "name": "Save a copy of the project",
+ "risk": "changes",
+ "what": "File > Save A Copy As…: writes the project as it is now, with its audio files, as {{name}} into ~/Music/Logic and goes on working in the open one, which is not saved by it. {{if_exists}} (Replace or Cancel) says what to do when there is a project of that name: with Cancel the recipe stops there and nothing is written.",
+ "needs": [
+  "name",
+  "if_exists"
+ ],
+ "choices": {
+  "if_exists": [
+   "Replace",
+   "Cancel"
+  ]
+ },
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. The panel must stand in the folder Logic, as it does while projects are kept there.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"save-panel": "a8caa835"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 4,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "only_if": {
+     "kind": "Button",
+     "id": "CancelButton"
+    },
+    "find": {
+     "kind": "Button",
+     "id": "CancelButton"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Save A Copy As…"
+  },
+  {
+   "do": "use",
+   "block": "save-panel",
+   "with": {
+    "folder": "Logic"
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "any_window": true,
+   "timeout": 20,
+   "note": "a big project takes a while to copy",
+   "find": {
+    "kind": "Window",
+    "name": "Save a Copy As"
+   }
+  },
+  {
+   "do": "expect",
+   "note": "the open project is still the one it was",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  }
+ ]
+}

@@ -296,6 +296,10 @@ Longer measurements and how they were made are in `reference/`.
 - **Opening a MIDI file as a new project** (`open -a "Logic Pro" FILE.mid`) brings its markers with their names,
   non-English letters included, its tempo and its tracks. **Importing** it into an open project brings no markers.
   Logic asks first whether to save the open project, and names the new one "Untitled N".
+- **A region's controls and a track's have the same names** (Mute, Loop, Transpose, Velocity Offset): "the first from the top" is a track header scrolled out of sight, above the
+  Inspector. A find for a region's control says `in` the Inspector.
+- **All MIDI Tracks as MIDI File** names a file's tracks after the regions and gives Logic's track as the instrument name (meta event 4). Loops are written out, muted regions left out.
+- **File > Import > Logic Projects…** shows the other project's tracks as a table in the Browser, a tick box for each part; it answers with Logic behind, and has no Undo.
 - **Notes come out as they went in:** `export-selection-midi`, then `apps/logic/tools/mid2notes.py`, gave an import back note for note.
 - `notes2mid.py` writes markers from `"markers": [[seconds, "name"]]`.
 - **A marker's name takes neither a value nor `fill`;** `name-marker` types it. The Marker List's editor needs both
@@ -312,6 +316,10 @@ Longer measurements and how they were made are in `reference/`.
   and waits for the download. Check with `sample PID 2`; do not walk such folders with `find` or `ls`, which hangs the same
   way; `brctl status` with a time limit is safe. Keep working projects outside iCloud and open them directly. A project in
   iCloud whose files are on this Mac opened normally.
+- **File > Import > Logic Projects… can bring up a question of macOS itself** ("would like to access files in your Documents folder"). It belongs to another program,
+  Logic shows no windows until it is answered, and the answer is the person's at the Mac. The tool says so and presses nothing.
+- **A MIDI file opened from outside** (`open -g -a "Logic Pro" FILE.mid`) becomes a new project of its own, in 3 s and with Logic staying behind: the open project is closed
+  for it. Into the open project notes come only by File > Import (Logic in front) or by recording.
 - **Opening another project** takes 1 to 4 s with Logic staying behind. If the open one has changes, Logic asks to save them and nothing
   goes on until that is answered. A cold start takes about 6.5 s and brings Logic to the front, even with `open -g`.
 - **The selected track is the one saved in the file.** Save a project with the stack selected and it reopens ready.

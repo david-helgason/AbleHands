@@ -1,0 +1,55 @@
+{
+ "name": "Go to another alternative of the project",
+ "risk": "changes",
+ "what": "File > Project Alternatives: opens the alternative {{name}} of the open project (new-alternative makes one). When the present one has unsaved changes Logic asks about them: {{changes}} is Save, Don’t Save (they are lost) or Cancel (stays where it is, and the recipe stops).",
+ "needs": [
+  "name",
+  "changes"
+ ],
+ "choices": {
+  "changes": [
+   "Save",
+   "Don’t Save",
+   "Cancel"
+  ]
+ },
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1. The menu ticks the alternative that is open.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26"}],
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Project Alternatives > {{name}}"
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "note": "Logic asks only when there are unsaved changes",
+   "only_if": {
+    "kind": "Button",
+    "name": "Don’t Save"
+   },
+   "only_if_wait": 2.5,
+   "find": {
+    "kind": "Button",
+    "name": "{{changes}}"
+   }
+  },
+  {
+   "do": "expect",
+   "timeout": 60,
+   "any_window": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "- {{name}} - Tracks"
+   }
+  }
+ ]
+}

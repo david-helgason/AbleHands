@@ -9,7 +9,16 @@
   "loop",
   "mute"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-region-panel": "3352a3df"}}],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-25",
+   "blocks": {
+    "show-region-panel": "3352a3df"
+   }
+  }
+ ],
  "steps": [
   {
    "do": "use",
@@ -20,7 +29,13 @@
    "find": {
     "kind": "Button",
     "name": "General",
-    "nth": 1
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
    },
    "is": "Expanded"
   },
@@ -29,7 +44,13 @@
    "find": {
     "kind": "CheckBox",
     "name": "Loop",
-    "nth": 1
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
    },
    "is": "{{loop}}"
   },
@@ -38,7 +59,13 @@
    "find": {
     "kind": "CheckBox",
     "name": "Mute",
-    "nth": 1
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
    },
    "is": "{{mute}}"
   },
@@ -48,7 +75,13 @@
     "kind": "CheckBox",
     "name": "Loop",
     "nth": 1,
-    "value": "{{loop}}"
+    "value": "{{loop}}",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
    }
   }
  ],

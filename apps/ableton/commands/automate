@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Draw a control's changes over Live's Arrangement, without playing, and read them.
+
+    apps/ableton/commands/automate TRACK WHAT BEAT=VALUE [BEAT=VALUE ...] [--step] [--until BEAT]
+    apps/ableton/commands/automate TRACK WHAT --at BEAT[,BEAT ...]      what the control stands at there
+
+WHAT is Volume, Pan, a return track's name (its send), or a device's control as "DEVICE: CONTROL" ("Auto Filter: Frequency"),
+named as ask params lists them. BEAT counts from 0 (4 is bar 2 in 4/4). VALUE is what Live shows, with its unit ("-12 dB",
+"800 Hz"), or a plain number on the control's own scale. A straight line runs between two points; --step holds each value until
+the next and needs --until. After the last point the control goes back to what it was; --until holds the last value as far as that beat.
+What was drawn there before is replaced; the rest stays. With clips there or without: the track's clips stay as they are.
+
+At the end the playhead visits every point and reads the control, then goes back; while Live plays that is left out ("read" is
+then null). A script cannot take automation off again, only write over it, or take the step back at once (ask undo).
+Main and groups cannot be reached: automate the tracks. One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
+import json, os, re, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--step", "--until", "--at")
+here = os.path.dirname(os.path.realpath(__file__))
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode and not r.stdout.strip(): finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    a = json.loads(r.stdout)
+    if not a.get("ok"): finish(2 if "does not answer" in a.get("why", "") else 1, **{k: v for k, v in a.items() if k != "ok"})
+    return a
+
+def number(text):
+    try: return float(text)
+    except ValueError: sys.exit("%s is not a beat" % text)
+
+def read(who, beats):
+    """[beat, value, what Live shows] at each beat, by moving the playhead there; None while Live plays."""
+    was = ask({"ask": "where"})
+    if was.get("playing"): return None
+    out = []
+    try:
+        for b in beats:
+            for _ in range(10):      # Live moves the playhead and the controls a moment after it was asked to
+                ask({"ask": "where", "beat": b}); time.sleep(0.15)
+                now = ask({**who, "now": True})
+                if abs(now["beat"] - b) < 0.001: break
+            else: finish(1, why="the playhead does not go to beat %g: is Live playing?" % b)
+            out.append([b, now["value"], now["shown"]])
+    finally: ask({"ask": "where", "beat": was["beat"]})
+    return out
+
+def main():
+    words = [w for i, w in enumerate(sys.argv[1:], 1) if not w.startswith("--") and sys.argv[i - 1] not in ("--until", "--at")]
+    if len(words) < 2: sys.exit(__doc__)
+    track, what = words[:2]; device, control = [w.strip() for w in what.split(": ", 1)] if ": " in what else ("mixer", what)
+    who = {"ask": "automate", "arrangement": True, "track": track, "device": device, "control": control}; points = []
+    for w in words[2:]:
+        m = re.fullmatch(r"(\d+(?:\.\d+)?)=(.+)", w)
+        if not m: sys.exit("%s is not BEAT=VALUE, such as 16=-12dB" % w)
+        value = m[2].strip(); points.append([float(m[1]), float(value) if re.fullmatch(r"[+-]?\d*\.?\d+", value) else value])
+    other = busy.claim("live", "automate")
+    if other: sys.exit(busy.words(other))
+    if "--at" in sys.argv:
+        if points: sys.exit("--at only reads: leave out the points")
+        got = read(who, [number(b) for b in sys.argv[sys.argv.index("--at") + 1].split(",")])
+        finish(1, why="Live is playing: reading moves the playhead") if got is None else finish(0, control=what, read=got)
+    if not points: sys.exit(__doc__)
+    q = {**who, "points": points, "step": "--step" in sys.argv}
+    if "--until" in sys.argv: q["until"] = number(sys.argv[sys.argv.index("--until") + 1])
+    a = ask(q); time.sleep(0.3)
+    got = read(who, [p[0] if p[0] < a["to"] else p[0] - 0.01 for p in a["points"]])      # at the very end the control is back at what it was
+    out = {k: v for k, v in a.items() if k != "ok"}; out["read"] = got
+    off = [g for g, p in zip(got or [], a["points"]) if abs(g[1] - p[1]) > 0.02 * a["range"]]
+    if off: finish(1, why="the control does not stand where it was drawn: a hand on it holds against automation until Re-Enable Automation (ask where reenable=true)" if a["overridden"] else "the control does not stand where it was drawn", **out)
+    finish(0, **{k: v for k, v in out.items() if k not in ("range", "overridden")})
+if __name__ == "__main__": main()

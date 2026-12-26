@@ -84,7 +84,7 @@ def notes():
     run("region-separate", by="Note Pitch", **a); run("undo", what="Separate MIDI Region by Note Pitch")
     run("region-loop", loop=1, mute=0, **a); run("region-loops-to-copies", **a); run("undo", what="Convert Loops to Regions"); run("region-loop", loop=0, mute=0, **a)
     midi = "AbleHands qualify " + time.strftime("%H%M%S")
-    run("export-selection-midi", name=midi, if_exists="Replace")
+    run("export-selection-midi", name=midi, if_exists="Replace"); run("export-project-midi", name=midi, if_exists="Replace")
     midi = os.path.expanduser("~/Music/Logic/%s.mid" % midi)
     if os.path.exists(midi): os.remove(midi)
     run("region-name-by-track", **a); run("move-region", region="qa notes", from_number=3, from_track="qa notes", to_number=2, to_track="qa two", bar=2)
@@ -145,6 +145,11 @@ try:
     run("strip-mute", track="qa two", state=1); run("strip-mute", track="qa two", state=0); run("strip-solo", track="qa two", state=1); run("strip-solo", track="qa two", state=0)
     run("read-midi-input", track="qa one"); run("read-audio-settings"); run("play"); run("stop")
     run("save-project")
+    run("save-project-copy", name=NAME + " copy", if_exists="Cancel"); copy = os.path.expanduser("~/Music/Logic/%s copy.logicx" % NAME)
+    run("rename-track", number=2, name="qa moved")      # selected now: the track brought in stands below it
+    run("import-track", **{"from": NAME + " copy", "track": "qa two", "content": 0, "sound": 1, "sends": 0, "automation": 0})
+    run("delete-track", final=True, number=3, track="qa two"); run("rename-track", number=2, name="qa two")
+    if os.path.exists(copy): os.rename(copy, os.path.expanduser("~/.Trash/%s copy.logicx" % NAME))
     if "--short" not in sys.argv: notes()
 finally:
     run("close-project", final=True, changes="Don’t Save")

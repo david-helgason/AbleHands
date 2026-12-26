@@ -299,7 +299,7 @@ func see(_ options: Options) {
         walk(element(at: under, root: root), under, 0, options)
     } else {
         let windows = (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-        if windows.isEmpty { print("\(appName) shows no window (it may be hidden, or have no project open)") }
+        if windows.isEmpty { print("\(appName) shows no window (it may be hidden, or have no project open)"); if let asked = systemQuestion() { print(asked) } }
         for (index, window) in windows.enumerated() { walk(window, "w\(index)", 0, options) }
     }
     let seconds = String(format: "%.2f", Date().timeIntervalSince(started))
@@ -382,7 +382,7 @@ func whereIsLogic() {
         let file = (attribute(window, kAXDocumentAttribute) as? String).flatMap { URL(string: $0)?.path }.map { "  file \($0)" } ?? ""
         print("w\(index)  \(kind) \"\(name ?? "")\"  \(text(attribute(window, kAXSubroleAttribute)) ?? "")" + (sheets > 0 ? "  with \(sheets) sheet(s)" : "") + known + file)
     }
-    if windows.isEmpty { print("no windows") }
+    if windows.isEmpty { print("no windows"); if let asked = systemQuestion() { print(asked) } }
     if screenLocked() { print("the Mac's screen is locked: \(appName) shows no windows until someone unlocks it") }
 }
 
@@ -765,11 +765,26 @@ func saveQuestionIsUp() -> Bool {
     return false
 }
 /// macOS lists an app's windows only for the desktop on screen: a full-screen window left behind reads as no window.
-func elsewhere(_ none: Bool) -> String { none ? ". A window in full screen or on another desktop is seen only while that desktop is on screen" : "" }
+/// What macOS itself is asking on the screen (may this app read that folder?), or nil. An app waits for the answer and
+/// can show no windows until then. It is only read here: such a question is for the person at the Mac, and nothing presses it.
+/// Only a question that names this app: another app's does not hold this one up.
+func systemQuestion() -> String? {
+    let names = [appName] + NSRunningApplication.runningApplications(withBundleIdentifier: targetBundleID).flatMap { [$0.localizedName, $0.bundleURL?.deletingPathExtension().lastPathComponent].compactMap { $0 } }
+    for app in NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.UserNotificationCenter") {
+        let root = AXUIElementCreateApplication(app.processIdentifier); AXUIElementSetMessagingTimeout(root, 1)
+        for window in (attribute(root, kAXWindowsAttribute) as? [AXUIElement]) ?? [] {
+            let said = children(window).filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXStaticTextRole as String) }.compactMap { text(attribute($0, kAXValueAttribute)) }.filter { !$0.isEmpty }
+            if let first = said.first, names.contains(where: { !$0.isEmpty && first.contains($0) }) { return "macOS is asking something that only the person at the Mac should answer: \(first)" }
+        }
+    }
+    return nil
+}
+func elsewhere(_ none: Bool) -> String { if none, let asked = systemQuestion() { return ". " + asked }; return none ? ". A window in full screen or on another desktop is seen only while that desktop is on screen" : "" }
 func refusal(project: String?, inDialog: Bool = false) -> String? {
     if lookOnly() { return "look-only is on" }      // no exceptions: look-only only looks (the user's ruling, 2026-12-22)
     if screenLocked() { return "the Mac's screen is locked (\(appName) shows no windows until it is unlocked)" }
     let windows = windowsOfLogic()
+    if windows.isEmpty, let asked = systemQuestion() { return asked }
     // "no_project" (--no-project): for the steps that open or create a project. Allowed only
     // while Logic has no project window at all; the project text is then not asked for.
     if noProject {
@@ -1888,8 +1903,9 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         // -25204: the press arrived and the app was too busy with it to answer (Logic's Library opening). What the control shows then decides.
         var unanswered = false
         do { try pressReaching(found.element, find.words) } catch let trouble as Trouble {
-            guard trouble.message.contains("-25204") else { throw trouble }
-            unanswered = true
+            // "error_ok": Logic reports the press of a box in its Browser as failed and ticks it all the same.
+            guard trouble.message.contains("-25204") || ((step["error_ok"] as? Bool) == true && trouble.message.contains("Accessibility error")) else { throw trouble }
+            unanswered = trouble.message.contains("-25204")
         }
         log("did  press (ensure \(wanted))\(unanswered ? ", not answered" : "")  \(oneLine(found))")
         // The control may be rebuilt by the press, so it is found again while waiting.
@@ -2592,7 +2608,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.162"
+let toolVersion = "0.3.163"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false

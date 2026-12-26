@@ -7,7 +7,16 @@
   "track",
   "region"
  ],
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"show-region-panel": "3352a3df"}}],
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-26",
+   "blocks": {
+    "show-region-panel": "3352a3df"
+   }
+  }
+ ],
  "steps": [
   {
    "do": "use",
@@ -18,7 +27,13 @@
    "find": {
     "kind": "Button",
     "name": "Quantize",
-    "nth": 1
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Inspector"
+     }
+    ]
    },
    "is": "Expanded"
   },
