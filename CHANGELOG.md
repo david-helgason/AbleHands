@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.168 (2026-12-26)
+
+- Ableton Live, control script 86: `ask params default=` puts one control, or all of a device's, back to default and says what changed.
+- Ableton Live, `ask rack`: stores, recalls, replaces and deletes a rack's macro variations; shows more or fewer macros.
+- Ableton Live, `ask pad`: copies or empties a drum pad, or gives it another key. `ask sampler` moves, takes out and resets single slices.
+- Ableton Live: `ask pan` places left and right separately; `ask main cue=` sets the level of the metronome and of previews.
+- Ableton Live: `automate` no longer calls a correct line on a device's control wrong.
+
 ## 0.3.167 (2026-12-26)
 
 - Ableton Live, control script 85: `automate --play` notices when playback, playhead, loop, recording or the control is touched meanwhile: it ends and says why, or sets the value right. In 0.3.166 it could then record over earlier bars, or never end. Corners of a line are exact.

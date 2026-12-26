@@ -119,7 +119,7 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **A track's meter in dB:** Live gives 0 to 1. Measured with a tone at 14 levels it is a straight line, 0.921 at 0 dB and 0.0132 for each dB, down to -35 dB at
   least; it ends at +6 dB. `output_meter_left` falls some 4 dB in a tenth of a second, `output_meter_level` holds the peak for about a second: read that one.
 - **To test a sound without hearing it,** set the track's output to "Sends Only", its sends being down: its meter still works.
-- **A set last saved by another version of Live** is not saved under its own name: Live asks for a new file ("Cancel" is the dialog's button 0). `live-save` and
+- **A set last saved by another version of Live** is not saved under its own name: Live asks for a new file (its button 0 cancels: seen by what it does, a script cannot read the labels). `live-save` and
   `live-open` cancel that and say so. Seen on a set from Live 12.1; a set
   this Live has saved itself does not bring it up.
 
@@ -131,6 +131,12 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   on the way lands up to a tenth of a second late, so a step gets a recording of its own.
 - **A control without automation keeps its first recorded value ever after.** Recording half a beat of nearly its present value first makes it go back to that.
   The tempo always goes back by itself. Undoing one step of two can leave the control itself where the recording had it: Main could stay silent.
+- **In the last hundredths of a beat before automation jumps** (from about 0.018 at 120 BPM) Live does not show a device's control anew with the playhead there: it keeps
+  what it showed before. Faders are not affected. `automate` therefore looks 0.05 beats before the end; before, it could call a right line wrong.
+- **A control's default is what a double click gives, not what a new device starts with:** a new Operator has 23 controls elsewhere, its filter at 12 kHz and not at 500 Hz.
+  Switches and lists have no default. A rack's macros have the values they were saved with.
+- **Macro variations** can be stored (at the end only), chosen, recalled and deleted by a script, but Live gives it neither their names nor what a macro moves. Only macros
+  that move something are stored. Fewer visible macros: the hidden ones keep their value and what they move; Live goes 1, 2, 4, 6 ... 16.
 - **How exact it sounds, measured on the captured audio of Main:** a tempo in steps moved no click at all (24 of 24 within 0.1 ms over three changes). Of
   warped audio only the end was measured, right too. Sliding from 90 to 150 over 8 beats ends 5 ms late, and stays so. Main's fader and a Utility on Main came out within 0.1 dB of the control's
   reading all along the line. The notes of armed tracks and the clips stay as they were. `ask levels` read the same peak for Main as the file holds.
@@ -238,6 +244,9 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **A note's chance and velocity variation are thrown anew each time it plays:** of 240 notes at 0.5 another track recorded 133, at velocities 50 to 79 for 80
   with `vary` -30.
 
+- **A Drum Rack's `copy_pad` adds to what the other pad has** (both then sound, the pad is called "Multi"): empty it first. The copy sounds the same and keeps its choke
+  group. A pad gets another key by `in_note` of each of its chains; the notes in clips stay where they were.
+
 ## Audio files and warping
 
 - **A recording becomes an instrument without the window:** a script loads any file into Simpler (`sampler`). Live likes to take a short recording for a loop and then
@@ -250,6 +259,8 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - An audio file comes into Session warped, looping and at gain 0.4, which is 0 dB. Live writes a `FILE.asd` beside the source file.
 - **Warping pins a recording to the grid:** six clicks at uneven times came out exactly 2 s apart. Between two points the tempo must be 20 to
   999. Finding the beats is not part of it.
+
+- **Slices:** `Sample.move_slice` stops 10 ms before the neighbor, the first slice cannot be moved or taken out, and `reset_slices` does nothing for cuts all set by hand.
 
 ## MIDI ports and senders
 

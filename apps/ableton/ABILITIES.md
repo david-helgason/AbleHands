@@ -31,8 +31,10 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 
 - **Find an instrument or preset by name and load it on a track**<br>[`live-sound`](commands/live-sound) · `ask find` · `ask sound` · `ask browse`
 - **Change how a seat plays while it plays: tremolo, pizzicato, spiccato**<br>[`live-style`](commands/live-style) · `ask style`
-- **Set volume, pan, mute, solo and sends**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
+- **Set volume, pan (left and right by themselves too), mute, solo and sends, and the level of the metronome**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
+- **Put one control, or all of a device's, back to its default and see what changed**<br>`ask params`
+- **Store a rack's macros as a variation, recall, replace or delete one; show more or fewer macros**<br>`ask rack` · `ask macro`
 - **Choose what a device keeps beside its knobs: Hybrid Reverb's rooms, Wavetable's wavetables, Drift's modulation, Roar's routing, voices, bend ranges**<br>`ask settings`
 - **See which devices delay their track, and by how much**<br>`ask latency`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
@@ -70,6 +72,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Take the feel of a clip as a groove for other clips, or write a groove into the clip itself**<br>[`extract-groove`](commands/extract-groove) · [`commit-groove`](commands/commit-groove) · `ask groove`
 - **Fade between two sets of tracks with the crossfader**<br>`ask crossfade`
 - **Put one pad of a Drum Rack on a track of its own, with its sound and its notes**<br>`ask pad_to_track`
+- **Copy a drum pad to another, empty one, or have another note play it**<br>`ask pad`
 - **Split a track at a note (left hand, right hand), or give every note or drum pad a track, all with the same sound**<br>`ask split`
 - **Bring a recording to a peak level, cut the silence out of it, fade it in and out, make it longer or shorter at the same pitch, or play it backwards**<br>[`clip-audio`](commands/clip-audio)
 - **List the tracks that hold no clip, and delete the ones you name**<br>`ask unused`
@@ -96,6 +99,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Give one track, or one clip of it, as an audio file and leave the set as it was**<br>[`bounce-track`](commands/bounce-track)
 - **Split a recording into vocals, drums, bass and the rest**<br>[`stems`](commands/stems)
 - **Make a recording playable from notes, whole or cut into slices at its attacks, in equal parts or at given seconds, also as drum pads**<br>[`sampler`](commands/sampler) · `ask sampler`
+- **Move or take out single slices of such a recording, or put them back**<br>`ask sampler`
 - **Turn a recording into notes, by Live's own estimate**<br>[`audio-to-notes`](commands/audio-to-notes) · `ask to_notes`
 - **Put a recording into the set, and pin it to the grid**<br>`ask audio` · `ask warp`
 
@@ -187,18 +191,20 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `levels` | the highest level each track, return and Main has reached, in dB behind its fader: clear=true begins (again), play, then ask; off=true ends it, as an hour does. "over" went above 0 dB: that distorts on Main only. The meters end at +6 dB. What still sounds when it begins is counted |
 | `load` | how hard Live's audio engine works: average and peak, in percent of the time it has; tracks=true adds each track's share, heaviest first |
 | `macro` | a knob of the track's first device (a rack's macro, e.g. "Technique", "Dynamics"): track=NAME [name=TEXT value=N]; without name, lists the knobs. "Track Volume" is any track's own fader; variation=N recalls a rack's stored settings |
-| `main` | Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence) |
+| `main` | Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence). cue=0..1 is the level of the metronome and of previews |
 | `marks` | Arrangement locators: list them; add={"beat": N, "name": TEXT}; remove=NAME; go=NAME moves the playhead there |
 | `meters` | how loud each track is right now (0..1), by name |
 | `monitor` | a track's monitoring: track=NAME state=In\|Auto\|Off (a track on In does not play its own clips) |
 | `move_device` | a device to another place, with its settings: track=NAME device=N\|NAME [to_track=NAME] [at=N, 0 is first; without it the last place]. copy=true leaves the device where it is and brings a copy (within one track: right behind it, unless at says otherwise) |
 | `mute` | mutes or unmutes a track: track=NAME [on=true\|false]; without on, reads |
 | `new` | a new track at the end: kind=midi\|audio\|return [name=TEXT]. Live puts a letter before a return's name ("C-NAME"). Seats are made by setup |
+| `pad` | the pads of a Drum Rack: track=NAME lists them. note=N with copy_to=N (sound, effects and choke group), empty=true, or key=N (another note plays it); over=true replaces what the other pad has. Notes in clips stay where they are: "notes_without_sound" counts those on a pad that no longer has one |
 | `pad_to_track` | one pad of a Drum Rack onto a MIDI track of its own, with its sound and its notes in the Arrangement: track=NAME note=N name=NAME. The rack keeps the pad, now without notes there; Session clips stay as they are |
-| `pan` | a track's place between left (-1) and right (1): track=NAME [value=N] |
-| `params` | any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N\|NAME] [match=TEXT] [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it] |
+| `pan` | a track's place between left (-1) and right (1): track=NAME [value=N]. left=N and right=N place each of its two channels by itself (Live's Split Stereo) until value is given again |
+| `params` | any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N\|NAME] [match=TEXT] [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]. default=[NAMES]\|true puts those controls, or all of the device's, back to their own default (what a double click does; a new device can start elsewhere) and lists what changed: [name, was, is]. Switches and lists have no default and stay, as does what a macro holds |
 | `place` | a Session clip copied into the Arrangement, end to end: track=NAME [slot=0] at=BEAT [times=1]. Refused over clips already there unless over=true, and for a clip with automation unless automation=true |
 | `play` | [beat=N]: from that beat; [arrangement=true]: first give the Arrangement back the tracks that Session clips took over |
+| `rack` | a rack's macros and their stored variations: track=NAME (a return, or "Main") [device=N\|NAME]. macros=N shows 1, 2, 4, 6 ... or 16 of them (a hidden one keeps its value and what it moves). store=true keeps the macros that move something, as they stand now, as a new variation; recall=N, delete=N; update=N puts them in place of variation N, which then stands last ("variation"). Counted from 0. A script can neither read nor give the names Live shows for them, nor say what a macro moves |
 | `ready` | how the set measures against a seat plan: seats=[...]. Changes nothing; used by live-ready |
 | `record` | on=true: record what track "from" plays into track "into" (Arrangement, from beat "start"); on=false: stop and name the file |
 | `undo`, `redo` | one step of Live's own undo history; without do=true only says whether there is one. A step is what Live makes of it: several changes asked close together came back as one step (seen: two locators and a clip). |
@@ -206,7 +212,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `rename` | renames a track: track=NAME to=NEW NAME; refused when a track of the new name exists |
 | `ride` | automation for Main ("Main": Volume, Pan, Tempo, a device's controls), a group or a return, whose lanes no clip can carry: Live plays the stretch once, out loud, and records the control as it moves. track=, device=, control=, points=, step=, until= as in automate arrangement=true. Answers at once; without points says "riding", and afterwards "last" with "whole"; stop=true breaks off. hold=true leaves the control at the last value for good (not for Tempo). It begins and ends exactly on its beats; armed tracks, loop and punch are put back |
 | `route` | where a track's signal comes from and goes: track=NAME; sets input=, input_channel=, output=, output_channel= by their names in Live; offered=true lists the choices |
-| `sampler` | a recording to be played by notes, in Live's Simpler: track=NAME path=/full/path. A new track of that name is made; a MIDI track without a sound, or with a Simpler, is used as it is. slices="attacks" [sensitivity=0..1] \| N (equal parts) \| [SECONDS, ...] (cuts there): one note per slice from 36 up. Without slices the whole recording, as it is on note 60, higher and lower on others. Then track=NAME pads=true, without path, puts each slice on a pad of its own, with its own devices. Answers slices [[note, from second, to second]]. Without path: how the track's Simpler is set. |
+| `sampler` | a recording to be played by notes, in Live's Simpler: track=NAME path=/full/path. A new track of that name is made; a MIDI track without a sound, or with a Simpler, is used as it is. slices="attacks" [sensitivity=0..1] \| N (equal parts) \| [SECONDS, ...] (cuts there): one note per slice from 36 up. Without slices the whole recording, as it is on note 60, higher and lower on others. Then track=NAME pads=true, without path, puts each slice on a pad of its own, with its own devices. Answers slices [[note, from second, to second]]. Without path: how the track's Simpler is set. Also without path: move=[[NOTE, SECOND], ...] and remove=[NOTE, ...] change the slices on those notes (told as they were before; the notes above a removed one shift down); reset=true takes such changes back, of slices found by attacks or in equal parts |
 | `scenes` | Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME\|N starts every clip of a row; remove=NAME\|N deletes one; keep=NAME makes a new scene of the clips that are playing now. song=[[NAME\|N, TIMES], ...] at=BEAT copies scenes one after the other into the Arrangement: each lasts as long as its longest clip, shorter clips are repeated to its end. Refused over clips already there, and for clips with automation unless automation=true ("sections" says where each scene stands) |
 | `sends` | a track's sends to the return tracks: track=NAME -> {return name: [value 0..1, what Live shows]}; set={RETURN NAME: VALUE} sets first (0.5 shows -20.0 dB) |
 | `settings` | what some of Live's own devices hold beside the controls that params lists: Hybrid Reverb's impulse responses, Wavetable's wavetables, Drift's modulation sources and targets, Roar's routing, voices, bend ranges: track=NAME (a return, or "Main") [device=N\|NAME] [match=TEXT]. Each with its value and, where it has some, its choices. set={NAME: VALUE} sets them in the order given: a number, true or false, or the text of a choice. Undo takes it back; automation does not reach them |

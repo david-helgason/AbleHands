@@ -466,6 +466,58 @@ later = function("apps/ableton/commands/import-midi", "later_tempos")
 check("import-midi: later tempos, back at the first", later([[0, 100.0], [8, 140.0], [12, 80.0], [14, 80.0], [20, 100.0]], 2000.0, 2024.0), (["2008=140.0", "2012=80.0"], 2020.0))
 check("import-midi: later tempos, the last to the end; none", [later([[0, 100.0], [8, 90.5]], 0.0, 16.0), later([[0, 100.0]], 0.0, 16.0), later([[0, 100.0], [30, 90.0]], 0.0, 16.0)], [(["8=90.5"], 16.0), None, None])
 
+script = "apps/ableton/remote-script/AbleHands/__init__.py"
+class Knob:
+    def __init__(self, name, value, default, enabled=True, quantized=False, automated=0): self.name, self.value, self.default_value, self.is_enabled, self.is_quantized, self.automation_state, self.min, self.max = name, value, default, enabled, quantized, automated, 0.0, 1.0
+    def __str__(self): return "%g" % self.value
+one = methods(script, "AbleHands", "_defaults"); one._turn = lambda p, v: setattr(p, "value", v); box = SimpleNamespace(name="Box")
+knobs = lambda: [Knob("A", 0.5, 0.0), Knob("B", 0.2, 0.2), Knob("C", 0.9, 0.1, automated=1), Knob("D", 0.9, 0.1, enabled=False), Knob("On", 1, 0, quantized=True)]
+check("defaults: a whole device", one._defaults(box, knobs(), True), {"ok": True, "device": "Box", "changed": [["A", "0.5", "0"], ["C", "0.9", "0.1"]], "same": 1, "switches_left": 1, "held": ["D"], "automated": ["C"]})
+check("defaults: one control", one._defaults(box, knobs(), ["A"])["changed"], [["A", "0.5", "0"]])
+check("defaults: refused", [one._defaults(box, knobs(), names)["ok"] for names in (["Z"], ["On"], ["D"], [], "A")], [False] * 5)
+class Rack:      # as Live does it: stored at the end, nothing selected after deleting
+    name, can_have_chains, macros_mapped, visible_macro_count = "Rack", True, [True, False] + [False] * 14, 8
+    def __init__(self): self.parameters = [None] + [Knob("M%d" % i, 0.0, 0.0) for i in range(1, 17)]; self.kept = [0.1, 0.2, 0.3]; self.selected_variation_index = -1
+    variation_count = property(lambda self: len(self.kept))
+    def store_variation(self): self.kept.append(self.parameters[1].value)
+    def delete_selected_variation(self): del self.kept[self.selected_variation_index]; self.selected_variation_index = -1
+    def recall_selected_variation(self): self.parameters[1].value = self.kept[self.selected_variation_index]
+    def add_macro(self): self.visible_macro_count += 1 if self.visible_macro_count == 1 else 2
+    def remove_macro(self): self.visible_macro_count -= 1 if self.visible_macro_count == 2 else 2
+def racked(**q):
+    rack = Rack(); rack.parameters[1].value = 0.7; it = methods(script, "AbleHands", "_rack"); it._any_track = lambda name: SimpleNamespace(devices=[rack]); return it._rack(dict(q, track="T")), rack
+check("rack: stored, replaced, deleted", [(r.kept, a["selected"]) for a, r in (racked(store=True), racked(update=1), racked(delete=0))], [([0.1, 0.2, 0.3, 0.7], 3), ([0.1, 0.3, 0.7], 2), ([0.2, 0.3], None)])
+check("rack: recalled", racked(recall=2)[1].parameters[1].value, 0.3)
+check("rack: macros shown", [racked(macros=n)[1].visible_macro_count for n in (1, 2, 6, 16)], [1, 2, 6, 16]); check("rack: a hidden macro that moves something", racked(macros=1)[0]["hidden"], [])
+check("rack: refused", [racked(**q)[0]["ok"] for q in ({"macros": 7}, {"recall": 3}, {"delete": -1}, {"update": True}, {"store": True, "recall": 0})], [False] * 5)
+class Pads:
+    name, can_have_drum_pads = "Kit", True
+    def __init__(self): self.all = [SimpleNamespace(name="Kick", in_note=36), SimpleNamespace(name="Snare", in_note=38)]; self.drum_pads = [Pad(self, n) for n in range(128)]
+    def copy_pad(self, a, b): self.all += [SimpleNamespace(name=c.name, in_note=b) for c in self.all if c.in_note == a]
+class Pad:
+    def __init__(self, rack, note): self.rack, self.note = rack, note
+    chains = property(lambda self: [c for c in self.rack.all if c.in_note == self.note]); name = property(lambda self: " ".join(c.name for c in self.chains))
+    def delete_all_chains(self): self.rack.all = [c for c in self.rack.all if c.in_note != self.note]
+def padded(**q):
+    kit = Pads(); clip = SimpleNamespace(get_notes_extended=lambda note, *a: [1, 2] if note == 36 else []); it = methods(script, "AbleHands", "_pad"); it._called = lambda t: "T"
+    it._named = lambda name: SimpleNamespace(devices=[kit], arrangement_clips=[clip], clip_slots=[]); a = it._pad(dict(q, track="T")); return a["ok"] and ([(p[0], p[1]) for p in a["pads"]], a.get("notes_without_sound"))
+check("pads: listed, copied, emptied, on another key", [padded(), padded(note=36, copy_to=40), padded(note=36, empty=True), padded(note=36, key=40)],
+      [([(36, "Kick"), (38, "Snare")], None), ([(36, "Kick"), (38, "Snare"), (40, "Kick")], None), ([(38, "Snare")], 2), ([(38, "Snare"), (40, "Kick")], 2)])
+check("pads: another's place only with over", [padded(note=36, copy_to=38), padded(note=36, copy_to=38, over=True)], [False, ([(36, "Kick"), (38, "Kick")], None)])
+check("pads: refused", [padded(**q) for q in ({"note": 37, "empty": True}, {"note": 36, "key": 128}, {"note": 36, "key": 36}, {"key": 40}, {"note": 36, "key": 40, "empty": True})], [False] * 5)
+class Cuts:      # as Live does it: a slice stops short of its neighbors
+    sample_rate, end_marker = 1000, 4000
+    def __init__(self, style=2): self.slices, self.slicing_style, self.back = [0, 1000, 2000, 3000], style, 0
+    def move_slice(self, old, new): i = self.slices.index(old); ends = self.slices + [self.end_marker]; self.slices[i] = max(ends[i - 1] + 10, min(ends[i + 1] - 10, new))
+    def remove_slice(self, at): self.slices.remove(at)
+    def reset_slices(self): self.back += 1
+def recut(style=2, **q):
+    x = Cuts(style); it = methods(script, "AbleHands", "_recut"); a = it._recut(q, SimpleNamespace(sample=x, playback_mode=2), lambda t, d: {"ok": True}, SimpleNamespace(is_frozen=False)); return a["ok"] and x.slices
+check("slices: moved past where others were, taken out", [recut(move=[[37, 2.5], [38, 2.9]]), recut(move=[[38, 0.5], [37, 0.3]]), recut(move=[[37, 2.5]], remove=[38])], [[0, 2500, 2900, 3000], [0, 300, 500, 3000], [0, 2500, 3000]])
+check("slices: refused", [recut(**q) for q in ({"move": [[37, 2.0]]}, {"move": [[36, 0.5]]}, {"remove": [36]}, {"remove": [37, 37]}, {"move": [[39, 4.0]]}, {"reset": True, "style": 3}, {"reset": True, "remove": [37]})], [False] * 7)
+due = function("apps/ableton/commands/automate", "due")
+check("automate: looked for just before the end", [due([[0, 0.0], [4, 1.0]], 4, False), due([[0, 0.0], [4, 1.0]], 8, False), due([[0, 0.0], [0.05, 1.0]], 0.05, False)], [[[0, 0.0], [3.95, 0.9875]], [[0, 0.0], [4, 1.0]], [[0, 0.0], [0.025, 0.5]]])
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

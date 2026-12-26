@@ -24,8 +24,10 @@
   {"group": "Sounds and mixing", "items": [
    ["Find an instrument or preset by name and load it on a track", ["live-sound", "ask:find", "ask:sound", "ask:browse"]],
    ["Change how a seat plays while it plays: tremolo, pizzicato, spiccato", ["live-style", "ask:style"]],
-   ["Set volume, pan, mute, solo and sends", ["ask:volume", "ask:pan", "ask:mute", "ask:solo", "ask:sends", "ask:main"]],
+   ["Set volume, pan (left and right by themselves too), mute, solo and sends, and the level of the metronome", ["ask:volume", "ask:pan", "ask:mute", "ask:solo", "ask:sends", "ask:main"]],
    ["Read or turn any control of any device", ["ask:params", "ask:device", "ask:knobs", "ask:macro"]],
+   ["Put one control, or all of a device's, back to its default and see what changed", ["ask:params"]],
+   ["Store a rack's macros as a variation, recall, replace or delete one; show more or fewer macros", ["ask:rack", "ask:macro"]],
    ["Choose what a device keeps beside its knobs: Hybrid Reverb's rooms, Wavetable's wavetables, Drift's modulation, Roar's routing, voices, bend ranges", ["ask:settings"]],
    ["See which devices delay their track, and by how much", ["ask:latency"]],
    ["Add, remove or switch off one of Live's own devices", ["ask:insert", "ask:remove", "ask:bypass"]],
@@ -62,6 +64,7 @@
     ["Take the feel of a clip as a groove for other clips, or write a groove into the clip itself", ["extract-groove", "commit-groove", "ask:groove"]],
     ["Fade between two sets of tracks with the crossfader", ["ask:crossfade"]],
    ["Put one pad of a Drum Rack on a track of its own, with its sound and its notes", ["ask:pad_to_track"]],
+   ["Copy a drum pad to another, empty one, or have another note play it", ["ask:pad"]],
    ["Split a track at a note (left hand, right hand), or give every note or drum pad a track, all with the same sound", ["ask:split"]],
    ["Bring a recording to a peak level, cut the silence out of it, fade it in and out, make it longer or shorter at the same pitch, or play it backwards", ["clip-audio"]],
    ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],
@@ -86,6 +89,7 @@
    ["Give one track, or one clip of it, as an audio file and leave the set as it was", ["bounce-track"]],
    ["Split a recording into vocals, drums, bass and the rest", ["stems"]],
    ["Make a recording playable from notes, whole or cut into slices at its attacks, in equal parts or at given seconds, also as drum pads", ["sampler", "ask:sampler"]],
+   ["Move or take out single slices of such a recording, or put them back", ["ask:sampler"]],
    ["Turn a recording into notes, by Live's own estimate", ["audio-to-notes", "ask:to_notes"]],
    ["Put a recording into the set, and pin it to the grid", ["ask:audio", "ask:warp"]]
   ]}

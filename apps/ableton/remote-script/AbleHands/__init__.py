@@ -34,7 +34,7 @@ import json, os, random, re, socket, time
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 85
+VERSION = 86
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -753,6 +753,7 @@ class AbleHands(ControlSurface):
             if t is None: return no("no track called %s" % q["track"])
             d = simpler(t)
             if d is None or d.sample is None: return no("%s has no Simpler with a recording" % self._called(t))
+            if any(k in q for k in ("move", "remove", "reset")): return self._recut(q, d, told, t)
             if not q.get("pads"): return told(t, d)
             if t.is_frozen: return no("%s is frozen" % self._called(t))
             if int(d.playback_mode) != 2: return no("the Simpler on %s plays its recording whole: slice it first" % self._called(t))
@@ -792,6 +793,29 @@ class AbleHands(ControlSurface):
             for a in ways:
                 if float(a) > 0: x.insert_slice(int(round(float(a) * rate)))
         return dict(told(t, d), made=made)
+
+    def _recut(self, q, d, told, t):
+        """Slices moved, taken out or put back. A slice is named by the note that plays it, as told beforehand."""
+        no = lambda why: {"ok": False, "why": why}; x = d.sample; rate = float(x.sample_rate); cuts = list(x.slices); top = 36 + len(cuts) - 1
+        if t.is_frozen: return no("%s is frozen" % self._called(t))
+        if int(d.playback_mode) != 2: return no("the Simpler on %s plays its recording whole: slice it first" % self._called(t))
+        if q.get("reset"):
+            if "move" in q or "remove" in q: return no("reset goes alone")
+            if int(x.slicing_style) == 3: return no("these cuts were all set by hand, so there is nothing to go back to: slice it again")
+            x.reset_slices(); return told(t, d)
+        want = {36 + i: at for i, at in enumerate(cuts)}
+        for n, second in q.get("move", []):
+            if not (n in want and n > 36): return no("the slices that can be moved are on notes 37 to %d; the first begins where the recording begins" % top)
+            want[n] = int(round(float(second) * rate))
+        for n in q.get("remove", []):
+            if not (n in want and n > 36): return no("the slices that can be taken out are on notes 37 to %d, each once" % top)
+            del want[n]
+        after = list(want.values())
+        if any(b - a < 0.01 * rate for a, b in zip(after, after[1:] + [x.end_marker])): return no("a slice stays between its neighbors, 0.01 s or more from each")
+        for n in q.get("remove", []): x.remove_slice(cuts[n - 36])
+        moves = [(cuts[n - 36], at) for n, at in want.items() if at != cuts[n - 36]]
+        for old, new in sorted([m for m in moves if m[1] > m[0]], reverse=True) + sorted(m for m in moves if m[1] < m[0]): x.move_slice(old, new)      # never past one that is still to move
+        return told(t, d) if all(abs(a - b) <= 1 for a, b in zip(x.slices, after)) and len(x.slices) == len(after) else no("Live cut it otherwise: take it back with undo")
 
     @staticmethod
     def _places(c):
@@ -904,6 +928,73 @@ class AbleHands(ControlSurface):
         if long < 0.01: return no("one point alone covers nothing: give a second one, or until=BEAT")
         if long > 900: return no("that is %g beats; at most 900 in one go" % long)
         return points, end, None
+
+    def _defaults(self, d, controls, names):
+        no = lambda why: {"ok": False, "why": why}
+        if names is not True:
+            if not isinstance(names, list) or not names: return no("default is true or a list of control names")
+            for n in names:
+                hit = [p for p in controls if p.name == n]
+                if len(hit) != 1: return no("%d controls of %s are called %s" % (len(hit), d.name, n))
+                if hit[0].is_quantized: return no("%s is a switch or a list: Live has no default for those" % n)
+                if not hit[0].is_enabled: return no("%s cannot be set now (held by a macro or a mapping)" % n)
+            controls = [p for p in controls if p.name in names]
+        off = lambda p: abs(p.value - p.default_value) > (p.max - p.min) * 1e-5
+        slides = [p for p in controls if not p.is_quantized]; todo = [p for p in slides if off(p)]; held = [p.name for p in todo if not p.is_enabled]; changed = []; over = []
+        for p in todo:
+            if not p.is_enabled: continue
+            was = str(p); self._turn(p, p.default_value); changed.append([p.name, was, str(p)])
+            if int(p.automation_state): over.append(p.name)
+        left = [p.name for p in todo if p.is_enabled and off(p)]      # one control can move another
+        return dict({"ok": not left, "device": d.name, "changed": changed, "same": len(slides) - len(todo), "switches_left": len(controls) - len(slides)},
+                    **({"held": held} if held else {}), **({"automated": over} if over else {}), **({"why": "not at their default: %s" % ", ".join(left)} if left else {}))
+
+    def _rack(self, q):
+        no = lambda why: {"ok": False, "why": why}; t = self._any_track(q["track"]); which = q.get("device", 0)
+        if t is None: return no("no track called %s" % q["track"])
+        found = [d for i, d in enumerate(t.devices) if (i == which if isinstance(which, int) else d.name == which)]
+        if len(found) != 1: return no("%d devices match %r" % (len(found), which))
+        d = found[0]; ways = [k for k in ("macros", "store", "update", "delete", "recall") if k in q]
+        if not d.can_have_chains: return no("%s is no rack" % d.name)
+        if len(ways) > 1: return no("one at a time: %s" % ", ".join(ways))
+        n = d.variation_count; way = ways[0] if ways else None; more = {}
+        if way in ("update", "delete", "recall") and not (isinstance(q[way], int) and not isinstance(q[way], bool) and 0 <= q[way] < n): return no("%s has %d variations, counted from 0" % (d.name, n))
+        if way in ("store", "update") and not any(d.macros_mapped): return no("no macro of %s moves anything: a variation would hold nothing" % d.name)
+        if way == "macros":
+            if q["macros"] not in (1, 2, 4, 6, 8, 10, 12, 14, 16) or isinstance(q["macros"], bool): return no("Live shows 1, 2, 4, 6 ... or 16 macros")
+            while d.visible_macro_count < q["macros"]: d.add_macro()
+            while d.visible_macro_count > q["macros"]: d.remove_macro()
+        if way == "recall": d.selected_variation_index = q["recall"]; d.recall_selected_variation()
+        if way in ("store", "update"): d.store_variation()      # at the end, with the macros as they stand
+        if way in ("update", "delete"): d.selected_variation_index = q[way]; d.delete_selected_variation()
+        if way in ("store", "update"): d.selected_variation_index = d.variation_count - 1; more["variation"] = d.variation_count - 1
+        if d.variation_count != n + {"store": 1, "delete": -1}.get(way, 0): return no("Live has %d variations now, before %d: take it back with undo" % (d.variation_count, n))
+        knobs = list(d.parameters)[1:17]; shown = d.visible_macro_count; mapped = list(d.macros_mapped)
+        return dict({"ok": True, "device": d.name, "variations": d.variation_count, "selected": d.selected_variation_index if d.selected_variation_index >= 0 else None, "macros": shown,
+                     "knobs": [[p.name, round(p.value, 4), m] for p, m in zip(knobs[:shown], mapped)], "hidden": [p.name for p, m in list(zip(knobs, mapped))[shown:] if m]}, **more)
+
+    def _pad(self, q):
+        no = lambda why: {"ok": False, "why": why}; t = self._named(q["track"])
+        if t is None: return no("no track called %s" % q["track"])
+        rack = next((d for d in t.devices if d.can_have_drum_pads), None)
+        if rack is None: return no("%s has no Drum Rack" % self._called(t))
+        def say(**more): return dict({"ok": True, "device": rack.name, "pads": [[p.note, p.name, [c.name for c in p.chains]] for p in rack.drum_pads if p.chains]}, **more)
+        ways = [k for k in ("copy_to", "empty", "key") if k in q and q[k] is not False]
+        if not ways: return say()
+        if len(ways) > 1: return no("one at a time: %s" % ", ".join(ways))
+        note = q.get("note"); way = ways[0]; to = q[way]; good = lambda x: isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 127
+        if not good(note) or (way != "empty" and not good(to)): return no("pads are note numbers from 0 to 127")
+        pads = {p.note: p for p in rack.drum_pads}; mine = list(pads[note].chains)
+        if not mine: return no("no sound on pad %d; there: %s" % (note, ", ".join("%d %s" % (p.note, p.name) for p in rack.drum_pads if p.chains)))
+        def played(): return sum(len(c.get_notes_extended(note, 1, -100000.0, 200000.0)) for c in list(t.arrangement_clips) + [s.clip for s in t.clip_slots if s.has_clip])
+        if way == "empty": pads[note].delete_all_chains(); return say(notes_without_sound=played()) if not pads[note].chains else no("pad %d still has a sound" % note)
+        if to == note: return no("that is the same pad")
+        if pads[to].chains:
+            if not q.get("over"): return no("pad %d has a sound already (%s): over=true replaces it" % (to, pads[to].name))
+            pads[to].delete_all_chains()
+        if way == "copy_to": rack.copy_pad(note, to); return say() if [c.name for c in pads[to].chains] == [c.name for c in mine] else no("the copy is not there: take it back with undo")
+        for c in mine: c.in_note = to
+        return say(notes_without_sound=played()) if len(pads[to].chains) == len(mine) and not pads[note].chains else no("the pad did not move whole: take it back with undo")
 
     # --- automation where no clip can carry it (Main, a group, a return): recorded while Live plays the stretch once ---
 
@@ -1157,8 +1248,8 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "split": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
-              "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",), "compare": ("use", "copy"), "ride": ("points",), "settings": ("set",)}
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads", "move", "remove", "reset"), "rack": ("macros", "store", "update", "delete", "recall"), "pad": ("copy_to", "empty", "key"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "split": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "device": ("set",), "params": ("set", "to", "default"), "sends": ("set",), "volume": ("value",), "pan": ("value", "left", "right"), "bypass": ("on",), "compare": ("use", "copy"), "ride": ("points",), "settings": ("set",)}
 
     LOOSE = {"time": 1.0, "velocity": 126.0, "length": 0.9}      # humanize's parts, and the most each may be
 
@@ -1273,7 +1364,7 @@ class AbleHands(ControlSurface):
 
     # What changes a track's sound before its fader. On a frozen track Live takes these and goes on playing the frozen audio, so nothing is heard of them.
     UNHEARD = ("clip", "arrange", "sound", "insert", "remove", "place", "edit", "clips", "sampler", "versions", "move_device", "pad_to_track", "split", "sidechain", "layers", "automate", "warp", "audio",
-               "device", "params", "bypass", "take", "settings")
+               "device", "params", "bypass", "take", "settings", "rack", "pad")
 
     def _frozen(self, q):
         """Why a question would change nothing that can be heard: its track is frozen. None when it is not."""
@@ -1589,7 +1680,7 @@ class AbleHands(ControlSurface):
             app = self.application()
             if "press" in q and app.open_dialog_count:
                 app.press_current_dialog_button(int(q["press"]))
-            return {"ok": True, "open": app.open_dialog_count, "message": app.current_dialog_message}
+            return {"ok": True, "open": app.open_dialog_count, "message": app.current_dialog_message, "buttons": app.current_dialog_button_count}
         if ask == "monitor":      # a track's monitoring: track=NAME state=In|Auto|Off (a track on In does not play its own clips)
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
@@ -1722,13 +1813,21 @@ class AbleHands(ControlSurface):
                 else: self._turn(p, max(p.min, min(p.max, float(value))))
             return {"ok": not missing, "why": "no knob called " + ", ".join(missing) if missing else "", "device": d.name,
                     "knobs": [[p.name, p.value, p.min, p.max, str(p)] for p in d.parameters]}
-        if ask == "pan":       # a track's place between left (-1) and right (1): track=NAME [value=N]
+        if ask == "pan":       # a track's place between left (-1) and right (1): track=NAME [value=N]. left=N and right=N place each of its two channels by itself (Live's Split Stereo) until value is given again
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            m = t.mixer_device; sides = {"left": m.left_split_stereo, "right": m.right_split_stereo}
+            if "value" in q and any(k in q for k in sides): return {"ok": False, "why": "value (the whole track) or left and right (each channel by itself), not both"}
+            if any(not -1 <= float(q[k]) <= 1 for k in ("value", "left", "right") if k in q): return {"ok": False, "why": "pan goes from -1 (left) to 1 (right)"}
             if "value" in q:
-                if not -1 <= float(q["value"]) <= 1: return {"ok": False, "why": "pan goes from -1 (left) to 1 (right)"}
-                self._turn(t.mixer_device.panning, float(q["value"]))
-            p = t.mixer_device.panning; return dict({"ok": True, "value": p.value, "shown": str(p)}, **self._over(p))
+                self._turn(m.panning, float(q["value"]))
+                if int(m.panning_mode): m.panning_mode = 0      # else the track would go on using the other two
+            if any(k in q for k in sides):
+                for k in sides:
+                    if k in q: self._turn(sides[k], float(q[k]))
+                m.panning_mode = 1
+            if int(m.panning_mode): return dict({"ok": True, "left": m.left_split_stereo.value, "right": m.right_split_stereo.value, "shown": "%s, %s" % (m.left_split_stereo, m.right_split_stereo)}, **self._over(m.left_split_stereo), **self._over(m.right_split_stereo))
+            p = m.panning; return dict({"ok": True, "value": p.value, "shown": str(p)}, **self._over(p))
         if ask == "crossfade":   # Live's crossfader: lists its position (-1 all A, 0 both, 1 all B) and the tracks on each side. track=NAME (a return too) side="A"|"B"|"none"
             # puts a track on a side; position=N moves the crossfader. A track on no side is always heard
             song = self.song(); sides = ["A", "none", "B"]; every = list(song.tracks) + list(song.return_tracks); fader = song.master_track.mixer_device.crossfader
@@ -1812,10 +1911,13 @@ class AbleHands(ControlSurface):
             v = t.mixer_device.volume
             if "value" in q: self._turn(v, float(q["value"]))
             return dict({"ok": True, "value": v.value, "shown": str(v)}, **self._over(v))
-        if ask == "main":      # Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence)
+        if ask == "main":      # Live's main volume: read it, or set it with volume=0..1 (0.85 is 0 dB, 0 is silence). cue=0..1 is the level of the metronome and of previews
             v = self.song().master_track.mixer_device.volume
+            cue = self.song().master_track.mixer_device.cue_volume
+            if "cue" in q and not 0 <= float(q["cue"]) <= 1: return {"ok": False, "why": "cue is 0 to 1"}
             if "volume" in q: self._turn(v, float(q["volume"]))
-            return {"ok": True, "volume": v.value, "shown": str(v)}
+            if "cue" in q: self._turn(cue, float(q["cue"]))
+            return {"ok": True, "volume": v.value, "shown": str(v), "cue": cue.value, "cue_shown": str(cue)}
         if ask == "version": return {"ok": True, "version": VERSION}   # the version of this script that is running
         if ask == "explore":   # for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result).
             # Off unless the file below exists (make it by hand while exploring, remove it afterwards).
@@ -2066,7 +2168,8 @@ class AbleHands(ControlSurface):
                 if slow: out.append({"track": "Main" if t == song.master_track else self._called(t), "ms": round(sum(x[1] for x in slow), 2), "devices": slow})
             return {"ok": True, "tracks": sorted(out, key=lambda x: -x["ms"])}
         if ask == "params":       # any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N|NAME] [match=TEXT]
-            # [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]
+            # [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]. default=[NAMES]|true puts those controls, or all of the device's, back to their own default (what a
+            # double click does; a new device can start elsewhere) and lists what changed: [name, was, is]. Switches and lists have no default and stay, as does what a macro holds
             song = self.song(); name = q["track"]
             t = song.master_track if name == "Main" else self._named(name) or next((r for r in song.return_tracks if r.name == name), None)
             if t is None: return {"ok": False, "why": "no track called %s" % name}
@@ -2090,6 +2193,9 @@ class AbleHands(ControlSurface):
                     elif not p.min <= float(value) <= p.max:
                         return {"ok": False, "why": "%s takes %s to %s" % (key, p.min, p.max)}
                     changes.append((p, float(value)))
+            if "default" in q:      # back to what each control has as its own default
+                if changes: return {"ok": False, "why": "default goes alone, without set or to"}
+                return self._defaults(found[0], controls, q["default"])
             for p, value in changes: self._turn(p, value)
             def describe(p):
                 d = {"name": p.name, "value": round(p.value, 4), "min": p.min, "max": p.max, "shown": p.str_for_value(p.value)}
@@ -2285,6 +2391,11 @@ class AbleHands(ControlSurface):
             # offered=true lists both. The other devices with a side chain can only be switched on (params, "S/C On"), not pointed at a source
         if ask == "pad_to_track": return self._pad_to_track(q)   # one pad of a Drum Rack onto a MIDI track of its own, with its sound and its notes in the Arrangement: track=NAME
             # note=N name=NAME. The rack keeps the pad, now without notes there; Session clips stay as they are
+        if ask == "rack": return self._rack(q)   # a rack's macros and their stored variations: track=NAME (a return, or "Main") [device=N|NAME]. macros=N shows 1, 2, 4, 6 ... or 16 of them (a hidden one keeps its
+            # value and what it moves). store=true keeps the macros that move something, as they stand now, as a new variation; recall=N, delete=N; update=N puts them in place of variation N, which then
+            # stands last ("variation"). Counted from 0. A script can neither read nor give the names Live shows for them, nor say what a macro moves
+        if ask == "pad": return self._pad(q)   # the pads of a Drum Rack: track=NAME lists them. note=N with copy_to=N (sound, effects and choke group), empty=true, or key=N (another note plays it);
+            # over=true replaces what the other pad has. Notes in clips stay where they are: "notes_without_sound" counts those on a pad that no longer has one
         if ask == "split": return self._split(q)   # some of a MIDI track's notes onto a track of their own with the same sound: track=NAME name=NEW TRACK and low=N, high=N or
             # both (note numbers, 60 is C3; both are included). each=true makes a track for every note in use instead, or for every pad of a drum kit (max=16 tracks),
             # called NAME and the note. All clips are split, also in Session. The new tracks have no MIDI input, so nothing played live sounds twice.
@@ -2323,6 +2434,8 @@ class AbleHands(ControlSurface):
             # a MIDI track without a sound, or with a Simpler, is used as it is. slices="attacks" [sensitivity=0..1] | N (equal parts) | [SECONDS, ...] (cuts there): one note per
             # slice from 36 up. Without slices the whole recording, as it is on note 60, higher and lower on others. Then track=NAME pads=true, without path, puts each slice
             # on a pad of its own, with its own devices. Answers slices [[note, from second, to second]]. Without path: how the track's Simpler is set.
+            # Also without path: move=[[NOTE, SECOND], ...] and remove=[NOTE, ...] change the slices on those notes (told as they were before; the notes above a removed one shift down);
+            # reset=true takes such changes back, of slices found by attacks or in equal parts
         if ask == "to_notes":      # Live's own conversion of a recording into notes, on a new track: track=NAME slot=N (Session) or at=BEAT (Arrangement) kind=melody|harmony|drums.
             # Live goes on working after the answer: the new track comes first, then its clip
             import Live
