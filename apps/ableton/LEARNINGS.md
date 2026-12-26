@@ -167,6 +167,8 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   ("S/C On" in `params`) but no call for the source. One pad of a Drum Rack can be the source too ("Kit | Kick | Post FX"). Live lists a new source's channels only
   after the call that chose it, so the channel takes a second question. Proven by sound: a tone went 20 dB down under every beep of another track, also in the file
   that `bounce-track` makes.
+- **A script can copy a device with its settings** (`Track.duplicate_device`, the copy stands right behind), but no instrument ("Can not duplicate
+  instrument"): for that `move_device copy=true` copies the whole track, takes the instrument from it and deletes it.
 - **Live ends its undo step at every `duplicate_track`,** also inside a step a script has marked. `split` therefore makes all its copies first and
   answers `undo_steps`: that many undos take it back whole.
 - **A copy of a track listens to the same MIDI input as the original,** so what is played live sounds twice: `split` sets the copies to "No Input".

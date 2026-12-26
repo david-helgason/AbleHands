@@ -14,7 +14,7 @@
  ],
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1: a Gain of -10 dB gave a file exactly 10 dB lower, Normalize one that peaks at -0.1 dB, and Echo and ChromaVerb were there to be heard. With a new take the region is called \"NAME: 2 - NAME_1\". Only slot 1 of set A is used, and what was in the window's slots before is taken out. A region of notes is refused (Logic says no region is selected). The old file stays in the project.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"close-plug-in": "eaa3b42a", "region-menu": "3298be71"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"close-plug-in": "62fd2476", "region-menu": "3298be71"}}],
  "if_it_fails": {
   "from": 3,
   "to": 14,

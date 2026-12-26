@@ -2,7 +2,7 @@
 """Checks the parts of the commands that need no app:   checks/units.py
 The busy claim (also under contention), the sustain pedal, reading clips back, and that every
 Python script compiles. Exit 1 with what is wrong."""
-import ast, glob, json, os, re, subprocess, sys, tempfile
+import ast, glob, json, os, random, re, subprocess, sys, tempfile
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); wrong = []; done = []
 def check(what, got, wanted):
     done.append(what)
@@ -183,6 +183,14 @@ w0/9/1/1/14/1  Button "open" [press] (717,414 29×22)
 check("plug-ins: the Mixer's strips, not the Inspector's", strips(SEEN), [("Flute", "w0/9/1/0"), ("Violins (I)", "w0/9/1/1")])
 check("plug-ins: slots from the instrument on, sends left out", slots(SEEN, "w0/9/1/1"), [("Sampler", False), ("Space D", True)])
 check("plug-ins: a shortened name", pick(slots(SEEN, "w0/9/1/1"), "Space Designer"), "Space D")
+full_name = function("apps/logic/commands/plug-ins", "full_name"); full_name.__globals__["re"] = re
+OPEN = """w0  Window "%s" (528,358 470×319)
+w0/7  PopUpButton =AbleHands copy [press] (585,393 257×29)
+w0/8  StaticText =Space Designer (555,466 416×29)
+w0/9/0/0/0/0  StaticText =Dry/Wet Mix: (545,512 180×18)
+w0/10  StaticText =%s (562,364 402×25)
+"""
+check("plug-ins: the full name in the window", [full_name(OPEN % (t, t)) for t in ("Flute", "Space Designer")], ["Space Designer"] * 2)
 
 # levels: the held peaks of the Mixer's strips
 mixer, levels = (function("apps/logic/commands/levels", n) for n in ("mixer", "levels")); mixer.__globals__["re"] = levels.__globals__["re"] = re
@@ -313,7 +321,7 @@ song[3].name = "Cellos"; outer.name = "Strings (yours)"
 check("groups: a marked one takes in all it holds", [live._is_yours(t) for t in song], [True] * 4 + [False])
 check("groups: and guards it", [bool(live._hands_off({"ask": "volume", "track": n, "value": 1})) for n in ("Cellos", "Drums")], [True, False])
 from types import SimpleNamespace
-shaper = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_reshape")
+shaper = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_reshape", random=random)
 def shaped(notes, begin, stop, **q):
     made = [SimpleNamespace(pitch=p, start_time=a, duration=d, velocity=v) for p, a, d, v in notes]; shaper._reshape(made, q, begin, stop)
     return [[n.pitch, n.start_time, n.duration, n.velocity] for n in made]
@@ -326,6 +334,9 @@ check("edit: a swung grid", [n[1] for n in shaped(row4, 0, 2, quantize=0.5, swin
 check("edit: legato, the last note to the end", [round(n[2], 3) for n in shaped(row4, 0, 2.5, length="legato")], [0.5, 0.5, 0.5, 1.0])
 check("edit: longer notes stop at the next of their pitch", [n[2] for n in shaped(row4, 0, 2, length=20)][:2], [1.0, 1.0])
 check("edit: velocities closer to 64", [n[3] for n in shaped(two, 0, 4, spread=0.5)], [82, 57])
+loosened = [shaped(row4 + [[60, 9.0, 1.0, 1.0]], 0, 2, humanize=dict(time=0.1, velocity=10, length=0.5, seed=s)) for s in (1, 1, 2)]
+check("edit: humanize, the same seed the same again", (loosened[0] == loosened[1], loosened[0] == loosened[2]), (True, False))
+check("edit: humanize stays near", all(abs(a[1] - b[1]) <= 0.1 and abs(a[3] - b[3]) <= 10 and 0 <= a[1] and a[3] >= 1 for a, b in zip(loosened[0], row4 + [[60, 9.0, 1.0, 1.0]])), True)
 check("edit: upside down", [n[0] for n in shaped(two, 0, 4, flip=60)], [60, 56])
 sounding = function("apps/ableton/commands/clip-audio", "sounding"); beeps = [0.0] * 5 + [0.5] * 5 + [0.0] * 2 + [0.5] * 3 + [0.0] * 5      # a value every 0.1 s
 near = lambda parts: [[round(a, 3), round(b, 3)] for a, b in parts]

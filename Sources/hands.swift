@@ -2211,6 +2211,8 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             return "selected \(oneLine(found))"
         }
         guard let parent = attribute(found.element, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else {
+            // The Mixer was drawn anew between the look and now (a plug-in's window has just closed): nothing was done yet, so look once more.
+            if step["again"] == nil { Thread.sleep(forTimeInterval: 0.6); return try runStepOnce(given.merging(["again": true]) { $1 }, run) }
             throw Trouble(message: "\(find.words) has no list around it")
         }
         if run.dry { return "would select \(oneLine(found))" }
@@ -2387,7 +2389,22 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         var level = menu
         // A row may have " > " in its own name (Transposer's "Transpose > Scale"): then it is one row, not a way through submenus.
         let whole = children(menu).contains { text(attribute($0, kAXTitleAttribute)) == wanted }
-        let parts = whole ? [wanted] : wanted.components(separatedBy: " > ")
+        var parts = whole ? [wanted] : wanted.components(separatedBy: " > ")
+        // "* > Compressor > Stereo": in whichever submenu Compressor stands. One in several of them is refused with the ways there are.
+        // The menu's own rows do not count: Logic puts the plug-ins used last there a second time.
+        if parts.count > 1, parts[0] == "*" {
+            func ways(_ menu: AXUIElement, _ trail: [String]) -> [[String]] {
+                children(menu).flatMap { row -> [[String]] in
+                    guard let title = text(attribute(row, kAXTitleAttribute)), !title.isEmpty else { return [] }
+                    let subs = trail.count < 3 && title != parts[1] ? children(row).filter { (attribute($0, kAXRoleAttribute) as? String) == (kAXMenuRole as String) } : []
+                    return (title == parts[1] && !trail.isEmpty ? [trail] : []) + subs.flatMap { ways($0, trail + [title]) }
+                }
+            }
+            var found: [[String]] = []
+            _ = waitFor(1, { found = ways(menu, []); return !found.isEmpty })
+            guard found.count == 1 else { throw giveUp("\(parts[1]) stands in \(found.count) places of the menu of \(find.words)" + (found.isEmpty ? "" : ": " + found.map { ($0 + [parts[1]]).joined(separator: " > ") }.joined(separator: ", "))) }
+            parts = found[0] + parts.dropFirst()
+        }
         for (index, part) in parts.enumerated() {
             // A bus in use says where it leads ("Bus 3 → Aux 2"): it is still the row called "Bus 3".
             // And the rows past the first 32 stand in submenus called "33 - 64", "65 - 96" and so on.
@@ -2401,6 +2418,11 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             }
             _ = waitFor(0.5, { !named().isEmpty })   // a menu that has just opened may not have all its rows yet
             let rows = named()
+            // "if_there": a menu that has no such row is left as it was (an Audio Unit's view menu has no "Editor").
+            if rows.isEmpty, index == parts.count - 1, (step["if_there"] as? Bool) == true {
+                guard letGo() else { throw Trouble(message: "the menu of \(find.words) has no \(wanted) and did not close") }
+                return "the menu of \(find.words) has no \(wanted): left as it was"
+            }
             guard rows.count == 1 else {
                 let titles = children(level).compactMap { row in text(attribute(row, kAXTitleAttribute)).map { $0.isEmpty || (text(attribute(row, "AXMenuItemMarkChar")) ?? "").isEmpty ? $0 : $0 + " [✓]" } }.filter { !$0.isEmpty }
                 throw giveUp("the menu of \(find.words) has \(rows.count) rows called \"\(part)\" (rows: \(titles.joined(separator: ", ")))")
@@ -2570,7 +2592,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.161"
+let toolVersion = "0.3.162"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2731,6 +2753,20 @@ func itemsOf(_ step: [String: Any], _ arguments: [String: String]) throws -> [[S
 }
 func shownItem(_ item: [String: String]) -> String { item.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.count > 40 ? String($0.value.prefix(40)) + "…" : $0.value)" }.joined(separator: ", ") }
 
+/// How many ticks a bar has: 3840 in 4/4, by the time signature in Logic's control bar. A song that changes its signature on
+/// the way is not covered: the recipes check what Logic makes of the place. 3840 when the control bar does not show it.
+func ticksInABar(_ signature: String?) -> Int {
+    let parts = (signature ?? "").split(separator: "/").compactMap { Int($0) }
+    guard parts.count == 2, (1...99).contains(parts[0]), [1, 2, 4, 8, 16, 32].contains(parts[1]) else { return 3840 }
+    return parts[0] * 3840 / parts[1]
+}
+func signatureShown() -> String? {
+    var find = Find(); find.kind = "PopUpButton"; find.name = "Time Signature"
+    var bar = Find(); bar.kind = "Toolbar"; bar.name = "Control Bar"; find.scopes = [bar]
+    guard targetBundleID == logicBundleID, let found = try? resolve(find) else { return nil }
+    return value(of: found.element)
+}
+
 /// The values the tool gives a recipe itself. A recipe inside another gets its own, read when its turn comes:
 /// by then there may be more tracks.
 func withOwnValues(_ given: [String: String], for file: String, _ run: Run) -> [String: String] {
@@ -2739,16 +2775,21 @@ func withOwnValues(_ given: [String: String], for file: String, _ run: Run) -> [
     if out["home_folder"] == nil { out["home_folder"] = (NSHomeDirectory() as NSString).lastPathComponent }
     if out["project"] == nil, let project = run.project { out["project"] = project }
     // {{X_position}} for every argument X that ends in "bar" and is a whole number: Logic's own
-    // number for the start of that bar (seen in the Bounce dialog: 3840 ticks a bar in 4/4, bar 1 is
-    // the tenth bar of Logic's time line, and the sliders count in 1/2^32 of a tick).
+    // number for the start of that bar (bar 1 stands at 34560 + 3840 ticks in every time signature,
+    // a bar has 3840 of them in 4/4, and the sliders count in 1/2^32 of a tick).
+    let long = given.contains { $0.key.hasSuffix("bar") && Int($0.value) != nil } ? ticksInABar(signatureShown()) : 3840
     for (key, value) in given where key.hasSuffix("bar") {
         if let bar = Int(value) {
-            out[key + "_position"] = String((bar + 9) * 3840 * 4_294_967_296)
+            out[key + "_position"] = String((38400 + (bar - 1) * long) * 4_294_967_296)
             // {{X_last_tick}}: the last place before that bar, for a range that must not take what stands on it.
-            out[key + "_last_tick"] = String(((bar + 9) * 3840 - 1) * 4_294_967_296)
+            out[key + "_last_tick"] = String((38400 + (bar - 1) * long - 1) * 4_294_967_296)
             // {{X_on_ruler}}: the same counted from bar 1, as the ruler's End Marker does.
-            out[key + "_on_ruler"] = String((bar - 1) * 3840 * 4_294_967_296)
+            out[key + "_on_ruler"] = String((bar - 1) * long * 4_294_967_296)
         }
+    }
+    // {{X_length}} for every argument X that ends in "ticks": that many ticks in Logic's own number (240 are a sixteenth).
+    for (key, value) in given where key.hasSuffix("ticks") {
+        if let ticks = Int(value), (0...1_000_000).contains(ticks) { out[key + "_length"] = String(ticks * 4_294_967_296) }
     }
     // {{next_track}}: the number a newly added track will get (tracks in the header now, plus one).
     // {{last_track}}: the number of the last track now (a new track is added below the selected one).
@@ -2930,7 +2971,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     let text = (String(data: data, encoding: .utf8) ?? "") + plainText(rawSteps)
     let listed = recipe["needs"] as? [String] ?? []
     let builtIn = ["project", "home_folder", "next_track", "last_track"]
-    let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !key.hasSuffix("_on_ruler") && !key.hasSuffix("_last_tick") && !listed.contains(key) && !["", "_position", "_on_ruler", "_last_tick"].contains { text.contains("{{\(key)\($0)}}") } }
+    let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !key.hasSuffix("_on_ruler") && !key.hasSuffix("_last_tick") && !key.hasSuffix("_length") && !listed.contains(key) && !["", "_position", "_on_ruler", "_last_tick", "_length"].contains { text.contains("{{\(key)\($0)}}") } }
     if !unused.isEmpty { fail("\(name): this recipe does not use \(unused.sorted().joined(separator: ", "))") }
     // A missing one would only be noticed at the step that uses it, with the earlier steps already done.
     let missing = listed.filter { arguments[$0] == nil }

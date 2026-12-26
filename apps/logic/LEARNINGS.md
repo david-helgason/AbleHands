@@ -196,7 +196,14 @@ Longer measurements and how they were made are in `reference/`.
   `"beside": true`), turns it on again and picks the patch.
 - **A plug-in's settings can be kept as a preset** (`plug-ins … save-preset`): Save As… in the window's preset menu. It lands in the plug-in's own folder
   under ~/Music/Audio Music Apps/Plug-In Settings and stands in the menu of that plug-in at once. Keep away from Save As Default in the same menu:
-  it changes what every new one starts with.
+  it changes what every new one starts with. The panel names the folder by the plug-in's full name, not by what the slot shows (Space D).
+  An Audio Unit's presets go to ~/Library/Audio/Presets/MAKER/NAME. `plug-ins … copy` and `move` use such a preset to bring a plug-in to another track,
+  and delete it again.
+- **Every submenu of the plug-in menu can be read without opening it,** so a plug-in is found by its name alone (`"to": "* > Compressor > Stereo"`).
+  The menu's own first rows are the ones used last, a second time: they do not count. A mono track offers Mono and Mono->Stereo instead of Stereo.
+- **An Audio Unit's window calls its picture by its own name,** not Editor, in the view menu.
+- **Right after the panel of a preset has shown, the list of a plug-in's settings is drawn anew and has gaps:** read it before.
+- **Space Designer without an impulse response** comes back from a preset as Synthesized IR, not Sampled IR.
 - **A plug-in window's power button is a checkbox at some times and a plain button at others.** Find it by its name (one space) and give no kind.
 - **A track's sound can be kept as a patch** (`save-patch`, 3.5 s): the Library's More button, Save Patch for Selected Track…. It takes the instrument
   and the effects, lands in ~/Music/Audio Music Apps/Patches/Instrument and stands in the Library's list at once, so `load-patch` finds it.
@@ -377,7 +384,9 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - **Track > Delete Unused Tracks keeps the selected track, empty or not,** and asks about tracks with only automation after the empty ones are gone. Tracks played live over MIDI count as unused.
 - **Deleting doubled notes goes by the quantized places:** two notes played apart that fall together on the grid are doubled. The later one in the list stays, whatever its velocity.
 - **With Cycle on, the bounce window takes Start and End from the locators,** exactly and in any time signature (`bounce`).
-- **A bar's place in ticks holds only for 4/4.** Logic's position fields say the bar itself in their name (tab, bar, tab, 1, tab, 1, tab, 1): check that instead.
+- **A bar's place in ticks:** bar 1 stands at 38400 in every time signature, a bar is 3840 long in 4/4, 2880 in 3/4, 3360 in 7/8. The tool works places out from the
+  time signature in the control bar. A song that changes it on the way does not fit: Logic's position fields say the bar itself in their name (tab, bar, tab, 1, tab, 1,
+  tab, 1), so check that. The end marker goes only to whole quarters: in 7/8 every second bar.
   The ruler's "Playhead thumb" counts ten bars more than its "End Marker".
 - **The control bar's Time Signature acts at the playhead.** Logic asks whether the whole project is meant, but only while the song has one signature.
 - **A song with several tempos refuses the control bar's tempo** with an alert 0.1 s later, and goes on showing the refused number.
@@ -397,7 +406,8 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - **The freeze and lock buttons on the track headers can be shown (Track > Configure Track Header…) but take no press.**
 - **The MIDI Transform window can be worked in full** (`region-transform`, `region-velocity-ramp`, `region-reverse`): its presets are the rows of the first
   menu button, the numbers are sliders. The project keeps what was last set in a preset, so set every value that counts. "Inside" two places takes a note that
-  stands exactly on the second one: end one tick earlier. A place has four sliders with one value; the first moves it by bars, the fourth by ticks.
+  stands exactly on the second one: end one tick earlier. A place has four sliders with one value; the first moves it by bars and keeps
+  the beat that stood there, the fourth takes any place to the tick (up to 3 seconds). An amount of ticks (Humanize) goes by the fourth as well.
 - **Some File menu rows count what is selected:** "Regions as Audio Files…" becomes "1 Region as Audio File…" once the menu was opened. Give both names.
 - Joining audio pieces of one recording writes no new file: Logic shows the recording again from the first piece to the last, so what was deleted between
   them is heard again (measured on a bounce). To keep the gap, bounce the track instead.

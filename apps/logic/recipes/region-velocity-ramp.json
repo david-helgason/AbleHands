@@ -12,8 +12,19 @@
   "to_velocity"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file. The bars are worked out for 4/4; in another signature it stops with nothing changed. Where no note stands in these bars it says done all the same.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"select-region": "dad0b7fa", "transform-go": "1612ccba", "transform-window": "f781f8a0"}}],
+ "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file. The bars are worked out from the time signature in the control bar (proven in 4/4, 3/4 and 7/8); in a song that changes it before these bars it stops with nothing changed. Where no note stands in these bars it says done all the same.",
+ "verified": [
+  {
+   "app": "13.0.1",
+   "macos": "27.2",
+   "date": "2026-12-26",
+   "blocks": {
+    "select-region": "dad0b7fa",
+    "transform-go": "1612ccba",
+    "transform-window": "f781f8a0"
+   }
+  }
+ ],
  "check": [
   "from_bar < to_bar"
  ],
@@ -50,7 +61,7 @@
    "do": "set",
    "find": {
     "kind": "Slider",
-    "nth": 1,
+    "nth": 4,
     "in": [
      {
       "kind": "Window",
@@ -58,13 +69,14 @@
      }
     ]
    },
-   "to": "{{from_bar_position}}"
+   "to": "{{from_bar_position}}",
+   "note": "the fourth slider takes the whole place to the tick; the first one keeps the beat that stood there"
   },
   {
    "do": "set",
    "find": {
     "kind": "Slider",
-    "nth": 5,
+    "nth": 8,
     "in": [
      {
       "kind": "Window",
@@ -72,7 +84,8 @@
      }
     ]
    },
-   "to": "{{to_bar_position}}"
+   "to": "{{to_bar_position}}",
+   "note": "the fourth slider takes the whole place to the tick; the first one keeps the beat that stood there"
   },
   {
    "do": "expect",

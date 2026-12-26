@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""plug-ins "text in window title" TRACK [add "MENU > PATH" [before NAME] | add-midi NAME | remove NAME | off NAME | on NAME | settings NAME | set NAME SETTING VALUE ... | preset NAME PATH | save-preset NAME PRESET [replace] | side-chain NAME PATH]
+"""plug-ins "text in window title" TRACK [add NAME|"MENU > PATH" [before NAME] | add-midi NAME | remove NAME | off NAME | on NAME | settings NAME | set NAME SETTING VALUE ... | preset NAME PATH | save-preset NAME PRESET [replace] | side-chain NAME PATH | copy NAME TO_TRACK | move NAME TO_TRACK]
 Lists what stands in a track's plug-in slots in the order of the sound (MIDI plug-ins, instrument, effects), or adds, removes or switches one off or on,
 lists a plug-in's own settings, or sets some of them, any number in one go: a number ("-30", "1.2 s"), a row of a list, or on and off.
 Where several settings have one name the list calls them Frequency#1, Frequency#2 and so on; so does SETTING.
 Loads a preset ("02 Keyboards > Piano") or chooses what a plug-in's side chain hears ("Internal", "Inst > Bass (Inst 2)", "Bus > Bus 3").
 save-preset keeps the settings as a preset of your own, which "preset NAME PRESET" loads on any track; one of that name stays as it is without "replace".
 Half a path is refused with the rows there are, so that is the way to look.
-"MENU > PATH" is the way through the slot's menu, such as "Dynamics > Compressor > Stereo". NAME is the full name or what the slot shows
+copy puts an effect with all its settings on another track, last in its row, and compares the settings; move also takes it off this one.
+What is added goes by its full name ("Space Designer") or, where several have that name or for another channel format, by "MENU > PATH", the way
+through the slot's menu ("Dynamics > Compressor > Dual Mono"). Elsewhere NAME is the full name or what the slot shows
 (Space Designer or Space D). A track or plug-in name that several have, or none, is refused with the names there are. Not saved."""
-import os, re, subprocess, sys
+import glob, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__)
 here = os.path.dirname(os.path.realpath(__file__)); hands = os.path.join(here, "../../../bin/hands")
 does = sys.argv[3] if len(sys.argv) > 3 else ""
-if does == "set" and not (len(sys.argv) >= 7 and len(sys.argv) % 2) or does != "set" and len(sys.argv) != {"preset": 6, "save-preset": 7 if sys.argv[-1] == "replace" else 6, "side-chain": 6, "add": 7 if len(sys.argv) == 7 and sys.argv[5] == "before" else 5, "add-midi": 5, "remove": 5, "off": 5, "on": 5, "settings": 5}.get(does, 3): sys.exit(__doc__)
+if does == "set" and not (len(sys.argv) >= 7 and len(sys.argv) % 2) or does != "set" and len(sys.argv) != {"preset": 6, "save-preset": 7 if sys.argv[-1] == "replace" else 6, "side-chain": 6, "copy": 6, "move": 6, "add": 7 if len(sys.argv) == 7 and sys.argv[5] == "before" else 5, "add-midi": 5, "remove": 5, "off": 5, "on": 5, "settings": 5}.get(does, 3): sys.exit(__doc__)
 project, track = sys.argv[1:3]
 def run(*words):
     out = subprocess.run([hands, "--app", "com.apple.logic10", *words], capture_output=True, text=True)
@@ -22,6 +24,24 @@ def run(*words):
         raise SystemExit("stopped: " + (why[0] if why else "\n".join(lines[-6:])))
     return out.stdout
 def recipe(name, /, **args): run("run", f"{here}/../recipes/{name}.json", "--project", project, *[w for k, v in args.items() for w in ("--arg", f"{k}={v}")])
+def add(track, number, name, before=None):
+    """Puts an effect on a track, by its way through the menu or by its name alone; there it comes in the track's own channel format."""
+    plug_in = ([p for p in name.split(" > ") if p not in ("*", "Stereo", "Dual Mono", "Mono", "Mono → Stereo", "Mono->Stereo")] or [name])[-1]
+    def put(path): recipe("insert-plug-in" if before else "add-plug-in", track=track, number=number, path=path, **({"before": before} if before else {}), plug_in=plug_in)
+    if " > " in name: return put(name)
+    try: put(f"* > {name} > Stereo")
+    except SystemExit as why:      # a mono track offers other formats: the first one listed
+        offers = re.search(r'has 0 rows called "Stereo" \(rows: ([^,)]+)', str(why))
+        if not offers: raise
+        put(f"* > {name} > {offers.group(1)}")
+def full_name(text):
+    """A plug-in's full name out of what `see` prints of its open window: the slot may show it shortened (Space D)."""
+    names = re.findall(r'^w0/\d+\s+StaticText =(.*) \(\S+ \S+\)$', text, re.M); title = re.search(r'^w0\s+Window "(.*)" \(', text, re.M)
+    names = [n for i, n in enumerate(names) if not (title and n == title.group(1) and i == len(names) - 1)]      # the last one is the window's title, the track's name
+    return names[0] if len(names) == 1 else None
+def table(): return settings(run("see", "--under", "w0", "--max", "5000"))
+def save_preset(track, shown, name, if_exists):
+    recipe("plug-in-preset-save", track=track, plug_in=full_name(run("see", "--under", "w0", "--max", "5000")) or shown, name=name, if_exists=if_exists)
 def strips(text):
     """[(name, path), ...] of the Mixer's strips from left to right, out of what `see` prints."""
     areas = [m.group(1) for m in re.finditer(r'^(\S+)\s+LayoutArea "Mixer"', text, re.M)]
@@ -68,16 +88,49 @@ if __name__ == "__main__":
     everyone = strips(run("see", "--max", "20000")); hits = [i for i, (n, _) in enumerate(everyone, 1) if n == track]
     if len(hits) != 1: sys.exit(f"{len(hits)} strips are called {track}. There are: " + ", ".join(n for n, _ in everyone))
     number, path = hits[0], everyone[hits[0] - 1][1]
-    def now():
+    def now(number=number, path=path):
         run("select", "--kind", "LayoutArea", "--name", "Mixer", "--in", "Group:Mixer", "--number", str(number), "--project", project)
         return slots(run("see", "--max", "20000"), path)
     there = now()
+    if does in ("copy", "move"):
+        to = sys.argv[5]; hits = [i for i, (n, _) in enumerate(everyone, 1) if n == to]; kept = "AbleHands copy"; this = pick(there, sys.argv[4])
+        if len(hits) != 1 or to == track: sys.exit(f"{len(hits)} other strips are called {to}. There are: " + ", ".join(n for n, _ in everyone if n != track))
+        home = os.path.expanduser("~"); files = lambda: glob.glob(f"{home}/Music/Audio Music Apps/Plug-In Settings/*/{kept}.*") + glob.glob(f"{home}/Library/Audio/Presets/*/*/{kept}.*")
+        def drop():
+            for f in files(): os.remove(f)
+        def opened(track, number, plug_in, act, wanted=None):
+            recipe("plug-in-open", track=track, number=number, plug_in=plug_in)
+            try: act(); return wanted() if wanted else table()
+            finally: recipe("plug-in-close", track=track)
+        if this in [n for n, _ in now(hits[0], everyone[hits[0] - 1][1])]: sys.exit(f"{to} has a {this} already")
+        now(); drop()
+        try:
+            was = []      # read before the panel shows: right after it the list is drawn anew and has gaps
+            opened(track, number, this, lambda: (was.extend(table()), save_preset(track, this, kept, "Cancel")))
+            if len(files()) != 1: sys.exit(f"the settings of {this} were not found where Logic keeps them; nothing was changed")
+            full = os.path.basename(os.path.dirname(files()[0]))
+            add(to, hits[0], full)
+            new = pick(now(hits[0], everyone[hits[0] - 1][1]), this)
+            plain = lambda rows: [r[:1] + r[3:] for r in rows]      # name, kind, value
+            def settled():      # the list is drawn anew when a preset is loaded: read until it is the other one's, three seconds at most
+                for _ in range(6):
+                    rows = table()
+                    if plain(rows) == plain(was): break
+                    time.sleep(0.5)
+                return rows
+            has = opened(to, hits[0], new, lambda: recipe("plug-in-preset", track=to, path=kept, preset=kept), settled)
+        finally: drop()
+        other = [f"{a[0]} {a[-2]} there, {b[-2]} here" for a, b in zip(plain(has), plain(was)) if a != b]
+        if len(has) != len(was) or other: sys.exit(f"{full} is on {to} now, but not all its settings are the same: " + "; ".join(other[:8]))
+        if dict(there)[this]: recipe("plug-in-bypass", track=to, number=hits[0], plug_in=new, state=1)
+        if does == "move": recipe("remove-plug-in", track=track, number=number, plug_in=this)
+        sys.exit(print(f"{full} with its {len(was)} settings is on {to}" + (f" and off {track}" if does == "move" else "")))
     if does in ("preset", "side-chain", "save-preset"):
         path = sys.argv[5]; last = path.split(" > ")[-1]; this = pick(there, sys.argv[4]); again = len(sys.argv) == 7
         if does == "save-preset" and last != path: sys.exit("a preset's name cannot hold \" > \"")
         recipe("plug-in-open", track=track, number=number, plug_in=this)
         try:
-            if does == "save-preset": recipe("plug-in-preset-save", track=track, plug_in=this, name=path, if_exists="Replace" if again else "Cancel")
+            if does == "save-preset": save_preset(track, this, path, "Replace" if again else "Cancel")
             else: recipe("plug-in-" + does, track=track, path=path, **{"preset" if does == "preset" else "shows": last})
         except SystemExit as why:
             if does == "save-preset" and not again and '"Save Setting"' in str(why): sys.exit(f"there is a preset {path} already and it was left as it is: say replace to write over it")
@@ -85,7 +138,7 @@ if __name__ == "__main__":
         finally: recipe("plug-in-close", track=track)
         sys.exit(print(f"{sys.argv[4]}: {last}"))
     if does in ("settings", "set"):
-        this = pick(there, sys.argv[4]); table = lambda: settings(run("see", "--under", "w0", "--max", "5000"))
+        this = pick(there, sys.argv[4])
         recipe("plug-in-open", track=track, number=number, plug_in=this)
         try:       # the window stops everything else in Logic, so it is closed whatever happens
             every = table()
@@ -105,7 +158,7 @@ if __name__ == "__main__":
     if does:
         name = sys.argv[4]
         if does == "add-midi": recipe("add-midi-plug-in", track=track, number=number, path=name, plug_in=name)
-        elif does == "add": recipe("insert-plug-in" if len(sys.argv) == 7 else "add-plug-in", track=track, number=number, path=name, **({"before": pick(there, sys.argv[6])} if len(sys.argv) == 7 else {}), plug_in=([p for p in name.split(" > ") if p not in ("Stereo", "Dual Mono", "Mono", "Mono → Stereo", "Mono->Stereo")] or [name])[-1])
+        elif does == "add": add(track, number, name, pick(there, sys.argv[6]) if len(sys.argv) == 7 else None)
         elif does == "remove": recipe("remove-plug-in", track=track, number=number, plug_in=pick(there, name))
         else: recipe("plug-in-bypass", track=track, number=number, plug_in=pick(there, name), state=int(does == "off"))
         there = now()

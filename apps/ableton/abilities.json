@@ -31,7 +31,7 @@
    ["Put tracks into a named group, take one apart, fold it", ["group-tracks", "ask:groups"]],
    ["Layer several instruments on one track, set each layer's volume and pan, and take one out onto its own track again", ["ask:layers"]],
    ["Let one track duck another: point a Compressor's side chain at a track, or at one pad of its drum kit", ["sidechain", "ask:sidechain"]],
-   ["Move a device along its track or to another one, with its settings", ["ask:move_device"]],
+   ["Move or copy a device along its track or to another one, with its settings", ["ask:move_device"]],
    ["Read how loud each track is and how hard the audio engine works", ["ask:meters", "ask:load"]]
   ]},
   {"group": "Tracks, clips and notes", "items": [
@@ -39,7 +39,7 @@
     ["Make, rename, duplicate and delete tracks", ["ask:new", "ask:rename", "ask:duplicate", "ask:delete"]],
    ["Choose where a track's signal comes from and goes", ["ask:route", "ask:monitor", "ask:arm"]],
    ["Write notes into a clip or the Arrangement", ["ask:clip", "ask:arrange"]],
-   ["Read, quantize and transpose the notes of a clip; make them louder, softer, earlier or later, or one velocity for all; give them a swing, make them shorter or legato, their velocities closer together or further apart; a velocity ramp, a loudest velocity, upside down, back to front; all of it also for one stretch", ["ask:notes", "ask:edit"]],
+   ["Read, quantize and transpose the notes of a clip; make them louder, softer, earlier or later, or one velocity for all; give them a swing, make them shorter or legato, their velocities closer together or further apart; loosen them a little by chance; a velocity ramp, a loudest velocity, upside down, back to front; all of it also for one stretch", ["ask:notes", "ask:edit"]],
    ["Read all notes back out of the Arrangement, with edits made in Live", ["read-notes"]],
    ["Draw a control's changes over a Session clip", ["ask:automate", "ask:automated"]],
    ["Copy a Session clip into the Arrangement", ["ask:place"]],
@@ -52,7 +52,7 @@
     ["Fade between two sets of tracks with the crossfader", ["ask:crossfade"]],
    ["Put one pad of a Drum Rack on a track of its own, with its sound and its notes", ["ask:pad_to_track"]],
    ["Split a track at a note (left hand, right hand), or give every note or drum pad a track, all with the same sound", ["ask:split"]],
-   ["Bring a recording to a peak level, cut the silence out of it, fade it in and out, or play it backwards", ["clip-audio"]],
+   ["Bring a recording to a peak level, cut the silence out of it, fade it in and out, make it longer or shorter at the same pitch, or play it backwards", ["clip-audio"]],
    ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],
    ["Set a clip's colour, launch mode and launch quantization", ["ask:clipset"]],
    ["Add, start, keep and remove scenes", ["ask:scenes"]]

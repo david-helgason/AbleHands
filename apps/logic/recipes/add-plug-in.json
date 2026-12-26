@@ -1,7 +1,7 @@
 {
  "name": "Put a plug-in on a track",
  "risk": "changes",
- "what": "Adds an audio plug-in to track 'track' (its strip is number 'number'), checks in the window it opens that it is 'plug_in' (its full name, such as Compressor), and closes that window. 'path' is its place in the slot's menu down to the channel format: Dynamics > Compressor > Stereo. It goes after the last plug-in, or into an empty slot left between two.",
+ "what": "Adds an audio plug-in to track 'track' (its strip is number 'number'), checks in the window it opens that it is 'plug_in' (its full name, such as Compressor), and closes that window. 'path' is its place in the slot's menu down to the channel format: Dynamics > Compressor > Stereo, or * > Compressor > Stereo when its category is not known. It goes after the last plug-in, or into an empty slot left between two.",
  "needs": [
   "track",
   "number",

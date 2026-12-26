@@ -9,7 +9,7 @@
  "check": [
   "2 <= bar"
  ],
- "unsettled": "Seen on Logic 13.0.1. project-end works out a bar's place for 4/4 and does not fit a song with such changes.",
+ "unsettled": "Seen on Logic 13.0.1. project-end, region-velocity-ramp and region-reverse work out a bar's place from one time signature and stop in a song with such changes.",
  "verified": [
   {
    "app": "13.0.1",

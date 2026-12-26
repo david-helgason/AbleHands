@@ -8,7 +8,7 @@
  "check": [
   "2 <= bar"
  ],
- "unsettled": "Seen on Logic 13.0.1. Only for a song that is in 4/4 up to that bar: the ruler counts in ticks, not bars. Other signatures on the way are noticed at the end, when the end has been moved already. The transport display must show the time signature (its Beats & Project and Custom modes do).",
+ "unsettled": "Seen on Logic 13.0.1, in 4/4, 3/4 and 7/8. Only for a song that keeps one time signature up to that bar: the ruler counts in ticks, not bars. Changes on the way are noticed at the end, when the end has been moved already. The transport display must show the time signature (its Beats & Project and Custom modes do).",
  "verified": [
   {
    "app": "13.0.1",
@@ -20,11 +20,10 @@
   {
    "do": "expect",
    "timeout": 0,
-   "note": "only a project in 4/4: the ruler's number for a bar is worked out for that",
+   "note": "the ruler's number for a bar is worked out from the time signature shown here",
    "find": {
     "kind": "PopUpButton",
     "name": "Time Signature",
-    "value": "4/4",
     "in": [
      {
       "kind": "Toolbar",
@@ -70,7 +69,7 @@
   },
   {
    "do": "expect",
-   "note": "the end is at another bar: the song has other time signatures than 4/4 before it. Take it from there by hand",
+   "note": "the end is at another bar: the song changes its time signature before it. Take it from there by hand",
    "find": {
     "kind": "ValueIndicator",
     "name": "Playhead thumb",

@@ -29,12 +29,12 @@ Questions ("ask"):
   explore code=PYTHON          learning only, and only while a marker file exists (see below)
   play / stop / tempo bpm=N
 """
-import json, os, re, socket
+import json, os, random, re, socket
 
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 76
+VERSION = 79
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -310,11 +310,15 @@ class AbleHands(ControlSurface):
             if c.is_midi_clip: return no("the clip at beat %g holds notes, not a recording" % start)
             if c.looping and long > c.loop_end - c.loop_start + 0.0001: return no("%s repeats its loop" % (c.name or "the clip"))
             if c.has_envelopes: return no("%s changes controls over time, which the new clip would lose" % (c.name or "the clip"))
-            if "path" in q:         # first question: the new clip is made in an empty Session slot; an unwarped one far out in the Arrangement, since in a slot Live reckons its length wrong
-                path = q["path"]; free = next((i for i, s in enumerate(t.clip_slots) if not s.has_clip), None)
+            f = float(q["long"]) / long if "long" in q else 1.0      # long=BEATS: the new clip takes that many, its warp markers in proportion
+            if f <= 0: return no("long is a number of beats above 0")
+            way = in_way(t, start, start + long * f, (c,)) if f > 1 else []
+            if way and not q.get("over"): return no("in the way there: %s; give over=true to write over it" % ", ".join(way))
+            if "path" in q or ("long" in q and "slot" not in q):         # first question: the new clip is made in an empty Session slot; an unwarped one far out in the Arrangement, since in a slot Live reckons its length wrong
+                path = q.get("path") or c.file_path; free = next((i for i, s in enumerate(t.clip_slots) if not s.has_clip), None)
                 if not os.path.isfile(path): return no("no file at %s" % path)
                 def same_look(n): n.gain = c.gain; n.pitch_coarse = c.pitch_coarse; n.pitch_fine = c.pitch_fine; n.name = c.name; n.color_index = c.color_index; n.muted = c.muted
-                if not c.warping:
+                if not c.warping and "long" not in q:
                     far = max(song.last_event_time, end) + 64.0; n = t.create_audio_clip(path, far); n.warping = False
                     if abs(n.sample_length / float(n.sample_rate) - c.sample_length / float(c.sample_rate)) > 0.01: t.delete_clip(n); return no("the file is not as long as the clip's own")
                     n.loop_end = c.loop_end; n.loop_start = c.loop_start; same_look(n)
@@ -324,10 +328,12 @@ class AbleHands(ControlSurface):
                 slot = t.clip_slots[free]; slot.create_audio_clip(path); n = slot.clip; why = None
                 if abs(n.sample_length / float(n.sample_rate) - c.sample_length / float(c.sample_rate)) > 0.01: why = "the file is not as long as the clip's own"
                 else:
-                    points = [[m.sample_time, m.beat_time] for m in c.warp_markers if m.sample_time <= n.sample_length / float(n.sample_rate)]
+                    seconds = n.sample_length / float(n.sample_rate)
+                    points = [[m.sample_time, m.beat_time * f] for m in c.warp_markers if m.sample_time <= seconds] if c.warping else [[0.0, 0.0], [seconds, seconds * long * f / (c.loop_end - c.loop_start)]]
                     why = self._answer({"ask": "warp", "track": t.name, "slot": free, "points": points}).get("why")
                 if why: slot.delete_clip(); return no(why)
-                n.warping = True; n.warp_mode = c.warp_mode; first, last = c.start_marker, c.start_marker + long; n.looping = False
+                n.warping = True; n.looping = False; first = c.start_marker * f if c.warping else c.loop_start * long * f / (c.loop_end - c.loop_start); last = first + long * f
+                if c.warping: n.warp_mode = c.warp_mode
                 if last > n.loop_start: n.loop_end = last; n.loop_start = first
                 else: n.loop_start = first; n.loop_end = last
                 n.start_marker = first; n.end_marker = last; same_look(n)
@@ -337,11 +343,13 @@ class AbleHands(ControlSurface):
             else: slot = t.clip_slots[int(q["slot"])]; n = slot.clip; gone = slot.delete_clip      # second question, a moment later, when Live has reckoned the new clip's length: it takes the old one's place
             if n is None or n.is_midi_clip: return no("no recording waits there")
             path, before, got, much = n.file_path, self._places(c), self._places(n), n.length
-            same = abs(much - long) < 0.01 and len(got) == len(before) and all(abs(x[1] - y[1]) < 0.01 for x, y in zip(got[:-1], before[:-1]))
-            if same: t.duplicate_clip_to_arrangement(n, start)
+            same = abs(much - long * f) < 0.01 and len(got) == len(before) and all(abs(x[1] - y[1]) < 0.01 for x, y in zip(got[:-1], before[:-1]))
+            if same:
+                if f < 1: t.delete_clip(c)      # its end would be left standing behind the shorter one
+                t.duplicate_clip_to_arrangement(n, start)
             gone()
-            if not same: return no("Live would play the new file for %g beats, or at other places, not as the clip's own over %g: nothing changed" % (much, long))
-            return {"ok": True, "file": path}
+            if not same: return no("Live would play the new file for %g beats, or at other places, not as the clip's own over %g: nothing changed" % (much, long * f))
+            return {"ok": True, "file": path, "long": round(long * f, 4)}
         if do == "stretch":
             new_long = float(q["long"]); f = new_long / long
             if not c.is_midi_clip: return no("%s is a recording: only MIDI clips are stretched" % (c.name or "the clip"))
@@ -859,6 +867,8 @@ class AbleHands(ControlSurface):
               "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "split": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
+    LOOSE = {"time": 1.0, "velocity": 126.0, "length": 0.9}      # humanize's parts, and the most each may be
+
     def _reshape(self, notes, q, begin, stop):      # what ask edit does to the notes of a clip, in this order; begin and stop are the ends of the stretch
         for n in notes:
             if "transpose" in q: n.pitch = max(0, min(127, n.pitch + int(q["transpose"])))
@@ -885,6 +895,12 @@ class AbleHands(ControlSurface):
                 own = min([m.start_time for m in notes if m.pitch == n.pitch and m.start_time > n.start_time + 0.0001] or [float("inf")])
                 want = after - n.start_time if q["length"] == "legato" else n.duration * float(q["length"])
                 if want > 0: n.duration = max(0.001, min(want, own - n.start_time))
+        if "humanize" in q:      # every note by itself, evenly spread; the same seed gives the same again
+            loose = q["humanize"]; chance = random.Random(loose.get("seed")); by = lambda key: chance.uniform(-1, 1) * float(loose.get(key, 0))
+            first, last = begin + float(q.get("shift", 0)), stop + float(q.get("shift", 0)) - 0.001
+            for n in sorted(notes, key=lambda n: (n.start_time, n.pitch)):
+                at = n.start_time + by("time"); n.start_time = max(first, min(last, at)) if first <= n.start_time <= last else max(0.0, at)      # what is in the stretch stays there
+                n.velocity = max(1.0, min(127.0, n.velocity + by("velocity"))); n.duration = max(0.001, n.duration * (1 + by("length")))
 
     def _hands_off(self, q):
         """Why a question may not be carried out: it would change a track the user has marked as theirs. None when it may. anyway=true passes: for the user's own
@@ -1160,14 +1176,14 @@ class AbleHands(ControlSurface):
         return answer
 
     YESNO = ("on", "off", "do", "loop", "metronome", "punch_in", "punch_out", "overdub", "reenable", "delete", "clear", "stop", "all", "fire", "replace", "over",
-             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted", "anyway")
+             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted", "anyway", "each", "copy")
 
     def _wrong(self, q):
         """What is wrong with the form of a question, or None. Text like "off" counts as yes in Python: it becomes what it says, anything else is refused."""
         inner = q["set"] if isinstance(q.get("set"), dict) and q.get("ask") == "clipset" else {}
         for place in (q, inner):
             for key in self.YESNO:
-                if key == "fire" and q.get("ask") == "scenes": continue      # there it is a scene's name
+                if (key, q.get("ask")) in (("fire", "scenes"), ("copy", "groove")): continue      # there it is a name
                 if isinstance(place.get(key), str):
                     word = place[key].strip().lower()
                     if word in ("true", "on", "yes", "1"): place[key] = True
@@ -1783,7 +1799,7 @@ class AbleHands(ControlSurface):
             # act=set at=BEAT set={name, color 0..69, groove (one of the pool, cannot be taken off), and for a recording gain (dB), transpose (semitones), detune (cents), warp_mode}; without set, says how they are (a recording also
             # with its file and places: [beat, second in the file]); act=keep at=BEAT parts=[[from, to], ...] leaves only these parts of a clip, each at its place;
             # act=refile at=BEAT path=/full/path gives "slot" or "copy_at"; a moment later act=refile at=BEAT with that slot= or copy_at= lets a recording's clip play that other file, just as long, with all its
-            # settings and warp markers (clip-audio fade uses it)
+            # settings and warp markers (clip-audio fade uses it). long=BEATS in both questions, path or not, makes it that long, at the same pitch (clip-audio stretch)
         if ask == "unused": return self._unused(q)   # tracks without any clip: lists them; delete=[NAMES] deletes those of them, and refuses a track that holds a clip
         if ask == "warp":         # pins a recording to the grid: track=NAME [slot=0] points=[[seconds in the file, beat], ...]; without points, reads. The clip then starts at the first
             # beat, unlooped
@@ -1902,19 +1918,31 @@ class AbleHands(ControlSurface):
         if ask == "versions": return self._versions(q)   # several versions of a MIDI track's part, kept on Live's take lanes, which make no sound: track=NAME lists them, and
             # says which one the track plays now. keep=NAME puts what the track has in the Arrangement on a new lane of that name; use=NAME puts a kept version back on the
             # track. What the track plays must be kept before another version replaces it; drop=true lets it go. A script cannot delete a lane: do that in Live
-        if ask == "move_device":   # a device to another place, with its settings: track=NAME device=N|NAME [to_track=NAME] [at=N, 0 is first; without it the last place]
+        if ask == "move_device":   # a device to another place, with its settings: track=NAME device=N|NAME [to_track=NAME] [at=N, 0 is first; without it the last place].
+            # copy=true leaves the device where it is and brings a copy (within one track: right behind it, unless at says otherwise)
             t = self._named(q["track"]); target = self._named(q["to_track"]) if q.get("to_track") else t
             if t is None or target is None: return {"ok": False, "why": "no track called %s" % (q["track"] if t is None else q["to_track"])}
             names = [d.name for d in t.devices]; which = q["device"]; found = [i for i, n in enumerate(names) if (i == which if isinstance(which, int) else n == which)]
             if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": names}
-            d = t.devices[found[0]]; other = [x for x in target.devices if x != d]
+            d = t.devices[found[0]]; copy = bool(q.get("copy")); other = [x for x in target.devices if copy or x != d]
             if d.type == 1 and target != t:
                 if not target.has_midi_input: return {"ok": False, "why": "%s is an instrument, and %s takes no notes" % (d.name, self._called(target))}
                 if any(x.type == 1 for x in other): return {"ok": False, "why": "%s already has an instrument" % self._called(target)}
             if d.type == 4 and not target.has_midi_input: return {"ok": False, "why": "%s works on notes, and %s takes none" % (d.name, self._called(target))}
-            at = int(q.get("at", len(other)))
+            if copy and target == t and d.type == 1: return {"ok": False, "why": "%s is an instrument, and a track has only one: layers puts several together" % d.name}
+            at = int(q.get("at", found[0] + 1 if copy and target == t else len(other)))
             if not 0 <= at <= len(other): return {"ok": False, "why": "at is 0 to %d" % len(other)}
-            self.song().move_device(d, target, at + (1 if target == t and at > found[0] else 0))
+            twin = None
+            if copy and d.type == 1:      # Live copies no instrument by itself, only with its track: that copy goes again
+                song = self.song(); song.duplicate_track(next(i for i, x in enumerate(song.tracks) if x == t)); twin = song.tracks[next(i for i, x in enumerate(song.tracks) if x == t) + 1]
+                d = twin.devices[found[0]]
+            elif copy:
+                before = list(t.devices); t.duplicate_device(found[0]); new = [(i, x) for i, x in enumerate(t.devices) if x not in before]
+                if len(new) != 1: return {"ok": False, "why": "Live made %d copies of %s" % (len(new), d.name), "devices": [x.name for x in t.devices]}
+                found, d = [new[0][0]], new[0][1]
+            try: self.song().move_device(d, target, at + (1 if target == t and at > found[0] else 0))
+            finally:
+                if twin is not None: song.delete_track(next(i for i, x in enumerate(song.tracks) if x == twin))
             r = {"ok": True, "devices": [x.name for x in t.devices]}
             return r if target == t else dict(r, to_devices=[x.name for x in target.devices])
         if ask == "sampler": return self._sampler(q)   # a recording to be played by notes, in Live's Simpler: track=NAME path=/full/path. A new track of that name is made;
@@ -1937,7 +1965,7 @@ class AbleHands(ControlSurface):
             # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=).
             # Also fix=VELOCITY (one for all), ramp=[FIRST, LAST] (velocities in a line from from= to to=), spread=FACTOR (velocities further from 64, or closer below 1), limit=VELOCITY (none louder), swing=PERCENT with quantize
             # (every second place of the grid that far between its neighbors: 50 straight, 67 triplets), length=FACTOR or "legato" (up to the next note), flip=PITCH (upside down around it), reverse=true
-            # (back to front). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity
+            # (back to front), humanize={time: BEATS, velocity: NUMBER, length: 0..0.9, seed: N} (each note up to that far off, by chance, to both sides). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             clips = [("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips]
@@ -1965,11 +1993,15 @@ class AbleHands(ControlSurface):
             for key in ("fix", "limit"):
                 if key in q and not 1 <= float(q[key]) <= 127: return {"ok": False, "why": "%s is a velocity, 1 to 127" % key}
             if "ramp" in q and (not isinstance(q["ramp"], list) or len(q["ramp"]) != 2 or not all(1 <= float(v) <= 127 for v in q["ramp"])): return {"ok": False, "why": "ramp is [first, last], two velocities from 1 to 127"}
-            lost = 0; changes = [k for k in ("transpose", "quantize", "velocity", "louder", "shift", "fix", "ramp", "limit", "flip", "reverse", "spread", "length") if k in q and q[k] is not False]
+            lost = 0; changes = [k for k in ("transpose", "quantize", "velocity", "louder", "shift", "fix", "ramp", "limit", "flip", "reverse", "spread", "length", "humanize") if k in q and q[k] is not False]
             if "quantize" in q and float(q["quantize"]) <= 0: return {"ok": False, "why": "quantize is a grid in beats, above 0"}
             if "swing" in q and ("quantize" not in q or not 1 <= float(q["swing"]) <= 99): return {"ok": False, "why": "swing goes with quantize, 1 to 99: 50 is straight"}
             if "spread" in q and float(q["spread"]) < 0: return {"ok": False, "why": "spread is a factor from 0"}
             if "length" in q and q["length"] != "legato" and not (isinstance(q["length"], (int, float)) and q["length"] > 0): return {"ok": False, "why": "length is a factor above 0, or \"legato\""}
+            if "humanize" in q:
+                loose = q["humanize"]; wrong = "humanize is {time: beats up to 1, velocity: up to 126, length: a part up to 0.9, seed: a whole number}, at least one of the first three"
+                if not isinstance(loose, dict) or not set(loose) & set(self.LOOSE) or set(loose) - set(self.LOOSE) - {"seed"}: return {"ok": False, "why": wrong}
+                if any(not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= self.LOOSE.get(k, float("inf")) for k, v in loose.items()): return {"ok": False, "why": wrong}
             every = read(c); found = [n for n in every if not ("from" in q or "to" in q or q.get("reverse")) or begin - 0.0001 <= n.start_time < stop - 0.0001] if changes else []
             if ("from" in q or "to" in q) and changes and not found: return {"ok": False, "why": "no note begins there"}
             first = min(c.start_marker, c.loop_start) if c.looping else c.start_marker

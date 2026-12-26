@@ -1,0 +1,100 @@
+{
+ "name": "Loosen the notes of a region by chance",
+ "risk": "changes",
+ "what": "Moves every note of the MIDI region {{region}} on track number {{number}}, called {{track}}, by chance: its place by up to {{place_ticks}} ticks to either side, its velocity by up to {{velocity}}, its length by up to {{long_ticks}} ticks (Logic's Humanize; 240 ticks are a sixteenth, 0 leaves that part alone). The notes themselves change; Undo brings them back. Doing it again gives other values.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "place_ticks",
+  "velocity",
+  "long_ticks"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file.",
+ "check": [
+  "0 <= place_ticks",
+  "place_ticks <= 239",
+  "0 <= velocity",
+  "velocity <= 126",
+  "0 <= long_ticks",
+  "long_ticks <= 239"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"select-region": "dad0b7fa", "transform-go": "1612ccba", "transform-window": "f781f8a0"}}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 6,
+  "steps": [
+   {
+    "do": "close",
+    "only_if": {
+     "kind": "Window",
+     "name_has": "- Transform"
+    },
+    "find": {
+     "kind": "Window",
+     "name_has": "- Transform"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "use",
+   "block": "transform-window",
+   "with": {
+    "preset": "Humanize"
+   }
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "nth": 4,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{place_ticks_length}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "nth": 5,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{velocity}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "nth": 9,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{long_ticks_length}}"
+  },
+  {
+   "do": "use",
+   "block": "transform-go"
+  }
+ ]
+}

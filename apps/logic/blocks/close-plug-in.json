@@ -18,7 +18,9 @@
      }
     ]
    },
-   "to": "Editor"
+   "to": "Editor",
+   "if_there": true,
+   "note": "an Audio Unit calls that view by its own name: it is closed as a list, and shows the list the next time"
   },
   {
    "do": "close",

@@ -1,5 +1,18 @@
 # Changes
 
+## 0.3.162 (2026-12-26)
+
+- Logic: `plug-ins … copy NAME TO_TRACK` and `move NAME TO_TRACK` bring an effect with all its settings to another track, and compare the settings afterwards.
+- Logic: `plug-ins … add` takes a plug-in by its name alone, Audio Units and mono tracks included. In a recipe a menu path may start with `*`: any submenu.
+- Logic: `plug-ins … save-preset` works for a plug-in whose slot shows a shortened name (Space D), and an Audio Unit's window is closed properly.
+- Logic: `region-humanize` moves the notes of a region a little by chance: place, velocity and length.
+- Logic: `project-end`, `region-velocity-ramp` and `region-reverse` work in any time signature a song keeps throughout, not only in 4/4.
+- Recipes can use `{{X_length}}` for an argument X that ends in "ticks".
+- Ableton Live, control script 79: `clip-audio stretch TRACK BEAT` makes a recording longer or shorter at the same pitch.
+- Ableton Live, control script 78: `ask edit` with `humanize` loosens the notes of a clip by chance, in time, velocity and length; with a `seed` it does the same again.
+- Ableton Live, control script 77: `ask move_device` with `copy=true` brings a copy of a device, instruments included, and leaves the first where it is.
+- A menu step may say `"if_there": true`: a menu without that row is left as it was. Selecting a Mixer strip while Logic redraws the Mixer looks once more.
+
 ## 0.3.161 (2026-12-26)
 
 - Logic: `levels` lists the highest level every Mixer strip has reached, its fader, and what is muted, soloed or went over 0 dB; `--clear` sets the meters back. Works while Logic plays behind other windows.

@@ -60,7 +60,7 @@ def called(step, recipe_file):
 BUILT_IN = {"project", "home_folder", "next_track", "last_track"}
 def used(steps, recipe_file):
     """The arguments the steps ask for: their own, and those a recipe they run needs and is not given. ValueError says what is wrong."""
-    names = lambda x: {re.sub("_(position|on_ruler|last_tick)$", "", n) for n in re.findall(r"\{\{(\w+)\}\}", json.dumps(x))}
+    names = lambda x: {re.sub("_(position|on_ruler|last_tick|(?<=ticks_)length)$", "", n) for n in re.findall(r"\{\{(\w+)\}\}", json.dumps(x))}
     out = set()
     for s in steps:
         if s.get("do") == "each":

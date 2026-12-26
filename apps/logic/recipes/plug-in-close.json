@@ -6,7 +6,7 @@
   "track"
  ],
  "unsettled": "Seen on Logic 13.0.1.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"close-plug-in": "eaa3b42a"}}],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"close-plug-in": "62fd2476"}}],
  "steps": [
   {
    "do": "use",
