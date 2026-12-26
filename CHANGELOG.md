@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.167 (2026-12-26)
+
+- Ableton Live, control script 85: `automate --play` notices when playback, playhead, loop, recording or the control is touched meanwhile: it ends and says why, or sets the value right. In 0.3.166 it could then record over earlier bars, or never end. Corners of a line are exact.
+- Ableton Live: `import-midi --tempo --play` records the file's later tempo changes too.
+- Ableton Live: `live-save` and `live-open` no longer leave Live waiting at its question about a set from another version.
+- Measured on captured sound: tempo steps moved no click (24 of 24 within 0.1 ms); a volume ramp on Main within 0.1 dB of the control.
+
 ## 0.3.166 (2026-12-26)
 
 - Ableton Live, `automate --play`: some bars get a tempo of their own, or slow down or speed up, and Main or a return can be automated. Live plays the stretch once, out loud, while it is recorded. Taking it back needs as many undos as `undo_steps` says. Not tried on a group.

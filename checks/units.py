@@ -435,6 +435,37 @@ knob = SimpleNamespace(min=0.0, max=1.0, value=0.5, automation_state=0); asked =
 check("automation: points in order, now, held to until", asked(points=[[8, 1], [4, "now"]], until=10), ([[4.0, 0.5], [8.0, 1.0]], 10.0, None))
 check("automation: refused", [bool(asked(**q)[2]) for q in ({}, {"points": [[4, 1]]}, {"points": [[4, 1], [4, 0]]}, {"points": [[4, 2], [8, 0]]}, {"points": [[4, 1], [8, 1]], "until": 6}, {"points": [[4, 1], [8, 1]], "step": True}, {"points": [[0, 1], [901, 1]]})], [True] * 7)
 
+clock = [0.0]; ride = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_ride_on", "_ride_over", "_ride_from", "_between", time=SimpleNamespace(monotonic=lambda: clock[0]))
+class Riding:      # a control with what was given to it; gone: its device was deleted
+    def __init__(self): self.min, self.max, self.given, self.gone, self.again = 0.0, 1.0, [], False, 0
+    value = property(lambda self: self.given[-1], lambda self, v: self.given.append(v))
+    automation_state = property(lambda self: 1 / 0 if self.gone else 2)
+    def re_enable_automation(self): self.again += 1
+def ridden(points, end, happens=None, at_tick=20, step=0.2):
+    """Plays a ride by hand, a tick (0.1 s at 120 BPM) at a time; happens(song, control) comes in between."""
+    song = SimpleNamespace(is_playing=True, record_mode=True, loop=False, punch_out=True, tempo=120.0, current_song_time=points[0][0], tracks=[], loop_start=0.0, loop_length=4.0, punch_in=False, session_automation_record=True, midi_recording_quantization=0, start_time=0.0)
+    song.stop_playing = lambda: setattr(song, "is_playing", False); song.re_enabled = 0; p = Riding(); p.value = points[0][1]; ride.song = lambda: song
+    was = {k: getattr(song, k) for k in ("loop", "loop_start", "loop_length", "punch_in", "punch_out", "session_automation_record", "midi_recording_quantization")}
+    ride._riding = {"control": p, "pieces": [[points[0][0], end, points]], "was": was, "armed": [], "start": 0.0, "beat": 0.0, "waited": 0, "on": True, "done": 0, "begun": 1, "said": {}, "at": points[0][0], "bent": points[0][0], "clock": clock[0], "set": points[0][1]}
+    for n in range(200):
+        if not ride._riding: break
+        song.current_song_time += step; clock[0] += step / 2
+        if n == at_tick and happens: happens(song, p)
+        ride._ride_on()
+    return ride._rode, p
+line = [[0.0, 0.0], [8.0, 1.0], [16.0, 0.0]]
+told, p = ridden(line, 16.0); check("ride: whole, its corner recorded as itself", (told, max(p.given), p.given[-1]), ({"whole": True, "undo_steps": 2}, 1.0, 0.0))
+check("ride: the corner also when a tick comes late", max(ridden(line, 16.0, step=0.37)[1].given), 1.0)
+check("ride: ended from outside", [ridden(line, 16.0, h)[0].get("why") for h in (lambda s, p: setattr(s, "loop", True), lambda s, p: setattr(s, "record_mode", False), lambda s, p: setattr(s, "current_song_time", 1.0), lambda s, p: setattr(s, "current_song_time", 14.0), lambda s, p: setattr(s, "is_playing", False))],
+      ["the loop was switched on meanwhile", "recording was switched off meanwhile", "the playhead was moved meanwhile", "the playhead was moved meanwhile", "Live stopped before the end"])
+check("ride: ended early, the control goes back to its automation", ridden(line, 16.0, lambda s, p: setattr(s, "loop", True))[1].again, 1)
+told, p = ridden([[0.0, 0.5]], 8.0, lambda s, p: setattr(p, "value", 0.9)); check("ride: a hand on a held value", (told, p.given), ({"moved_by_hand": 4.2, "whole": True, "undo_steps": 2}, [0.5, 0.9, 0.5]))
+def lost(s, p): p.gone = True; s.is_playing = False
+check("ride: the control's device deleted", ridden(line, 16.0, lost)[0]["why"], "the control is gone: its device or track was deleted meanwhile")
+later = function("apps/ableton/commands/import-midi", "later_tempos")
+check("import-midi: later tempos, back at the first", later([[0, 100.0], [8, 140.0], [12, 80.0], [14, 80.0], [20, 100.0]], 2000.0, 2024.0), (["2008=140.0", "2012=80.0"], 2020.0))
+check("import-midi: later tempos, the last to the end; none", [later([[0, 100.0], [8, 90.5]], 0.0, 16.0), later([[0, 100.0]], 0.0, 16.0), later([[0, 100.0], [30, 90.0]], 0.0, 16.0)], [(["8=90.5"], 16.0), None, None])
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

@@ -19,7 +19,9 @@ plays the stretch once, out loud, and records the control as it moves. That is h
     automate Main Volume 200=now 216="-inf dB" --hold --play    fades the whole piece out for good
 It begins and ends on its beats exactly; with --step each value is a pass of its own. Afterwards the control goes back to what it was, with
 --hold it stays at the last value (not Tempo, nor a control that is automated already). "undo_steps" says how many undos take it back:
-take all of them, one alone can leave the control where the recording had it. One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
+take all of them, one alone can leave the control where the recording had it. Playback stopped, the playhead moved, the loop switched on or
+recording switched off meanwhile ends it: "why" says so, and "undo_steps" takes back what was recorded until then. A control moved by hand
+meanwhile is set right within a tenth of a second ("moved_by_hand" is the beat). One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
 import json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__, "--step", "--until", "--at", "--play", "--hold")
@@ -76,13 +78,14 @@ def main():
         while True:
             time.sleep(0.5); now = ask({"ask": "ride"})
             if not now["riding"]: break
-        if not now["last"]["whole"]: finish(1, why=now["last"]["why"], undo_steps=a["undo_steps"])
+        if not now["last"]["whole"]: finish(1, why=now["last"]["why"], undo_steps=now["last"]["undo_steps"])
     else:
         if "hold" in q: sys.exit("--hold goes with --play")
         a = ask(q)
     time.sleep(0.5)
     got = read(who, [p[0] if p[0] < a["to"] else p[0] - 0.01 for p in a["points"]])      # at the very end the control is back at what it was
     out = {k: v for k, v in a.items() if k != "ok"}; out["read"] = got
+    if "--play" in sys.argv and "moved_by_hand" in now["last"]: out["moved_by_hand"] = now["last"]["moved_by_hand"]
     off = [g for g, p in zip(got or [], a["points"]) if abs(g[1] - p[1]) > 0.02 * a["range"]]
     if off: finish(1, why="the control does not stand where it was drawn: a hand on it holds against automation until Re-Enable Automation (ask where reenable=true)" if a["overridden"] else "the control does not stand where it was drawn", **out)
     finish(0, **{k: v for k, v in out.items() if k not in ("range", "overridden", "riding", "passes")})

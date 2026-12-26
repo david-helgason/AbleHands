@@ -89,7 +89,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 
 ### Audio in and out
 
-- **Bring a MIDI file into the set, at a beat if you like: each part on a new track, or on the track you name**<br>[`import-midi`](commands/import-midi)
+- **Bring a MIDI file into the set, at a beat if you like: each part on a new track, or on the track you name; its tempo changes too**<br>[`import-midi`](commands/import-midi)
 - **Write all tracks, some of them or some bars to one MIDI file**<br>[`export-midi`](commands/export-midi)
 - **Turn a notes file or MIDI file into audio, with one file per seat if wanted**<br>[`render`](commands/render)
 - **Run Live's own export: WAV, AIFF or FLAC, any track**<br>[`export`](commands/export)

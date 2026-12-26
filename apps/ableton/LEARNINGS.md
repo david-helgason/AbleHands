@@ -119,6 +119,9 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **A track's meter in dB:** Live gives 0 to 1. Measured with a tone at 14 levels it is a straight line, 0.921 at 0 dB and 0.0132 for each dB, down to -35 dB at
   least; it ends at +6 dB. `output_meter_left` falls some 4 dB in a tenth of a second, `output_meter_level` holds the peak for about a second: read that one.
 - **To test a sound without hearing it,** set the track's output to "Sends Only", its sends being down: its meter still works.
+- **A set last saved by another version of Live** is not saved under its own name: Live asks for a new file ("Cancel" is the dialog's button 0). `live-save` and
+  `live-open` cancel that and say so. Seen on a set from Live 12.1; a set
+  this Live has saved itself does not bring it up.
 
 ## Automation and knobs
 
@@ -128,6 +131,12 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   on the way lands up to a tenth of a second late, so a step gets a recording of its own.
 - **A control without automation keeps its first recorded value ever after.** Recording half a beat of nearly its present value first makes it go back to that.
   The tempo always goes back by itself. Undoing one step of two can leave the control itself where the recording had it: Main could stay silent.
+- **How exact it sounds, measured on the captured audio of Main:** a tempo in steps moved no click at all (24 of 24 within 0.1 ms over three changes). Of
+  warped audio only the end was measured, right too. Sliding from 90 to 150 over 8 beats ends 5 ms late, and stays so. Main's fader and a Utility on Main came out within 0.1 dB of the control's
+  reading all along the line. The notes of armed tracks and the clips stay as they were. `ask levels` read the same peak for Main as the file holds.
+- **What a hand can do while it records:** a value moved by hand is recorded too and holds until the next change; the playhead put back records over what is before; with
+  the loop on, Live never arrives; with recording off, the control stays off its automation. The script notices each of them within a tick.
+- **A set can listen to itself:** an audio track with the input "Resampling", armed, monitoring Off, records Main. On a new track ask for the input a moment after making it: in the same call the list did not hold it yet.
 - **Recording writes automation unless Automation Arm is off,** and it is on by default. Every knob or mute changed while
   recording then replays forever. The `record` and `take` questions switch it off first.
 - **Automation in the Arrangement cannot be deleted by a script.** Deleting the clip leaves it, and so does a clip without

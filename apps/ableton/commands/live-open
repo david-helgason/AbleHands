@@ -42,6 +42,8 @@ for _ in range(60):
     if s and s.get("file") == path and (answered or state.get("file") != path or _ > 8): finish(0, "", path)
     d = ask({"ask": "dialog"}, "2")
     if d and d.get("open"):
+        if answered and "created with a version of Live that is either older" in str(d.get("message")):      # its two buttons: 0 Cancel, 1 a save panel
+            ask({"ask": "dialog", "press": 0}, "2"); finish(1, "the open set stays: another version of Live made it, and Live saves such a set only as a new file (live-save-as first, or --discard its changes)", path)
         if answered or not str(d.get("message", "")).startswith("Save changes to"): finish(1, "Live asks: " + str(d.get("message")), path)
         ask({"ask": "dialog", "press": 0 if "--discard" in sys.argv else 2}, "2"); answered = True
 finish(1, "Live did not open it", path)

@@ -29,12 +29,12 @@ Questions ("ask"):
   explore code=PYTHON          learning only, and only while a marker file exists (see below)
   play / stop / tempo bpm=N
 """
-import json, os, random, re, socket
+import json, os, random, re, socket, time
 
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 84
+VERSION = 85
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -121,6 +121,7 @@ class AbleHands(ControlSurface):
             try: step()
             except Exception as e:
                 self.log_message("AbleHands: queued step: %r" % e); del todo[:]
+                if getattr(self, "_riding", None): self._ride_over(repr(e))
         if not self._sock:
             return
         for _ in range(8):
@@ -926,7 +927,7 @@ class AbleHands(ControlSurface):
         if q.get("stop"):
             if now: self._ride_over("stopped by the question")
             return {"ok": True}
-        if "points" not in q: return {"ok": True, "riding": now is not None, "beat": song.current_song_time, "last": None if now else getattr(self, "_rode", None)}
+        if "points" not in q: return {"ok": True, "riding": now is not None or bool(getattr(self, "_todo", None)), "beat": song.current_song_time, "last": None if now else getattr(self, "_rode", None)}
         t = self._any_track(q["track"])
         if t is None: return no("no track called %s" % q["track"])
         if t != song.master_track and t not in list(song.return_tracks) and not t.is_foldable: return no("%s is a track: automate draws there without playing (arrangement=true)" % t.name)
@@ -941,12 +942,12 @@ class AbleHands(ControlSurface):
         if not q.get("hold") and not tempo and not int(p.automation_state):
             # A control without automation gets it with the first value recorded, and keeps that value ever after. So the first pass records, for half a beat, all but the value it has now.
             near = (p.max - p.min) * 1e-5; pieces.insert(0, [points[0][0], points[0][0] + 0.5, [[points[0][0], p.value - near if p.value - near >= p.min else p.value + near]]])
-        if now or getattr(self, "_take", None) or song.is_playing: return no("Live is already playing or recording")
+        if now or getattr(self, "_take", None) or getattr(self, "_todo", None) or song.is_playing: return no("Live is already playing or recording")
         if song.count_in_duration: return no("Live's count-in is on: switch it off first (the arrow beside the metronome)")
         if song.back_to_arranger: return no("Session clips have taken over from the Arrangement: give it back first (ask play arrangement=true, then stop)")
         was = {k: getattr(song, k) for k in ("loop", "loop_start", "loop_length", "punch_in", "punch_out", "session_automation_record", "midi_recording_quantization")}
         self._riding = {"control": p, "pieces": pieces, "was": was, "armed": [x for x in song.tracks if x.can_be_armed and x.arm], "start": song.start_time,
-                        "beat": song.current_song_time, "waited": 0, "on": False, "done": 0, "said": {"control": q["control"], "from": points[0][0], "to": end}}
+                        "beat": song.current_song_time, "waited": 0, "on": False, "done": 0, "begun": 0, "said": {"control": q["control"], "from": points[0][0], "to": end}}
         for x in self._riding["armed"]: x.arm = False
         song.loop = song.punch_in = False; song.session_automation_record = True
         self._ride_from()
@@ -959,7 +960,8 @@ class AbleHands(ControlSurface):
         song.loop_start = a; song.loop_length = b - a; song.punch_out = True; song.start_time = song.current_song_time = a
         def start():
             if self._riding is not r: return
-            song.record_mode = True; song.start_playing(); r["control"].value = points[0][1]; r["on"] = True      # all in one call: what is recorded begins on the beat, with this value
+            r["begun"] += 1; r["on"] = True; r["at"], r["bent"], r["clock"], r["set"] = a, a, time.monotonic(), points[0][1]
+            song.record_mode = True; song.start_playing(); r["control"].value = points[0][1]      # all in one call: what is recorded begins on the beat, with this value
         self._todo = [lambda: None, start]
 
     def _ride_on(self):      # each tick
@@ -967,10 +969,19 @@ class AbleHands(ControlSurface):
         if not r["on"]: return
         r["waited"] += 1
         if not song.is_playing: return self._ride_over("Live stopped before the end") if r["waited"] > 5 else None
-        at = song.current_song_time
+        at = song.current_song_time; clock = time.monotonic()
+        if at < r["at"] - 0.05 or at > r["at"] + 1 + (clock - r["clock"]) * song.tempo / 60: return self._ride_over("the playhead was moved meanwhile")
+        r["at"], r["clock"] = at, clock
         if at < b:
-            tick = song.tempo / 600.0      # in beats: a value holds until the next one, a tenth of a second on
-            if len(points) > 1 and at >= a: r["control"].value = points[-1][1] if at + tick >= b else self._between(points, at + tick / 2)
+            p = r["control"]; tick = song.tempo / 600.0      # in beats: a value holds until the next one, a tenth of a second on
+            if song.loop: return self._ride_over("the loop was switched on meanwhile")
+            if not song.record_mode: return self._ride_over("recording was switched off meanwhile")
+            if abs(p.value - r["set"]) > (p.max - p.min) * 1e-3:
+                p.value = r["set"]
+                if r["waited"] > 4: r["said"].setdefault("moved_by_hand", round(at, 1))      # before that it may still show what was drawn there earlier
+            if len(points) > 1 and at >= a:
+                bend = [v for x, v in points[1:-1] if r["bent"] < x <= at + tick]; r["bent"] = at + tick      # a corner is recorded as itself, else it would be cut
+                p.value = r["set"] = points[-1][1] if at + tick >= b else bend[-1] if bend else self._between(points, at + tick / 2)
             return
         song.stop_playing(); song.record_mode = False; song.punch_out = False; r["done"] += 1
         if r["done"] < len(r["pieces"]): self._ride_from()
@@ -980,9 +991,13 @@ class AbleHands(ControlSurface):
         song = self.song(); r, self._riding = self._riding, None
         if song.is_playing: song.stop_playing()
         song.record_mode = False
+        try:      # else it would stay off its automation, as if moved by hand
+            if why and int(r["control"].automation_state) == 2: r["control"].re_enable_automation()
+        except Exception: why = "the control is gone: its device or track was deleted meanwhile"
         for k in ("loop_start", "loop_length", "loop", "punch_in", "punch_out", "session_automation_record", "midi_recording_quantization"): setattr(song, k, r["was"][k])
-        for x in r["armed"]: x.arm = True
-        self._rode = dict(r["said"], whole=why is None, **({"why": why} if why else {}))
+        for x in r["armed"]:
+            if x in list(song.tracks): x.arm = True      # it may have been deleted meanwhile
+        self._rode = dict(r["said"], whole=why is None, undo_steps=2 * r["begun"], **({"why": why} if why else {}))
         self._todo = [lambda: None, lambda: (setattr(song, "start_time", r["start"]), setattr(song, "current_song_time", r["beat"]))]
 
     def _along(self, q):
@@ -1857,7 +1872,7 @@ class AbleHands(ControlSurface):
                     "scale": [keys[int(song.root_note)], str(song.scale_name)], "swing": song.swing_amount,
                     "loop_start": song.loop_start, "loop_length": song.loop_length, "length": song.song_length,
                     "last_event": getattr(song, "last_event_time", None),
-                    "signature": [song.signature_numerator, song.signature_denominator], "metronome": bool(song.metronome), "tempo": song.tempo,
+                    "signature": [song.signature_numerator, song.signature_denominator], "metronome": bool(song.metronome), "tempo": song.tempo, "tempo_automated": bool(int(song.master_track.mixer_device.song_tempo.automation_state)),
                     "punch_in": bool(song.punch_in), "punch_out": bool(song.punch_out), "overdub": bool(song.arrangement_overdub),
                     "count_in": int(song.count_in_duration), "automation_overridden": bool(song.re_enable_automation_enabled)}
         if ask in ("undo", "redo"):   # one step of Live's own undo history; without do=true only says whether there is one.
