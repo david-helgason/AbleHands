@@ -298,6 +298,9 @@ check("clip-audio: longer ones are cut", near(sounding(beeps, 0.1, -40, 0.15, 0,
 check("clip-audio: what is kept around never overlaps", near(sounding(beeps, 0.1, -40, 0.15, 0.15, 0.1)), [[0.35, 1.6]])
 check("clip-audio: all silent", sounding(beeps, 0.1, 0, 0.1, 0, 0), [])
 between = function("apps/ableton/commands/clip-audio", "between"); places = [[0, 0], [12, 4], [16, 8]]      # [beat, second]
+row = function("apps/ableton/commands/group-tracks", "row"); rows = ["Flute", "Oboe, Armed, Deactivated", "Oboe, short, Soloed", "Horn, muted"]; tracks = ["Flute", "Oboe", "Oboe, short", "Horn, muted"]
+check("group-tracks: a header row by its track, whatever Live adds to the name", [row(t, rows, tracks) for t in tracks], rows)
+check("group-tracks: no row of that track", row("Horn", rows, tracks), "Horn")
 fades = function("apps/ableton/commands/clip-audio", "faded")
 check("clip-audio: a fade in and out, both channels, the rest untouched", [round(v, 3) for v in fades([1.0] * 24, 2, 4, 0.5, 1.5, 2.0, 2.5)], [1, 1, 1, 1, 0, 0, .25, .25, .5, .5, .75, .75, 1, 1, 1, 1, .5, .5, 0, 0, 1, 1, 1, 1])
 check("clip-audio: no fade changes nothing", fades([0.3] * 8, 1, 4, 0, 0, 2, 2), [0.3] * 8)

@@ -12,7 +12,7 @@ that was sent somewhere else than Main keeps playing there, past the group: such
 menu through bin/hands: the screen must be unlocked, look-only off; Live stays behind. A group with
 "(yours)" in its name makes every track in it the user's. The set is left unsaved.
 One JSON line {"done", "group", "tracks"}; exit 0 done (or it was so already), 1 not, 2 Live or the script does not answer."""
-import json, os, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
 busy.options(__doc__, "--ungroup", "--fold", "--unfold")
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
@@ -46,9 +46,16 @@ def until(right, seconds=5):
         if time.time() > end: return None
         time.sleep(0.3)
 HEADER = ("pick", "--kind", "Row", "--in", "Outline:Track Headers", "--name")
+def row(track, shown, names):
+    """The name that this track's header row has now: Live adds what the track is, "Flute, Armed, Soloed, Deactivated". Another track's own name is never taken for that."""
+    mine = [r for r in shown if r == track or (r.startswith(track + ", ") and not any(len(n) > len(track) and (r == n or r.startswith(n + ", ")) for n in names))]
+    return mine[0] if len(mine) == 1 else track
+def header(track):
+    seen = subprocess.run([H, "see", "--max", "4000", "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60).stdout
+    return row(track, re.findall(r'^\S+  Row "(.*)"(?: =.*)?(?: \[| \(|$)', seen, re.M), [t["name"] for t in ask({"ask": "state"})["tracks"]])
 def alone(track):
     """The track selected by its header, with Live's keyboard there: only then does the Edit menu speak of tracks. Works in the Arrangement and the Session view."""
-    ask({"ask": "show", "track": track}); hands(*HEADER, track, "--keyboard")
+    ask({"ask": "show", "track": track}); hands(*HEADER, header(track), "--keyboard")
     return until(lambda g: g["selected"] == [track])
 if how:
     if name not in groups: finish(1, why="no group is called %s" % name)
@@ -78,7 +85,7 @@ def together():
     """Each track added to Live's selection and looked for there; now and then Live lets an earlier one go."""
     if not alone(order[0]): return False
     for i, t in enumerate(order[1:], 2):
-        hands(*HEADER, t, "--too")
+        hands(*HEADER, header(t), "--too")
         if not until(lambda g: g["selected"] == order[:i], 2): return False
     return True
 if not any(together() for _ in range(4)): finish(1, why="Live did not select those tracks together")

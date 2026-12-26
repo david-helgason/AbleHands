@@ -29,7 +29,8 @@ own clips) and back to In afterwards. Live's main volume plays no part: the reco
 before it. In real time the clips that lie on the instrument tracks, in the Arrangement and in Session
 slots, are REPLACED and not put back; with --fast they are only muted for the export and stay as they
 were. Tracks the user marked as theirs ("(yours)" in the name) are never replaced: with any in the set a
-render needs --fast, and "yours_not_heard" names them, since the file plays the notes given. A solo, a muted "Mix" and the loop are taken off for the render and put back ("set_aside" in the answer);
+render needs --fast, and "yours_not_heard" names them, since the file plays the notes given. A seat in a group is heard through it, with the group's
+fader and devices (the files of --seat-files are taken before the group). A solo, a muted "Mix" or group and the loop are taken off for the render and put back ("set_aside" in the answer);
 "all_silent" says that the file holds no sound. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
@@ -162,15 +163,20 @@ import atexit, signal
 def stopped(*_): raise SystemExit(3)            # a stop from outside (SIGTERM or SIGINT): put everything back
 signal.signal(signal.SIGTERM, stopped); signal.signal(signal.SIGINT, stopped)
 soloed = ask({"ask": "solo", "track": "Mix"}).get("soloed", []); mix_muted = bool(ask({"ask": "mute", "track": "Mix"}).get("mute")); looped = bool(ask({"ask": "where"}).get("loop"))
+quiet_groups = []; groups = ask({"ask": "groups"}).get("groups", []); above = {t: g["name"] for g in groups for t in g["tracks"]}
+for name in seats:           # a muted group silences the seats in it
+    while name in above:
+        name = above[name]
+        if name not in quiet_groups and ask({"ask": "mute", "track": name}).get("mute"): quiet_groups.append(name)
 def put_back():
     for name in soloed: ask({"ask": "solo", "track": name, "on": True})
-    if mix_muted: ask({"ask": "mute", "track": "Mix", "on": True})
+    for name in quiet_groups + ["Mix"] * mix_muted: ask({"ask": "mute", "track": name, "on": True})
     if looped: ask({"ask": "where", "loop": True})
 atexit.register(put_back)
 for name in soloed: ask({"ask": "solo", "track": name, "on": False})
-if mix_muted: ask({"ask": "mute", "track": "Mix", "on": False})
+for name in quiet_groups + ["Mix"] * mix_muted: ask({"ask": "mute", "track": name, "on": False})
 if looped: ask({"ask": "where", "loop": False})
-set_aside = ["solo on " + n for n in soloed] + ["Mix muted"] * mix_muted + ["loop"] * looped
+set_aside = ["solo on " + n for n in soloed] + [n + " muted" for n in quiet_groups + ["Mix"] * mix_muted] + ["loop"] * looped
 end = 0.0
 LEAD = 0.0 if fast else 3.0      # seconds of silence recorded before the music and cut off again: Live can lose the first second or two after it starts playing (seen on a busy Mac)
 shift = LEAD * tempo / 60.0

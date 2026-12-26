@@ -34,7 +34,7 @@ import json, os, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 71
+VERSION = 72
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -968,9 +968,11 @@ class AbleHands(ControlSurface):
         for seat in seats:
             t = self._named(seat)
             if t is None: missing.append(seat); continue
+            # A track that plays into its group stays there, so that the group's fader and devices go on counting: the group goes into the bus.
+            while t.is_grouped and t.output_routing_type.display_name == t.group_track.name: t = t.group_track; seat = self._called(t)
             if t.output_routing_type.display_name != name:
                 if self._route(t, "output_routing_type", name): did.append("%s plays into %s" % (seat, name))
-                else: missing.append(seat)
+                elif seat not in missing: missing.append(seat)
         return {"ok": True, "ready": not missing, "did": did, "why": ("not routed: " + ", ".join(missing)) if missing else ""}
 
     def _record(self, q):

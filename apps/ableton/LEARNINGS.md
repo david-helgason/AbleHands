@@ -75,6 +75,10 @@ were made are in `reference/`.
   the set's groove amount is 0. A script can give a clip another groove, not take it off.
 - **Live has no call for normalizing or for cutting out silence.** `clip-audio` measures the file itself; the script says where each beat of a clip lies in its
   file (its warp markers, a straight line between two), and `clips act=keep` leaves several parts of a clip in one undo step.
+- **A track's row in Live's header list is called by its state too:** "Flute, Armed, Soloed, Deactivated". A find by the plain name misses a muted
+  track; `group-tracks` looks the row's name up first.
+- **A group's last track cannot be deleted by script;** deleting the group takes it along.
+- **A seat in a group plays into "Mix" through its group:** `bus` sends the group there and leaves the seat. Export's file per track is taken before the group.
 - **Fades on a recording cannot be set by script, and Create Fade stays greyed for every selection a script can make.** `clip-audio fade` writes a
   faded copy of the file and lets the clip play that one (`clips act=refile`); the recording stays as it is, and 0 and 0 gives it back. Measured in a
   bounce: exact for unwarped clips and in the warp mode Complex. In the mode Beats a stretched clip repeats pieces of the file between two attacks,

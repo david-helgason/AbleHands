@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.157 (2026-12-26)
+
+- Ableton Live, control script 72: a render hears seats that stand in a group through the group, with its fader and devices, and leaves them playing into it. It used to send them past the group and leave them so.
+- `render` unmutes a muted group for the render and mutes it again; `set_aside` names it.
+- `group-tracks` also finds tracks that are muted, soloed or armed.
+
 ## 0.3.156 (2026-12-26)
 
 - Logic: `new-audio-track`; `import-audio` brings a recording in at a bar; `export-region` writes one region to an audio file.
