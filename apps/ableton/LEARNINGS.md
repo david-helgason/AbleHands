@@ -177,6 +177,8 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   copying it to an empty place far to the right, setting the copy's two ends, and copying that back.
 - **A recording that is not warped cannot be cut by a script:** the copy gets its whole length back. A clip that repeats its loop cannot either.
 - **Live never keeps two notes of one pitch at one place in a clip,** also after a quantize: nothing needs deleting as in Logic.
+- **Notes changed in one go do not get in each other's way:** a clip of repeated notes can be turned back to front with every note, its chance and its velocity
+  kept, as long as all are handed back to Live in one call. A note that hangs over the end of the stretch is cut there first.
 - **Capture with Live stopped changes the set's tempo:** 120 became 100.5. Read the tempo first if it matters. "could" stays
   true after music has been played, so it does not say that anything new is waiting.
 - **A new track offers its list of inputs a moment later,** so setting one up takes two passes.

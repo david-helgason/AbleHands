@@ -291,6 +291,16 @@ check("groups: one that holds the user's track is not deleted", [bool(live._hand
 song[3].name = "Cellos"; outer.name = "Strings (yours)"
 check("groups: a marked one takes in all it holds", [live._is_yours(t) for t in song], [True] * 4 + [False])
 check("groups: and guards it", [bool(live._hands_off({"ask": "volume", "track": n, "value": 1})) for n in ("Cellos", "Drums")], [True, False])
+from types import SimpleNamespace
+shaper = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_reshape")
+def shaped(notes, begin, stop, **q):
+    made = [SimpleNamespace(pitch=p, start_time=a, duration=d, velocity=v) for p, a, d, v in notes]; shaper._reshape(made, q, begin, stop)
+    return [[n.pitch, n.start_time, n.duration, n.velocity] for n in made]
+two = [[60, 0.0, 1.0, 100.0], [64, 2.0, 3.0, 50.0]]
+check("edit: back to front, what hangs over the end is cut", shaped(two, 0, 4, reverse=True), [[60, 3.0, 1.0, 100.0], [64, 0.0, 2.0, 50.0]])
+check("edit: a ramp goes by where a note begins", [n[3] for n in shaped(two, 0, 4, ramp=[40, 80])], [40, 60])
+check("edit: the limit comes last", [n[3] for n in shaped(two, 0, 4, louder=20, limit=90)], [90, 70])
+check("edit: upside down", [n[0] for n in shaped(two, 0, 4, flip=60)], [60, 56])
 sounding = function("apps/ableton/commands/clip-audio", "sounding"); beeps = [0.0] * 5 + [0.5] * 5 + [0.0] * 2 + [0.5] * 3 + [0.0] * 5      # a value every 0.1 s
 near = lambda parts: [[round(a, 3), round(b, 3)] for a, b in parts]
 check("clip-audio: short gaps stay", near(sounding(beeps, 0.1, -40, 0.3, 0, 0)), [[0.5, 1.5]])

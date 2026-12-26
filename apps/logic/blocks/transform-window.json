@@ -1,0 +1,63 @@
+{
+ "name": "Open MIDI Transform with a preset",
+ "what": "Opens the MIDI Transform window, which acts on the selected regions, and chooses the preset 'preset' there.",
+ "needs": [
+  "preset"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The project keeps the values last set in each preset, so every value that counts has to be set.",
+ "steps": [
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "Window > Open MIDI Transform",
+   "timeout": 2
+  },
+  {
+   "do": "wait",
+   "timeout": 5,
+   "find": {
+    "kind": "Button",
+    "name": "Select and Operate",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose",
+   "find": {
+    "kind": "MenuButton",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{preset}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "TextField",
+    "value": "{{preset}}",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   }
+  }
+ ]
+}

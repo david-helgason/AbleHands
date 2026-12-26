@@ -26,7 +26,7 @@
   },
   {
    "do": "menu",
-   "row": "File > Export > Regions as Audio Files…",
+   "row": "File > Export > Regions as Audio Files…|# Region as Audio File…|# Regions as Audio Files…",
    "timeout": 2
   },
   {

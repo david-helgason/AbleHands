@@ -2560,7 +2560,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.157"
+let toolVersion = "0.3.158"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2734,6 +2734,8 @@ func withOwnValues(_ given: [String: String], for file: String, _ run: Run) -> [
     for (key, value) in given where key.hasSuffix("bar") {
         if let bar = Int(value) {
             out[key + "_position"] = String((bar + 9) * 3840 * 4_294_967_296)
+            // {{X_last_tick}}: the last place before that bar, for a range that must not take what stands on it.
+            out[key + "_last_tick"] = String(((bar + 9) * 3840 - 1) * 4_294_967_296)
             // {{X_on_ruler}}: the same counted from bar 1, as the ruler's End Marker does.
             out[key + "_on_ruler"] = String((bar - 1) * 3840 * 4_294_967_296)
         }
@@ -2918,7 +2920,7 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
     let text = (String(data: data, encoding: .utf8) ?? "") + plainText(rawSteps)
     let listed = recipe["needs"] as? [String] ?? []
     let builtIn = ["project", "home_folder", "next_track", "last_track"]
-    let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !key.hasSuffix("_on_ruler") && !listed.contains(key) && !["", "_position", "_on_ruler"].contains { text.contains("{{\(key)\($0)}}") } }
+    let unused = arguments.keys.filter { key in !builtIn.contains(key) && !key.hasSuffix("_position") && !key.hasSuffix("_on_ruler") && !key.hasSuffix("_last_tick") && !listed.contains(key) && !["", "_position", "_on_ruler", "_last_tick"].contains { text.contains("{{\(key)\($0)}}") } }
     if !unused.isEmpty { fail("\(name): this recipe does not use \(unused.sorted().joined(separator: ", "))") }
     // A missing one would only be noticed at the step that uses it, with the earlier steps already done.
     let missing = listed.filter { arguments[$0] == nil }

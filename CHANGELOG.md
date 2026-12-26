@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.158 (2026-12-26)
+
+- Logic: `region-transform` (one velocity for all notes, a loudest one, transpose, upside down), `region-velocity-ramp` and `region-reverse`, through Logic's MIDI Transform window.
+- Logic: `export-region` also works once Logic has renamed its menu row to "1 Region as Audio File…".
+- Ableton Live, control script 73: the same changes to the notes of a clip (`ask edit` with `fix`, `ramp`, `limit`, `flip`, `reverse`), and `from`/`to` to change only the notes of a stretch.
+- Recipes can use `{{X_last_tick}}`, the last place before bar X.
+
 ## 0.3.157 (2026-12-26)
 
 - Ableton Live, control script 72: a render hears seats that stand in a group through the group, with its fader and devices, and leaves them playing into it. It used to send them past the group and leave them so.

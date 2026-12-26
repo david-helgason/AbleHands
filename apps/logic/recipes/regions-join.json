@@ -7,7 +7,7 @@
   "track"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1 with MIDI regions, and with audio regions cut from one file. Not tried: audio regions from different files.",
+ "unsettled": "Seen on Logic 13.0.1 with MIDI regions, and with audio regions cut from one file. Audio regions from different files become one new file, called after the first with \"merged\", silent where nothing stood (seen by a rendered file).",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd", "tracks-menu": "9ba75dfb"}}],
  "steps": [
   {

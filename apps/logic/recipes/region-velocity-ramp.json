@@ -1,0 +1,140 @@
+{
+ "name": "Let the notes of a region grow louder or softer",
+ "risk": "changes",
+ "what": "Gives the notes of the MIDI region {{region}} on track number {{number}}, called {{track}}, velocities that go in a straight line from {{from_velocity}} at the start of bar {{from_bar}} to {{to_velocity}} at the start of bar {{to_bar}}. A note exactly there takes part; the others outside these bars stay as they are. Undo brings the old ones back.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "from_bar",
+  "to_bar",
+  "from_velocity",
+  "to_velocity"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file. The bars are worked out for 4/4; in another signature it stops with nothing changed. Where no note stands in these bars it says done all the same.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"select-region": "dad0b7fa", "transform-go": "1612ccba", "transform-window": "f781f8a0"}}],
+ "check": [
+  "from_bar < to_bar"
+ ],
+ "if_it_fails": {
+  "from": 2,
+  "to": 9,
+  "steps": [
+   {
+    "do": "close",
+    "only_if": {
+     "kind": "Window",
+     "name_has": "- Transform"
+    },
+    "find": {
+     "kind": "Window",
+     "name_has": "- Transform"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "use",
+   "block": "transform-window",
+   "with": {
+    "preset": "Crescendo"
+   }
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{from_bar_position}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "nth": 5,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{to_bar_position}}"
+  },
+  {
+   "do": "expect",
+   "note": "the first bar",
+   "find": {
+    "kind": "Group",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ],
+    "name": "\t{{from_bar}}\t1\t1\t1"
+   }
+  },
+  {
+   "do": "expect",
+   "note": "the bar where it ends",
+   "find": {
+    "kind": "Group",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ],
+    "name": "\t{{to_bar}}\t1\t1\t1"
+   }
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "nth": 9,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{from_velocity}}"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "nth": 10,
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{to_velocity}}"
+  },
+  {
+   "do": "use",
+   "block": "transform-go"
+  }
+ ]
+}

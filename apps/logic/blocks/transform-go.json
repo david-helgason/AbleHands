@@ -1,0 +1,41 @@
+{
+ "name": "Do the MIDI Transform",
+ "what": "Presses Select and Operate in the open MIDI Transform window and closes the window. The proof is Logic's Undo row.",
+ "needs": [],
+ "steps": [
+  {
+   "do": "press",
+   "find": {
+    "kind": "Button",
+    "name": "Select and Operate",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   }
+  },
+  {
+   "do": "close",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Transform"
+   }
+  },
+  {
+   "do": "wait",
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name_has": "- Transform"
+   }
+  },
+  {
+   "do": "expect",
+   "note": "nothing was changed",
+   "row": "Edit > Undo Transform",
+   "is": "enabled"
+  }
+ ]
+}

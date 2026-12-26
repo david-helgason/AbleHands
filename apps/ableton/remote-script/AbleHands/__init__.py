@@ -34,7 +34,7 @@ import json, os, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 72
+VERSION = 73
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -773,6 +773,24 @@ class AbleHands(ControlSurface):
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
               "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
+
+    def _reshape(self, notes, q, begin, stop):      # what ask edit does to the notes of a clip, in this order; begin and stop are the ends of the stretch
+        for n in notes:
+            if "transpose" in q: n.pitch = max(0, min(127, n.pitch + int(q["transpose"])))
+            if "flip" in q: n.pitch = 2 * int(q["flip"]) - n.pitch
+            if "quantize" in q:
+                grid = float(q["quantize"]); target = round(n.start_time / grid) * grid
+                n.start_time = max(0.0, n.start_time + (target - n.start_time) * float(q.get("amount", 1.0)))
+            if q.get("reverse"):      # what sounds past the end is cut there first: turned around it would begin before the stretch
+                n.duration = min(n.duration, stop - n.start_time); n.start_time = begin + stop - n.start_time - n.duration
+            level = n.velocity
+            if "fix" in q: level = float(q["fix"])
+            if "ramp" in q: level = float(q["ramp"][0]) + (float(q["ramp"][1]) - float(q["ramp"][0])) * max(0.0, min(1.0, (n.start_time - begin) / (stop - begin)))
+            if "velocity" in q: level = level * float(q["velocity"])
+            if "louder" in q: level = level + float(q["louder"])
+            if "limit" in q: level = min(level, float(q["limit"]))
+            n.velocity = max(1.0, min(127.0, level))
+            if "shift" in q: n.start_time = n.start_time + float(q["shift"])
 
     def _hands_off(self, q):
         """Why a question may not be carried out: it would change a track the user has marked as theirs. None when it may. anyway=true passes: for the user's own
@@ -1813,7 +1831,9 @@ class AbleHands(ControlSurface):
             return {"ok": True}
         if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
             # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes.
-            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Notes keep their probability, velocity spread and release velocity
+            # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=).
+            # Also fix=VELOCITY (one for all), ramp=[FIRST, LAST] (velocities in a line from from= to to=), limit=VELOCITY (none louder), flip=PITCH (upside down around it), reverse=true
+            # (back to front). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             clips = [("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips]
@@ -1835,22 +1855,22 @@ class AbleHands(ControlSurface):
                 start, end = float(q["loop"][0]), float(q["loop"][1])
                 if end <= start: return {"ok": False, "why": "the loop's end must be after its start"}
             if "louder" in q and "velocity" in q: return {"ok": False, "why": "louder adds to every velocity, velocity multiplies: give one of them"}
-            first = min(c.start_marker, c.loop_start) if c.looping else c.start_marker
-            early = [n for n in read(c) if first - 0.0001 <= n.start_time < first - float(q.get("shift", 0)) - 0.0001]
-            if early: return {"ok": False, "why": "%d of its notes would begin before the clip does, and not sound" % len(early)}
-            lost = 0
+            whole = (c.loop_start, c.loop_end) if c.looping else (c.start_marker, c.end_marker)
+            begin, stop = float(q.get("from", whole[0])), float(q.get("to", whole[1]))
+            if stop <= begin: return {"ok": False, "why": "to must be after from"}
+            for key in ("fix", "limit"):
+                if key in q and not 1 <= float(q[key]) <= 127: return {"ok": False, "why": "%s is a velocity, 1 to 127" % key}
+            if "ramp" in q and (not isinstance(q["ramp"], list) or len(q["ramp"]) != 2 or not all(1 <= float(v) <= 127 for v in q["ramp"])): return {"ok": False, "why": "ramp is [first, last], two velocities from 1 to 127"}
+            lost = 0; changes = [k for k in ("transpose", "quantize", "velocity", "louder", "shift", "fix", "ramp", "limit", "flip", "reverse") if k in q and q[k] is not False]
             if "quantize" in q and float(q["quantize"]) <= 0: return {"ok": False, "why": "quantize is a grid in beats, above 0"}
-            if any(k in q for k in ("transpose", "quantize", "velocity", "louder", "shift")):
-                found = read(c)
-                for n in found:
-                    if "transpose" in q: n.pitch = max(0, min(127, n.pitch + int(q["transpose"])))
-                    if "velocity" in q: n.velocity = max(1.0, min(127.0, n.velocity * float(q["velocity"])))
-                    if "quantize" in q:
-                        grid = float(q["quantize"]); target = round(n.start_time / grid) * grid
-                        n.start_time = max(0.0, n.start_time + (target - n.start_time) * float(q.get("amount", 1.0)))
-                    if "louder" in q: n.velocity = max(1.0, min(127.0, n.velocity + float(q["louder"])))
-                    if "shift" in q: n.start_time = n.start_time + float(q["shift"])
-                before = len(found); c.apply_note_modifications(found); lost = before - len(read(c))      # Live keeps one of two notes of a pitch that come to start together
+            every = read(c); found = [n for n in every if not ("from" in q or "to" in q or q.get("reverse")) or begin - 0.0001 <= n.start_time < stop - 0.0001] if changes else []
+            if ("from" in q or "to" in q) and changes and not found: return {"ok": False, "why": "no note begins there"}
+            first = min(c.start_marker, c.loop_start) if c.looping else c.start_marker
+            early = [n for n in found if first - 0.0001 <= n.start_time < first - float(q.get("shift", 0)) - 0.0001]
+            if early: return {"ok": False, "why": "%d of its notes would begin before the clip does, and not sound" % len(early)}
+            if "flip" in q and any(not 0 <= 2 * int(q["flip"]) - n.pitch <= 127 for n in found): return {"ok": False, "why": "turned around %s some notes would be too high or too low" % q["flip"]}
+            if found:
+                self._reshape(found, q, begin, stop); c.apply_note_modifications(every); lost = len(every) - len(read(c))      # Live keeps one of two notes of a pitch that come to start together
             if q.get("double"): c.duplicate_loop()
             if "name" in q: c.name = q["name"]
             if "loop" in q:

@@ -1,0 +1,59 @@
+{
+ "name": "Change all notes of a region by one number",
+ "risk": "changes",
+ "what": "Runs a MIDI Transform preset that takes one number, on the MIDI region {{region}} on track number {{number}}, called {{track}}. {{preset}} is Fixed Velocity (every note gets velocity {{value}}), Velocity Limiter (none is louder than {{value}}), Transposition (by {{value}} semitones) or Reverse Pitch (turned upside down around note number {{value}}, 60 is C3). The notes themselves change; Undo brings them back.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "preset",
+  "value"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file. ",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"select-region": "dad0b7fa", "transform-go": "1612ccba", "transform-window": "f781f8a0"}}],
+ "if_it_fails": {
+  "from": 2,
+  "to": 4,
+  "steps": [
+   {
+    "do": "close",
+    "only_if": {
+     "kind": "Window",
+     "name_has": "- Transform"
+    },
+    "find": {
+     "kind": "Window",
+     "name_has": "- Transform"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "use",
+   "block": "transform-window"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Slider",
+    "in": [
+     {
+      "kind": "Window",
+      "name_has": "- Transform"
+     }
+    ]
+   },
+   "to": "{{value}}"
+  },
+  {
+   "do": "use",
+   "block": "transform-go"
+  }
+ ]
+}

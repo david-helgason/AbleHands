@@ -385,6 +385,10 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - The project's end is the ruler's "End Marker" (`project-end`): ticks from bar 1, times 2^32. Each set moves it one beat, about 0.1 ms each. It
   takes bar 20000, has no row in Undo, may stand inside a region, and an import that runs past it moves it. "Start Marker" refuses every value.
 - After a cut Logic leaves only the second part selected. An audio region's second part is called NAME.1, or counts on when the name ends in a number.
+- **The MIDI Transform window can be worked in full** (`region-transform`, `region-velocity-ramp`, `region-reverse`): its presets are the rows of the first
+  menu button, the numbers are sliders. The project keeps what was last set in a preset, so set every value that counts. "Inside" two places takes a note that
+  stands exactly on the second one: end one tick earlier. A place has four sliders with one value; the first moves it by bars, the fourth by ticks.
+- **Some File menu rows count what is selected:** "Regions as Audio Files…" becomes "1 Region as Audio File…" once the menu was opened. Give both names.
 - Joining audio pieces of one recording writes no new file: Logic shows the recording again from the first piece to the last, so what was deleted between
   them is heard again (measured on a bounce). To keep the gap, bounce the track instead.
 - Regions of 120 bars, and cuts far off the screen, work like short ones.

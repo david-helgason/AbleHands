@@ -47,6 +47,7 @@
    ["Move a region to another track and bar", ["move-region"]],
    ["Quantize, transpose, loop, mute or rename one region", ["region-quantize", "region-transpose", "region-loop", "rename-region"]],
    ["Transpose a region by any number of semitones; make it louder, softer, earlier or later as a whole; fine-tune a recording", ["region-number"]],
+   ["Change the notes themselves: one velocity for all, a loudest velocity, transpose, turn upside down or back to front, a velocity ramp between bars", ["region-transform", "region-velocity-ramp", "region-reverse"]],
    ["Fade a recording in and out, bring it to a peak or loudness, cut the silence out of it", ["region-fades", "region-normalize", "region-remove-silence"]],
    ["Split a recording into vocals, drums, bass, guitar, piano and the rest, or a drum recording into its pieces", ["stem-splitter"]],
    ["Put a recording through one plug-in into a new file, with its settings, tail and level", ["region-process"]],
