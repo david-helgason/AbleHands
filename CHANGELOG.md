@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.161 (2026-12-26)
+
+- Logic: `levels` lists the highest level every Mixer strip has reached, its fader, and what is muted, soloed or went over 0 dB; `--clear` sets the meters back. Works while Logic plays behind other windows.
+- Ableton Live, control script 76: `ask split` puts a track's notes below or above a note on a track of their own with the same sound, or gives every note or drum pad a track.
+- Ableton Live: `set-info SET.als --files` lists the samples, recordings, Max devices and packs a set needs, and what is missing on this Mac. Live need not run.
+
 ## 0.3.160 (2026-12-26)
 
 - Logic: `region-quantize-number` (swing, strength and range of a region's quantize), `region-groove-template` (the feel of one region for others), `region-dynamics` (velocities closer together or further apart, notes shorter or up to the next), `region-lock` (a region stays where it is).

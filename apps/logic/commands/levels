@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""levels "text in window title" [--clear]
+Lists every Mixer strip with the highest level it has reached since the meters were last cleared, in dB, its fader, and whether it is muted,
+soloed or went over 0 dB (CLIPPED). "silent" is a strip that has sounded nothing since then. Reads with Logic behind, also while it plays.
+--clear sets all the peaks back first: clear, play the passage, then read. A sound still dying away is counted again at once.
+Shows the Mixer if it is hidden. Not saved."""
+import os, re, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--clear")
+here = os.path.dirname(os.path.realpath(__file__)); hands = os.path.join(here, "../../../bin/hands")
+clear = "--clear" in sys.argv; words = [a for a in sys.argv[1:] if a != "--clear"]
+if len(words) != 1: sys.exit(__doc__)
+project = words[0]
+def run(*words):
+    out = subprocess.run([hands, "--app", "com.apple.logic10", *words], capture_output=True, text=True)
+    if out.returncode != 0: raise SystemExit("stopped: " + "\n".join((out.stdout + out.stderr).splitlines()[-6:]))
+    return out.stdout
+def mixer(text):
+    """The path of the Mixer's row of strips, or None while it is hidden (the Inspector's two strips are called Mixer too)."""
+    groups = re.findall(r'^(\S+)\s+Group "Mixer"', text, re.M)
+    return next((a for a in re.findall(r'^(\S+)\s+LayoutArea "Mixer"', text, re.M) if a.rsplit("/", 1)[0] in groups), None)
+def levels(text, area):      # a stereo strip with one side over says "mixed" in place of "signal clipping on"
+    """[(name, peak in dB or None, fader, [muted, soloed, CLIPPED]), ...] from left to right; a strip without a meter (Master) is left out."""
+    found = []
+    for m in re.finditer(r'^(%s/\d+)\s+LayoutItem "(.*)" ' % re.escape(area), text, re.M):
+        part = lambda what: re.search(r'^%s/\d+\s+%s' % (re.escape(m.group(1)), what), text, re.M)
+        meter, fader = part(r'Button "peak level meter(?:, (\S+) dB)?" =(.*?)(?: \[|  \(| \()'), part(r'TextField "volume fader level, (\S+) dB"')
+        if not meter: continue
+        states = [word for name, word in (("mute", "muted"), ("solo", "soloed")) if part(r'Button "%s" =on' % name)] + ["CLIPPED"] * (meter.group(2) != "signal clipping off")
+        found.append((m.group(2), meter.group(1) and float(meter.group(1)), fader and fader.group(1), states))
+    return found
+if __name__ == "__main__":
+    def look():
+        text = run("see", "--max", "20000"); return text, mixer(text)
+    titles = re.findall(r'^w\d+\s+Window "(.*)" \(', run("see", "--kind", "Window"), re.M)
+    if not any(project in t for t in titles): sys.exit(f"no window of Logic has {project} in its title. There are: " + (", ".join(titles) or "none"))
+    text, area = look()
+    if clear or not area:
+        other = busy.claim("logic", "levels")
+        if other: sys.exit(busy.words(other))
+    if not area:
+        run("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project); time.sleep(0.5)
+        text, area = look()
+        if not area: sys.exit("the Mixer does not show")
+    if clear:       # one strip's meter clears them all
+        run("press", "--in", "LayoutArea:Mixer", "--in", "Group:Mixer", "--kind", "Button", "--name-has", "peak level meter", "--nth", "1", "--project", project)
+        time.sleep(0.3); text, area = look()
+    there = levels(text, area)
+    if not there: sys.exit("no strips with a meter were read")
+    for name, peak, fader, states in there:
+        print(f"{'silent' if peak is None else format(peak, '.1f'):>7}  {name}  (fader {fader or '?'}" + "".join(", " + s for s in states) + ")")

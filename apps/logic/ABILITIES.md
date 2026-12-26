@@ -47,6 +47,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 146 recipes were run and checked. What
 - **Load a plug-in's preset; choose what its side chain listens to**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-preset`](recipes/plug-in-preset.json) · [`plug-in-side-chain`](recipes/plug-in-side-chain.json)
 - **Give an aux strip a track of its own, so that it can be renamed and automated**<br>[`aux-track`](recipes/aux-track.json)
 - **Send a whole track to a bus, to the main output or nowhere**<br>[`track-output`](recipes/track-output.json)
+- **Read the highest level every track has reached, see which went over 0 dB, and set the meters back**<br>[`levels`](commands/levels)
 - **Automate a track's volume, pan or sends, or a plug-in's setting, bar by bar and without playing**<br>[`automate`](commands/automate) · [`automate-plug-in`](recipes/automate-plug-in.json) · [`plug-in-touch`](recipes/plug-in-touch.json) · [`automation-show`](recipes/automation-show.json) · [`automation-point`](recipes/automation-point.json) · [`automation-read`](recipes/automation-read.json) · [`automation-hide`](recipes/automation-hide.json)
 - **Delete a track's automation**<br>[`delete-automation`](recipes/delete-automation.json)
 - **Fade the whole piece out at its end**<br>[`main-fade-out`](recipes/main-fade-out.json)
@@ -120,6 +121,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | Command | Does | Call |
 |---|---|---|
 | [`apps/logic/commands/automate`](commands/automate) | Writes automation without playing: a point at each bar, with a straight line between two points | `automate "text in window title" TRACK WHAT BAR=VALUE [BAR=VALUE ...]` |
+| [`apps/logic/commands/levels`](commands/levels) | Lists every Mixer strip with the highest level it has reached since the meters were last cleared, in dB, its fader, and whether it is muted, soloed or went over 0 dB (CLIPPED). "silent" is a strip that has sounded nothing since then | `levels "text in window title" [--clear]` |
 | [`apps/logic/commands/live-ready`](commands/live-ready) | Is Logic ready to play live notes from PORT? | `live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]` |
 | [`apps/logic/commands/live-save`](commands/live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
 | [`apps/logic/commands/markers`](commands/markers) | Lists the project's markers with their bars, or moves the playhead to the marker called NAME, or deletes that marker | `markers "text in window title" [go NAME \| delete NAME]` |

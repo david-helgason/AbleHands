@@ -34,7 +34,7 @@ import json, os, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 75
+VERSION = 76
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -582,6 +582,59 @@ class AbleHands(ControlSurface):
         return {"ok": True, "track": name, "pad": pad.name, "devices": [d.name for d in new.devices], "plays_on": to, "notes": moved, "clips": len(clips),
                 **({"note": "in the rack its choke group %d cut other pads off and was cut off by them; alone it no longer does" % choke} if choke else {})}
 
+    def _split(self, q):
+        no = lambda why: {"ok": False, "why": why}; song = self.song(); t = self._named(q["track"]); each = bool(q.get("each")); name = str(q.get("name") or "").strip()
+        if t is None: return no("no track called %s" % q["track"])
+        if t.is_foldable: return no("%s is a group" % self._called(t))
+        if not t.has_midi_input: return no("%s holds recordings, not notes" % self._called(t))
+        if t.is_frozen: return no("%s is frozen" % self._called(t))
+        if each == ("low" in q or "high" in q): return no("say which notes: low and high (one or both), or each=true for a track per note")
+        if not each and not name: return no("the new track needs a name")
+        low, high = int(q.get("low", 0)), int(q.get("high", 127))
+        if not 0 <= low <= high <= 127: return no("low and high are note numbers from 0 to 127, low not above high")
+        EVER = (-100000.0, 200000.0)      # before a clip's start marker and after its end there can be notes too
+        def clips(x): return list(x.arrangement_clips) + [sl.clip for sl in x.clip_slots if sl.has_clip]
+        def pitches(x): return [n.pitch for c in clips(x) for n in c.get_notes_extended(0, 128, *EVER)]
+        there = pitches(t); used = sorted(set(there))
+        if each:
+            parts = [(n, n, "%s %s" % (name or self._called(t), self._note_name(t, n))) for n in used]; top = int(q.get("max", 16))
+            if len(parts) < 2: return no("%s uses %d notes: nothing to split" % (self._called(t), len(parts)))
+            if len(parts) > top: return no("%s uses %d different notes, more than max=%d tracks" % (self._called(t), len(parts), top))
+        else:
+            parts = [(low, high, name)]; inside = sum(low <= p <= high for p in there)
+            if not inside: return no("%s has no notes from %d to %d; it uses %s" % (self._called(t), low, high, "%d to %d" % (used[0], used[-1]) if used else "none"))
+            if inside == len(there): return no("all notes of %s are from %d to %d: nothing would be left" % (self._called(t), low, high))
+        for _, _, n in parts:
+            if self._named(n) is not None or sum(n == o for _, _, o in parts) > 1: return no("a track called %s is already there" % n)
+        def keep(x, a, b):      # takes away the notes outside a to b, then the clips that this emptied
+            for c in clips(x):
+                had = len(c.get_notes_extended(0, 128, *EVER))
+                if a > 0: c.remove_notes_extended(0, a, *EVER)
+                if b < 127: c.remove_notes_extended(b + 1, 127 - b, *EVER)
+                if had and not len(c.get_notes_extended(0, 128, *EVER)): (x.delete_clip(c) if c.is_arrangement_clip else c.canonical_parent.delete_clip())
+        made = []; index = lambda x: next(i for i, y in enumerate(song.tracks) if y == x)
+        try:
+            for _ in parts: song.duplicate_track(index(t)); made.insert(0, song.tracks[index(t) + 1])      # Live ends its undo step at every copy, so the copies come first
+            for new, (a, b, n) in zip(made, parts):
+                new.name = n
+                if new.can_be_armed: new.arm = False
+                self._route(new, "input_routing_type", "No Input"); keep(new, a, b)
+            moved = [len(pitches(x)) for x in made]
+            if sum(moved) != (len(there) if each else inside): raise RuntimeError("the new tracks hold %d notes of %d" % (sum(moved), len(there) if each else inside))
+        except Exception as why:      # the track itself is still whole
+            for x in made: song.delete_track(index(x))
+            return no("nothing was changed: %s" % why)
+        for c in clips(t):
+            had = len(c.get_notes_extended(0, 128, *EVER))
+            for a, b, _ in parts: c.remove_notes_extended(a, b - a + 1, *EVER)
+            if had and not each and not len(c.get_notes_extended(0, 128, *EVER)): (t.delete_clip(c) if c.is_arrangement_clip else c.canonical_parent.delete_clip())
+        return {"ok": True, "track": self._called(t), "left": len(pitches(t)), "new": [{"track": x.name, "notes": k, "clips": len(clips(x))} for x, k in zip(made, moved)], "undo_steps": len(made) + 1}
+
+    def _note_name(self, t, n):
+        """What a track calls a note: its drum pad's name, or C3 for 60, as Live writes it."""
+        rack = next((d for d in t.devices if d.can_have_drum_pads), None); pad = next((p for p in rack.drum_pads if p.note == n and p.chains), None) if rack is not None else None
+        return pad.name if pad is not None else ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")[n % 12] + str(n // 12 - 2)
+
     def _versions(self, q):
         import Live
         no = lambda why: {"ok": False, "why": why}; t = self._named(q["track"])
@@ -803,7 +856,7 @@ class AbleHands(ControlSurface):
     # What writes to a track, and the word in the question that makes it write (None: always). Playing a track stays allowed: mute, solo, arm, monitoring,
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
-              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
+              "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "split": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
               "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
 
     def _reshape(self, notes, q, begin, stop):      # what ask edit does to the notes of a clip, in this order; begin and stop are the ends of the stretch
@@ -878,7 +931,7 @@ class AbleHands(ControlSurface):
                 "selected": [self._called(t) for t in tracks if t.is_part_of_selection], "hidden": [self._called(t) for t in tracks if not t.is_visible]}
 
     # What changes a track's sound before its fader. On a frozen track Live takes these and goes on playing the frozen audio, so nothing is heard of them.
-    UNHEARD = ("clip", "arrange", "sound", "insert", "remove", "place", "edit", "clips", "sampler", "versions", "move_device", "pad_to_track", "sidechain", "layers", "automate", "warp", "audio",
+    UNHEARD = ("clip", "arrange", "sound", "insert", "remove", "place", "edit", "clips", "sampler", "versions", "move_device", "pad_to_track", "split", "sidechain", "layers", "automate", "warp", "audio",
                "device", "params", "bypass", "take")
 
     def _frozen(self, q):
@@ -1129,7 +1182,7 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate", "crossfade", "sound_copy")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "split", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate", "crossfade", "sound_copy")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
@@ -1842,6 +1895,10 @@ class AbleHands(ControlSurface):
             # offered=true lists both. The other devices with a side chain can only be switched on (params, "S/C On"), not pointed at a source
         if ask == "pad_to_track": return self._pad_to_track(q)   # one pad of a Drum Rack onto a MIDI track of its own, with its sound and its notes in the Arrangement: track=NAME
             # note=N name=NAME. The rack keeps the pad, now without notes there; Session clips stay as they are
+        if ask == "split": return self._split(q)   # some of a MIDI track's notes onto a track of their own with the same sound: track=NAME name=NEW TRACK and low=N, high=N or
+            # both (note numbers, 60 is C3; both are included). each=true makes a track for every note in use instead, or for every pad of a drum kit (max=16 tracks),
+            # called NAME and the note. All clips are split, also in Session. The new tracks have no MIDI input, so nothing played live sounds twice.
+            # Taking it back takes undo_steps undos
         if ask == "versions": return self._versions(q)   # several versions of a MIDI track's part, kept on Live's take lanes, which make no sound: track=NAME lists them, and
             # says which one the track plays now. keep=NAME puts what the track has in the Arrangement on a new lane of that name; use=NAME puts a kept version back on the
             # track. What the track plays must be kept before another version replaces it; drop=true lets it go. A script cannot delete a lane: do that in Live

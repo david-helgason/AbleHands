@@ -167,6 +167,9 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
   ("S/C On" in `params`) but no call for the source. One pad of a Drum Rack can be the source too ("Kit | Kick | Post FX"). Live lists a new source's channels only
   after the call that chose it, so the channel takes a second question. Proven by sound: a tone went 20 dB down under every beep of another track, also in the file
   that `bounce-track` makes.
+- **Live ends its undo step at every `duplicate_track`,** also inside a step a script has marked. `split` therefore makes all its copies first and
+  answers `undo_steps`: that many undos take it back whole.
+- **A copy of a track listens to the same MIDI input as the original,** so what is played live sounds twice: `split` sets the copies to "No Input".
 - **Live's own call for a pad onto a track copies the sound and no notes** and leaves the pad in the rack. `pad_to_track` takes the Arrangement's notes over as well,
   to the note the pad plays (60 as a rule). A choke group is lost, since it works only inside one rack: the pads of a sliced recording share one, so pieces that
   cut each other off then ring on. The answer says so.

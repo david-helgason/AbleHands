@@ -184,6 +184,27 @@ check("plug-ins: the Mixer's strips, not the Inspector's", strips(SEEN), [("Flut
 check("plug-ins: slots from the instrument on, sends left out", slots(SEEN, "w0/9/1/1"), [("Sampler", False), ("Space D", True)])
 check("plug-ins: a shortened name", pick(slots(SEEN, "w0/9/1/1"), "Space Designer"), "Space D")
 
+# levels: the held peaks of the Mixer's strips
+mixer, levels = (function("apps/logic/commands/levels", n) for n in ("mixer", "levels")); mixer.__globals__["re"] = levels.__globals__["re"] = re
+SEEN = """w0/7/0  LayoutArea "Mixer" (0,0 9×9)
+w0/7/0/0  LayoutItem "Horn" [menu] (1,930 72×26)
+w0/9  Group "Mixer" (0,0 9×9)
+w0/9/1  LayoutArea "Mixer" (0,0 9×9)
+w0/9/1/0  LayoutItem "Violins (I)" [menu] (329,249 73×707)
+w0/9/1/0/1  Button "mute" =on [press] (843,905 33×22)
+w0/9/1/0/4  TextField "volume fader level, -2.3 dB" [press] (333,694 31×20)
+w0/9/1/0/5  Button "peak level meter" =signal clipping off [press] (366,694 31×20)
+w0/9/1/1  LayoutItem "Flute" [menu] (329,249 73×707)
+w0/9/1/1/4  TextField "volume fader level, 0.0 dB" [press] (333,694 31×20)
+w0/9/1/1/5  Button "peak level meter, 4.0 dB" =signal clipping on [press] (366,694 31×20)
+w0/9/1/2  LayoutItem "Stereo Out" [menu] (329,249 73×707)
+w0/9/1/2/4  TextField "volume fader level, 6.0 dB" [press] (333,694 31×20)
+w0/9/1/2/5  Button "peak level meter, 10.3 dB" =mixed [press] (366,694 31×20)
+w0/9/1/3  LayoutItem "Master" [menu] (329,249 73×707)
+"""
+check("levels: the Mixer, not the Inspector", (mixer(SEEN), mixer(SEEN.split("w0/9  ")[0])), ("w0/9/1", None))
+check("levels: silent, over, over on one side", levels(SEEN, "w0/9/1"), [("Violins (I)", None, "-2.3", ["muted"]), ("Flute", 4.0, "0.0", ["CLIPPED"]), ("Stereo Out", 10.3, "6.0", ["CLIPPED"])])
+
 # Shared blocks: the tool and the scripts put the same steps in, mark a block alike and count the same proofs.
 import blocks
 hands = os.path.join(root, "bin", "hands")
@@ -312,6 +333,18 @@ check("clip-audio: short gaps stay", near(sounding(beeps, 0.1, -40, 0.3, 0, 0)),
 check("clip-audio: longer ones are cut", near(sounding(beeps, 0.1, -40, 0.15, 0, 0)), [[0.5, 1.0], [1.2, 1.5]])
 check("clip-audio: what is kept around never overlaps", near(sounding(beeps, 0.1, -40, 0.15, 0.15, 0.1)), [[0.35, 1.6]])
 check("clip-audio: all silent", sounding(beeps, 0.1, 0, 0.1, 0, 0), [])
+import xml.etree.ElementTree as ET
+needs = function("apps/ableton/commands/set-info", "files", os=os, val=function("apps/ableton/commands/set-info", "val"))
+ref = lambda kind, path, rel, pack: '<%s><FileRef><RelativePath Value="%s"/><Path Value="%s"/><LivePackName Value="%s"/></FileRef></%s>' % (kind, rel, path, pack, kind)
+one = lambda name, *refs: '<MidiTrack><Name><EffectiveName Value="%s"/></Name>%s</MidiTrack>' % (name, "".join(refs))
+heard = ET.fromstring("<LiveSet><Tracks>%s%s</Tracks></LiveSet>" % (
+    one("Flute", ref("SampleRef", "/packs/a.aif", "a.aif", "Winds"), ref("SampleRef", "/packs/a.aif", "a.aif", "Winds"), ref("SampleRef", "/packs/gone.aif", "gone.aif", "Winds")),
+    one("Voice", ref("SampleRef", "/set/Samples/v.wav", "Samples/v.wav", ""), ref("SampleRef", "/old/Samples/m.wav", "Samples/m.wav", ""), ref("SampleRef", "/else/x.wav", "../else/x.wav", ""), ref("MxPatchRef", "/A/Live.app/Contents/LFO.amxd", "", ""), ref("SampleRef", "/lost/y.wav", "", ""))))
+have = {"/packs/a.aif", "/set/Samples/v.wav", "/set/Samples/m.wav", "/else/x.wav", "/A/Live.app/Contents/LFO.amxd"}
+told = needs(heard, "/set", have.__contains__)
+check("set-info: files from packs", told["packs"], {"Winds": 2, "Live itself": 1})
+check("set-info: your own files, in the project or not", {o["file"]: o["in_project"] for o in told["own"]}, {"/set/Samples/v.wav": True, "/old/Samples/m.wav": True, "/else/x.wav": False, "/lost/y.wav": False})
+check("set-info: missing files", [(m["file"], m["tracks"], m.get("pack")) for m in told["missing"]], [("/lost/y.wav", ["Voice"], None), ("/packs/gone.aif", ["Flute"], "Winds")])
 between = function("apps/ableton/commands/clip-audio", "between"); places = [[0, 0], [12, 4], [16, 8]]      # [beat, second]
 row = function("apps/ableton/commands/group-tracks", "row"); rows = ["Flute", "Oboe, Armed, Deactivated", "Oboe, short, Soloed", "Horn, muted"]; tracks = ["Flute", "Oboe", "Oboe, short", "Horn, muted"]
 check("group-tracks: a header row by its track, whatever Live adds to the name", [row(t, rows, tracks) for t in tracks], rows)

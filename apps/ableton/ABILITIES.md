@@ -23,6 +23,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Save the open set, also with the screen locked**<br>[`live-save`](commands/live-save)
 - **Save the open set at a path you choose**<br>[`live-save-as`](commands/live-save-as)
 - **Copy every file a set refers to into its folder, to move or share it**<br>[`collect`](commands/collect)
+- **List the recordings, samples and packs a set needs, and what of it is missing on this Mac**<br>[`set-info`](commands/set-info)
 - **Say what a set file holds without opening Live**<br>[`set-info`](commands/set-info)
 
 ### Sounds and mixing
@@ -58,6 +59,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Take the feel of a clip as a groove for other clips, or write a groove into the clip itself**<br>[`extract-groove`](commands/extract-groove) · [`commit-groove`](commands/commit-groove) · `ask groove`
 - **Fade between two sets of tracks with the crossfader**<br>`ask crossfade`
 - **Put one pad of a Drum Rack on a track of its own, with its sound and its notes**<br>`ask pad_to_track`
+- **Split a track at a note (left hand, right hand), or give every note or drum pad a track, all with the same sound**<br>`ask split`
 - **Bring a recording to a peak level, cut the silence out of it, fade it in and out, or play it backwards**<br>[`clip-audio`](commands/clip-audio)
 - **List the tracks that hold no clip, and delete the ones you name**<br>`ask unused`
 - **Set a clip's colour, launch mode and launch quantization**<br>`ask clipset`
@@ -189,6 +191,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `sidechain` | what a Compressor listens to: track=NAME [device=N\|NAME]. from=NAME takes another track, a return or Main; channel=NAME (in a second question, once the source is set) its place there: "Pre FX", "Post FX", "Post Mixer", or one pad of a Drum Rack ("Kit \| Kick \| Post FX"); on=true\|false; offered=true lists both. The other devices with a side chain can only be switched on (params, "S/C On"), not pointed at a source |
 | `sound` | put a sound from Live's browser on a track in place of its devices: track=NAME and name=TEXT [in=sounds\|instruments\|...] or path=[PLACE, FOLDER, ..., NAME] |
 | `sound_copy` | for the command save-sound: a track of its own with a copy of what track=NAME plays through, as one device called name=TEXT (several are put into a rack), selected and shown. Answers "track", to be deleted afterwards, and "shown", what the window calls the device |
+| `split` | some of a MIDI track's notes onto a track of their own with the same sound: track=NAME name=NEW TRACK and low=N, high=N or both (note numbers, 60 is C3; both are included). each=true makes a track for every note in use instead, or for every pad of a drum kit (max=16 tracks), called NAME and the note. All clips are split, also in Session. The new tracks have no MIDI input, so nothing played live sounds twice. Taking it back takes undo_steps undos |
 | `stage` | for an export: a copy of a seat's track ("NAME ~export") that carries notes and knob moves in the Arrangement. track=NAME length=BEATS notes=[[pitch, start, duration, velocity], ...] moves=[[beat, KNOB, value], ...] The seat itself is left alone: Arrangement automation cannot be deleted by a script, but a track can. |
 | `state` | tempo, playing, main volume, the set's name and file, and every track with devices, input, monitoring, mute, arm and meter |
 | `stop` | stops playback |

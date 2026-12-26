@@ -7,6 +7,9 @@
                                         {"tempo": T, "seats": {TRACK: [[pitch, start beat, length, velocity], ...]}}
                                         (looped clips are unrolled; muted notes and switched-off clips are
                                         left out; knob moves and Session clips are not included)
+    apps/ableton/commands/set-info SET.als --files    the recordings, samples and Max devices it needs: how many come from
+                                        each pack, each file of your own with the tracks that use it, and
+                                        what is missing on this Mac ("in_project" false: collect copies it)
 
 A .als file is XML packed with gzip. This reads: which Live wrote it, tempo, time signature, the
 tracks in order (kind, name, devices, MIDI input and channel, monitoring, fader, mute, how many
@@ -18,7 +21,7 @@ what is not found is left out rather than guessed."""
 import gzip, json, sys
 import xml.etree.ElementTree as ET
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
-busy.options(__doc__, "--notes", "--brief")
+busy.options(__doc__, "--notes", "--brief", "--files")
 if len(sys.argv) < 2 or sys.argv[1].startswith("--"): sys.exit(__doc__)
 try: root = ET.fromstring(gzip.open(sys.argv[1]).read())
 except (OSError, ET.ParseError) as e: print(json.dumps({"ok": False, "why": "not a Live set file: %s" % e})); sys.exit(1)
@@ -76,6 +79,24 @@ def clip_notes(c):
         at += until; source = loop_start
         if not looped: break
     return out
+def files(live, folder, there=os.path.exists):
+    """The files a set needs to sound, each once, with the tracks that use it. A preset it was once loaded from is not needed any more."""
+    found = {}
+    for part in [t for t in live.find("Tracks")] + [m for m in (live.find("MainTrack"), live.find("MasterTrack")) if m is not None]:
+        for ref in part.findall(".//SampleRef/FileRef") + part.findall(".//MxPatchRef/FileRef"):
+            key = tuple(val(ref, k) or "" for k in ("Path", "RelativePath", "LivePackName"))
+            found.setdefault((key[0] or key[1], *key[1:]), set()).add(val(part, "Name/EffectiveName") or "Main")
+    packs, own, missing = {}, [], []
+    for (path, relative, pack), users in sorted(found.items()):
+        if not path: continue
+        here = there(path) or bool(relative) and there(os.path.normpath(os.path.join(folder, relative)))      # a moved project finds its own files by the relative path
+        one = {"file": path, "tracks": sorted(users)}
+        if not pack and ".app/Contents/" in path: pack = "Live itself"
+        if pack: packs[pack] = packs.get(pack, 0) + 1
+        else: own.append(dict(one, in_project=path.startswith(folder + os.sep) or not there(path) and here))
+        if not here: missing.append(dict(one, **({"pack": pack} if pack else {})))
+    return {"ok": True, "packs": packs, "own": own, "missing": missing}
+if "--files" in sys.argv: print(json.dumps(files(live, os.path.dirname(os.path.abspath(sys.argv[1]))), ensure_ascii=False)); sys.exit(0)
 if "--notes" in sys.argv:
     main = live.find("MainTrack") if live.find("MainTrack") is not None else live.find("MasterTrack")
     seats = {}

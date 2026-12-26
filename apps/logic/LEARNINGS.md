@@ -173,7 +173,9 @@ Longer measurements and how they were made are in `reference/`.
   find out, set the fader, move the playhead (`go-to-bar`), read the level again.
 - **Fader 173 is 0 dB.** Pan hard left leaves the right side about 11 dB down, not silent: the reverb returns stay in the middle.
 - **Is it sounding right now?** Each strip has Button "peak level meter, -14.6 dB" (no number: nothing since the last
-  clear), readable with Logic behind. It is a held peak; one press on any strip's meter clears them all.
+  clear), readable with Logic behind. It is a held peak; one press on any strip's meter clears them all. The command `levels` lists
+  them and clears them. The button's value is "signal clipping on" once the strip went over 0 dB, and "mixed" on the main
+  output in the one case seen: take anything but "signal clipping off" as over. The Master strip has no meter.
 
 ## Sound and loudness
 
