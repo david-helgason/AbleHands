@@ -8,6 +8,7 @@
   "name",
   "old"
  ],
+ "choices": {"old": ["Mute", "Leave", "Delete"]},
  "unsettled": "Seen on Logic 13.0.1 with MIDI regions.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"bounce-sheet": "b09f617d", "region-menu": "3298be71"}}],
  "if_it_fails": {

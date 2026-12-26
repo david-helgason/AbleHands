@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Write a clip's groove into the clip itself, so that it plays that way without the groove.
+
+    apps/ableton/commands/commit-groove TRACK --at BEAT      a clip in the Arrangement, by the beat it starts at
+    apps/ableton/commands/commit-groove TRACK --slot N       a Session clip, by its row (0 is the first)
+
+The notes move to where the groove played them, as strongly as the set's groove amount says, and the
+clip has no groove afterwards; a recording gets warp markers instead. At amount 0 nothing would be heard
+or written, so that is refused (ask groove amount=PERCENT). To write another strength, set it, commit and
+set it back. Presses Live's own Commit Groove button in the clip view through bin/hands: the screen
+must be unlocked, look-only off; Live stays behind. The set is left unsaved, and undo takes it back.
+One JSON line {"done", "groove", "amount"}; exit 0 done, 1 not, 2 Live or the script does not answer."""
+import json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
+busy.options(__doc__, "--at", "--slot")
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
+def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode != 0: finish(2, why="the AbleHands script in Live does not answer")
+    a = json.loads(r.stdout)
+    if not a.get("ok"): finish(1, why=a.get("why"))
+    return a
+args, opt = [], {}; left = sys.argv[1:]
+while left:
+    a = left.pop(0)
+    if a.startswith("--"):
+        if not left: sys.exit(__doc__)
+        opt[a[2:]] = left.pop(0)
+    else: args.append(a)
+if len(args) != 1 or ("at" in opt) == ("slot" in opt): sys.exit(__doc__)
+try: clip = {"at": float(opt["at"])} if "at" in opt else {"slot": int(opt["slot"])}
+except ValueError: finish(1, why="--at is a beat and --slot a row, both numbers")
+other = busy.claim("live", "writing a groove into a clip")
+if other: finish(1, why=busy.words(other), busy=other)
+track = args[0]; state = ask({"ask": "state"}); amount = ask({"ask": "groove"})["amount"]; was = ask({"ask": "show"})
+def groove():
+    return ask({"ask": "clips", "track": track, "act": "set", "at": clip["at"]}).get("groove") if "at" in clip else ask({"ask": "clipset", "track": track, "slot": clip["slot"], "set": {}}).get("groove")
+if track in ask({"ask": "yours"}).get("yours", []): finish(1, why="%s is the user's track (marked in its name): left as it is" % track)
+if state.get("playing"): finish(1, why="Live is playing or recording: try when it has stopped")
+name = groove()
+if not name: finish(1, why="that clip has no groove")
+if not amount: finish(1, why="the set's groove amount is 0: nothing would be written. Set it with ask groove amount=100 first")
+ask(dict(clip, ask="show", track=track)); why = None
+for n in range(4):                           # the clip view shows the clip a moment later
+    time.sleep(0.5)
+    x = subprocess.run([H, "press", "--kind", "Button", "--name", "Commit Groove", "--project", state.get("set") or "Untitled", "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60)
+    if x.returncode == 0: why = None; break
+    why = ((x.stdout + x.stderr).strip().splitlines() or ["bin/hands said nothing"])[-1]
+end = time.time() + 10
+while not why and groove() and time.time() < end: time.sleep(0.3)
+if not why and groove(): why = "the clip still has its groove"
+if was.get("selected"): ask({"ask": "show", "track": was["selected"]})
+if why: finish(1, why=why)
+finish(0, groove=name, amount=amount)

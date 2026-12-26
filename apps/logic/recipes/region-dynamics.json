@@ -1,0 +1,78 @@
+{
+ "name": "Even out or widen a region's velocities, or shorten its notes",
+ "risk": "changes",
+ "what": "On the MIDI region 'region' on track number 'number', called 'track', sets 'setting' to 'value' percent, as Logic plays it. Dynamics: how far the velocities lie from 64 (50% halves the distance, 200% doubles it, Fixed makes all 64). Gate Time: how long each note sounds (50% half as long, Legato up to the next note, Fixed as short as can be). 100% takes it away. The notes as recorded stay; region-settings-to-notes writes the setting into them.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "setting",
+  "value"
+ ],
+ "choices": {
+  "setting": [
+   "Dynamics",
+   "Gate Time"
+  ],
+  "value": [
+   "Fixed",
+   "25%",
+   "50%",
+   "75%",
+   "88%",
+   "94%",
+   "100%",
+   "106%",
+   "112%",
+   "125%",
+   "150%",
+   "175%",
+   "200%",
+   "300%",
+   "400%",
+   "Legato"
+  ]
+ },
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"show-region-panel": "3352a3df"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-region-panel"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "General",
+    "nth": 1
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "More",
+    "nth": 1
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "choose",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "{{setting}}"
+   },
+   "to": "{{value}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "{{setting}}",
+    "value": "{{value}}"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1, in the Region inspector under General > More, checked on the exported notes. The choices are Logic's own list, with no steps between; Legato is a Gate Time only. The inspector's sections are left open."
+}

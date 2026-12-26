@@ -4,6 +4,7 @@
  "needs": [
   "by"
  ],
+ "choices": {"by": ["Instrument Name", "Creation Date", "Used, Unused", "MIDI Channel", "Audio Channel", "Output Channel"]},
  "unsettled": "Seen on Logic 13.0.1. The proof is Logic's Undo row, which is there after an earlier sorting too.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"show-regions": "6a4df3dd"}}],
  "steps": [

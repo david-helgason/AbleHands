@@ -6,6 +6,7 @@
   "name",
   "bits"
  ],
+ "choices": {"bits": ["16", "24"]},
  "needs_front": true,
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"export-panel": "a3390a07"}}],
  "if_it_fails": {

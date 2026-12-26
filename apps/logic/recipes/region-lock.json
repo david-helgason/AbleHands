@@ -1,0 +1,39 @@
+{
+ "name": "Lock a region where it is",
+ "risk": "changes",
+ "what": "Locks the region 'region' on track number 'number', called 'track', to its place in time ('state' 1), or unlocks it (0): Logic then refuses to move it, and it stays at its second of the clock when the tempo changes. For notes and recordings.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "state"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"region-details": "ccb2ff77", "select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "use",
+   "block": "region-details"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Lock Time Position"
+   },
+   "is": "{{state}}"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Lock Time Position",
+    "value": "{{state}}"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1, in the Region inspector under Details; Undo calls it Lock SMPTE."
+}

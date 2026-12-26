@@ -34,7 +34,7 @@ import json, os, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 74
+VERSION = 75
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -811,11 +811,13 @@ class AbleHands(ControlSurface):
             if "transpose" in q: n.pitch = max(0, min(127, n.pitch + int(q["transpose"])))
             if "flip" in q: n.pitch = 2 * int(q["flip"]) - n.pitch
             if "quantize" in q:
-                grid = float(q["quantize"]); target = round(n.start_time / grid) * grid
+                grid = float(q["quantize"]); late = grid * (float(q.get("swing", 50)) / 50 - 1); near = int(n.start_time // grid)      # late: how far every second place is moved
+                target = min((k * grid + (late if k % 2 else 0.0) for k in range(near - 1, near + 3)), key=lambda x: abs(x - n.start_time))
                 n.start_time = max(0.0, n.start_time + (target - n.start_time) * float(q.get("amount", 1.0)))
             if q.get("reverse"):      # what sounds past the end is cut there first: turned around it would begin before the stretch
                 n.duration = min(n.duration, stop - n.start_time); n.start_time = begin + stop - n.start_time - n.duration
             level = n.velocity
+            if "spread" in q: level = 64 + (level - 64) * float(q["spread"])
             if "fix" in q: level = float(q["fix"])
             if "ramp" in q: level = float(q["ramp"][0]) + (float(q["ramp"][1]) - float(q["ramp"][0])) * max(0.0, min(1.0, (n.start_time - begin) / (stop - begin)))
             if "velocity" in q: level = level * float(q["velocity"])
@@ -823,6 +825,13 @@ class AbleHands(ControlSurface):
             if "limit" in q: level = min(level, float(q["limit"]))
             n.velocity = max(1.0, min(127.0, level))
             if "shift" in q: n.start_time = n.start_time + float(q["shift"])
+        if "length" in q:
+            starts = sorted({round(n.start_time, 6) for n in notes}); end = stop + float(q.get("shift", 0))
+            for n in notes:      # never into the next note of its own pitch: Live would cut one of them its own way
+                after = next((x for x in starts if x > n.start_time + 0.0001), end)
+                own = min([m.start_time for m in notes if m.pitch == n.pitch and m.start_time > n.start_time + 0.0001] or [float("inf")])
+                want = after - n.start_time if q["length"] == "legato" else n.duration * float(q["length"])
+                if want > 0: n.duration = max(0.001, min(want, own - n.start_time))
 
     def _hands_off(self, q):
         """Why a question may not be carried out: it would change a track the user has marked as theirs. None when it may. anyway=true passes: for the user's own
@@ -1869,7 +1878,8 @@ class AbleHands(ControlSurface):
         if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
             # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes.
             # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=).
-            # Also fix=VELOCITY (one for all), ramp=[FIRST, LAST] (velocities in a line from from= to to=), limit=VELOCITY (none louder), flip=PITCH (upside down around it), reverse=true
+            # Also fix=VELOCITY (one for all), ramp=[FIRST, LAST] (velocities in a line from from= to to=), spread=FACTOR (velocities further from 64, or closer below 1), limit=VELOCITY (none louder), swing=PERCENT with quantize
+            # (every second place of the grid that far between its neighbors: 50 straight, 67 triplets), length=FACTOR or "legato" (up to the next note), flip=PITCH (upside down around it), reverse=true
             # (back to front). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
@@ -1898,8 +1908,11 @@ class AbleHands(ControlSurface):
             for key in ("fix", "limit"):
                 if key in q and not 1 <= float(q[key]) <= 127: return {"ok": False, "why": "%s is a velocity, 1 to 127" % key}
             if "ramp" in q and (not isinstance(q["ramp"], list) or len(q["ramp"]) != 2 or not all(1 <= float(v) <= 127 for v in q["ramp"])): return {"ok": False, "why": "ramp is [first, last], two velocities from 1 to 127"}
-            lost = 0; changes = [k for k in ("transpose", "quantize", "velocity", "louder", "shift", "fix", "ramp", "limit", "flip", "reverse") if k in q and q[k] is not False]
+            lost = 0; changes = [k for k in ("transpose", "quantize", "velocity", "louder", "shift", "fix", "ramp", "limit", "flip", "reverse", "spread", "length") if k in q and q[k] is not False]
             if "quantize" in q and float(q["quantize"]) <= 0: return {"ok": False, "why": "quantize is a grid in beats, above 0"}
+            if "swing" in q and ("quantize" not in q or not 1 <= float(q["swing"]) <= 99): return {"ok": False, "why": "swing goes with quantize, 1 to 99: 50 is straight"}
+            if "spread" in q and float(q["spread"]) < 0: return {"ok": False, "why": "spread is a factor from 0"}
+            if "length" in q and q["length"] != "legato" and not (isinstance(q["length"], (int, float)) and q["length"] > 0): return {"ok": False, "why": "length is a factor above 0, or \"legato\""}
             every = read(c); found = [n for n in every if not ("from" in q or "to" in q or q.get("reverse")) or begin - 0.0001 <= n.start_time < stop - 0.0001] if changes else []
             if ("from" in q or "to" in q) and changes and not found: return {"ok": False, "why": "no note begins there"}
             first = min(c.start_marker, c.loop_start) if c.looping else c.start_marker

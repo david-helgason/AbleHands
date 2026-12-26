@@ -1,0 +1,70 @@
+{
+ "name": "Set how a region is quantized: swing, strength, range",
+ "risk": "changes",
+ "what": "On the MIDI region 'region' on track number 'number', called 'track', which has a Quantize (region-quantize), sets 'setting' to the whole number 'value'. Q-Swing 1 to 99: where every second grid place lies between its neighbors (50 straight, 60 a light swing, 67 triplets). Q-Strength 0 to 100: how far notes move toward the grid. Q-Range in ticks: which notes move at all (0 all). Logic applies it as it plays; the notes stay as recorded.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "setting",
+  "value"
+ ],
+ "choices": {
+  "setting": [
+   "Q-Swing",
+   "Q-Strength",
+   "Q-Range"
+  ]
+ },
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"show-region-panel": "3352a3df"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-region-panel"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "General",
+    "nth": 1
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "Quantize",
+    "nth": 1
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "More",
+    "nth": 2
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "set",
+   "find": {
+    "kind": "Incrementor",
+    "name": "{{setting}}"
+   },
+   "to": "{{value}}"
+  },
+  {
+   "do": "expect",
+   "note": "the number was read back while it was set; here only that it is still this region's",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1 on MIDI regions, checked on the exported notes. The numbers can only be stepped. A number past the limit leaves the setting at the limit and the recipe fails. With Quantize off they change nothing. The second \"More\" is the one under Quantize, as long as General is open."
+}

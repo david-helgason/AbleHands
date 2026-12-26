@@ -11,6 +11,7 @@
   "second",
   "long_notes"
  ],
+ "choices": {"long_notes": ["Keep", "Shorten", "Split"]},
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1 with MIDI and audio regions (Logic itself calls the second part of an audio region NAME.1).",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71", "tracks-menu": "9ba75dfb"}}],

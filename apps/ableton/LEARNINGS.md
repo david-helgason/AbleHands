@@ -271,6 +271,10 @@ Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
 - **Live calls its main window a dialog while it starts.** The tool's guard knows.
 - `Live > Settings...` has three dots, not "…". Its shortcut works in every language.
 - Each track in the Session mixer is a Group named after it (`--in "Group:Flute"`), also when scrolled out of view.
+- **The clip view of the clip that `show` opened can be pressed too,** with Live behind: Reverse, Commit Groove, /2 and ×2, and the pages by their names. Its controls
+  are there only while it shows the page they are on.
+- **Reverse writes the whole file backwards** into Samples/Processed/Reverse and lets the clip play the same part of it; pressed again the clip has its first file back.
+- **Commit Groove at a groove amount of 0 takes the groove off the clip and writes nothing.**
 - **A device's own "Save Preset" button works with Live behind and without typing:** the file takes the device's name, so name the device first. Live then holds the
   name open for editing in its browser; moving its keyboard elsewhere (`show` with `focus`) closes that. Afterwards the device carries the preset's name.
 - **Saved sounds are only under `user_library` in the browser,** not among `sounds` or `instruments`. Live may sort one into a folder of its kind ("Orchestral").

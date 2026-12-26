@@ -8,6 +8,7 @@
   "before",
   "type"
  ],
+ "choices": {"type": ["Summing stack", "Folder stack"]},
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-tracks": "957b722a"}}],

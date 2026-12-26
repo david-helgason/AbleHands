@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.160 (2026-12-26)
+
+- Logic: `region-quantize-number` (swing, strength and range of a region's quantize), `region-groove-template` (the feel of one region for others), `region-dynamics` (velocities closer together or further apart, notes shorter or up to the next), `region-lock` (a region stays where it is).
+- Logic: `move-region` checks at which bar the region ended up, and refuses a locked one before anything is moved. It used to call a locked region moved that had only changed its track.
+- Ableton Live, control script 75: the same for the notes of a clip (`ask edit` with `swing`, `spread` and `length`, a factor or `legato`).
+- Ableton Live: `clip-audio reverse TRACK BEAT` plays a recording backwards, and a second time forwards again; `commit-groove` writes a clip's groove into its notes, or into a recording's warp markers.
+- Recipes can list the words an argument may be (`"choices"`): a wrong one is refused before the first step. 24 recipes do.
+- The step `rows` can check that a list has a row, or has it not.
+
 ## 0.3.159 (2026-12-26)
 
 - Ableton Live: `save-sound TRACK NAME` keeps what a track plays through, one device or several, as a sound of your own in Live's user library. Control script 74.

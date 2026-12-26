@@ -46,7 +46,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Make, rename, duplicate and delete tracks**<br>`ask new` · `ask rename` · `ask duplicate` · `ask delete`
 - **Choose where a track's signal comes from and goes**<br>`ask route` · `ask monitor` · `ask arm`
 - **Write notes into a clip or the Arrangement**<br>`ask clip` · `ask arrange`
-- **Read, quantize and transpose the notes of a clip; make them louder, softer, earlier or later, or one velocity for all; a velocity ramp, a loudest velocity, upside down, back to front; all of it also for one stretch**<br>`ask notes` · `ask edit`
+- **Read, quantize and transpose the notes of a clip; make them louder, softer, earlier or later, or one velocity for all; give them a swing, make them shorter or legato, their velocities closer together or further apart; a velocity ramp, a loudest velocity, upside down, back to front; all of it also for one stretch**<br>`ask notes` · `ask edit`
 - **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](commands/read-notes)
 - **Draw a control's changes over a Session clip**<br>`ask automate` · `ask automated`
 - **Copy a Session clip into the Arrangement**<br>`ask place`
@@ -55,10 +55,10 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Make an empty clip; move, copy, split, trim, join, stretch, mute and delete clips in the Arrangement; copy the notes of some beats elsewhere**<br>`ask clips`
 - **Set one Arrangement clip's name, color and groove, and a recording's gain in dB, transpose, tuning and warp mode**<br>`ask clips`
 - **Give clips a swing: find a groove in Live's library, load it, set how strongly it counts, see which clips carry it**<br>`ask groove` · `ask clips`
-- **Take the feel of a clip as a groove for other clips**<br>[`extract-groove`](commands/extract-groove) · `ask groove`
+- **Take the feel of a clip as a groove for other clips, or write a groove into the clip itself**<br>[`extract-groove`](commands/extract-groove) · [`commit-groove`](commands/commit-groove) · `ask groove`
 - **Fade between two sets of tracks with the crossfader**<br>`ask crossfade`
 - **Put one pad of a Drum Rack on a track of its own, with its sound and its notes**<br>`ask pad_to_track`
-- **Bring a recording to a peak level, cut the silence out of it, or fade it in and out**<br>[`clip-audio`](commands/clip-audio)
+- **Bring a recording to a peak level, cut the silence out of it, fade it in and out, or play it backwards**<br>[`clip-audio`](commands/clip-audio)
 - **List the tracks that hold no clip, and delete the ones you name**<br>`ask unused`
 - **Set a clip's colour, launch mode and launch quantization**<br>`ask clipset`
 - **Add, start, keep and remove scenes**<br>`ask scenes`
@@ -96,8 +96,9 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/ask`](commands/ask) | One question to the AbleHands script inside Live: apps/ableton/commands/ask '{"ask": "state"}' or apps/ableton/commands/ask state Prints the JSON answer; exit 2 when nothing answers | `ask` |
 | [`apps/ableton/commands/audio-to-notes`](commands/audio-to-notes) | Turn an audio recording into notes with Live's own conversion | `audio-to-notes` |
 | [`apps/ableton/commands/bounce-track`](commands/bounce-track) | One track of the Arrangement as an audio file, by Live's own Bounce Track in Place | `bounce-track` |
-| [`apps/ableton/commands/clip-audio`](commands/clip-audio) | Bring a recording in Live's Arrangement to a level, cut the silence out of it, or fade it in and out | `clip-audio` |
+| [`apps/ableton/commands/clip-audio`](commands/clip-audio) | Bring a recording in Live's Arrangement to a level, cut the silence out of it, fade it in and out, or play it backwards | `clip-audio` |
 | [`apps/ableton/commands/collect`](commands/collect) | Copy the files a Live set refers to into its project folder (File > Collect All and Save), so the folder can be moved or handed to somebody else | `collect` |
+| [`apps/ableton/commands/commit-groove`](commands/commit-groove) | Write a clip's groove into the clip itself, so that it plays that way without the groove | `commit-groove` |
 | [`apps/ableton/commands/export`](commands/export) | Live's own export (File > Export Audio/Video...), driven through bin/hands: many times faster than real time, and Live need not be in front | `export` |
 | [`apps/ableton/commands/extract-groove`](commands/extract-groove) | Take the timing and the accents of a clip as a groove, so that other clips can play with the same feel | `extract-groove` |
 | [`apps/ableton/commands/freeze-track`](commands/freeze-track) | Freeze a track of the open Live set, so that it plays from audio and costs no computing, or unfreeze it | `freeze-track` |
@@ -149,7 +150,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `device` | any device's knobs: track=NAME [device=N\|NAME] -> all knobs; with set={KNOB: VALUE, ...} sets them first |
 | `dialog` | what Live is asking, and (press=N) pressing its button number N, counted from 0 |
 | `duplicate` | track=NAME [name=NEW NAME]: a copy right after it, with its devices, clips and settings |
-| `notes`, `edit` | the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement). notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes. edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Also fix=VELOCITY (one for all), ramp=[FIRST, LAST] (velocities in a line from from= to to=), limit=VELOCITY (none louder), flip=PITCH (upside down around it), reverse=true (back to front). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity |
+| `notes`, `edit` | the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement). notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes. edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=). Also fix=VELOCITY (one for all), ramp=[FIRST, LAST] (velocities in a line from from= to to=), spread=FACTOR (velocities further from 64, or closer below 1), limit=VELOCITY (none louder), swing=PERCENT with quantize (every second place of the grid that far between its neighbors: 50 straight, 67 triplets), length=FACTOR or "legato" (up to the next note), flip=PITCH (upside down around it), reverse=true (back to front). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity |
 | `explore` | for learning Live's interface only: runs Python given in "code" inside Live and answers repr(result). Off unless the file below exists (make it by hand while exploring, remove it afterwards). |
 | `find` | instruments, instrument presets and drum kits in the browser whose name holds every word: words=[...] [max=40]. Your own saved ones come first |
 | `frozen` | which tracks are frozen, and which cannot be (monitoring In, |

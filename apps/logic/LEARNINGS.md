@@ -385,6 +385,14 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - The project's end is the ruler's "End Marker" (`project-end`): ticks from bar 1, times 2^32. Each set moves it one beat, about 0.1 ms each. It
   takes bar 20000, has no row in Undo, may stand inside a region, and an import that runs past it moves it. "Start Marker" refuses every value.
 - After a cut Logic leaves only the second part selected. An audio region's second part is called NAME.1, or counts on when the name ends in a number.
+- **A locked region is moved to another track without a word, and stays at its bar.** Its lock ("Lock Time Position", under Details in the Region inspector) can be
+  read, and "Position" beside it says where a region stands: `move-region` reads both. A tempo change leaves a locked region at its second: its bar and its length
+  in bars change.
+- **What the Region inspector keeps apart from the notes, and plays:** Dynamics (how far the velocities lie from 64), Gate Time (how long the notes are), Quantize with
+  its swing, strength and range. They show in an exported MIDI file, and Apply All Parameters writes Dynamics and Gate Time into the notes.
+- **A groove template keeps the places as they were played when it was made.** Changing or deleting its region changes nothing, but it goes by the region's name, also
+  after a renaming. A new one shows in the list a moment late. Q-Swing works on top of it.
+- **The freeze and lock buttons on the track headers can be shown (Track > Configure Track Header…) but take no press.**
 - **The MIDI Transform window can be worked in full** (`region-transform`, `region-velocity-ramp`, `region-reverse`): its presets are the rows of the first
   menu button, the numbers are sliders. The project keeps what was last set in a preset, so set every value that counts. "Inside" two places takes a note that
   stands exactly on the second one: end one tick earlier. A place has four sliders with one value; the first moves it by bars, the fourth by ticks.

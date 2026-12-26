@@ -9,6 +9,7 @@
   "preset",
   "value"
  ],
+ "choices": {"preset": ["Fixed Velocity", "Velocity Limiter", "Transposition", "Reverse Pitch"]},
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1, by the notes of an exported MIDI file. ",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"select-region": "dad0b7fa", "transform-go": "1612ccba", "transform-window": "f781f8a0"}}],

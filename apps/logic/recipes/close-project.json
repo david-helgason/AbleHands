@@ -5,6 +5,7 @@
  "needs": [
   "changes"
  ],
+ "choices": {"changes": ["Don’t Save", "Save"]},
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: a saved project closes at once and Logic is left with no window.",
  "steps": [

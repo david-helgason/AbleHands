@@ -11,8 +11,8 @@
   "bar"
  ],
  "needs_front": true,
- "unsettled": "Seen on Logic 13.0.1: selecting another track (through its Mixer strip) deselects the regions, but selecting a region leaves the selected track as it is. So the track comes first, then the region; the Tracks area's own Edit > Move > To Focused Track then moves the region there and Edit > Move > To Playhead sets its start. Two undo steps. After an import all new regions are selected, and setting one region's 'selected' adds to the selection: so everything is deselected first and the recipe insists on exactly one selected region. An earlier version used Cut and Paste: that replaced whatever was on the clipboard, and once Logic crashed when something asked it for the cut region. On a track with automation Logic may ask whether to move that too (Mix > Move Track Automation with Regions, Ask by default): answered Don’t Move, so the automation stays at its place on its track.",
- "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"select-track": "16a9f7f3", "show-regions": "6a4df3dd", "tracks-menu": "9ba75dfb"}}],
+ "unsettled": "Seen on Logic 13.0.1: selecting another track (through its Mixer strip) deselects the regions, but selecting a region leaves the selected track as it is. So the track comes first, then the region; the Tracks area's own Edit > Move > To Focused Track then moves the region there and Edit > Move > To Playhead sets its start. Two undo steps. After an import all new regions are selected, and setting one region's 'selected' adds to the selection: so everything is deselected first and the recipe insists on exactly one selected region. An earlier version used Cut and Paste: that replaced whatever was on the clipboard, and once Logic crashed when something asked it for the cut region. On a track with automation Logic may ask whether to move that too (Mix > Move Track Automation with Regions, Ask by default): answered Don’t Move, so the automation stays at its place on its track. The region's Details in the Inspector are left open: they tell whether it is locked before anything is moved, and at which bar it stands afterwards.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"region-details": "ccb2ff77", "select-track": "16a9f7f3", "show-regions": "6a4df3dd", "tracks-menu": "9ba75dfb"}}],
  "steps": [
   {
    "do": "expect",
@@ -123,6 +123,20 @@
    }
   },
   {
+   "do": "use",
+   "block": "region-details"
+  },
+  {
+   "do": "expect",
+   "timeout": 0,
+   "note": "a locked region would change track and stay at its old bar: unlock it first (region-lock, state=0)",
+   "find": {
+    "kind": "CheckBox",
+    "name": "Lock Time Position",
+    "value": "0"
+   }
+  },
+  {
    "do": "wait",
    "note": "and the track must still be the selected one",
    "find": {
@@ -217,6 +231,15 @@
       "name": "Tracks contents"
      }
     ]
+   }
+  },
+  {
+   "do": "expect",
+   "note": "and at that bar",
+   "find": {
+    "kind": "StaticText",
+    "name": "Position",
+    "value": "{{bar}} 1 1 1"
    }
   }
  ]

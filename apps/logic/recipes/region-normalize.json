@@ -9,6 +9,7 @@
   "method",
   "level"
  ],
+ "choices": {"method": ["Peak", "Loudness"]},
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1: Peak -6.5 gave a rendered file whose peak is -6.53 dB. The window keeps the method and level last used.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"region-menu": "3298be71"}}],

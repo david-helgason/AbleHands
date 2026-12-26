@@ -5,6 +5,7 @@
  "needs": [
   "mode"
  ],
+ "choices": {"mode": ["Overlap", "No Overlap", "X-Fade", "Shuffle R", "Shuffle L"]},
  "verified": [{"app": "13.0.1"}],
  "unsettled": "Seen on Logic 13.0.1: the setting sits in the Tracks area's unnamed menu button (rows: Snap …, Drag > Overlap | No Overlap | X-Fade | Shuffle R | Shuffle L). Which mode is on cannot be read back, so the final check only proves the Tracks area is still there. With No Overlap, pasting a region over another of the same span deleted the earlier one.",
  "steps": [

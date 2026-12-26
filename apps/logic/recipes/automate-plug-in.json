@@ -12,6 +12,7 @@
   "parameter",
   "points"
  ],
+ "choices": {"kind": ["number", "switch"]},
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1. The lanes must show (automation-show) and the setting's own must be the one that shows (plug-in-touch, with Autoselect Automation Parameter in Read Mode on); the command automate sees to both and compares the readings. An open plug-in window stops everything else in Logic, so it is opened and closed for each point. Between two points Logic draws a straight line.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],

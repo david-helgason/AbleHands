@@ -8,6 +8,7 @@
   "bus",
   "position"
  ],
+ "choices": {"position": ["Pre Fader", "Post Fader", "Post Pan"]},
  "unsettled": "Seen on Logic 13.0.1: the three rows stand in the send's own menu, one of them ticked. Independent Pan in the same menu is a switch of its own and not for this recipe: asked for it, the recipe turns it over, and its check fails when that turned it off. On the strip only the knob's side tells: left of the bus name for Pre Fader.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-24", "blocks": {"show-strip": "a888cc13"}}],
  "steps": [

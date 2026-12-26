@@ -2431,20 +2431,30 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         // Opens a held menu, reads it, and lets go where it opened: the value stays as it was.
         let found = try resolve(find)
         if run.dry { return "would open \(oneLine(found)) and read its rows" }
-        // First the quiet way: press it and ask Logic for the open menu's rows, then close it.
-        if (try? perform(found.element, kAXPressAction as String, find.words)) != nil {
-            log("did  open pop-up (to read its rows)  \(oneLine(found))")
-            var seen: [AXUIElement] = []
-            if waitFor(0.6, { seen = openMenuRows(near: found.element); return !seen.isEmpty }) {
-                let titles = seen.map { text(attribute($0, kAXTitleAttribute)) ?? "—" }
-                guard closeMenu(near: found.element) else {
-                    throw Trouble(message: "the menu of \(find.words) was read (\(titles.joined(separator: " | "))) but did not close")
+        func look() throws -> [String] {
+            // First the quiet way: press it and ask Logic for the open menu's rows, then close it.
+            if (try? perform(found.element, kAXPressAction as String, find.words)) != nil {
+                log("did  open pop-up (to read its rows)  \(oneLine(found))")
+                var seen: [AXUIElement] = []
+                if waitFor(0.6, { seen = openMenuRows(near: found.element); return !seen.isEmpty }) {
+                    let titles = seen.map { text(attribute($0, kAXTitleAttribute)) ?? "—" }
+                    guard closeMenu(near: found.element) else {
+                        throw Trouble(message: "the menu of \(find.words) was read (\(titles.joined(separator: " | "))) but did not close")
+                    }
+                    return titles
                 }
-                return "rows of \(find.words): " + titles.joined(separator: " | ")
             }
+            return try heldMenu(found.element, find.words, choose: nil).map(\.text)
         }
-        let rows = try heldMenu(found.element, find.words, choose: nil)
-        return "rows of \(find.words): " + rows.map(\.text).joined(separator: " | ")
+        var titles = try look()
+        // "has" and "has_not": a row that must, or must not, be in the list. A row just made can come a moment late: looked for three times.
+        let holds = { (row: String) in titles.contains { $0.caseInsensitiveCompare(row) == .orderedSame } }
+        if let row = step["has_not"] as? String, holds(row) { throw Trouble(message: "the list of \(find.words) has a row \"\(row)\" already") }
+        if let row = step["has"] as? String {
+            for _ in 0..<2 where !holds(row) { Thread.sleep(forTimeInterval: 0.7); titles = try look() }
+            if !holds(row) { throw Trouble(message: "the list of \(find.words) has no row \"\(row)\"") }
+        }
+        return "rows of \(find.words): " + titles.joined(separator: " | ")
     case "showmenu":
         // Asks the control for its own menu (what a right-click shows). The rows then appear as
         // controls of the app (in Live: MenuItem rows in a window of their own) for a press.
@@ -2560,7 +2570,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.159"
+let toolVersion = "0.3.160"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -2962,6 +2972,11 @@ func runRecipe(_ file: String, _ arguments: [String: String], _ run: Run, firstR
         guard let a = Int(arguments[words[0]] ?? words[0]), let b = Int(arguments[words[2]] ?? words[2]) else { fail("\(name): \(words[0]) and \(words[2]) are whole numbers") }
         if !(words[1] == "<" ? a < b : a <= b) { let shown = [words[0], words[2]].map { arguments[$0] == nil ? $0 : "\($0) (\(arguments[$0]!))" }
             fail("\(name): \(shown[0]) must be \(words[1] == "<" ? "less than" : "at most") \(shown[1])") }
+    }
+    // An argument that can only be one of a few words: a wrong one would be found out at Logic's own question, halfway.
+    let same = { (text: String) in text.lowercased().replacingOccurrences(of: "’", with: "'") }
+    for (key, allowed) in (recipe["choices"] as? [String: [String]] ?? [:]).sorted(by: { $0.key < $1.key }) {
+        if let given = arguments[key], !allowed.map(same).contains(same(given)) { fail("\(name): \(key) is \(allowed.dropLast().joined(separator: ", ")) or \(allowed.last ?? ""), not \"\(given)\"") }
     }
     if recordRun && !endsInCheck { fail("\(name): --record needs a recipe that ends in a check (\"expect\"): only a check proves it worked") }
     // What running it risks: "reads" leaves everything as it was, "changes" (said when nothing is

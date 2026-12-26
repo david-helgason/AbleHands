@@ -69,6 +69,8 @@ def notes():
     run("region-loop", loop=1, mute=0, **a); run("region-loop", loop=0, mute=0, **a)
     run("region-transpose", semitones="+12", shown=12, **a); run("region-transpose", semitones=0, shown=0, **a); run("region-quantize", grid="1/16 Note", **a); run("region-transpose", semitones="+12", shown=12, **a)
     run("region-number", setting="Velocity Offset", value=-7, **a); run("region-number", setting="Delay", value=20, **a); run("region-number", setting="Delay", value=0, **a)
+    run("region-quantize-number", setting="Q-Swing", value=60, **a); run("region-groove-template", **a); run("region-quantize-number", setting="Q-Swing", value=50, **a)
+    run("region-dynamics", setting="Dynamics", value="50%", **a); run("region-dynamics", setting="Dynamics", value="100%", **a); run("region-lock", state=1, **a); run("region-lock", state=0, **a)
     run("region-transform", preset="Velocity Limiter", value=70, **a); run("undo", what="Transform"); run("region-velocity-ramp", from_bar=1, to_bar=5, from_velocity=40, to_velocity=100, **a); run("undo", what="Transform")
     run("region-reverse", from_bar=1, to_bar=5, **a); run("undo", what="Transform")
     run("region-stretch", from_bar=1, to_bar=5, **a); run("region-stretch", from_bar=1, to_bar=9, **a)

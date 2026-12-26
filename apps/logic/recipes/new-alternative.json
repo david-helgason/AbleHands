@@ -6,6 +6,7 @@
   "name",
   "changes"
  ],
+ "choices": {"changes": ["Don’t Save", "Save"]},
  "needs_front": true,
  "verified": [
   {

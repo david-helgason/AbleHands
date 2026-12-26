@@ -8,6 +8,7 @@
   "name",
   "if_exists"
  ],
+ "choices": {"if_exists": ["Replace", "Cancel"]},
  "needs_front": true,
  "unsettled": "Seen on Logic 13.0.1. Works in the window that plug-in-open opened, and leaves it open. The panel is the system's: its fields have identifiers in every language, the menu row goes by its English name.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25", "blocks": {"save-panel": "a8caa835"}}],

@@ -1,0 +1,61 @@
+{
+ "name": "Take the feel of a region as a groove for others",
+ "risk": "changes",
+ "what": "Makes a groove template of the MIDI region 'region' on track number 'number', called 'track': where its notes stand, early or late, becomes a Quantize value of that name, which region-quantize then gives to any other region ('grid' = the region's name). Give the region a name of its own first (rename-region): the list shows only that name.",
+ "needs": [
+  "number",
+  "track",
+  "region"
+ ],
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"show-region-panel": "3352a3df"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-region-panel"
+  },
+  {
+   "do": "ensure",
+   "find": {
+    "kind": "Button",
+    "name": "Quantize",
+    "nth": 1
+   },
+   "is": "Expanded"
+  },
+  {
+   "do": "rows",
+   "find": {
+    "kind": "PopUpButton",
+    "name_has": "Quantize, "
+   },
+   "has_not": "{{region}}",
+   "note": "a template or grid of that name is there already: rename the region"
+  },
+  {
+   "do": "choose",
+   "command": true,
+   "find": {
+    "kind": "PopUpButton",
+    "name_has": "Quantize, "
+   },
+   "to": "Make Groove Template"
+  },
+  {
+   "do": "rows",
+   "find": {
+    "kind": "PopUpButton",
+    "name_has": "Quantize, "
+   },
+   "has": "{{region}}",
+   "note": "the template is in the list"
+  },
+  {
+   "do": "expect",
+   "find": {
+    "kind": "Button",
+    "name": "Region, {{region}}"
+   }
+  }
+ ],
+ "unsettled": "Seen on Logic 13.0.1, checked on the exported notes: a straight region given the template of a swung one has its offbeats at the same places. The template keeps the places as the region played them when it was made: a later change to the region, or deleting it, changes nothing, but renaming the region renames the template. Q-Swing counts on top of it: leave that at 50. Undo knows nothing of it. \"Remove Groove Template from List\", in the same pop-up of a region that uses it, takes it away."
+}

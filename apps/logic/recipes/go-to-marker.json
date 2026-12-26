@@ -7,6 +7,7 @@
   "which",
   "bar"
  ],
+ "choices": {"which": ["Next", "Previous"]},
  "verified": [
   {
    "app": "13.0.1",

@@ -11,6 +11,7 @@
   "nth",
   "to"
  ],
+ "choices": {"kind": ["number", "switch"]},
  "unsettled": "Seen on Logic 13.0.1. With Mix > Autoselect Automation Parameter in Read Mode on, the lane of the setting then shows on the track, if the knob really moved.",
  "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-25"}],
  "if_it_fails": {

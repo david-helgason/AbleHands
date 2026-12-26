@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Bring a recording in Live's Arrangement to a level, cut the silence out of it, or fade it in and out.
+"""Bring a recording in Live's Arrangement to a level, cut the silence out of it, fade it in and out, or play it backwards.
 
     apps/ableton/commands/clip-audio level TRACK BEAT [--peak -1]
     apps/ableton/commands/clip-audio strip TRACK BEAT [--below -40] [--silence 0.2] [--before 0.006] [--after 0.05]
     apps/ableton/commands/clip-audio fade TRACK BEAT [--in MS] [--out MS]
+    apps/ableton/commands/clip-audio reverse TRACK BEAT
 
 BEAT is where the clip starts (4 is bar 2 in 4/4). "level" sets the clip's gain so that the loudest
 peak of the part it plays comes to --peak dB; the file stays as it is. "strip" leaves only the
@@ -14,6 +15,9 @@ its loop is refused; "strip" also needs a warped one (Live cannot cut others by 
 "fade" writes a copy of the file with the fades in it, into the set's folder (Samples/Processed/AbleHands),
 and lets the clip play that one; the recording itself stays as it is, and a later fade starts from it
 again, so --in 0 --out 0 gives the clip its own file back. The set must have been saved once.
+"reverse" plays the same part of the recording from its end to its start; a second time gives it back as it was. It
+presses Live's own Reverse button in the clip view, through bin/hands: the screen must be unlocked, look-only off; Live
+stays behind. Live writes a reversed copy of the whole file into the set's folder (Samples/Processed/Reverse).
 --dry only says what it would do. One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
 import array, hashlib, json, math, os, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
@@ -98,6 +102,24 @@ def fade(track, beat, clip, dry):
     if now["file"] != new: finish(1, why="Live plays another file than the new one")
     finish(0, **said)
 
+def reverse(track, beat, clip, dry):
+    if track in ask({"ask": "yours"}).get("yours", []): finish(1, why="%s is the user's track (marked in its name): left as it is" % track)
+    state = ask({"ask": "state"})
+    if dry: finish(0, note="nothing done", file=clip["file"])
+    was = ask({"ask": "show"}); ask({"ask": "show", "track": track, "at": beat}); time.sleep(0.5)
+    def press(*find):
+        x = subprocess.run([os.path.join(here, "../../../bin/hands"), "press", *find, "--project", state.get("set") or "Untitled", "--app", "com.ableton.live"], capture_output=True, text=True, timeout=60)
+        return None if x.returncode == 0 else ((x.stdout + x.stderr).strip().splitlines() or ["bin/hands said nothing"])[-1]
+    button = ("--id", "ClipDetailView.SampleTools.ReverseButton"); why = press(*button)
+    if why:      # the clip view shows its other page
+        press("--kind", "RadioButton", "--name", "Audio Utilities"); time.sleep(0.5); why = press(*button)
+    now = clip; end = time.time() + 120      # a long recording takes Live a moment
+    while not why and now["file"] == clip["file"] and time.time() < end: time.sleep(0.5); now = ask({"ask": "clips", "track": track, "act": "set", "at": beat})
+    if was.get("selected"): ask({"ask": "show", "track": was["selected"]})
+    if why: finish(1, why=why)
+    if now["file"] == clip["file"]: finish(1, why="Live did not reverse it within two minutes")
+    finish(0, file=now["file"], seconds=[round(now["places"][0][1], 4), round(now["places"][-1][1], 4)])
+
 def sounding(loud, each, below, silence, before, after):
     """The parts [from, to] in seconds from the first sample that are not silent."""
     floor = 10 ** (below / 20); parts = []
@@ -118,7 +140,7 @@ def between(x, places, frm, to):
         if x <= q[frm] or q is places[-1]: return p[to] + (x - p[frm]) * (q[to] - p[to]) / (q[frm] - p[frm])
 
 def main():
-    if len(sys.argv) < 4 or sys.argv[1] not in ("level", "strip", "fade"): sys.exit(__doc__)
+    if len(sys.argv) < 4 or sys.argv[1] not in ("level", "strip", "fade", "reverse"): sys.exit(__doc__)
     do, track, beat = sys.argv[1], sys.argv[2], float(sys.argv[3]); dry = "--dry" in sys.argv
     if not dry:
         other = busy.claim("live", "clip-audio")
@@ -129,6 +151,7 @@ def main():
     places = clip["places"]
     if any(q[1] <= p[1] for p, q in zip(places, places[1:])): finish(1, why="the clip does not play its file forwards")
     if do == "fade": fade(track, beat, clip, dry)
+    if do == "reverse": reverse(track, beat, clip, dry)
     loud, each = peaks(clip["file"], places[0][1], places[-1][1])
     if not loud or max(loud) == 0: finish(1, why="there is no sound in this clip")
     peak = 20 * math.log10(max(loud))
