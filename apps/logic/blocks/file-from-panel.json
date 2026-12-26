@@ -1,0 +1,93 @@
+{
+ "name": "Take a file in the open panel",
+ "what": "In the panel for opening a file: goes from the sidebar's home folder to Music > Logic > 'folder', selects 'file' there and presses 'button' (Open or Import, as the panel has it).",
+ "needs": [
+  "folder",
+  "file",
+  "button"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. The list view must show; the home folder must be in the sidebar.",
+ "steps": [
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "{{button}}"
+   }
+  },
+  {
+   "do": "use",
+   "block": "panel-logic-folder"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "note": "a folder's rows arrive a moment after it opens",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{folder}}"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "is": "1",
+   "timeout": 8,
+   "note": "open the folder",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "{{folder}}"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "value": "{{file}}"
+   }
+  },
+  {
+   "do": "select",
+   "in_dialog": true,
+   "find": {
+    "kind": "TextField",
+    "value": "{{file}}"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "{{button}}"
+   }
+  }
+ ]
+}

@@ -1,0 +1,74 @@
+{
+ "name": "Export one region as an audio file",
+ "risk": "changes",
+ "what": "File > Export > Regions as Audio Files, for the region {{region}} on track number {{number}}, called {{track}}: makes a new folder {{name}} in ~/Music/Logic and writes the region into it as a WAVE file called {{region}}, with the track's effects, {{bits}} bits (16 or 24), not normalized. The project gets nothing new. Stops if a folder of that name exists.",
+ "needs": [
+  "number",
+  "track",
+  "region",
+  "name",
+  "bits"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1 with audio and MIDI regions. The panel's other choices stay as they were left: with Include Audio Tail off, what rings on after the region is cut. The file's name follows the panel's own pattern (Region Name at first).",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"export-panel": "a3390a07", "select-region": "dad0b7fa"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "select-region"
+  },
+  {
+   "do": "raise",
+   "find": {
+    "kind": "Window",
+    "name_has": "- Tracks"
+   }
+  },
+  {
+   "do": "menu",
+   "row": "File > Export > Regions as Audio Files…",
+   "timeout": 2
+  },
+  {
+   "do": "use",
+   "block": "export-panel"
+  }
+ ],
+ "if_it_fails": {
+  "from": 4,
+  "to": 4,
+  "steps": [
+   {
+    "do": "press",
+    "in_dialog": true,
+    "note": "the question for the new folder's name",
+    "only_if": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    },
+    "find": {
+     "kind": "Button",
+     "name": "Cancel",
+     "in": [
+      {
+       "kind": "Sheet"
+      }
+     ]
+    }
+   },
+   {
+    "do": "press",
+    "in_dialog": true,
+    "find": {
+     "kind": "Button",
+     "name": "Cancel"
+    }
+   }
+  ]
+ }
+}

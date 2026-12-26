@@ -1,0 +1,20 @@
+{
+ "name": "Add an audio track and name it",
+ "risk": "changes",
+ "what": "Creates a new audio track at the end of the track list and gives it a name. It ends up selected, so that recordings can be imported onto it (import-audio).",
+ "needs": [
+  "name"
+ ],
+ "needs_front": true,
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-26", "blocks": {"add-track": "06170176"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "add-track",
+   "with": {
+    "kind": "New Audio Track"
+   }
+  }
+ ]
+}

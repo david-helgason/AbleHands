@@ -1,0 +1,88 @@
+{
+ "name": "Open ~/Music/Logic in the file panel",
+ "what": "In an open file panel: goes to the sidebar's home folder and opens Music and Logic in the list below it, so that it does not matter where the panel was last.",
+ "needs": [],
+ "unsettled": "Seen on Logic 13.0.1. The panel must show its list view, and the home folder must be in the sidebar.",
+ "steps": [
+  {
+   "do": "select",
+   "in_dialog": true,
+   "note": "start from the home folder: the panel opens wherever the last import was",
+   "find": {
+    "kind": "StaticText",
+    "value": "{{home_folder}}",
+    "in": [
+     {
+      "kind": "Outline",
+      "name": "sidebar"
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "is": "1",
+   "timeout": 8,
+   "note": "open Music",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "Music"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "note": "a folder's rows arrive a moment after it opens",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "Logic"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  },
+  {
+   "do": "ensure",
+   "in_dialog": true,
+   "is": "1",
+   "timeout": 8,
+   "note": "open Logic",
+   "find": {
+    "kind": "DisclosureTriangle",
+    "in": [
+     {
+      "kind": "Cell",
+      "holds": [
+       {
+        "kind": "TextField",
+        "value": "Logic"
+       }
+      ],
+      "nth": 1
+     }
+    ]
+   }
+  }
+ ]
+}

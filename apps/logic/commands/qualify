@@ -27,7 +27,8 @@ def proven(recipe):
     path = shipped = os.path.join(here, "../recipes", recipe + ".json")
     if os.path.exists(os.path.join(mine, recipe + ".json")): path = os.path.join(mine, recipe + ".json")
     r = json.load(open(path))
-    return version in blocks.proven(r, blocks.unfold(r["steps"], blocks.folders(shipped, mine))[2])
+    inner = [s["recipe"] for s in r["steps"] if s.get("do") == "run"]      # one unproven recipe inside stops the whole
+    return version in blocks.proven(r, blocks.unfold(r["steps"], blocks.folders(shipped, mine))[2]) and all(proven(i) for i in inner)
 
 def run(recipe, project=NAME, final=False, **args):
     cmd = [H, "run", os.path.join(here, "../recipes", recipe + ".json"), "--project", project] + (["--allow-final"] if final else [])
@@ -103,6 +104,14 @@ def notes():
     run("region-normalize", method="Peak", level=-3, **sound); run("region-remove-silence", threshold=-40, silence=0.2, **sound); run("undo", what="Strip")
     run("region-to-sampler", name="qa keys", **sound); run("undo", what="Convert Regions to New Sampler Track")
     run("region-slices-to-sampler", name="qa pieces", **sound); run("undo", what="Convert Regions to New Sampler Track")
+    out = "AbleHands qualify out " + time.strftime("%H%M%S")
+    run("export-region", name=out, bits=24, **sound); run("new-audio-track", name="qa takes")
+    run("import-audio", number=5, track="qa takes", bar=12, folder=out, file="qa sound", type="wav"); run("undo", what="Insert"); run("delete-track", final=True, number=5, track="qa takes")
+    run("export-tracks", name=out + " all", bits=16)
+    for folder in (out, out + " all"):
+        for file in glob.glob(os.path.expanduser("~/Music/Logic/%s/*.wav" % folder)): os.remove(file)
+        try: os.rmdir(os.path.expanduser("~/Music/Logic/" + folder))
+        except OSError: pass
     run("bounce-in-place", name="qa placed", where="New Track", **at)
     name = "AbleHands qualify " + time.strftime("%H%M%S")
     run("bounce", from_bar=1, to_bar=3, name=name, if_exists="Replace")

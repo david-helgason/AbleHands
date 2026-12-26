@@ -235,6 +235,10 @@ Longer measurements and how they were made are in `reference/`.
 - **Before rendering, look for what somebody left on.** `render` does, and refuses on a solo, the control bar's Solo or a
   muted output, naming it (`left_on` in `apps/logic/tools/lanes.py`). A file with no sound at all is an error. A muted seat is rendered without it and named. Cycle and a record-enabled track do no harm.
 - **`export-tracks` ignores solos, mutes and a muted Stereo Out:** each track's file has its full sound.
+- **The panels for exporting audio files open inside the last export's folder**, so exports used to nest. The recipes go to the home folder in the
+  sidebar, open Music and Logic there, and open the Logic row: selecting it is not enough, a new folder goes into what "Where:" shows.
+- **Logic reports an error for "New Folder" and for opening a folder's row, and does both.** So `error_ok`, and the next step looks at the result.
+- **Import > Audio File is greyed unless an audio track is selected.** The recording starts at the playhead, and is called NAME_1 the second time.
 - **The metronome is in the bounce while it is on.** `render` turns it off.
 - **A second render into the same, untouched project imports only the parts that changed:** 38 s for fifteen parts, 12 s
   with one changed, 5 s with none. Reopening the project makes the next one a full one.

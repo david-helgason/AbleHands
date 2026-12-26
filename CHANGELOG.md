@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.156 (2026-12-26)
+
+- Logic: `new-audio-track`; `import-audio` brings a recording in at a bar; `export-region` writes one region to an audio file.
+- Logic: `export-tracks` puts its folder in `~/Music/Logic` every time. It used to put it inside the folder of the export before.
+- Ableton Live: `bounce-track --clip BEAT` gives one clip as an audio file.
+- `qualify` also sees when a recipe inside another is not yet proven.
+- New step `open`: what a double click does, for controls that offer it (a folder in a file panel).
+- Four more shared blocks: `add-track`, `file-from-panel`, `panel-logic-folder`, `export-panel`.
+
 ## 0.3.155 (2026-12-26)
 
 - Ableton Live, control script 71: `clip-audio fade TRACK BEAT --in MS --out MS` fades a recording in the Arrangement in and out. It plays a faded copy of the file; the recording stays as it is, and 0 and 0 gives it back.

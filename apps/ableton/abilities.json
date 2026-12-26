@@ -67,7 +67,7 @@
   {"group": "Audio in and out", "items": [
    ["Turn a notes file or MIDI file into audio, with one file per seat if wanted", ["render"]],
    ["Run Live's own export: WAV, AIFF or FLAC, any track", ["export"]],
-   ["Give one track as an audio file and leave the set as it was", ["bounce-track"]],
+   ["Give one track, or one clip of it, as an audio file and leave the set as it was", ["bounce-track"]],
    ["Split a recording into vocals, drums, bass and the rest", ["stems"]],
    ["Make a recording playable from notes, whole or cut into slices at its attacks, in equal parts or at given seconds, also as drum pads", ["sampler", "ask:sampler"]],
    ["Turn a recording into notes, by Live's own estimate", ["audio-to-notes", "ask:to_notes"]],

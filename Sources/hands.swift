@@ -44,6 +44,7 @@
 //   hands fill --to TEXT [--was TEXT]     write into the text field Logic has the cursor in, and confirm
 //   hands click  FIND [--is VALUE]        one guarded real click, for controls that ignore a press (needs Logic in front)
 //   hands unfold|fold FIND                open or close an outline row that has rows under it (a browser folder)
+//   hands open FIND                       what a double click does, for controls that say "open" in hands see (a folder in a file panel)
 //   hands showmenu FIND                   ask a control for its own (right-click) menu; then press a row of it
 //   hands download-pack FIND              Ableton Live only: select a pack row that offers a download and send Enter to Live
 //                                          (other keystrokes only from a recipe's "type" and "key" steps)
@@ -151,7 +152,7 @@ func abilities(_ element: AXUIElement) -> [String] {
         kAXPressAction as String: "press", kAXShowMenuAction as String: "menu",
         kAXIncrementAction as String: "up", kAXDecrementAction as String: "down",
         kAXConfirmAction as String: "confirm", kAXPickAction as String: "pick",
-        kAXCancelAction as String: "cancel",
+        kAXCancelAction as String: "cancel", "AXOpen": "open",
     ]
     var out = actions(element).compactMap { known[$0] }
     var settable: DarwinBoolean = false
@@ -1581,7 +1582,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
     }
     currentVerb = verb; currentTarget = ((step["find"] as? [String: Any])?["name"] as? String) ?? (step["row"] as? String) ?? ""
     projectText = run.project
-    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "download-pack", "type", "key"].contains(verb)
+    let acting = ["press", "ensure", "set", "pick", "select", "choose", "choose-path", "rows", "menu", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "open", "download-pack", "type", "key"].contains(verb)
     let wasDialogOnly = dialogOnly, wasAnyWindow = anyWindow
     dialogOnly = (step["in_dialog"] as? Bool) ?? false
     anyWindow = (step["any_window"] as? Bool) ?? false
@@ -2453,6 +2454,20 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
         guard result == .success else { throw Trouble(message: "\(find.words) did not show a menu (Accessibility error \(result.rawValue))") }
         log("did  showmenu  \(oneLine(found))")
         return "asked \(oneLine(found)) for its menu"
+    case "open":
+        // What a double click does (a folder's row in a file panel: the panel goes into it).
+        let found = try resolve(find)
+        guard actions(found.element).contains("AXOpen") else { throw Trouble(message: "\(oneLine(found)) cannot be opened") }
+        if run.dry { return "would open \(oneLine(found))" }
+        let words = oneLine(found)
+        // "error_ok" as with "press": a file panel opens the folder and reports an error.
+        do { try perform(found.element, "AXOpen", find.words) } catch let trouble as Trouble {
+            guard (step["error_ok"] as? Bool) == true, trouble.message.contains("Accessibility error") else { throw trouble }
+            log("did  open (reported as failed: \(trouble.message))  \(words)")
+            return "opened \(words) (\(appName) reported an error; going on)"
+        }
+        log("did  open  \(words)")
+        return "opened \(words)"
     case "unfold", "fold":
         // An outline row with rows under it (a folder in a browser list): open or close it.
         let found = try resolve(find)
@@ -2545,7 +2560,7 @@ func releaseNumber(_ version: String) -> String {
     return String(version[..<bracket.lowerBound])
 }
 
-let toolVersion = "0.3.155"
+let toolVersion = "0.3.156"
 let userRecipes = NSHomeDirectory() + "/Library/Application Support/AbleHands/recipes"
 /// Set by --record: after a run that got through, the recipe is given this app version as verified.
 var recordRun = false
@@ -3353,7 +3368,7 @@ case "read-selftest":
         print("read \(rows.count) rows in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(rows.map(\.text).joined(separator: " | "))")
         print("\(right) of \(wanted.count) rows read exactly and in place")
     } catch { fail("\(error)") }
-case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "download-pack", "run"].contains(verb):
+case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "open", "download-pack", "run"].contains(verb):
     command(verb, Array(arguments.dropFirst()))
 default:
     print("""

@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
 """One track of the Arrangement as an audio file, by Live's own Bounce Track in Place:
 
-    apps/ableton/commands/bounce-track TRACK OUT.wav
+    apps/ableton/commands/bounce-track TRACK OUT.wav [--clip BEAT]
 
 The track is left as it was: a copy of it is bounced and removed again. OUT.wav (32 bit float, the
 set's rate) holds the track with its devices and the tail, from the start of its first clip;
-"starts_at_beat" says where that is. Faster than a real-time render and with no export dialog.
+"starts_at_beat" says where that is. With --clip only the clip that starts at BEAT is in it (4 is
+bar 2 in 4/4). Faster than a real-time render and with no export dialog.
 Needs Live 12.3 or newer, the screen unlocked and look-only off; Live stays behind and stops
 playing. A bounce that Live gives up, as it does when a MIDI port comes or goes meanwhile, is
 tried again, four times in all. The set is left unsaved. One JSON line; exit 0 done, 1 not, 2 Live does not answer."""
 import json, os, re, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
-busy.options(__doc__)
+busy.options(__doc__, "--clip")
 here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
 def finish(code, **a): print(json.dumps(dict({"done": code == 0}, **a), ensure_ascii=False)); sys.exit(code)
 def ask(q, wait="30"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
     if r.returncode != 0: finish(2, why="the AbleHands script in Live does not answer")
     return json.loads(r.stdout)
-if len(sys.argv) != 3 or sys.argv[1].startswith("--"): sys.exit(__doc__)
+if len(sys.argv) not in (3, 5) or sys.argv[1].startswith("--") or (len(sys.argv) == 5 and sys.argv[3] != "--clip"): sys.exit(__doc__)
+beat = float(sys.argv[4]) if len(sys.argv) == 5 else None
 track, out = sys.argv[1], os.path.abspath(sys.argv[2])
 if os.path.exists(out): finish(1, why="already there, and nothing is overwritten: " + out)
 busy.folder_for(out)
@@ -32,10 +34,17 @@ COPY = "AbleHands bounce"
 if COPY in names: finish(1, why="a track called %s is left from before: delete it first" % COPY)
 there = ask({"ask": "clips", "track": track}).get("clips", [])
 if not there: finish(1, why="%s has nothing in the Arrangement" % track)
+mine = [c for c in there if beat is None or abs(c["at"] - beat) < 0.001]
+if not mine: finish(1, why="no clip of %s starts at beat %g; they start at %s" % (track, beat, ", ".join("%g" % c["at"] for c in there)))
+if beat is not None and mine[0]["muted"]: finish(1, why="the clip at beat %g is muted: Live would bounce nothing" % beat)
 if all(c["muted"] for c in there): finish(1, why="every clip of %s is muted: Live would bounce nothing" % track)
 r = ask({"ask": "duplicate", "track": track, "name": COPY})
 if not r.get("ok"): finish(1, why=r.get("why"))
 def fail(why): ask({"ask": "delete", "track": COPY}); finish(1, why=why)
+for c in there:
+    if c not in mine:
+        gone = ask({"ask": "clips", "track": COPY, "act": "delete", "at": c["at"]})
+        if not gone.get("ok"): fail(gone.get("why"))
 ask({"ask": "mute", "track": COPY, "on": False})
 ask({"ask": "monitor", "track": COPY, "state": "Auto"})      # Live bounces no track whose monitoring is In, as every seat's is
 ask({"ask": "show", "track": COPY})

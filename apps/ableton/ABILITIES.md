@@ -77,7 +77,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 
 - **Turn a notes file or MIDI file into audio, with one file per seat if wanted**<br>[`render`](commands/render)
 - **Run Live's own export: WAV, AIFF or FLAC, any track**<br>[`export`](commands/export)
-- **Give one track as an audio file and leave the set as it was**<br>[`bounce-track`](commands/bounce-track)
+- **Give one track, or one clip of it, as an audio file and leave the set as it was**<br>[`bounce-track`](commands/bounce-track)
 - **Split a recording into vocals, drums, bass and the rest**<br>[`stems`](commands/stems)
 - **Make a recording playable from notes, whole or cut into slices at its attacks, in equal parts or at given seconds, also as drum pads**<br>[`sampler`](commands/sampler) · `ask sampler`
 - **Turn a recording into notes, by Live's own estimate**<br>[`audio-to-notes`](commands/audio-to-notes) · `ask to_notes`

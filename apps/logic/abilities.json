@@ -12,7 +12,7 @@
    ["Read the output device, buffer size and latency", ["read-audio-settings"]]
   ]},
   {"group": "Tracks and sounds", "items": [
-   ["Add, rename and delete tracks", ["new-track", "rename-track", "delete-track", "delete-tracks", "delete-unused-tracks"]],
+   ["Add, rename and delete tracks, for instruments or for recordings", ["new-track", "new-audio-track", "rename-track", "delete-track", "delete-tracks", "delete-unused-tracks"]],
    ["Put tracks into a stack, or take a stack apart", ["track-stack", "flatten-stack"]],
    ["Sort the tracks by name, age, channel or use", ["sort-tracks"]],
    ["Hide tracks, and show them all again", ["hide-tracks", "unhide-tracks"]],
@@ -90,7 +90,8 @@
    ["Turn a notes file into audio played by the orchestra", ["render"]],
    ["Import a MIDI file, at a bar if you like, and put each part on its seat", ["import-midi", "import-midi-at", "seat-import"]],
    ["Bounce some bars to a WAVE file", ["bounce"]],
-   ["Write every track to its own file", ["export-tracks"]],
+   ["Bring a recording in, at a bar", ["import-audio"]],
+   ["Write every track, or one region, to its own file", ["export-tracks", "export-region"]],
    ["Export the selected regions as MIDI", ["export-selection-midi"]]
   ]}
  ],

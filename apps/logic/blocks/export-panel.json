@@ -1,0 +1,183 @@
+{
+ "name": "Export audio files into a new folder",
+ "what": "In the panel for exporting audio files that is open: WAVE files of 'bits' bits (16 or 24), cut where their sound ends and not normalized, into a new folder 'name' in ~/Music/Logic; then waits until they are written. The panel's other choices stay as they are.",
+ "needs": [
+  "name",
+  "bits"
+ ],
+ "steps": [
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Button",
+    "name": "New Folder"
+   }
+  },
+  {
+   "do": "use",
+   "block": "panel-logic-folder"
+  },
+  {
+   "do": "open",
+   "in_dialog": true,
+   "note": "the new folder goes into the folder that the panel is in",
+   "find": {
+    "kind": "TextField",
+    "value": "Logic",
+    "nth": 1
+   },
+   "error_ok": true
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Where:",
+    "value": "Logic"
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "Trim Silence at File End",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Range:"
+    }
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "WAVE",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "File Type:"
+    }
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "{{bits}}-bit",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Bit Depth:"
+    }
+   }
+  },
+  {
+   "do": "choose",
+   "in_dialog": true,
+   "to": "Off",
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "kind": "StaticText",
+     "value": "Normalize:"
+    }
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "error_ok": true,
+   "note": "Logic reports this press as failed although the name prompt opens",
+   "find": {
+    "kind": "Button",
+    "name": "New Folder"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "TextField",
+    "value": "untitled folder"
+   }
+  },
+  {
+   "do": "set",
+   "in_dialog": true,
+   "confirm": false,
+   "to": "{{name}}",
+   "find": {
+    "kind": "TextField",
+    "value": "untitled folder"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Create"
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "note": "the panel is now inside the new folder",
+   "find": {
+    "kind": "PopUpButton",
+    "name": "Where:",
+    "value": "{{name}}"
+   }
+  },
+  {
+   "do": "press",
+   "in_dialog": true,
+   "find": {
+    "kind": "Button",
+    "name": "Export"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 30,
+   "find": {
+    "kind": "Window",
+    "name": "Open"
+   }
+  },
+  {
+   "do": "wait",
+   "any_window": true,
+   "note": "the progress window is a dialog called just \"Logic Pro\"; it comes up a moment after the Bounce dialog closes",
+   "only_if": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   },
+   "only_if_wait": 2,
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  },
+  {
+   "do": "expect",
+   "gone": true,
+   "any_window": true,
+   "timeout": 180,
+   "note": "done only when the progress window has closed: before that the file is still being written",
+   "find": {
+    "kind": "Window",
+    "name": "Logic Pro"
+   }
+  }
+ ]
+}
