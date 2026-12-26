@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""project-info PROJECT.logicx [--files]
+What a Logic project holds, read from its files: Logic need not run, and nothing is changed. One JSON object: which Logic saved it, when, which
+alternative opens, and for each alternative its name, tempo, key, time signature, sample rate, how many tracks Logic counted, how many recordings
+and samples it uses, how many recordings lie in it unused, and what of it is missing on this Mac.
+--files names those files: "library" from Logic's own sounds, "in_project" inside the project, "elsewhere" on this Mac.
+Tempo, key and signature are those at the start. The names of the tracks and the notes stand only in Logic's own closed format: open the project
+and use read-notes. What was changed since the last save is not in it. Seen on projects saved by Logic Pro 13.0.1; what is not found is left out."""
+import glob, json, os, plistlib, re, sys, time
+KINDS = {"AudioFiles": "recordings", "SamplerInstrumentsFiles": "sampler", "QuicksamplerFiles": "quick_sampler", "ImpulsResponsesFiles": "impulse_responses",
+         "UltrabeatFiles": "ultrabeat", "PlaybackFiles": "playback", "UnusedAudioFiles": "unused_recordings"}
+
+def place(name, project, home=os.path.expanduser("~")):
+    """(where it belongs, its full path or None when the file does not say) for a file as Logic writes it down."""
+    m = re.match(r"\$\{CONTENT[^:}]*:([^}]*)\}/?(.*)", name)
+    if m: return "library", os.path.join(home, "Music", m[1], m[2])
+    if name.startswith("/"): return ("in_project" if name.startswith(project + "/") else "elsewhere"), name
+    for inside in ("", "Media", "Media/Audio Files", "Media/Samples", "Audio Files", "Samples"):
+        if os.path.exists(os.path.join(project, inside, name)): return "in_project", os.path.join(project, inside, name)
+    return "in_project", None
+
+def read(path):
+    try:
+        with open(path, "rb") as f: return plistlib.load(f)
+    except (OSError, plistlib.InvalidFileException): return {}
+
+def info(project, files=False):
+    about = read(os.path.join(project, "Resources/ProjectInformation.plist")); names = about.get("VariantNames", {}); found = []
+    for folder in sorted(glob.glob(os.path.join(glob.escape(project), "Alternatives/*/MetaData.plist"))):
+        d = read(folder); number = os.path.basename(os.path.dirname(folder)); data = os.path.join(os.path.dirname(folder), "ProjectData")
+        a = {"name": names.get(str(int(number)), number) if number.isdigit() else number}
+        if number.isdigit() and int(number) == about.get("ActiveVariant"): a["opens"] = True
+        if os.path.exists(data): a["saved"] = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(data)))
+        if "BeatsPerMinute" in d: a["tempo"] = d["BeatsPerMinute"]
+        if d.get("SongKey"): a["key"] = "%s %s" % (d["SongKey"], d.get("SongGenderKey", "")) if d.get("SongGenderKey") else d["SongKey"]
+        if "SongSignatureNumerator" in d: a["signature"] = "%s/%s" % (d["SongSignatureNumerator"], d.get("SongSignatureDenominator"))
+        for key, name in (("SampleRate", "sample_rate"), ("NumberOfTracks", "tracks")):
+            if key in d: a[name] = d[key]
+        a["uses"] = {}; missing = []; listed = {}
+        for key, name in KINDS.items():
+            for x in d.get(key) or []:
+                if not isinstance(x, str): continue
+                a["uses"][name] = a["uses"].get(name, 0) + 1; where, path = place(x, project)
+                if path is None or not os.path.exists(path): missing.append(x)
+                listed.setdefault(where, []).append(os.path.basename(x) if where == "library" else path or x)
+        a["missing"] = missing if files else len(missing)
+        if files: a["files"] = {k: sorted(set(v)) for k, v in listed.items()}
+        found.append(a)
+    return {"project": os.path.basename(project)[:-7], **({"saved_by": about["LastSavedFrom"]} if "LastSavedFrom" in about else {}), "alternatives": found}
+
+def main():
+    words = [a for a in sys.argv[1:] if not a.startswith("--")]; wrong = [a for a in sys.argv[1:] if a.startswith("--") and a != "--files"]
+    if len(words) != 1 or wrong: sys.exit(__doc__)
+    project = os.path.abspath(os.path.expanduser(words[0])).rstrip("/")
+    if not project.endswith(".logicx") or not os.path.isdir(project): sys.exit("%s is not a Logic project (a folder project holds its .logicx inside)" % words[0])
+    out = info(project, "--files" in sys.argv)
+    if not out["alternatives"]: sys.exit("nothing in %s says what it holds: it was never saved, or is still in iCloud and not on this Mac" % os.path.basename(project))
+    print(json.dumps(out, ensure_ascii=False))
+if __name__ == "__main__": main()

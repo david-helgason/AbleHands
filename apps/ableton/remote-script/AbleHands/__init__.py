@@ -34,7 +34,7 @@ import json, os, random, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 81
+VERSION = 82
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -151,6 +151,7 @@ class AbleHands(ControlSurface):
     def _track(self, t):
         d = {"name": self._called(t), "midi": bool(t.has_midi_input), "devices": [x.name for x in t.devices]}
         if self._is_yours(t): d["yours"] = True
+        if any(x.can_have_drum_pads or (x.can_have_chains and any(y.can_have_drum_pads for c in x.chains for y in c.devices)) for x in t.devices): d["drums"] = True
         if t.has_midi_input:
             d["input"] = t.input_routing_type.display_name
             d["channel"] = t.input_routing_channel.display_name
@@ -944,7 +945,7 @@ class AbleHands(ControlSurface):
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
               "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "split": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
-              "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",)}
+              "device": ("set",), "params": ("set", "to"), "sends": ("set",), "volume": ("value",), "pan": ("value",), "bypass": ("on",), "compare": ("use", "copy")}
 
     LOOSE = {"time": 1.0, "velocity": 126.0, "length": 0.9}      # humanize's parts, and the most each may be
 
@@ -967,6 +968,8 @@ class AbleHands(ControlSurface):
             if "limit" in q: level = min(level, float(q["limit"]))
             n.velocity = max(1.0, min(127.0, level))
             if "shift" in q: n.start_time = n.start_time + float(q["shift"])
+            if "chance" in q: n.probability = float(q["chance"])
+            if "vary" in q: n.velocity_deviation = float(q["vary"])
         if "length" in q:
             starts = sorted({round(n.start_time, 6) for n in notes}); end = stop + float(q.get("shift", 0))
             for n in notes:      # never into the next note of its own pitch: Live would cut one of them its own way
@@ -1000,6 +1003,9 @@ class AbleHands(ControlSurface):
         if ask == "scenes" and "remove" in q:
             i = next((i for i, sc in enumerate(self.song().scenes) if (i == q["remove"] if isinstance(q["remove"], int) else sc.name == q["remove"])), None)
             if i is not None: found += [t for t in self.song().tracks if not t.is_foldable and t.clip_slots[i].has_clip]
+        if ask == "scenes" and "song" in q:
+            rows = [i for i, sc in enumerate(self.song().scenes) for one in q["song"] if one[0] in (i, sc.name)]
+            found += [t for t in self.song().tracks if not t.is_foldable and any(t.clip_slots[i].has_clip for i in rows)]
         for t in found:
             if t is not None and self._is_yours(t): return "%s is the user's track (marked in its name): left as it is" % self._called(t)
         return None
@@ -1013,6 +1019,33 @@ class AbleHands(ControlSurface):
                 if t == group: return True
             return False
         return [t for t in self.song().tracks if holds(t)]
+
+    def _scenes_song(self, q, pick):
+        no = lambda why: {"ok": False, "why": why}; song = self.song(); at = float(q.get("at", 0)); plan, sections = [], []
+        if at < 0 or not isinstance(q["song"], list) or not q["song"]: return no("song is [[scene, times], ...], at a beat from 0 on")
+        long = lambda c: c.loop_end - c.loop_start if c.looping else c.end_marker - c.start_marker
+        for one in q["song"]:
+            i = pick(one[0]); times = int(one[1]) if len(one) > 1 else 1
+            if i is None: return no("no single scene %r" % (one[0],))
+            if times < 1: return no("times is 1 or more")
+            clips = [(t, t.clip_slots[i].clip) for t in song.tracks if not t.is_foldable and t.clip_slots[i].has_clip]
+            if not clips: return no("scene %r holds no clip" % (one[0],))
+            if any(c.is_audio_clip and not c.warping for _, c in clips): return no("%s in scene %r is not warped: its length is in seconds" % ([t.name for t, c in clips if c.is_audio_clip and not c.warping][0], one[0]))
+            end = at + max(long(c) for _, c in clips) * times
+            for t, c in clips:
+                if t.is_frozen: return no("%s is frozen" % t.name)
+                if c.has_envelopes and not q.get("automation"): return no("a clip of %s changes controls over time, and in the Arrangement that stays on the track; give automation=true" % t.name)
+                there = next((x for x in t.arrangement_clips if x.start_time < end - 1e-4 and x.end_time > at + 1e-4), None)
+                if there is not None: return no("%s already has a clip from beat %g to %g" % (t.name, there.start_time, there.end_time))
+                plan.append((t, c, at, end))
+            sections.append([song.scenes[i].name or i, at, end]); at = end
+        for t, c, a, b in plan:
+            step = long(c); k = 0
+            while a + k * step < b - 1e-4: t.duplicate_clip_to_arrangement(c, a + k * step); k += 1
+            if a + k * step > b + 1e-4:      # the last one is cut at the scene's end
+                cut = self._clips({"ask": "clips", "track": t.name, "act": "trim", "at": a + (k - 1) * step, "from": a + (k - 1) * step, "to": b})
+                if not cut.get("ok"): return dict(cut, why="%s: its last clip runs past the scene's end: %s" % (t.name, cut.get("why")))
+        return {"ok": True, "sections": sections, "end": at, "tracks": sorted({t.name for t, _, _, _ in plan})}
 
     def _groups(self, q):
         if "track" in q:
@@ -1255,7 +1288,7 @@ class AbleHands(ControlSurface):
         return answer
 
     YESNO = ("on", "off", "do", "loop", "metronome", "punch_in", "punch_out", "overdub", "reenable", "delete", "clear", "stop", "all", "fire", "replace", "over",
-             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted", "anyway", "each", "copy")
+             "automation", "arrangement", "scroll", "step", "double", "crop", "offered", "only", "looping", "legato", "muted", "anyway", "each", "copy", "differs")
 
     def _wrong(self, q):
         """What is wrong with the form of a question, or None. Text like "off" counts as yes in Python: it becomes what it says, anything else is refused."""
@@ -1277,12 +1310,12 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "split", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate", "crossfade", "sound_copy")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "split", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate", "crossfade", "sound_copy", "compare", "scenes")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
         single step. Only for what edits tracks and clips: a knob turned while playing would fill the undo history."""
-        if q.get("ask") not in self.ONE_STEP or (q["ask"] == "groove" and "copy" in q) or (q["ask"] == "yours" and "mark" not in q and "release" not in q): return self._answer(q)
+        if q.get("ask") not in self.ONE_STEP or (q["ask"] == "groove" and "copy" in q) or (q["ask"] == "scenes" and "song" not in q) or (q["ask"] == "yours" and "mark" not in q and "release" not in q): return self._answer(q)
         song = self.song(); due = getattr(self, "_playhead", None)      # due: an edit just before this one has yet to put it back
         was = None if song.is_playing else song.current_song_time if due is None else due
         song.begin_undo_step()
@@ -1297,8 +1330,11 @@ class AbleHands(ControlSurface):
         self._playhead = was; self._stays = mine = getattr(self, "_stays", 0) + 1
         def back():
             if mine != self._stays: return      # a later edit puts it back
-            song = self.song(); at, self._playhead = getattr(self, "_playhead", None), None
+            song = self.song(); at = getattr(self, "_playhead", None)
             if at is not None and not song.is_playing and abs(song.current_song_time - at) > 0.0001: song.current_song_time = min(at, song.song_length)      # a deleted clip can have made the song shorter
+            self.schedule_message(3, settled)      # Live moves it only after this: an edit right now must not take the old place for the one to go back to
+        def settled():
+            if mine == self._stays: self._playhead = None
         self.schedule_message(2, back)
 
     def _answer(self, q):
@@ -1642,7 +1678,7 @@ class AbleHands(ControlSurface):
                 # the steps are queued, one per tick (a tenth of a second). The answer says "queued"; ask marks again after half a second.
                 if song.is_playing: return {"ok": False, "why": "stop first: a locator is set or removed where the playhead is"}
                 if getattr(self, "_todo", None): return {"ok": False, "why": "still busy with the last locator; ask again in a moment"}
-                was = song.current_song_time
+                due = getattr(self, "_playhead", None); was = song.current_song_time if due is None else due      # due: an edit just before this one has yet to put it back
                 if "add" in q:
                     beat = float(q["add"]["beat"]); name = q["add"].get("name")
                     if beat < 0: return {"ok": False, "why": "a locator stands at beat 0 or later"}
@@ -1782,6 +1818,29 @@ class AbleHands(ControlSurface):
             switch = found[0].parameters[0]           # every device's first knob is "Device On"
             if "on" in q: self._turn(switch, 1.0 if q["on"] else 0.0)
             return {"ok": True, "device": found[0].name, "on": bool(switch.value), "devices": [[d.name, bool(d.parameters[0].value)] for d in devices]}
+        if ask == "compare":      # a device's two settings, Live's A/B: track=NAME (a return, or "Main") [device=N|NAME, default 0]. Says which one plays; use="A"|"B" changes over, copy=true writes
+            # what plays into the other one as well (the start for a variant), differs=true lists the controls that differ, as Live shows them: [name, in A, in B]. Until something is written there the other
+            # one is the device as it was loaded. Needs Live 12.3 and a device that has it
+            song = self.song(); name = q["track"]
+            t = song.master_track if name == "Main" else self._named(name) or next((r for r in song.return_tracks if r.name == name), None)
+            if t is None: return {"ok": False, "why": "no track called %s" % name}
+            which = q.get("device", 0); devices = list(t.devices)
+            found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
+            if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
+            d = found[0]
+            if not getattr(d, "can_compare_ab", False): return {"ok": False, "why": "%s has no A and B here" % d.name}
+            if "use" in q and q["use"] not in ("A", "B"): return {"ok": False, "why": "use is A or B"}
+            if "use" in q and d.is_using_compare_preset_b != (q["use"] == "B"): d.is_using_compare_preset_b = q["use"] == "B"
+            if q.get("copy"): d.save_preset_to_compare_ab_slot()
+            out = {"ok": True, "device": d.name, "using": "B" if d.is_using_compare_preset_b else "A"}
+            if q.get("differs"):      # both are read within this one call, and the one that played plays on
+                def shown(): return [(p.name, p.value, str(p)) for p in d.parameters]
+                was = d.is_using_compare_preset_b; here = shown()
+                try: d.is_using_compare_preset_b = not was; there = shown()
+                finally: d.is_using_compare_preset_b = was
+                a, b = (there, here) if was else (here, there)
+                out["differs"] = [[x[0], x[2], y[2]] for x, y in zip(a, b) if abs(x[1] - y[1]) > 1e-6]
+            return out
         if ask == "params":       # any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N|NAME] [match=TEXT]
             # [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]
             song = self.song(); name = q["track"]
@@ -1939,11 +1998,14 @@ class AbleHands(ControlSurface):
             copy = self.song().tracks[i + 1]
             if q.get("name"): copy.name = q["name"]
             return {"ok": True, "name": copy.name, "tracks": len(self.song().tracks)}
-        if ask == "scenes":    # Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME|N starts every clip of a row; remove=NAME|N deletes one; keep=NAME makes a new scene of the clips that are playing now
+        if ask == "scenes":    # Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME|N starts every clip of a row; remove=NAME|N deletes one; keep=NAME makes a new scene of the clips that are playing now.
+            # song=[[NAME|N, TIMES], ...] at=BEAT copies scenes one after the other into the Arrangement: each lasts as long as its longest clip, shorter clips are repeated to its end. Refused over clips
+            # already there, and for clips with automation unless automation=true ("sections" says where each scene stands)
             song = self.song()
             def pick(which):
                 rows = [i for i, sc in enumerate(song.scenes) if (i == which if isinstance(which, int) else sc.name == which)]
                 return rows[0] if len(rows) == 1 else None
+            if "song" in q: return self._scenes_song(q, pick)
             if "add" in q:
                 sc = song.create_scene(-1); sc.name = q["add"]
             if "keep" in q:   # Live puts the new scene under the selected one and copies every playing clip into it
@@ -2034,11 +2096,11 @@ class AbleHands(ControlSurface):
             Live.Conversions.audio_to_midi_clip(self.song(), found[0], getattr(Live.Conversions.AudioToMidiType, kinds[q.get("kind", "melody")]))
             return {"ok": True}
         if ask in ("notes", "edit"):   # the MIDI clips of a track: track=NAME. Each clip is named by where it is: slot=N (Session) or at=BEAT (Arrangement).
-            # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes.
+            # notes: lists the clips with their notes [[pitch, start, length, velocity]] (beats inside the clip); give slot= or at= for just one. chance lists notes that play only sometimes, vary those whose velocity changes from one time to the next.
             # edit (one clip, slot= or at=): transpose=SEMITONES, quantize=GRID_IN_BEATS [amount=0..1], velocity=FACTOR or louder=NUMBER (added, may be below 0), shift=BEATS (all notes later, or earlier below 0), name=TEXT, loop=[start, end], double=true (the loop twice as long, its notes repeated), crop=true (cut to the loop, after loop=).
             # Also fix=VELOCITY (one for all), ramp=[FIRST, LAST] (velocities in a line from from= to to=), spread=FACTOR (velocities further from 64, or closer below 1), limit=VELOCITY (none louder), swing=PERCENT with quantize
             # (every second place of the grid that far between its neighbors: 50 straight, 67 triplets), length=FACTOR or "legato" (up to the next note), flip=PITCH (upside down around it), reverse=true
-            # (back to front), humanize={time: BEATS, velocity: NUMBER, length: 0..0.9, seed: N} (each note up to that far off, by chance, to both sides). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity
+            # (back to front), humanize={time: BEATS, velocity: NUMBER, length: 0..0.9, seed: N} (each note up to that far off, by chance, to both sides), chance=0..1 (how likely Live is to play a note, each time anew), vary=-127..127 (how far its velocity may rise, or fall below 0, each time). from=BEAT to=BEAT (inside the clip) keeps every change of notes to those that begin there; without them ramp and reverse take the loop, or start to end. Notes keep their probability, velocity spread and release velocity
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             clips = [("slot", i, sl.clip) for i, sl in enumerate(t.clip_slots) if sl.has_clip] + [("at", c.start_time, c) for c in t.arrangement_clips]
@@ -2052,7 +2114,8 @@ class AbleHands(ControlSurface):
                         "muted_notes": [[n.pitch, round(n.start_time, 4)] for n in read(c) if n.mute]}
                 return {**more, x[0]: x[1], "name": c.name, "length": c.length, "looping": bool(c.looping), "loop": [c.loop_start, c.loop_end],
                         "notes": sorted([[n.pitch, round(n.start_time, 4), round(n.duration, 4), int(n.velocity)] for n in read(c)], key=lambda n: (n[1], n[0])),
-                        "chance": sorted([[n.pitch, round(n.start_time, 4), round(n.probability, 3)] for n in read(c) if getattr(n, "probability", 1.0) < 0.999])}
+                        "chance": sorted([[n.pitch, round(n.start_time, 4), round(n.probability, 3)] for n in read(c) if getattr(n, "probability", 1.0) < 0.999]),
+                        "vary": sorted([[n.pitch, round(n.start_time, 4), round(n.velocity_deviation, 1)] for n in read(c) if abs(getattr(n, "velocity_deviation", 0.0)) > 0.05])}
             if ask == "notes": return {"ok": True, "clips": [describe(x) for x in clips]}
             if len(clips) != 1: return {"ok": False, "why": "%d clips match; name one by slot= or at=" % len(clips)}
             c = clips[0][2]
@@ -2066,9 +2129,11 @@ class AbleHands(ControlSurface):
             for key in ("fix", "limit"):
                 if key in q and not 1 <= float(q[key]) <= 127: return {"ok": False, "why": "%s is a velocity, 1 to 127" % key}
             if "ramp" in q and (not isinstance(q["ramp"], list) or len(q["ramp"]) != 2 or not all(1 <= float(v) <= 127 for v in q["ramp"])): return {"ok": False, "why": "ramp is [first, last], two velocities from 1 to 127"}
-            lost = 0; changes = [k for k in ("transpose", "quantize", "velocity", "louder", "shift", "fix", "ramp", "limit", "flip", "reverse", "spread", "length", "humanize") if k in q and q[k] is not False]
+            lost = 0; changes = [k for k in ("transpose", "quantize", "velocity", "louder", "shift", "fix", "ramp", "limit", "flip", "reverse", "spread", "length", "humanize", "chance", "vary") if k in q and q[k] is not False]
             if "quantize" in q and float(q["quantize"]) <= 0: return {"ok": False, "why": "quantize is a grid in beats, above 0"}
             if "swing" in q and ("quantize" not in q or not 1 <= float(q["swing"]) <= 99): return {"ok": False, "why": "swing goes with quantize, 1 to 99: 50 is straight"}
+            if "chance" in q and not 0 <= float(q["chance"]) <= 1: return {"ok": False, "why": "chance goes from 0 (never) to 1 (always)"}
+            if "vary" in q and not -127 <= float(q["vary"]) <= 127: return {"ok": False, "why": "vary goes from -127 to 127: how far a velocity may fall or rise each time"}
             if "spread" in q and float(q["spread"]) < 0: return {"ok": False, "why": "spread is a factor from 0"}
             if "length" in q and q["length"] != "legato" and not (isinstance(q["length"], (int, float)) and q["length"] > 0): return {"ok": False, "why": "length is a factor above 0, or \"legato\""}
             if "humanize" in q:

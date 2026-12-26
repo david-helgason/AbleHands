@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Write the notes of Live's Arrangement to one MIDI file, a track of the file for each track of the set:
+
+    apps/ableton/commands/export-midi OUT.mid [TRACK ...] [--from BEAT] [--to BEAT]
+
+Without names: every MIDI track that holds notes there. The notes are what is heard: loops written out, muted clips and muted notes left
+out (a muted track is written all the same). With the tempo and time signature the set has now and its locators as markers. With --from (beats from 0, 4 is
+bar 2 in 4/4) the file begins at that beat; notes that begin outside from..to are left out and none lasts past --to. A track
+of the seat plan keeps its MIDI channel, any other gets 1. Session clips, grooves, knobs and sound are not in it. Changes nothing in Live.
+One JSON line with the notes per track; exit 0 written, 1 not, 2 Live or the script does not answer."""
+import json, os, subprocess, sys
+here = os.path.dirname(os.path.realpath(__file__)); sys.path.insert(0, os.path.join(here, "../../..")); import busy
+sys.path.insert(0, here); import midifile
+
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+
+def stretch(notes, a, b):
+    """The notes that begin from a to b, counted from a, none longer than b."""
+    return [[p, round(at - a, 4), round(min(long, b - at), 4), v] for p, at, long, v in notes if a - 1e-6 <= at < b - 1e-6]
+
+def main():
+    busy.options(__doc__, "--from", "--to"); words = []; rest = iter(sys.argv[1:])
+    for w in rest:
+        if w in ("--from", "--to"): next(rest, None)
+        else: words.append(w)
+    if not words or not words[0].lower().endswith((".mid", ".midi")): sys.exit(__doc__)
+    a, b = busy.number("--from", 0.0), busy.number("--to", float("inf")); out = os.path.expanduser(words[0])
+    if not 0 <= a < b: finish(1, why="--from is before --to, both from 0 on")
+    busy.folder_for(out)
+    r = subprocess.run([os.path.join(here, "read-notes"), "--all"], capture_output=True, text=True)
+    try: read = json.loads(r.stdout)
+    except ValueError: finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    if not read["ok"]: finish(2, why=read.get("why"))
+    away = [w for w in words[1:] if w not in read["tracks"]]
+    if away: finish(1, why="no MIDI track called %s" % ", ".join(away))
+    parts = [[name, read["channels"].get(name, 1), stretch(notes, a, b)] for name, notes in read["seats"].items() if not words[1:] or name in words[1:]]
+    parts = [p for p in parts if p[2]]
+    if not parts: finish(1, why="no notes there")
+    where = json.loads(subprocess.run([os.path.join(here, "ask"), '{"ask": "where"}'], capture_output=True, text=True).stdout)
+    marks = json.loads(subprocess.run([os.path.join(here, "ask"), '{"ask": "marks"}'], capture_output=True, text=True).stdout)["marks"]
+    midifile.write(out, parts, read["tempo"], "%d/%d" % tuple(where["signature"]), [[m[0] - a, m[1]] for m in marks if a <= m[0] < b])
+    finish(0, file=out, tempo=read["tempo"], notes={p[0]: len(p[2]) for p in parts})
+if __name__ == "__main__": main()

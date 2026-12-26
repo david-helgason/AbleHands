@@ -420,6 +420,9 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 - Joining audio pieces of one recording writes no new file: Logic shows the recording again from the first piece to the last, so what was deleted between
   them is heard again (measured on a bounce). To keep the gap, bounce the track instead.
 - Regions of 120 bars, and cuts far off the screen, work like short ones.
+- **A saved project tells much without Logic** (`project-info`): `Resources/ProjectInformation.plist` names the alternatives and the one that opens,
+  `Alternatives/NNN/MetaData.plist` holds the starting tempo, key and signature, the number of tracks and every sound file used. Files from Logic's own library
+  begin with `${CONTENT_iOS:Logic Pro Library.bundle}/`, which lies in `~/Music`. Track names and notes stand only in `ProjectData`, a closed format.
 
 ## Permission
 

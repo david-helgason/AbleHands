@@ -139,6 +139,9 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **There is no call from a shown value back to the number,** so `params` with `to` halves the range until Live shows what was
   asked. Controls shown as something else than a number, such as Balance ("25L"), need `set`.
 
+- **A device's A and B** (Live 12.3): changing over takes effect within the call, so both can be read in one question. B is the device as it was loaded until
+  something is changed or written there. Main has no A/B itself, its devices do. Changing over is an undo step.
+
 ## Tracks, clips and recording
 
 - **Left alone, Live takes a run of script changes as one undo step,** even when they are seconds apart. The questions that edit tracks
@@ -208,6 +211,10 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **Routing one track into another:** set the source's `output` to the target's name and the target's monitoring to In. A Utility after an
   instrument gives a track its own Output, Mute and width.
 - **All tracks take live notes at once.** None has to be selected, unlike Logic's stack.
+
+- **A playhead set by a script moves only after the call.** An edit asked in that moment read the old place and later went back to the wrong one. The script now
+  remembers for a few ticks where it is to be.
+- **A clip copied into the Arrangement plays its loop once;** a longer one is several copies. A copy that must end earlier becomes a clip without a loop.
 
 ## Audio files and warping
 

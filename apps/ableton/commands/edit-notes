@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Change the notes of one, several or all tracks in Live's Arrangement, over some beats or the whole piece, however the parts are cut into clips:
+
+    apps/ableton/commands/edit-notes CHANGE=VALUE ... TRACK ... | --all [--not TRACK]... [--from BEAT] [--to BEAT] [--dry]
+
+    edit-notes transpose=-2 --all                                    the whole piece a tone lower
+    edit-notes ramp=40,110 "Violins I" Cellos --from 32 --to 64      a crescendo over eight bars
+    edit-notes humanize=time:0.02,velocity:6 Piano
+
+CHANGE: transpose=SEMITONES, quantize=GRID IN BEATS (with amount=0..1, swing=50..75), velocity=FACTOR, louder=NUMBER, fix=VELOCITY, limit=VELOCITY,
+spread=FACTOR, ramp=FIRST,LAST, length=FACTOR|legato, humanize=time:BEATS,velocity:N,length:PART, chance=0..1, vary=-127..127: as in `ask edit`,
+which does each clip. A ramp runs over the whole stretch, not over each clip. It needs --from and --to. Beats count from 0 (4 is bar 2 in 4/4); notes that
+begin in the stretch are changed. transpose passes over tracks with a drum kit, where a pitch is a drum, unless they are named. Muted clips are
+passed over, --all leaves out the user's own tracks and frozen ones ("left_out" says why), and a clip that repeats its loop is changed only as a whole.
+Each clip is one undo step ("undo_steps"). Session clips stay. One JSON line; exit 0 all done, 1 something left undone, 2 Live or the script does not answer."""
+import json, os, subprocess, sys
+here = os.path.dirname(os.path.realpath(__file__)); sys.path.insert(0, os.path.join(here, "../../..")); import busy
+KEYS = ("transpose", "quantize", "amount", "swing", "velocity", "louder", "fix", "limit", "spread", "ramp", "length", "humanize", "chance", "vary")
+
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "30"], capture_output=True, text=True)
+    if r.returncode and not r.stdout.strip(): finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    return json.loads(r.stdout)
+
+def change(key, text):
+    """The value of a change as `ask edit` wants it."""
+    if key == "length" and text == "legato": return text
+    if key == "ramp":
+        first, last = text.split(","); return [float(first), float(last)]
+    if key == "humanize": return {k: int(v) if k == "seed" else float(v) for k, v in (part.split(":") for part in text.split(","))}
+    return int(text) if key == "transpose" else float(text)
+
+def part(clip, a, b, ramp=None):
+    """What to ask for this clip: {"from", "to"[, "ramp"]} in its own beats; None when the stretch misses it; a text when it cannot be done."""
+    first, last = max(a, clip["at"]), min(b, clip["end"])
+    if last - first <= 1e-6: return None
+    once = not clip["looping"] or clip["start_marker"] + clip["end"] - clip["at"] <= clip["loop"][1] + 1e-6
+    if not once:
+        if ramp: return "it repeats its loop: a ramp would start anew each time"
+        if first > clip["at"] + 1e-6 or last < clip["end"] - 1e-6: return "it repeats its loop, and only a part of it is meant"
+        return {"from": min(clip["start_marker"], clip["loop"][0]), "to": clip["loop"][1]}
+    shift = clip["start_marker"] - clip["at"]; out = {"from": round(first + shift, 6), "to": round(last + shift, 6)}
+    if ramp:
+        level = lambda beat: ramp[0] + (ramp[1] - ramp[0]) * (beat - a) / (b - a)
+        out["ramp"] = [round(level(first), 3), round(level(last), 3)]
+    return out
+
+def main():
+    busy.options(__doc__, "--all", "--not", "--from", "--to", "--dry"); names, spared, changes = [], [], {}; rest = iter(sys.argv[1:])
+    for w in rest:
+        if w == "--not": spared.append(next(rest, ""))
+        elif w in ("--from", "--to"): next(rest, None)
+        elif not w.startswith("--"):
+            key = w.split("=")[0]
+            if "=" in w and key in KEYS:
+                try: changes[key] = change(key, w.split("=", 1)[1])
+                except ValueError: finish(1, why="%s is not in the form described" % w)
+            else: names.append(w)
+    everything = "--all" in sys.argv; a, b = busy.number("--from", 0.0), busy.number("--to", float("inf"))
+    if not set(changes) - {"amount", "swing"} or bool(names) == everything: sys.exit(__doc__)
+    if not 0 <= a < b: finish(1, why="--from is before --to, both from 0 on")
+    if "ramp" in changes and not ("--from" in sys.argv and "--to" in sys.argv): finish(1, why="a ramp needs --from and --to")
+    other = busy.claim("live", "edit-notes")
+    if other: finish(1, why=busy.words(other), busy=other)
+    state = ask({"ask": "state"})
+    if not state.get("ok"): finish(2, why=state.get("why"))
+    tracks = {t["name"]: t for t in state["tracks"] if t.get("midi")}; away = [n for n in names + spared if n not in tracks]
+    if away: finish(1, why="no MIDI track called %s" % ", ".join(away))
+    frozen = ask({"ask": "frozen"})["frozen"]; left, todo = {}, []
+    for name in [n for n in (tracks if everything else names) if n not in spared]:
+        clips = [c for c in ask({"ask": "notes", "track": name}).get("clips", []) if "at" in c and not c.get("clip_muted") and c["notes"] and c["at"] < b and c["end"] > a]
+        if not clips: continue
+        why = ("the user's track" if tracks[name].get("yours") else "frozen" if name in frozen else "a drum kit: its pitches are drums" if everything and "transpose" in changes and tracks[name].get("drums") else None)
+        if why: left[name] = why; continue
+        for c in clips:
+            what = part(c, a, b, changes.get("ramp"))
+            if isinstance(what, str): left["%s, clip at beat %g" % (name, c["at"])] = what
+            elif what and any(what["from"] - 1e-4 <= n[1] < what["to"] - 1e-4 for n in c["notes"]): todo.append((name, c, what))
+    if not todo: finish(1, why="no note to change there", left_out=left)
+    if "transpose" in changes:      # looked at first: Live's script holds a pitch at 0 or 127, and a chord would be bent
+        for name, c, what in todo:
+            if any(not 0 <= n[0] + changes["transpose"] <= 127 for n in c["notes"] if what["from"] - 1e-4 <= n[1] < what["to"] - 1e-4): finish(1, why="%s has notes that would be too high or too low" % name)
+    if "--dry" in sys.argv: finish(0, note="nothing done", clips={n: sum(1 for t in todo if t[0] == n) for n, _, _ in todo}, left_out=left)
+    done, lost, steps = {}, {}, 0
+    for name, c, what in todo:
+        if "seed" in changes.get("humanize", {}): what["humanize"] = dict(changes["humanize"], seed=changes["humanize"]["seed"] + steps)      # else every clip would be loosened alike
+        r = ask({"ask": "edit", "track": name, "at": c["at"], **changes, **what})
+        if not r.get("ok"): left["%s, clip at beat %g" % (name, c["at"])] = r.get("why"); continue
+        steps += 1; done[name] = done.get(name, 0) + 1
+        if r.get("lost"): lost[name] = lost.get(name, 0) + r["lost"]
+    mine = [w for w in left.values() if not (everything and w in ("the user's track", "frozen", "a drum kit: its pitches are drums"))]
+    finish(1 if mine else 0, clips=done, left_out=left, undo_steps=steps, **({"lost": lost} if lost else {}))
+if __name__ == "__main__": main()

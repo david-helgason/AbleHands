@@ -62,6 +62,20 @@ check("midi file: a good note", misfit({"notes": [[0, 60, 90, 1, 16]], "signatur
 for what, job in {"channel 17": {"notes": [[0, 60, 90, 1, 17]]}, "pitch 200": {"notes": [[0, 200, 90, 1, 1]]}, "signature 4/5": {"notes": [], "signature": "4/5"}, "no notes key": {}, "a short note": {"notes": [[0, 60]]}}.items():
     check("midi file: refused: " + what, isinstance(misfit(job, 120), str), True)
 
+import glob as _glob, plistlib, time as _time
+with tempfile.TemporaryDirectory() as d:
+    song = os.path.join(d, "a [1].logicx"); alt = os.path.join(song, "Alternatives/000"); os.makedirs(alt); os.makedirs(os.path.join(song, "Resources")); os.makedirs(os.path.join(song, "Media"))
+    open(os.path.join(song, "Media/in.wav"), "w").close(); tone = os.path.join(d, "tone.wav"); open(tone, "w").close()
+    with open(os.path.join(song, "Resources/ProjectInformation.plist"), "wb") as f: plistlib.dump({"VariantNames": {"0": "First"}, "ActiveVariant": 0, "LastSavedFrom": "Logic"}, f)
+    with open(os.path.join(alt, "MetaData.plist"), "wb") as f: plistlib.dump({"BeatsPerMinute": 90.0, "SongKey": "D", "SongGenderKey": "minor", "SongSignatureNumerator": 6, "SongSignatureDenominator": 8,
+        "AudioFiles": ["in.wav", tone, "gone.wav"], "SamplerInstrumentsFiles": ["${CONTENT_iOS:No Such Library.bundle}/a.exs"]}, f)
+    here = "apps/logic/commands/project-info"; place = function(here, "place", re=re, os=os); read = function(here, "read", plistlib=plistlib)
+    kinds = {"AudioFiles": "recordings", "SamplerInstrumentsFiles": "sampler"}
+    info = function(here, "info", os=os, glob=_glob, time=_time, read=read, place=place, KINDS=kinds); a = info(song, True)["alternatives"][0]
+    check("project-info: the start of the song", (a["name"], a["opens"], a["tempo"], a["key"], a["signature"]), ("First", True, 90.0, "D minor", "6/8"))
+    check("project-info: what it uses and what is missing", (a["uses"], a["missing"]), ({"recordings": 3, "sampler": 1}, ["gone.wav", "${CONTENT_iOS:No Such Library.bundle}/a.exs"]))
+    check("project-info: where the files lie", a["files"], {"in_project": sorted([os.path.join(song, "Media/in.wav"), "gone.wav"]), "elsewhere": [tone], "library": ["a.exs"]})
+
 sustain = function("apps/ableton/commands/render", "sustain")
 notes = [[60, 0, 1, 90], [64, 1, 1, 90], [60, 2, 1, 90], [67, 6, 1, 90]]
 check("pedal: held to its lift, cut where the key is struck again", sustain(notes, [[0, 127], [4, 0]]), [[60, 0, 2, 90], [64, 1, 3, 90], [60, 2, 2, 90], [67, 6, 1, 90]])
@@ -371,6 +385,38 @@ AttributeGraph_0x74d1347800                     64.0M       9.9M      9984K     
 AttributeGraph graph data_0x10eafc000           4656K      4560K      4560K         0K      17453      4268K       292K       7%      236
 """
 counted = function("apps/logic/commands/wear", "objects"); counted.__globals__["re"] = re; check("wear: the drawing objects", counted(vm), 452937)
+
+part = function("apps/ableton/commands/edit-notes", "part"); inf = float("inf")
+plain = {"at": 8.0, "end": 16.0, "start_marker": 2.0, "looping": False, "loop": [0, 4]}
+check("edit-notes: a clip's own beats", part(plain, 10, 12), {"from": 4.0, "to": 6.0})
+check("edit-notes: the whole piece", part(plain, 0, inf), {"from": 2.0, "to": 10.0})
+check("edit-notes: missed, and only touched", [part(plain, 0, 8), part(plain, 16, 20)], [None, None])
+check("edit-notes: a ramp goes on from clip to clip", part(plain, 0, 32, [0, 64])["ramp"], [16.0, 32.0])
+circle = dict(plain, looping=True, start_marker=0.0)
+check("edit-notes: a repeated loop, whole", part(circle, 0, inf), {"from": 0, "to": 4})
+check("edit-notes: a repeated loop, in part or with a ramp", [isinstance(part(circle, 9, inf), str), isinstance(part(circle, 0, 32, [1, 9]), str)], [True, True])
+check("edit-notes: a loop played once", part(dict(circle, end=12.0), 10, inf), {"from": 2.0, "to": 4.0})
+change = function("apps/ableton/commands/edit-notes", "change")
+check("edit-notes: values", [change("ramp", "40,110"), change("length", "legato"), change("transpose", "-2"), change("humanize", "time:0.02,seed:3")], [[40.0, 110.0], "legato", -2, {"time": 0.02, "seed": 3}])
+stretch = function("apps/ableton/commands/export-midi", "stretch")
+check("export-midi: some beats", stretch([[60, 1, 1, 90], [61, 4, 9, 90], [62, 8, 1, 90]], 4, 8), [[61, 0, 4, 90]])
+places = function("apps/ableton/commands/import-midi", "places"); two_parts = [{"name": "A"}, {"name": "B"}]; there = {"A": True, "Mix": False}
+where_to = lambda *a: [(p["name"], t, new) for p, t, new in places(two_parts, *a)[0] or []] or places(two_parts, *a)[1]
+check("import-midi: by name, the other on a new track", where_to({}, True, False, there), [("A", "A", False), ("B", "B", True)])
+check("import-midi: only the one that was named", where_to({"B": "A"}, False, True, there), [("B", "A", False)])
+check("import-midi: refused", [isinstance(where_to(*a), str) for a in (({}, False, False, there), ({"C": "A"}, False, False, there), ({"B": "Mix"}, False, True, there), ({"A": "A", "B": "A"}, False, False, there), ({}, False, True, there))], [True] * 5)
+check("import-midi: a sustain pedal", function("apps/ableton/commands/import-midi", "sustain")([[60, 0, 1, 90], [64, 1, 1, 90], [60, 2, 1, 90], [67, 6, 1, 90]], [[0, 127], [4, 0]]), [[60, 0, 2, 90], [64, 1, 3, 90], [60, 2, 2, 90], [67, 6, 1, 90]])
+sys.path.insert(0, os.path.join(root, "apps/ableton/commands")); import midifile
+with tempfile.TemporaryDirectory() as d:
+    f = os.path.join(d, "a.mid"); played = [[60, 0.0, 1.0, 90], [60, 1.0, 1.0, 70], [64, 5.25, 0.5, 1]]
+    midifile.write(f, [["Höm", 3, played]], 98.5, "6/8", [[2, "B"]])
+    check("midi file: written and read back", midifile.read(f), {"tempos": [[0.0, 98.5]], "signatures": [[0.0, "6/8"]], "markers": [[2.0, "B"]], "parts": [{"name": "Höm", "channel": 3, "notes": played, "pedal": []}]})
+    data = open(f, "rb").read(); refused = []
+    for bad in (b"RIFF" + data[4:], data[:-9], data[:12] + b"\xe7\x28" + data[14:]):
+        open(f, "wb").write(bad)
+        try: midifile.read(f); refused.append(False)
+        except midifile.NotRead: refused.append(True)
+    check("midi file: not one, cut short, timed in frames", refused, [True] * 3)
 
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)

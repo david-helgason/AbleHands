@@ -102,6 +102,7 @@
    ["Bring a recording in, at a bar", ["import-audio"]],
    ["Write every track, or one region, to its own file", ["export-tracks", "export-region"]],
    ["Read all notes back out of the project, per track, with edits made in Logic", ["read-notes"]],
+   ["See what a saved project holds and which files it misses, without opening it", ["project-info"]],
    ["Export the selected regions, or every track, as MIDI", ["export-selection-midi", "export-project-midi"]]
   ]}
  ],

@@ -115,6 +115,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 151 recipes were run and checked. What
 - **Bring a recording in, at a bar**<br>[`import-audio`](recipes/import-audio.json)
 - **Write every track, or one region, to its own file**<br>[`export-tracks`](recipes/export-tracks.json) · [`export-region`](recipes/export-region.json)
 - **Read all notes back out of the project, per track, with edits made in Logic**<br>[`read-notes`](commands/read-notes)
+- **See what a saved project holds and which files it misses, without opening it**<br>[`project-info`](commands/project-info)
 - **Export the selected regions, or every track, as MIDI**<br>[`export-selection-midi`](recipes/export-selection-midi.json) · [`export-project-midi`](recipes/export-project-midi.json)
 
 `qualify` proves the recipes again on a throwaway project when Logic has a new version. `setting` prints which project and port are in use.
@@ -131,6 +132,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/logic/commands/live-save`](commands/live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
 | [`apps/logic/commands/markers`](commands/markers) | Lists the project's markers with their bars, or moves the playhead to the marker called NAME, or deletes that marker | `markers "text in window title" [go NAME \| delete NAME]` |
 | [`apps/logic/commands/plug-ins`](commands/plug-ins) | Lists what stands in a track's plug-in slots in the order of the sound (MIDI plug-ins, instrument, effects), or adds, removes or switches one off or on, lists a plug-in's own settings, or sets some of them, any number in one go: a number ("-30", "1.2 s"), a row of a list, or on and off | `plug-ins "text in window title" TRACK [add NAME\|"MENU > PATH" [before NAME] \| add-midi NAME \| remove NAME \| off NAME \| on NAME \| settings NAME \| set NAME SETTING VALUE ... \| preset NAME PATH \| save-preset NAME PRESET [replace] \| side-chain NAME PATH \| copy NAME TO_TRACK \| move NAME TO_TRACK]` |
+| [`apps/logic/commands/project-info`](commands/project-info) | What a Logic project holds, read from its files: Logic need not run, and nothing is changed | `project-info PROJECT.logicx [--files]` |
 | [`apps/logic/commands/qualify`](commands/qualify) | Qualify the Logic recipes for this Logic version, on a throwaway project | `qualify` |
 | [`apps/logic/commands/read-notes`](commands/read-notes) | The notes as they now stand in Logic's Tracks area, per track, so that edits made in Logic can come back | `read-notes "text in window title" [--out FILE]` |
 | [`apps/logic/commands/render`](commands/render) | From a notes file to an audio file played by the seats, with no real-time playback: writes ~/Music/Logic/MIDI in/NAME.mid, clears the regions already in the project, imports the file onto the seats (seat-import), and bounces from bar 1 to the end as ~/Music/Logic/Bounces/NAME.wav | `render "text in window title" NOTES.json NAME [BPM]` |

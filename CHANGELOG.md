@@ -1,5 +1,13 @@
 # Changes
 
+## 0.3.164 (2026-12-26)
+
+- Logic, new command `project-info PROJECT.logicx [--files]`: tempo, key, signature, number of tracks, alternatives and the files a saved project needs, with what is missing on this Mac. Logic need not run.
+- Ableton Live, new commands `import-midi` and `export-midi`: a MIDI file into the Arrangement, each part on a new track or on the one you name; all tracks, some of them or some bars out to one file. `read-notes --all` reads every MIDI track without a seat plan.
+- Ableton Live, new command `edit-notes`: transposes, shapes or loosens the notes of one, several or all tracks over some beats, across clips; a crescendo runs on from clip to clip, and drum kits are not transposed.
+- Ableton Live, control script 82: `ask compare` keeps two settings of a device and says what differs (Live's A/B); `ask edit` sets how likely a note is to play (`chance`) and how far its velocity varies (`vary`); `ask scenes` with `song` lays scenes out in the Arrangement.
+- Ableton Live: an edit made right after another one no longer leaves the playhead at the new clip.
+
 ## 0.3.163 (2026-12-26)
 
 - Logic: `save-project-copy` writes the project as it is now under another name and goes on in the open one; `project-alternative` goes to another alternative of the project.

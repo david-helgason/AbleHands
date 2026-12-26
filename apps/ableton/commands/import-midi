@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Bring a MIDI file into Live's Arrangement, a clip for each of its parts:
+
+    apps/ableton/commands/import-midi FILE.mid [PART=TRACK ...] [--by-name] [--only] [--at BEAT] [--tempo] [--markers]
+    apps/ableton/commands/import-midi FILE.mid --list
+
+A part is one channel of one track in the file; --list names them and changes nothing. PART=TRACK puts a part on a track of the set, --by-name
+every part on the track of its own name. Each other part gets a new MIDI track with its name and no instrument yet (live-sound gives it one);
+--only leaves those parts out instead. --at is the beat where the file's beat 0 comes to stand (0 when not given; 4 is bar 2 in 4/4). The notes keep
+their beats: the set's tempo stays unless --tempo sets the file's first one, and later tempo changes in the file are only counted ("tempo_changes"). A
+sustain pedal is written into the note lengths. --markers makes a locator of each marker in the file. Everything is looked at before anything is
+changed: a clip in the way, a name that is there already, a frozen track or a track of the user's own stops it.
+One JSON line; exit 0 done, 1 not or not all, 2 Live or the script does not answer."""
+import json, math, os, subprocess, sys, time
+here = os.path.dirname(os.path.realpath(__file__)); sys.path.insert(0, os.path.join(here, "../../..")); import busy
+sys.path.insert(0, here); import midifile
+
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+def ask(q):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), "60"], capture_output=True, text=True)
+    if r.returncode and not r.stdout.strip(): finish(2, why=r.stderr.strip() or "the AbleHands script in Live does not answer")
+    return json.loads(r.stdout)
+
+def sustain(notes, events):
+    """The notes as a sustain pedal holds them: let go while it is down (from 64) a note lasts until it lifts, or until its key is struck again."""
+    ups = [b for b, v in events if v < 64]; last = max((n[1] + n[2] for n in notes), default=0.0); out = []
+    for p, at, long, v in notes:
+        end = at + long
+        if ([x for b, x in events if b <= end] or [0])[-1] >= 64:
+            lift = next((u for u in ups if u > end), last)
+            end = max(end, min(lift, min((m[1] for m in notes if m[0] == p and m[1] > at), default=lift)))
+        out.append([p, at, round(end - at, 4), v])
+    return out
+
+def places(parts, given, by_name, only, tracks):
+    """([(part, track, is new)], None) or (None, what is wrong). tracks: the names in the set, True for those that take notes."""
+    names = [p["name"] for p in parts]; away = [n for n in given if n not in names]
+    if away: return None, "the file has no part called %s, but: %s" % (", ".join(away), ", ".join(names))
+    twice = sorted({n for n in names if names.count(n) > 1 and (n in given or by_name)})
+    if twice: return None, "several parts are called %s" % ", ".join(twice)
+    out = []; used = set(tracks)
+    for p in parts:
+        goes = given.get(p["name"]) or (p["name"] if by_name and p["name"] in tracks else None)
+        if goes:
+            if goes not in tracks: return None, "no track called %s" % goes
+            if not tracks[goes]: return None, "%s takes no notes" % goes
+            out.append((p, goes, False)); continue
+        if only: continue
+        if p["name"] in tracks: return None, "a track is called %s already: --by-name puts the part there, PART=TRACK somewhere else" % p["name"]
+        name, k = p["name"], 2
+        while name in used: name = "%s %d" % (p["name"], k); k += 1
+        used.add(name); out.append((p, name, True))
+    homes = [t for _, t, _ in out]; double = sorted({t for t in homes if homes.count(t) > 1})
+    if double: return None, "two parts would go to %s" % ", ".join(double)
+    return (out, None) if out else (None, "none of its parts goes anywhere")
+
+def main():
+    busy.options(__doc__, "--by-name", "--only", "--at", "--tempo", "--markers", "--list"); words = []; rest = iter(sys.argv[1:])
+    for w in rest:
+        if w == "--at": next(rest, None)
+        elif not w.startswith("--"): words.append(w)
+    if not words or any("=" not in w for w in words[1:]): sys.exit(__doc__)
+    at = busy.number("--at", 0.0); given = dict(w.rsplit("=", 1) for w in words[1:])
+    if at < 0: finish(1, why="--at is a beat from 0 on")
+    try: song = midifile.read(os.path.expanduser(words[0]))
+    except OSError as e: finish(1, why="cannot read %s: %s" % (words[0], e.strerror))
+    except midifile.NotRead as e: finish(1, why="%s: %s" % (words[0], e))
+    parts = song["parts"]; told = {"tempo_in_file": song["tempos"][0][1] if song["tempos"] else None, "tempo_changes": max(0, len(song["tempos"]) - 1), "signature_in_file": song["signatures"][0][1] if song["signatures"] else None}
+    if "--list" in sys.argv: finish(0, **told, markers=song["markers"], parts=[[p["name"], p["channel"], len(p["notes"]), max(n[1] + n[2] for n in p["notes"])] for p in parts])
+    if not parts: finish(1, why="the file has no notes")
+    other = busy.claim("live", "import-midi")
+    if other: finish(1, why=busy.words(other), busy=other)
+    state = ask({"ask": "state"})
+    if not state.get("ok"): finish(2, why=state.get("why"))
+    where = ask({"ask": "where"}); marks = "--markers" in sys.argv and song["markers"]
+    if marks and where["playing"]: finish(1, why="stop first: a locator is set where the playhead is")
+    goes, wrong = places(parts, given, "--by-name" in sys.argv, "--only" in sys.argv, {t["name"]: bool(t.get("midi")) for t in state["tracks"]})
+    if wrong: finish(1, why=wrong)
+    bar = where["signature"][0] * 4.0 / where["signature"][1]; todo = []
+    for p, track, new in goes:
+        notes = sustain(p["notes"], p["pedal"]); todo.append((track, new, notes, max(bar, math.ceil(max(n[1] + n[2] for n in notes) / bar - 1e-6) * bar)))
+    for track, new, notes, long in todo:
+        if new: continue
+        if track in ask({"ask": "yours"})["yours"] or track.lower().endswith("(yours)"): finish(1, why="%s is the user's track: left as it is" % track)
+        if ask({"ask": "frozen", "track": track}).get("frozen"): finish(1, why="%s is frozen" % track)
+        there = [c for c in ask({"ask": "clips", "track": track}).get("clips", []) if c["at"] < at + long - 1e-4 and c["end"] > at + 1e-4]
+        if there: finish(1, why="%s has a clip from beat %g to %g already" % (track, there[0]["at"], there[0]["end"]))
+    if "--tempo" in sys.argv and song["tempos"]: ask({"ask": "tempo", "bpm": song["tempos"][0][1]})
+    done = {}; name = os.path.splitext(os.path.basename(words[0]))[0]
+    for track, new, notes, long in sorted(todo, key=lambda t: t[1]):      # the set's own tracks first: what is refused there leaves no new tracks
+        r = ask({"ask": "new", "kind": "midi", "name": track}) if new else {"ok": True}
+        if r.get("ok"): r = ask({"ask": "arrange", "track": track, "start": at, "length": long, "notes": notes})
+        if not r.get("ok"): finish(1, why="%s: %s" % (track, r.get("why")), written=done)
+        clip = [c for c in ask({"ask": "notes", "track": track, "at": at}).get("clips", [])]
+        if not clip or len(clip[0]["notes"]) == 0: finish(1, why="%s: no notes are there afterwards" % track, written=done)
+        done[track] = len(clip[0]["notes"])
+        if len(clip[0]["notes"]) != len(notes): told.setdefault("fewer", {})[track] = len(notes) - len(clip[0]["notes"])      # Live keeps one of two notes of a pitch that start together
+    if marks:
+        for beat, text in marks:
+            for _ in range(20):
+                if ask({"ask": "marks", "add": {"beat": at + beat, "name": text or "Marker"}}).get("ok"): break
+                time.sleep(0.3)
+        time.sleep(0.8); told["markers"] = [m for m in ask({"ask": "marks"})["marks"] if any(abs(m[0] - at - b) < 0.01 for b, _ in marks)]
+    if not where["playing"]:      # Live moves the playhead to a new clip, now and then after the script has put it back
+        time.sleep(0.4)
+        if abs(ask({"ask": "where"})["beat"] - where["beat"]) > 1e-3: ask({"ask": "where", "beat": where["beat"]})
+    finish(0, **told, tempo=ask({"ask": "state"})["tempo"], notes=done, new_tracks=[t for t, new, _, _ in todo if new])
+if __name__ == "__main__": main()
