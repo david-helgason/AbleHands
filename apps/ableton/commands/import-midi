@@ -54,6 +54,11 @@ def places(parts, given, by_name, only, tracks):
     if double: return None, "two parts would go to %s" % ", ".join(double)
     return (out, None) if out else (None, "none of its parts goes anywhere")
 
+def barred(track, theirs, frozen):
+    """Why notes may not go on this track, or None."""
+    if track in theirs or track.lower().endswith("(yours)"): return "%s is the user's track: left as it is" % track
+    return "%s is frozen" % track if track in frozen else None
+
 def main():
     busy.options(__doc__, "--by-name", "--only", "--at", "--tempo", "--markers", "--list"); words = []; rest = iter(sys.argv[1:])
     for w in rest:
@@ -79,10 +84,11 @@ def main():
     bar = where["signature"][0] * 4.0 / where["signature"][1]; todo = []
     for p, track, new in goes:
         notes = sustain(p["notes"], p["pedal"]); todo.append((track, new, notes, max(bar, math.ceil(max(n[1] + n[2] for n in notes) / bar - 1e-6) * bar)))
+    theirs, frozen = ask({"ask": "yours"})["yours"], ask({"ask": "frozen"})["frozen"]
     for track, new, notes, long in todo:
         if new: continue
-        if track in ask({"ask": "yours"})["yours"] or track.lower().endswith("(yours)"): finish(1, why="%s is the user's track: left as it is" % track)
-        if ask({"ask": "frozen", "track": track}).get("frozen"): finish(1, why="%s is frozen" % track)
+        why = barred(track, theirs, frozen)
+        if why: finish(1, why=why)
         there = [c for c in ask({"ask": "clips", "track": track}).get("clips", []) if c["at"] < at + long - 1e-4 and c["end"] > at + 1e-4]
         if there: finish(1, why="%s has a clip from beat %g to %g already" % (track, there[0]["at"], there[0]["end"]))
     if "--tempo" in sys.argv and song["tempos"]: ask({"ask": "tempo", "bpm": song["tempos"][0][1]})

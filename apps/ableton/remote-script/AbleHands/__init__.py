@@ -34,7 +34,7 @@ import json, os, random, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 82
+VERSION = 83
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -107,6 +107,10 @@ class AbleHands(ControlSurface):
                     self._map_basis = now; self.request_rebuild_midi_map()
             except Exception as e:
                 self.log_message("AbleHands: map check: %r" % e)
+        if getattr(self, "_peaks", None) is not None and self._ticks % 3 == 0:
+            try: self._watch_levels()
+            except Exception as e:
+                self.log_message("AbleHands: levels: %r" % e); self._peaks = None
         todo = getattr(self, "_todo", None)
         if todo:                               # one queued step per tick: Live moves the playhead only between ticks (see the marks ask)
             step = todo.pop(0)
@@ -147,6 +151,36 @@ class AbleHands(ControlSurface):
                 self.log_message("AbleHands: could not answer: %r" % e)
 
     # --- looking ---
+
+    def _watch_levels(self):
+        """Live's own meters hold a peak for a second: three times a second is enough to miss none."""
+        import time
+        if time.time() > self._peaks_until: return self._levels_off()
+        song = self.song()
+        for t in list(song.tracks) + list(song.return_tracks) + [song.master_track]:
+            if t.has_audio_output: self._peaks[t] = max(self._peaks.get(t, 0.0), t.output_meter_level)
+
+    def _levels_off(self): self._levels_were, self._peaks = self._peaks, None
+
+    @staticmethod
+    def _meter_db(value):
+        """A meter's 0..1 in dB: measured with a tone, a straight line from -36 to +4 dB, 0.921 at 0 dB; it ends at +6."""
+        return round((value - 0.921) / 0.01316, 1)
+
+    def _levels(self, q):
+        import time
+        if q.get("clear"): self._peaks = {}; self._peaks_until = time.time() + 3600
+        if q.get("off") and getattr(self, "_peaks", None) is not None: self._levels_off()
+        now = getattr(self, "_peaks", None); found = now if now is not None else getattr(self, "_levels_were", None)
+        if found is None: return {"ok": False, "why": "nothing has been watched yet: ask levels with clear=true, play, then ask again"}
+        song = self.song(); out, over, silent = [], [], []
+        for t in list(song.tracks) + list(song.return_tracks) + [song.master_track]:
+            if not t.has_audio_output or t not in found: continue
+            name = "Main" if t == song.master_track else self._called(t); db = self._meter_db(found[t])
+            if found[t] <= 0.0: silent.append(name); continue
+            out.append([name, db])
+            if db > 0: over.append(name)
+        return {"ok": True, "watching": now is not None, "levels": out, "over": over, "silent": silent}
 
     def _track(self, t):
         d = {"name": self._called(t), "midi": bool(t.has_midi_input), "devices": [x.name for x in t.devices]}
@@ -203,7 +237,7 @@ class AbleHands(ControlSurface):
             return [{"name": c.name, "at": round(c.start_time, 4), "end": round(c.end_time, 4), "kind": "MIDI" if c.is_midi_clip else "audio", "muted": bool(c.muted),
                      "looping": bool(c.looping), **({} if c.is_midi_clip else {"warping": bool(c.warping)})} for c in t.arrangement_clips]
         if not do: return {"ok": True, "track": self._called(t), "clips": listed(t)}
-        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set", "keep", "new", "delete", "refile"): return no("act is one of new, move, copy, split, trim, join, mute, stretch, copy_notes, set, keep, refile, delete")
+        if do not in ("move", "copy", "split", "trim", "join", "mute", "stretch", "copy_notes", "set", "keep", "new", "delete", "refile", "unloop"): return no("act is one of new, move, copy, split, trim, join, unloop, mute, stretch, copy_notes, set, keep, refile, delete")
         if t.is_frozen: return no("%s is frozen" % t.name)
         def in_way(t, a, b, but=()): return [c.name or "a clip" for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001 and c not in but]
         import Live
@@ -243,6 +277,21 @@ class AbleHands(ControlSurface):
             if way: return no("in the way there: %s" % ", ".join(way))
             new = t.create_midi_clip(a, b - a); new.name = str(q.get("name") or "")
             return {"ok": True, "clips": listed(t)}
+        if do == "unloop":
+            found = [c for c in t.arrangement_clips if abs(c.start_time - float(q["at"])) < 0.001]
+            if len(found) != 1: return no("%d clips start at beat %s" % (len(found), q["at"]))
+            c = found[0]
+            if not c.is_midi_clip: return no("only a MIDI clip can be written out by a script")
+            if not self._not_plain(c): return no("this clip plays its notes once: there is nothing to write out")
+            if c.has_envelopes: return no("the clip changes controls over time, which the new one would lose")
+            if c.start_marker >= c.loop_end - 1e-6: return no("the clip starts behind the end of its loop: how it plays there is not known")
+            start, end, notes = c.start_time, c.end_time, [spec(n, at, long) for n, at, long in self._passes(c.get_notes_extended(0, 128, -100000.0, 200000.0), c.start_marker, c.loop_start, c.loop_end, c.end_time - c.start_time)]
+            name, color, muted, groove = c.name, c.color_index, bool(c.muted), c.groove
+            t.delete_clip(c); new = t.create_midi_clip(start, end - start); new.name = name; new.color_index = color
+            if notes: new.add_new_notes(tuple(notes))
+            if muted: new.muted = True
+            if groove is not None: new.groove = groove
+            return {"ok": True, "notes": len(notes), "clips": listed(t)}
         if do == "join":
             a, b = float(q["from"]), float(q["to"])
             old = [c for c in t.arrangement_clips if c.start_time < b - 0.0001 and c.end_time > a + 0.0001]
@@ -749,6 +798,16 @@ class AbleHands(ControlSurface):
             return s + (beat - a) * (u - s) / (b - a)
         first, last = c.start_marker, c.start_marker + c.end_time - c.start_time
         return [[round(b + off, 6), round(second(b), 6)] for b in [first] + [m[0] for m in marks if first < m[0] < last] + [last]]
+
+    @staticmethod
+    def _passes(notes, begin, first, last, long):
+        """The notes of a clip as its loop plays them: [(note, beat from the clip's start, length)]. It begins at its start marker and jumps from last back to first."""
+        out, at, here = [], 0.0, begin
+        while at < long - 1e-6 and last - first > 1e-6 and here < last:
+            span = min(last - here, long - at)
+            out += [(n, at + n.start_time - here, min(n.duration, here + span - n.start_time)) for n in notes if here - 1e-6 <= n.start_time < here + span - 1e-6]
+            at += span; here = first
+        return out
 
     @staticmethod
     def _not_plain(c):
@@ -1491,6 +1550,8 @@ class AbleHands(ControlSurface):
             return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else "", **({"left_alone": left} if left else {})}
         if ask == "meters":    # how loud each track is right now (0..1), by name
             return {"ok": True, "meters": {self._called(t): round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
+        if ask == "levels": return self._levels(q)   # the highest level each track, return and Main has reached, in dB behind its fader: clear=true begins (again), play, then ask; off=true ends it, as
+            # an hour does. "over" went above 0 dB: that distorts on Main only. The meters end at +6 dB. What still sounds when it begins is counted
         if ask == "remap":     # build the controller map again (after tracks or sounds changed) and say what the last map held
             self.request_rebuild_midi_map()
             return {"ok": True, "was_mapped": getattr(self, "_mapped", None)}
@@ -1925,7 +1986,7 @@ class AbleHands(ControlSurface):
             for i in range(times): t.duplicate_clip_to_arrangement(c, at + i * step)
             return {"ok": True, "from": at, "to": end, "clips": [[x.start_time, x.end_time] for x in t.arrangement_clips]}
         if ask == "clips": return self._clips(q)   # the Arrangement's clips of a track: track=NAME lists them. act=new from=BEAT to=BEAT [name=] makes an empty MIDI clip; act=delete at=BEAT; act=move|copy at=BEAT to=BEAT [to_track=NAME] [times=N, copy] [over=true];
-            # act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=mute at=BEAT [on=true|false];
+            # act=split at=BEAT beat=BEAT; act=trim at=BEAT from=BEAT to=BEAT keeps only that; act=join from=BEAT to=BEAT makes one clip of the MIDI clips there; act=unloop at=BEAT writes the repeats of a MIDI clip out into one clip; act=mute at=BEAT [on=true|false];
             # act=stretch at=BEAT long=BEATS [over=true] makes a MIDI clip that long, its notes in proportion; act=copy_notes from=BEAT to=BEAT at=BEAT [to_track=NAME] [times=N] [name=TEXT]
             # copies the notes that start there into the clip that lies at the new place, or into a new one
             # act=set at=BEAT set={name, color 0..69, groove (one of the pool, cannot be taken off), and for a recording gain (dB), transpose (semitones), detune (cents), warp_mode}; without set, says how they are (a recording also

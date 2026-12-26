@@ -418,6 +418,15 @@ with tempfile.TemporaryDirectory() as d:
         except midifile.NotRead: refused.append(True)
     check("midi file: not one, cut short, timed in frames", refused, [True] * 3)
 
+barred = function("apps/ableton/commands/import-midi", "barred")
+check("import-midi: a frozen track, the user's, another", [bool(barred(t, ["A"], ["B"])) for t in ("A", "B", "C", "C (yours)")], [True, True, False, True])
+looped = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_passes", "_meter_db")
+in_loop = [SimpleNamespace(pitch=p, start_time=a, duration=d) for p, a, d in ((60, 0, 1), (61, 1, 3), (62, 2, 1))]
+check("unloop: every pass, cut at the loop's end, nothing from behind it", [(n.pitch, at, long) for n, at, long in looped._passes(in_loop, 1, 0, 2, 4)], [(61, 0, 1), (60, 1, 1), (61, 2, 1), (60, 3, 1)])
+check("levels: a meter in dB", [looped._meter_db(v) for v in (0.921, 0.869, 0.6, 1.0)], [0.0, -4.0, -24.4, 6.0])
+family = function("apps/ableton/commands/set-versions", "family", os=os, re=re)
+check("set-versions: a set, a kept one, a backup", [family(f) for f in ("/p/A b.als", "/p/A b ~ old.als", "/p/Backup/A b [2026-12-26 131402].als")], [("/p", "A b")] * 3)
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

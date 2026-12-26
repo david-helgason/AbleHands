@@ -116,6 +116,10 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **Stepping a volume knob is heard** as faint clicks at 1.5 dB a step. Keep a step at 0.6 dB or less.
 - **Buffer and delay:** 512 samples at 48 kHz read 12.9 ms, 256 read 7.58 ms on a MacBook's speakers.
 
+- **A track's meter in dB:** Live gives 0 to 1. Measured with a tone at 14 levels it is a straight line, 0.921 at 0 dB and 0.0132 for each dB, down to -35 dB at
+  least; it ends at +6 dB. `output_meter_left` falls some 4 dB in a tenth of a second, `output_meter_level` holds the peak for about a second: read that one.
+- **To test a sound without hearing it,** set the track's output to "Sends Only", its sends being down: its meter still works.
+
 ## Automation and knobs
 
 - **Recording writes automation unless Automation Arm is off,** and it is on by default. Every knob or mute changed while
@@ -215,6 +219,9 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **A playhead set by a script moves only after the call.** An edit asked in that moment read the old place and later went back to the wrong one. The script now
   remembers for a few ticks where it is to be.
 - **A clip copied into the Arrangement plays its loop once;** a longer one is several copies. A copy that must end earlier becomes a clip without a loop.
+
+- **A note's chance and velocity variation are thrown anew each time it plays:** of 240 notes at 0.5 another track recorded 133, at velocities 50 to 79 for 80
+  with `vary` -30.
 
 ## Audio files and warping
 

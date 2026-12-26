@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.165 (2026-12-26)
+
+- Ableton Live, control script 83: `ask levels` gives the highest level every track, return and Main has reached, in dB, and names those that went over 0 dB.
+- Ableton Live: `ask clips` with `act=unloop` writes the repeats of a looped MIDI clip out into one clip; `edit-notes --unloop` does it where a change is meant for only some of the repeats.
+- Ableton Live, new command `set-versions`: keeps a version of the set before a change, and lists the kept ones and Live's own backups.
+- Ableton Live: `import-midi` onto a track that is there no longer stops because some other track is frozen.
+
 ## 0.3.164 (2026-12-26)
 
 - Logic, new command `project-info PROJECT.logicx [--files]`: tempo, key, signature, number of tracks, alternatives and the files a saved project needs, with what is missing on this Mac. Logic need not run.

@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Keep a version of a Live set before changing it, and list the ones there are, Live's own backups too:
+
+    apps/ableton/commands/set-versions [SET.als]                  lists them, newest first
+    apps/ableton/commands/set-versions --keep LABEL [SET.als]     keeps the set as it was last saved: "SET ~ LABEL.als" beside it
+
+Without SET.als: the set that is open in Live. What was changed since the last save is not in a kept version: live-save first. Live
+itself puts the file it replaces into the folder Backup at every save (ten were seen); to go back to one of those, keep it:
+--keep LABEL "…/Backup/SET [DATE].als" puts it beside the set, where its recordings are found. To go to a version: live-open FILE.
+Files only: the open set stays as it is, nothing is overwritten. One JSON line; exit 0 done, 1 not, 2 Live does not say which set is open."""
+import glob, json, os, re, shutil, subprocess, sys, time
+here = os.path.dirname(os.path.realpath(__file__)); sys.path.insert(0, os.path.join(here, "../../..")); import busy
+def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
+
+def family(path):
+    """(the project folder, the set's plain name) of a set, one of its kept versions or one of Live's backups."""
+    folder, name = os.path.split(path[:-4])
+    if os.path.basename(folder) == "Backup": folder, name = os.path.dirname(folder), re.sub(r" \[\d{4}-\d\d-\d\d \d{6}\]$", "", name)
+    return folder, name.split(" ~ ")[0]
+
+def main():
+    busy.options(__doc__, "--keep"); rest = sys.argv[1:]; label = None
+    if "--keep" in rest:
+        i = rest.index("--keep"); label = rest[i + 1] if i + 1 < len(rest) else ""; del rest[i:i + 2]
+        if not label.strip() or re.search(r"[/:~]", label) or label.startswith((".", "--")): finish(1, why="--keep needs a label, without / : or ~")
+    if len(rest) > 1: sys.exit(__doc__)
+    if rest: path = os.path.abspath(os.path.expanduser(rest[0]))
+    else:
+        r = subprocess.run([os.path.join(here, "ask"), '{"ask": "state"}'], capture_output=True, text=True)
+        if r.returncode: finish(2, why="the AbleHands script in Live does not answer")
+        path = json.loads(r.stdout).get("file")
+        if not path: finish(1, why="the open set has never been saved")
+    if not path.endswith(".als") or not os.path.isfile(path): finish(1, why="%s is not a Live set" % path)
+    folder, name = family(path)
+    if label is not None:
+        new = os.path.join(folder, "%s ~ %s.als" % (name, label.strip()))
+        if os.path.exists(new): finish(1, why="%s is there already" % os.path.basename(new))
+        shutil.copy2(path, new); finish(0, kept=new, saved=time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(new))))
+    def listed(pattern): return [[f, time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(f)))] for f in sorted(glob.glob(pattern), key=os.path.getmtime, reverse=True)]
+    own = os.path.join(folder, name + ".als"); plain = glob.escape(os.path.join(folder, name)); backup = glob.escape(os.path.join(folder, "Backup", name))
+    finish(0, set=listed(glob.escape(own))[0] if os.path.exists(own) else None, kept=listed(plain + " ~ *.als"), backups=listed(backup + " [[]*.als"))
+if __name__ == "__main__": main()

@@ -16,6 +16,7 @@
    ["Open a set, or make a new one for a song", ["live-open"]],
    ["Save the open set, also with the screen locked", ["live-save"]],
    ["Save the open set at a path you choose", ["live-save-as"]],
+   ["Keep a version of the set before changing it; list the kept ones and Live's own backups", ["set-versions"]],
    ["Copy every file a set refers to into its folder, to move or share it", ["collect"]],
    ["List the recordings, samples and packs a set needs, and what of it is missing on this Mac", ["set-info"]],
    ["Say what a set file holds without opening Live", ["set-info"]]
@@ -33,6 +34,7 @@
    ["Let one track duck another: point a Compressor's side chain at a track, or at one pad of its drum kit", ["sidechain", "ask:sidechain"]],
    ["Keep two settings of a device, change between them and see what differs (Live's A/B)", ["ask:compare"]],
    ["Move or copy a device along its track or to another one, with its settings", ["ask:move_device"]],
+   ["Read the highest level every track and Main have reached, in dB, see what went over 0 dB, and start anew", ["ask:levels"]],
    ["Read how loud each track is and how hard the audio engine works", ["ask:meters", "ask:load"]]
   ]},
   {"group": "Tracks, clips and notes", "items": [
@@ -51,6 +53,7 @@
    ["Keep several versions of a track's part and go back and forth between them", ["ask:versions"]],
    ["Add empty bars, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere", ["arrange-time"]],
     ["Make an empty clip; move, copy, split, trim, join, stretch, mute and delete clips in the Arrangement; copy the notes of some beats elsewhere", ["ask:clips"]],
+    ["Write the repeats of a looped clip out into one clip, to change them one by one", ["ask:clips", "edit-notes"]],
     ["Set one Arrangement clip's name, color and groove, and a recording's gain in dB, transpose, tuning and warp mode", ["ask:clips"]],
     ["Give clips a swing: find a groove in Live's library, load it, set how strongly it counts, see which clips carry it", ["ask:groove", "ask:clips"]],
     ["Take the feel of a clip as a groove for other clips, or write a groove into the clip itself", ["extract-groove", "commit-groove", "ask:groove"]],
