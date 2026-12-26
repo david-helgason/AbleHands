@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.159 (2026-12-26)
+
+- Ableton Live: `save-sound TRACK NAME` keeps what a track plays through, one device or several, as a sound of your own in Live's user library. Control script 74.
+- `live-sound` also finds and loads the sounds you saved.
+
 ## 0.3.158 (2026-12-26)
 
 - Logic: `region-transform` (one velocity for all notes, a loudest one, transpose, upside down), `region-velocity-ramp` and `region-reverse`, through Logic's MIDI Transform window.

@@ -25,6 +25,7 @@
    ["Set volume, pan, mute, solo and sends", ["ask:volume", "ask:pan", "ask:mute", "ask:solo", "ask:sends", "ask:main"]],
    ["Read or turn any control of any device", ["ask:params", "ask:device", "ask:knobs", "ask:macro"]],
    ["Add, remove or switch off one of Live's own devices", ["ask:insert", "ask:remove", "ask:bypass"]],
+   ["Save what a track plays through as a sound of your own, to load on any track", ["save-sound", "ask:sound_copy"]],
    ["Freeze a track so that it costs no computing, and unfreeze it", ["freeze-track", "ask:frozen"]],
    ["Put tracks into a named group, take one apart, fold it", ["group-tracks", "ask:groups"]],
    ["Layer several instruments on one track, set each layer's volume and pan, and take one out onto its own track again", ["ask:layers"]],

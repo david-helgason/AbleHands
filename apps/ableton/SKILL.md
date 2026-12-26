@@ -92,7 +92,7 @@ line; the file named by `HANDS_SEATS`; `~/Library/Application Support/AbleHands/
 Start from `apps/ableton/examples/simple-seats.json`: three seats on Drift, an instrument every edition
 of Live 12 has. `apps/ableton/examples/orchestra-seats.json` is a full orchestra and needs Live Suite's
 orchestral packs and the Spitfire quartet racks. A sound the plan names that this Live does not
-have is reported by name; `apps/ableton/commands/live-sound` finds what is there.
+have is reported by name; `apps/ableton/commands/live-sound` finds what is there, and what `save-sound` kept.
 
 ## After you learn something
 

@@ -34,7 +34,7 @@ import json, os, re, socket
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 73
+VERSION = 74
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -744,6 +744,38 @@ class AbleHands(ControlSurface):
                 if found is not None: return found
         return None
 
+    def _own_sounds(self):
+        """The folders of the user library that hold saved sounds: ("Instruments", item) and ("Audio Effects", item)."""
+        presets = next((c for c in self.application().browser.user_library.children if c.name == "Presets"), None)
+        return [(c.name, c) for c in presets.children if c.name in ("Instruments", "Audio Effects")] if presets is not None else []
+
+    COPY = "AbleHands saving"      # the track that sound_copy makes
+
+    def _sound_copy(self, q):
+        no = lambda why: {"ok": False, "why": why}; song = self.song(); t = self._named(q["track"]); view = self.application().view
+        if t is None: return no("no track called %s" % q["track"])
+        if t.is_foldable: return no("%s is a group" % self._called(t))
+        if t.is_frozen: return no("%s is frozen" % self._called(t))
+        if not len(t.devices): return no("%s has no device" % self._called(t))
+        if self._named(self.COPY) is not None: return no("a track called %s is already there" % self.COPY)
+        index = lambda x: next(i for i, y in enumerate(song.tracks) if y == x); midi = t.has_midi_input
+        song.duplicate_track(index(t)); twin = song.tracks[index(t) + 1]; new = None
+        try:
+            (song.create_midi_track if midi else song.create_audio_track)(-1); new = song.tracks[-1]; new.name = self.COPY
+            if new.can_be_armed: new.arm = False
+            if len(twin.devices) == 1: song.move_device(twin.devices[0], new, len(new.devices))
+            else:
+                new.insert_device("Instrument Rack" if any(d.type == 1 for d in twin.devices) else "MIDI Effect Rack" if midi else "Audio Effect Rack")
+                rack = new.devices[0]; chain = rack.chains[0] if len(rack.chains) else rack.insert_chain()
+                while len(twin.devices): song.move_device(twin.devices[0], chain, len(chain.devices))
+        except Exception:
+            if new is not None: song.delete_track(index(new))
+            raise
+        finally: song.delete_track(index(twin))
+        d = new.devices[0]; kind = d.class_display_name; d.name = str(q["name"])
+        song.view.selected_track = new; song.view.select_device(d); view.show_view("Detail"); view.show_view("Detail/DeviceChain")
+        return {"ok": True, "track": new.name, "shown": d.name if d.name == kind else "%s, %s" % (d.name, kind), "holds": [x.name for x in d.chains[0].devices] if d.can_have_chains and len(d.chains) == 1 else [kind]}
+
     def _named(self, name):
         """The track of that name; a track marked as the user's is found with and without the mark."""
         tracks = list(self.song().tracks)
@@ -1088,7 +1120,7 @@ class AbleHands(ControlSurface):
             if any(float(n[2]) < 0 for n in q["notes"]): return "a note cannot last less than 0 beats: [pitch, start, duration, velocity]"
         return None
 
-    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate", "crossfade")
+    ONE_STEP = ("clip", "arrange", "delete", "rename", "duplicate", "new", "yours", "clipset", "place", "edit", "clips", "unused", "sampler", "versions", "move_device", "groove", "pad_to_track", "sidechain", "layers", "to_notes", "audio", "warp", "insert", "remove", "automate", "crossfade", "sound_copy")
 
     def _one_step(self, q):
         """The answer, with everything it changed as one step of Live's undo. Left to itself Live takes a whole run of script changes, seconds apart, as a
@@ -1215,10 +1247,11 @@ class AbleHands(ControlSurface):
                     found = next((c for c in found.children if c.name == step), None) if found is not None else None
                 if found is None or not found.is_loadable: return {"ok": False, "why": "Live's browser has nothing loadable at %s" % "/".join(q["path"])}
             else:
-                found = None
+                own = next((c for name, c in self._own_sounds() if name == ("Instruments" if t.has_midi_input else "Audio Effects")), None)      # what was saved here goes first
+                found = self._search(own, q["name"], 0, [0]) if own is not None and "in" not in q else None
                 for place in ([q["in"]] if "in" in q else ["sounds", "instruments", "drums"]):
-                    found = self._search(getattr(browser, place), q["name"], 0, [0])
                     if found is not None: break
+                    found = self._search(getattr(browser, place), q["name"], 0, [0])
                 if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["name"]}
             plain = found.name.rsplit(".", 1)[0] if found.name.endswith((".adg", ".adv", ".amxd")) else found.name
             if len(t.devices) and t.devices[0].name == plain: return {"ok": True, "loaded": found.name, "was_there": True}
@@ -1226,7 +1259,10 @@ class AbleHands(ControlSurface):
             self.song().view.selected_track = t
             browser.load_item(found)
             return {"ok": True, "loaded": found.name}
-        if ask == "find":         # instruments, instrument presets and drum kits in the browser whose name holds every word: words=[...] [max=40]
+        if ask == "sound_copy":   # for the command save-sound: a track of its own with a copy of what track=NAME plays through, as one device called name=TEXT
+            # (several are put into a rack), selected and shown. Answers "track", to be deleted afterwards, and "shown", what the window calls the device
+            return self._sound_copy(q)
+        if ask == "find":         # instruments, instrument presets and drum kits in the browser whose name holds every word: words=[...] [max=40]. Your own saved ones come first
             words = q.get("words", []); words = [w.lower() for w in (words.split() if isinstance(words, str) else words)]; out = []; seen = [0]; top = int(q.get("max", 40))
             def walk(item, path, depth):
                 for c in item.children:
@@ -1236,6 +1272,7 @@ class AbleHands(ControlSurface):
                         out.append({"name": c.name.rsplit(".", 1)[0] if c.name.endswith((".adg", ".adv", ".amxd")) else c.name, "path": path + [c.name]})
                     if c.is_folder and depth < 5: walk(c, path + [c.name], depth + 1)
             browser = self.application().browser
+            for name, item in self._own_sounds(): walk(item, ["user_library", "Presets", name], 0)
             for place in ("sounds", "instruments", "drums"): walk(getattr(browser, place), [place], 0)
             return {"ok": True, "sounds": out, "looked_at": seen[0], "more": len(out) >= top}
         if ask == "companion":    # a further track for a seat, for short notes or another sound, muted when made: seat=NAME name=NAME sound=TEXT [port=NAME channel=N]; used by live-

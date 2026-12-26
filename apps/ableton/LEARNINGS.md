@@ -271,6 +271,9 @@ Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
 - **Live calls its main window a dialog while it starts.** The tool's guard knows.
 - `Live > Settings...` has three dots, not "…". Its shortcut works in every language.
 - Each track in the Session mixer is a Group named after it (`--in "Group:Flute"`), also when scrolled out of view.
+- **A device's own "Save Preset" button works with Live behind and without typing:** the file takes the device's name, so name the device first. Live then holds the
+  name open for editing in its browser; moving its keyboard elsewhere (`show` with `focus`) closes that. Afterwards the device carries the preset's name.
+- **Saved sounds are only under `user_library` in the browser,** not among `sounds` or `instruments`. Live may sort one into a folder of its kind ("Orchestral").
 - **Menu rows for a clip are greyed** while Live's keyboard is elsewhere: `show` with `"focus": "Session"` first.
 
 ## Not known yet
