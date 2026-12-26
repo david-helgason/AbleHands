@@ -7,7 +7,7 @@ description: Control Ableton Live with AbleHands - a control script inside Live 
 
 **Where things are.** The repository root is `${CLAUDE_SKILL_DIR}/../..` (also when this is installed as a
 Claude Code plugin), and paths in this file that start with a script name (`ask`, `render`, `live-seats`, …) are in
-`apps/ableton/`. The tool is `bin/hands`; if it is not there yet, build it once with `./build` in the root (needs the Swift
+`apps/ableton/commands/`. The tool is `bin/hands`; if it is not there yet, build it once with `./build` in the root (needs the Swift
 compiler). The program that runs it needs the Accessibility permission (System Settings > Privacy
 & Security); never grant it yourself.
 
@@ -38,6 +38,10 @@ Two ways in, used together:
 - **One thing in the open set:** `apps/ableton/commands/ask '{"ask": ...}'`. Prefer it to anything on screen.
 - **Notes to an audio file:** `apps/ableton/commands/render NOTES.json|SONG.mid OUT.wav`, in real time with no sound in the room, or
   with `--fast` through Live's own export. Read `"set_aside"`, `"silent_seats"` and `"all_silent"` in the answer.
+- **The whole piece at once:** `read-notes --all`, `edit-notes`, `import-midi`, `export-midi`, `fade-out`. Before a large change keep a version of the
+  set with `set-versions --keep LABEL` (as it was last saved).
+- **Changes over time:** `automate` draws them on a track without playing. Main (its tempo too), groups and returns need `--play`: Live plays the stretch
+  aloud once. To take that back undo as many steps as `"undo_steps"` says; one alone can leave Main silent.
 - **How a command is called** and what it answers is at the top of its file. Each prints one JSON line; the exit code is 0 done, 1 not, 2 Live does not answer.
 
 Before you act:
