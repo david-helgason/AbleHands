@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.166 (2026-12-26)
+
+- Ableton Live, `automate --play`: some bars get a tempo of their own, or slow down or speed up, and Main or a return can be automated. Live plays the stretch once, out loud, while it is recorded. Taking it back needs as many undos as `undo_steps` says. Not tried on a group.
+- Ableton Live, control script 84: `ask settings` reads and sets what devices keep beside their knobs (Hybrid Reverb's rooms, wavetables, modulation sources, routing, voices).
+- Ableton Live: `ask latency` names the devices that delay their track; `ask scenes` gives a scene its own tempo and time signature.
+
 ## 0.3.165 (2026-12-26)
 
 - Ableton Live, control script 83: `ask levels` gives the highest level every track, return and Main has reached, in dB, and names those that went over 0 dB.

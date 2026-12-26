@@ -4,8 +4,8 @@
     apps/ableton/commands/fade-out FROM TO [--dry]
 
 FROM and TO are beats, counted from 0 (4 is bar 2 in 4/4). Every track with a clip that sounds after FROM is drawn down from where its
-fader stands to silence at TO, and held there past the last clip. The faders themselves, and Main, stay where they are: Live's
-script reaches no automation on Main. Left out, and named with the reason: tracks of the user's own, frozen ones, and those whose
+fader stands to silence at TO, and held there past the last clip. The faders themselves, and Main, stay where they are.
+(Main itself can be faded with automate --play, which plays the stretch.) Left out, and named with the reason: tracks of the user's own, frozen ones, and those whose
 fader is automated already. Muted tracks and muted clips are passed over. A script cannot take automation off again: it is one undo
 step for each track ("undo_steps"). One JSON line; exit 0 all faded, 1 some or none, 2 Live or the script does not answer."""
 import json, os, subprocess, sys

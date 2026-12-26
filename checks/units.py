@@ -427,6 +427,14 @@ check("levels: a meter in dB", [looped._meter_db(v) for v in (0.921, 0.869, 0.6,
 family = function("apps/ableton/commands/set-versions", "family", os=os, re=re)
 check("set-versions: a set, a kept one, a backup", [family(f) for f in ("/p/A b.als", "/p/A b ~ old.als", "/p/Backup/A b [2026-12-26 131402].als")], [("/p", "A b")] * 3)
 
+ride = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_pieces", "_between", "_drawn")
+check("ride: steps are recorded one by one", ride._pieces([[16, 90], [20, 140]], 24, True), [[16, 20, [[16, 90]]], [20, 24, [[20, 140]]]])
+check("ride: a line is recorded in one go", ride._pieces([[16, 90], [20, 140]], 24, False), [[16, 24, [[16, 90], [20, 140]]]])
+check("ride: between the points, before and after them", [ride._between([[4, 0.0], [8, 1.0]], b) for b in (3, 4, 5, 8, 9)], [0.0, 0.0, 0.25, 1.0, 1.0])
+knob = SimpleNamespace(min=0.0, max=1.0, value=0.5, automation_state=0); asked = lambda **q: ride._drawn(knob, dict({"control": "X", "track": "T"}, **q))
+check("automation: points in order, now, held to until", asked(points=[[8, 1], [4, "now"]], until=10), ([[4.0, 0.5], [8.0, 1.0]], 10.0, None))
+check("automation: refused", [bool(asked(**q)[2]) for q in ({}, {"points": [[4, 1]]}, {"points": [[4, 1], [4, 0]]}, {"points": [[4, 2], [8, 0]]}, {"points": [[4, 1], [8, 1]], "until": 6}, {"points": [[4, 1], [8, 1]], "step": True}, {"points": [[0, 1], [901, 1]]})], [True] * 7)
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

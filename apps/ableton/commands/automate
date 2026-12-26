@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Draw a control's changes over Live's Arrangement, without playing, and read them.
+"""Draw a control's changes over Live's Arrangement, and read them: without playing on tracks, by playing the stretch once on Main, groups and returns.
 
-    apps/ableton/commands/automate TRACK WHAT BEAT=VALUE [BEAT=VALUE ...] [--step] [--until BEAT]
+    apps/ableton/commands/automate TRACK WHAT BEAT=VALUE [BEAT=VALUE ...] [--step] [--until BEAT] [--play [--hold]]
     apps/ableton/commands/automate TRACK WHAT --at BEAT[,BEAT ...]      what the control stands at there
 
 WHAT is Volume, Pan, a return track's name (its send), or a device's control as "DEVICE: CONTROL" ("Auto Filter: Frequency"),
@@ -12,10 +12,17 @@ What was drawn there before is replaced; the rest stays. With clips there or wit
 
 At the end the playhead visits every point and reads the control, then goes back; while Live plays that is left out ("read" is
 then null). A script cannot take automation off again, only write over it, or take the step back at once (ask undo).
-Main and groups cannot be reached: automate the tracks. One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
+
+TRACK "Main" (Volume, Pan, Tempo, or a device's control), a group or a return needs --play: no clip can carry automation there, so Live
+plays the stretch once, out loud, and records the control as it moves. That is how some bars get a tempo of their own:
+    automate Main Tempo 32=90 --until 48 --step --play          and with 32=120 40=90 a slowing down
+    automate Main Volume 200=now 216="-inf dB" --hold --play    fades the whole piece out for good
+It begins and ends on its beats exactly; with --step each value is a pass of its own. Afterwards the control goes back to what it was, with
+--hold it stays at the last value (not Tempo, nor a control that is automated already). "undo_steps" says how many undos take it back:
+take all of them, one alone can leave the control where the recording had it. One JSON line; exit 0 done, 1 refused, 2 Live or the script does not answer."""
 import json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
-busy.options(__doc__, "--step", "--until", "--at")
+busy.options(__doc__, "--step", "--until", "--at", "--play", "--hold")
 here = os.path.dirname(os.path.realpath(__file__))
 def finish(code, **a): print(json.dumps(dict(done=code == 0, **a), ensure_ascii=False)); sys.exit(code)
 def ask(q):
@@ -63,10 +70,20 @@ def main():
     if not points: sys.exit(__doc__)
     q = {**who, "points": points, "step": "--step" in sys.argv}
     if "--until" in sys.argv: q["until"] = number(sys.argv[sys.argv.index("--until") + 1])
-    a = ask(q); time.sleep(0.3)
+    if "--hold" in sys.argv: q["hold"] = True
+    if "--play" in sys.argv:
+        a = ask({**{k: v for k, v in q.items() if k != "arrangement"}, "ask": "ride"})
+        while True:
+            time.sleep(0.5); now = ask({"ask": "ride"})
+            if not now["riding"]: break
+        if not now["last"]["whole"]: finish(1, why=now["last"]["why"], undo_steps=a["undo_steps"])
+    else:
+        if "hold" in q: sys.exit("--hold goes with --play")
+        a = ask(q)
+    time.sleep(0.5)
     got = read(who, [p[0] if p[0] < a["to"] else p[0] - 0.01 for p in a["points"]])      # at the very end the control is back at what it was
     out = {k: v for k, v in a.items() if k != "ok"}; out["read"] = got
     off = [g for g, p in zip(got or [], a["points"]) if abs(g[1] - p[1]) > 0.02 * a["range"]]
     if off: finish(1, why="the control does not stand where it was drawn: a hand on it holds against automation until Re-Enable Automation (ask where reenable=true)" if a["overridden"] else "the control does not stand where it was drawn", **out)
-    finish(0, **{k: v for k, v in out.items() if k not in ("range", "overridden")})
+    finish(0, **{k: v for k, v in out.items() if k not in ("range", "overridden", "riding", "passes")})
 if __name__ == "__main__": main()

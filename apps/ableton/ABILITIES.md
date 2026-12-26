@@ -33,6 +33,8 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Change how a seat plays while it plays: tremolo, pizzicato, spiccato**<br>[`live-style`](commands/live-style) · `ask style`
 - **Set volume, pan, mute, solo and sends**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
+- **Choose what a device keeps beside its knobs: Hybrid Reverb's rooms, Wavetable's wavetables, Drift's modulation, Roar's routing, voices, bend ranges**<br>`ask settings`
+- **See which devices delay their track, and by how much**<br>`ask latency`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
 - **Save what a track plays through as a sound of your own, to load on any track**<br>[`save-sound`](commands/save-sound) · `ask sound_copy`
 - **Freeze a track so that it costs no computing, and unfreeze it**<br>[`freeze-track`](commands/freeze-track) · `ask frozen`
@@ -55,6 +57,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Make notes play only sometimes, or with a velocity that changes each time**<br>[`edit-notes`](commands/edit-notes) · `ask edit`
 - **Read all notes back out of the Arrangement, with edits made in Live**<br>[`read-notes`](commands/read-notes)
 - **Draw a fader's, a send's or any device control's changes over a track in the Arrangement, without playing, and read them**<br>[`automate`](commands/automate)
+- **Give some bars a tempo of their own, or slow down or speed up over some bars; automate Main, a group or a return (Live plays those bars once meanwhile)**<br>[`automate`](commands/automate) · `ask ride`
 - **Fade the whole piece out at its end**<br>[`fade-out`](commands/fade-out)
 - **Draw a control's changes over a Session clip**<br>`ask automate` · `ask automated`
 - **Copy a Session clip into the Arrangement**<br>`ask place`
@@ -71,7 +74,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Bring a recording to a peak level, cut the silence out of it, fade it in and out, make it longer or shorter at the same pitch, or play it backwards**<br>[`clip-audio`](commands/clip-audio)
 - **List the tracks that hold no clip, and delete the ones you name**<br>`ask unused`
 - **Set a clip's colour, launch mode and launch quantization**<br>`ask clipset`
-- **Add, start, keep and remove scenes; lay scenes out one after the other as a song in the Arrangement**<br>`ask scenes`
+- **Add, start, keep and remove scenes; give a scene a tempo and time signature of its own; lay scenes out one after the other as a song in the Arrangement**<br>`ask scenes`
 
 ### Play and record
 
@@ -107,7 +110,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/arrange-time`](commands/arrange-time) | Add, remove or repeat a stretch of the whole Arrangement, or change its time signature somewhere | `arrange-time` |
 | [`apps/ableton/commands/ask`](commands/ask) | One question to the AbleHands script inside Live: apps/ableton/commands/ask '{"ask": "state"}' or apps/ableton/commands/ask state Prints the JSON answer; exit 2 when nothing answers | `ask` |
 | [`apps/ableton/commands/audio-to-notes`](commands/audio-to-notes) | Turn an audio recording into notes with Live's own conversion | `audio-to-notes` |
-| [`apps/ableton/commands/automate`](commands/automate) | Draw a control's changes over Live's Arrangement, without playing, and read them | `automate` |
+| [`apps/ableton/commands/automate`](commands/automate) | Draw a control's changes over Live's Arrangement, and read them: without playing on tracks, by playing the stretch once on Main, groups and returns | `automate` |
 | [`apps/ableton/commands/bounce-track`](commands/bounce-track) | One track of the Arrangement as an audio file, by Live's own Bounce Track in Place | `bounce-track` |
 | [`apps/ableton/commands/clip-audio`](commands/clip-audio) | Bring a recording in Live's Arrangement to a level, cut the silence out of it, fade it in and out, stretch it, or play it backwards | `clip-audio` |
 | [`apps/ableton/commands/collect`](commands/collect) | Copy the files a Live set refers to into its project folder (File > Collect All and Save), so the folder can be moved or handed to somebody else | `collect` |
@@ -178,6 +181,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `heard` | the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list |
 | `insert`, `remove` | a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later) insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N\|NAME |
 | `knobs` | several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume") |
+| `latency` | which devices delay their track, in ms, the slowest track first. Live makes every other track wait for the slowest |
 | `launch` | Session clips: track=NAME slot=N starts that clip (it loops if the clip loops); stop=true stops the track's clip; all=true with stop stops every clip. playing_slot in the answer: -2 stopped by a stop, -1 none |
 | `layers` | several instruments on one track, all played by its notes: track=NAME lists them. add=OTHER TRACK [name=TEXT] moves that track's sound and effects in as a new layer (its notes stay behind, silent); out=N\|NAME name=NEW TRACK takes a layer out onto a track of its own; layer=N\|NAME set={volume "-6 dB", pan -1..1, mute, solo, name} changes one. A rack called "Layers" holds them; effects after it work on all of them |
 | `levels` | the highest level each track, return and Main has reached, in dB behind its fader: clear=true begins (again), play, then ask; off=true ends it, as an hour does. "over" went above 0 dB: that distorts on Main only. The meters end at +6 dB. What still sounds when it begins is counted |
@@ -200,10 +204,12 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `undo`, `redo` | one step of Live's own undo history; without do=true only says whether there is one. A step is what Live makes of it: several changes asked close together came back as one step (seen: two locators and a clip). |
 | `remap` | build the controller map again (after tracks or sounds changed) and say what the last map held |
 | `rename` | renames a track: track=NAME to=NEW NAME; refused when a track of the new name exists |
+| `ride` | automation for Main ("Main": Volume, Pan, Tempo, a device's controls), a group or a return, whose lanes no clip can carry: Live plays the stretch once, out loud, and records the control as it moves. track=, device=, control=, points=, step=, until= as in automate arrangement=true. Answers at once; without points says "riding", and afterwards "last" with "whole"; stop=true breaks off. hold=true leaves the control at the last value for good (not for Tempo). It begins and ends exactly on its beats; armed tracks, loop and punch are put back |
 | `route` | where a track's signal comes from and goes: track=NAME; sets input=, input_channel=, output=, output_channel= by their names in Live; offered=true lists the choices |
 | `sampler` | a recording to be played by notes, in Live's Simpler: track=NAME path=/full/path. A new track of that name is made; a MIDI track without a sound, or with a Simpler, is used as it is. slices="attacks" [sensitivity=0..1] \| N (equal parts) \| [SECONDS, ...] (cuts there): one note per slice from 36 up. Without slices the whole recording, as it is on note 60, higher and lower on others. Then track=NAME pads=true, without path, puts each slice on a pad of its own, with its own devices. Answers slices [[note, from second, to second]]. Without path: how the track's Simpler is set. |
 | `scenes` | Session scenes (rows): list them; add=NAME makes one at the end; fire=NAME\|N starts every clip of a row; remove=NAME\|N deletes one; keep=NAME makes a new scene of the clips that are playing now. song=[[NAME\|N, TIMES], ...] at=BEAT copies scenes one after the other into the Arrangement: each lasts as long as its longest clip, shorter clips are repeated to its end. Refused over clips already there, and for clips with automation unless automation=true ("sections" says where each scene stands) |
 | `sends` | a track's sends to the return tracks: track=NAME -> {return name: [value 0..1, what Live shows]}; set={RETURN NAME: VALUE} sets first (0.5 shows -20.0 dB) |
+| `settings` | what some of Live's own devices hold beside the controls that params lists: Hybrid Reverb's impulse responses, Wavetable's wavetables, Drift's modulation sources and targets, Roar's routing, voices, bend ranges: track=NAME (a return, or "Main") [device=N\|NAME] [match=TEXT]. Each with its value and, where it has some, its choices. set={NAME: VALUE} sets them in the order given: a number, true or false, or the text of a choice. Undo takes it back; automation does not reach them |
 | `setup` | makes the tracks of a seat plan and sets their input, channel, monitoring and instrument: seats=[...]; used by live-ready --fix and live-seats |
 | `show` | what the window shows: track=NAME selects a track (with slot=N or at=BEAT also opens that clip in the clip editor); view=Arranger\|Session\|Detail\|Detail/Clip\|Detail/DeviceChain\|Browser shows a part, hide=NAME hides one, focus="Session" puts Live's keyboard there (menu rows for a clip are greyed while it is elsewhere). Lists the views and which are showing. Does not bring Live forward |
 | `sidechain` | what a Compressor listens to: track=NAME [device=N\|NAME]. from=NAME takes another track, a return or Main; channel=NAME (in a second question, once the source is set) its place there: "Pre FX", "Post FX", "Post Mixer", or one pad of a Drum Rack ("Kit \| Kick \| Post FX"); on=true\|false; offered=true lists both. The other devices with a side chain can only be switched on (params, "S/C On"), not pointed at a source |

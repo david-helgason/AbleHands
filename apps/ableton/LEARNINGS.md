@@ -122,6 +122,12 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 
 ## Automation and knobs
 
+- **Main, groups and returns have no clips, so automation gets there only by recording:** the script starts Live in record with Automation Arm on and moves the
+  control. Proven on Main (tempo, volume, pan) and a return; not tried on a group.
+- **To record exactly from a beat,** set the playhead a tick before, then record, play and the control's value in one call; punch-out ends it exactly. A value changed
+  on the way lands up to a tenth of a second late, so a step gets a recording of its own.
+- **A control without automation keeps its first recorded value ever after.** Recording half a beat of nearly its present value first makes it go back to that.
+  The tempo always goes back by itself. Undoing one step of two can leave the control itself where the recording had it: Main could stay silent.
 - **Recording writes automation unless Automation Arm is off,** and it is on by default. Every knob or mute changed while
   recording then replays forever. The `record` and `take` questions switch it off first.
 - **Automation in the Arrangement cannot be deleted by a script.** Deleting the clip leaves it, and so does a clip without

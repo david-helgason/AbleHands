@@ -26,6 +26,8 @@
    ["Change how a seat plays while it plays: tremolo, pizzicato, spiccato", ["live-style", "ask:style"]],
    ["Set volume, pan, mute, solo and sends", ["ask:volume", "ask:pan", "ask:mute", "ask:solo", "ask:sends", "ask:main"]],
    ["Read or turn any control of any device", ["ask:params", "ask:device", "ask:knobs", "ask:macro"]],
+   ["Choose what a device keeps beside its knobs: Hybrid Reverb's rooms, Wavetable's wavetables, Drift's modulation, Roar's routing, voices, bend ranges", ["ask:settings"]],
+   ["See which devices delay their track, and by how much", ["ask:latency"]],
    ["Add, remove or switch off one of Live's own devices", ["ask:insert", "ask:remove", "ask:bypass"]],
    ["Save what a track plays through as a sound of your own, to load on any track", ["save-sound", "ask:sound_copy"]],
    ["Freeze a track so that it costs no computing, and unfreeze it", ["freeze-track", "ask:frozen"]],
@@ -47,6 +49,7 @@
    ["Make notes play only sometimes, or with a velocity that changes each time", ["edit-notes", "ask:edit"]],
    ["Read all notes back out of the Arrangement, with edits made in Live", ["read-notes"]],
    ["Draw a fader's, a send's or any device control's changes over a track in the Arrangement, without playing, and read them", ["automate"]],
+   ["Give some bars a tempo of their own, or slow down or speed up over some bars; automate Main, a group or a return (Live plays those bars once meanwhile)", ["automate", "ask:ride"]],
    ["Fade the whole piece out at its end", ["fade-out"]],
    ["Draw a control's changes over a Session clip", ["ask:automate", "ask:automated"]],
    ["Copy a Session clip into the Arrangement", ["ask:place"]],
@@ -63,7 +66,7 @@
    ["Bring a recording to a peak level, cut the silence out of it, fade it in and out, make it longer or shorter at the same pitch, or play it backwards", ["clip-audio"]],
    ["List the tracks that hold no clip, and delete the ones you name", ["ask:unused"]],
    ["Set a clip's colour, launch mode and launch quantization", ["ask:clipset"]],
-   ["Add, start, keep and remove scenes; lay scenes out one after the other as a song in the Arrangement", ["ask:scenes"]]
+   ["Add, start, keep and remove scenes; give a scene a tempo and time signature of its own; lay scenes out one after the other as a song in the Arrangement", ["ask:scenes"]]
   ]},
   {"group": "Play and record", "items": [
    ["Play from a beat, stop, set the tempo, loop and time signature", ["ask:play", "ask:stop", "ask:tempo", "ask:where"]],
