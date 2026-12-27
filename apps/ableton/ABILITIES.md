@@ -103,7 +103,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Turn a recording into notes, by Live's own estimate**<br>[`audio-to-notes`](commands/audio-to-notes) · `ask to_notes`
 - **Put a recording into the set, and pin it to the grid**<br>`ask audio` · `ask warp`
 
-For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off.
+For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `hold`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off.
 
 ## Commands
 
@@ -183,6 +183,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `groove` | the set's groove pool: says its grooves, their settings, the set's groove amount (0 to 131 %) and which clips carry which. amount=PERCENT for the whole set; find=TEXT lists the grooves of Live's library; load=NAME puts one of them into the pool; name=NAME with set={timing, random, quantize (0 to 100), velocity (-100 to 100), base ("1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32")} changes one in the pool, to=NEW NAME renames it; extract-groove makes one from a clip. A clip gets one by clips act=set or clipset. A script cannot take a groove out of the pool |
 | `groups` | groups of tracks: which there are, what is in them, folded or not, and which tracks are selected. track=GROUP fold=true\|false folds one. group-tracks makes one and takes one apart: Live gives its script no call for that |
 | `heard` | the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list |
+| `hold` | for a render: every control of track=NAME that has automation, also inside racks, stays at the value it has now: on=true. on=false gives all held ones back to their automation. copy=true: on the track's "~export" copy instead, but=[KNOB, ...] left out. Without on: lists them for every track: [name, shown, 1 or (held already) 2] |
 | `insert`, `remove` | a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later) insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N\|NAME |
 | `knobs` | several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume") |
 | `latency` | which devices delay their track, in ms, the slowest track first. Live makes every other track wait for the slowest |

@@ -69,6 +69,16 @@ along, and then it stays on the track whatever happens to the clip. So the seats
 - A copy is unmuted by a question of its own: unmuting it in the same question as the copying does not hold.
 - `"silent_seats"` names seats whose file stays under -80 dBFS. Without `--seat-files` there is nothing to read, and it is null.
 
+## Automation left on a seat
+
+A script cannot delete it, but a control moved by hand stands over it, and Live's export respects that too. So `render` puts the playhead at beat 0, reads the
+controls that have automation (`hold` lists them, also inside racks), and holds each at that value: in real time on the seat, with `--fast` on its copy. `hold` with
+`on=false` gives the seat's own back. A control that `"moves"` turn starts from the same value and is left out of `"automation_ignored"`. `"automation_heard"` names any that would not hold.
+
+Measured on 2026-12-27 with one long note per seat, the automation 18 dB or more down, or off, from beat 3 to 7: a fader, a first device's knob, a volume inside a rack,
+and pan with the track's switch. Without the hold those beats were up to 38 dB too quiet with `--fast`; with it they came within 0.4 dB of the clean render, both ways.
+Moves over it, a value set by hand before, and a render stopped halfway were tried too. Sends were not.
+
 ## What goes into a render
 
 - **Notes** as JSON by track: `{"tempo": 120, "seats": {"Flute": [[pitch, beat, length, velocity], …]}, "moves": […]}`. They are played as given.
@@ -141,7 +151,43 @@ placed at the same seconds came within 0.4 ms of them. In a five-minute 44.1 kHz
 | Violas | 15 | 325 |
 | Synth (Warm Analog Pad) | 455 | 625 |
 
-To make entries land together, a note could be placed early by its seat's figure. That was not tried by ear.
+**Those are single notes, and the half is no fixed figure of a seat.** Measured again on 2026-12-27: three pitches at velocities 50, 80 and 110, twice, the
+styles as in the seat plan, by peak level in steps of 5 ms. Median and range in ms; the last column takes half of the level reached in the first 0.4 s,
+which later swelling does not change.
+
+| Seat | a tenth | a half | half of the first 0.4 s |
+|---|---|---|---|
+| Harp | 0 | 0 (0-10) | 0 (0-10) |
+| Timpani | 0 | 10 (5-20) | 10 (5-20) |
+| Flute | 35 (25-50) | 75 (60-450) | 60 (35-90) |
+| Oboe | 15 (5-25) | 195 (25-290) | 65 (25-165) |
+| Clarinet | 20 (10-25) | 110 (60-195) | 85 (40-105) |
+| Bassoon | 10 (5-15) | 35 (25-85) | 35 (25-40) |
+| Horn | 35 (10-80) | 155 (70-365) | 80 (60-190) |
+| Trumpet | 10 (0-25) | 80 (35-125) | 55 (35-125) |
+| Trombone | 10 (5-20) | 70 (35-110) | 55 (35-95) |
+| Tuba | 5 (0-45) | 75 (10-115) | 70 (10-115) |
+| Violins I | 40 (15-55) | 267 (60-340) | 100 (60-290) |
+| Violins II | 22 (0-90) | 327 (95-610) | 152 (35-260) |
+| Violas | 5 (0-15) | 320 (25-1180) | 80 (25-210) |
+| Cellos | 37 (0-125) | 557 (65-1090) | 100 (40-235) |
+| Double basses | 15 (0-65) | 200 (100-460) | 80 (30-205) |
+
+The same note again gave the same time on every wind, brass, harp and timpani seat. On the upper strings and cellos it could differ by hundreds of ms
+(Live picks another sample), on the basses by up to 30.
+
+**Placing notes early.** A sustained chorale of eight chords for 15 seats, 72 BPM, `--fast --seat-files`, measured at half of the first 0.4 s. Spread is the
+standard deviation between the seats of a chord; the gap leaves out the first and the last seat. Range over the takes.
+
+| Notes early by | Takes | Spread | Gap | Middle seat after the beat |
+|---|---|---|---|---|
+| nothing | 4 | 50-54 ms | 124-128 ms | 60-63 ms |
+| the seat's tenth | 4 | 47-56 ms | 110-123 ms | 40-44 ms |
+| the seat's half of the first 0.4 s | 4 | 49-56 ms | 116-133 ms | 4-6 ms |
+| each note's own, from two takes of the same passage | 2 | 27-28 ms | 51-53 ms | 0 ms |
+
+So one figure per seat moves the orchestra onto the beat and leaves the entries as far apart as before. What helps is a figure per note, and what is
+left then is mostly the strings. Not tried: another passage than the one measured, short styles, and which one sounds best.
 
 ## Balancing an example
 

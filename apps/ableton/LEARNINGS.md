@@ -42,8 +42,11 @@ were made are in `reference/`.
 - **An armed track plays nothing while the Arrangement records.** Live arms the track selected last, and loading a sound
   selects its track, so a freshly made seat gave silence in render after render with no error. The `record` question
   disarms every other track first, and `render` names seats that never sounded under `"silent_seats"`.
-- **A track with monitoring on In does not play its own clips in real time.** It plays what arrives live. An export plays
-  the clips all the same, so notes left from an earlier render sound in it.
+- **A track with monitoring on In does not play its own clips in real time.** It plays what arrives live. An export was
+  seen to play the clips all the same, so that notes left from an earlier render sounded in it; on 2026-12-27 four exports of such a track (as "Mix" and by its
+  own name) were silent, and one with the track on Auto was not. What makes the difference was not found: set the track to Auto to be sure of hearing it.
+- **A render ignores automation left on a seat's track** (from control script 87 on): the control stays where it stands at beat 0, `"automation_ignored"` names it, and afterwards it
+  follows its automation again. Before, both kinds of render played it, in real time 3 s early. That of "Mix", groups, returns and Main is still played.
 - **A Session clip on a track plays instead of its Arrangement** until the track is given back (`play` with `"arrangement": true`).
 - **"Resampling" records after the main volume:** with that down, the file is silent. Recording from a track ("Mix", "Post
   Mixer") does not depend on it, so a render runs with the room silent.
@@ -109,8 +112,10 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **The quartet racks ignore velocity.** Their loudness is the knob "Dynamics", so a file for `render` must carry moves of that knob. The orchestral
   packs' own racks follow velocity and have no such knob.
 - **Short notes are far louder than long ones at the same velocity:** pizzicato at 100 peaked 15 dB over a full tremolo section.
-- **Sounds bloom late.** Every sampled seat starts within 25 ms of its note, but violins need 0.15 to 0.2 s and violas a
-  third of a second to reach half their level. "Warm Analog Pad" is almost half a second late.
+- **Sounds bloom late, and by the note, not by the seat.** The sampled seats start 0 to 40 ms after the note (medians), but how soon one reaches half its level depends on
+  pitch, velocity and the sample Live picks: cellos took 65 to 1090 ms. "Warm Analog Pad" is almost half a second late.
+- **Playing each seat early by one figure of its own does not bring entries together;** it only moves the whole orchestra onto the beat. Playing each note
+  early by its own measured lateness halves the spread: [rendering.md](reference/rendering.md#timing).
 - **An unwarped recording at beat 0 and notes placed by real time stay together,** within 0.4 ms, also over five minutes
   and at another sample rate.
 - **Stepping a volume knob is heard** as faint clicks at 1.5 dB a step. Keep a step at 0.6 dB or less.
@@ -161,6 +166,11 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 - **A control set by the script holds against automation,** playing or stopped, until Re-Enable Automation (`where` with `reenable`).
   A plain set while Live is stopped would fall back as soon as the playhead moves; the script therefore touches and releases the
   control as a hand does. Answers for volume, pan and macros say `automated` when the control has automation.
+- **A control set to the value it has already is not held:** Live takes it for untouched, and the automation goes on. The script gives it another value first, in the same touch.
+  Whether it is held (`automation_state` 2) can be read only in the next question. A copied track does not take the hold along.
+- **When an Arrangement recording stops, Live gives every held control back to its automation,** on all tracks. So a value set by hand over automation is lost after a render in real time;
+  one with `--fast` leaves it.
+- **A control inside a rack that a macro drives cannot be automated itself:** its automation stays listed but does nothing (`is_enabled` is false).
 - **There is no call from a shown value back to the number,** so `params` with `to` halves the range until Live shows what was
   asked. Controls shown as something else than a number, such as Balance ("25L"), need `set`.
 
@@ -335,7 +345,6 @@ Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
 
 ## Not known yet
 
-- What `render` does with automation that a Session clip brought into the Arrangement.
 - How clean the stems are on a song with voices, and a style change in the middle of a held note, by ear.
-- Whether notes placed early by each seat's delay sound better together.
+- Whether notes placed early, each by its own lateness, also sound better by ear, and on another passage than the one they were measured on.
 - Adding tracks or devices by writing the set file, or a clip not copied from another set.

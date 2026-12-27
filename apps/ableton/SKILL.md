@@ -37,7 +37,7 @@ Two ways in, used together:
 - **Is Live listening?** `apps/ableton/commands/live-ready PORT NAME:CHANNEL ...` looks; `--fix` puts it right by script only.
 - **One thing in the open set:** `apps/ableton/commands/ask '{"ask": ...}'`. Prefer it to anything on screen.
 - **Notes to an audio file:** `apps/ableton/commands/render NOTES.json|SONG.mid OUT.wav`, in real time with no sound in the room, or
-  with `--fast` through Live's own export. Read `"set_aside"`, `"silent_seats"` and `"all_silent"` in the answer.
+  with `--fast` through Live's own export. Read `"set_aside"`, `"silent_seats"`, `"all_silent"` and `"automation_ignored"` in the answer.
 - **The whole piece at once:** `read-notes --all`, `edit-notes`, `import-midi`, `export-midi`, `fade-out`. Before a large change keep a version of the
   set with `set-versions --keep LABEL` (as it was last saved).
 - **Changes over time:** `automate` draws them on a track without playing. Main (its tempo too), groups and returns need `--play`: Live plays the stretch

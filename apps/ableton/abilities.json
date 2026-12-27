@@ -94,5 +94,5 @@
    ["Put a recording into the set, and pin it to the grid", ["ask:audio", "ask:warp"]]
   ]}
  ],
- "plumbing": "For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off."
+ "plumbing": "For anything else, `ask` sends one question to the script and `reload` loads its newest code. The commands above also use these questions themselves: `state`, `version`, `stage`, `unstage`, `hold`, `companion`, `bus`, `record`, `remap`, `heard`. `explore` is for studying Live and is off."
 }

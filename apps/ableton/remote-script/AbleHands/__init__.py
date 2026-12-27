@@ -34,7 +34,7 @@ import json, os, random, re, socket, time
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 86
+VERSION = 87
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -1249,7 +1249,7 @@ class AbleHands(ControlSurface):
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
               "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads", "move", "remove", "reset"), "rack": ("macros", "store", "update", "delete", "recall"), "pad": ("copy_to", "empty", "key"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "split": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
-              "device": ("set",), "params": ("set", "to", "default"), "sends": ("set",), "volume": ("value",), "pan": ("value", "left", "right"), "bypass": ("on",), "compare": ("use", "copy"), "ride": ("points",), "settings": ("set",)}
+              "device": ("set",), "params": ("set", "to", "default"), "sends": ("set",), "volume": ("value",), "pan": ("value", "left", "right"), "bypass": ("on",), "compare": ("use", "copy"), "ride": ("points",), "settings": ("set",), "hold": ("on",)}
 
     LOOSE = {"time": 1.0, "velocity": 126.0, "length": 0.9}      # humanize's parts, and the most each may be
 
@@ -1492,8 +1492,57 @@ class AbleHands(ControlSurface):
         fall back to the automation as soon as the playhead moves. Either way it then stands over its automation until Re-Enable Automation."""
         if int(p.automation_state) == 0 or self.song().is_playing: p.value = value; return
         p.begin_gesture()
+        if abs(p.value - value) < 0.001 * (p.max - p.min): p.value = p.min if value > (p.min + p.max) / 2 else p.max      # set to what it has already, Live takes it for untouched and the automation goes on
         try: p.value = value
         finally: p.end_gesture()
+
+    def _controls(self, t):
+        """Every control of a track that can carry automation, as (name, control): fader, pan, switch, sends, and all devices with what is inside racks."""
+        def inside(devices, before):
+            for k, d in enumerate(devices):
+                here = before + ("" if k == 0 and not before else d.name + ": ")      # the first device's knobs go by their bare names, as in "moves"
+                for p in d.parameters: yield here + p.name, p
+                for c in (list(d.chains) + list(getattr(d, "return_chains", [])) if d.can_have_chains else []):
+                    m = c.mixer_device
+                    for name, p in [("Volume", m.volume), ("Pan", m.panning), ("On", m.chain_activator)] + [("Send %d" % (i + 1), x) for i, x in enumerate(m.sends)]: yield "%s%s %s" % (here, c.name, name), p
+                    for one in inside(c.devices, "%s%s/" % (here, c.name)): yield one
+        m = t.mixer_device
+        for name, key in ((self.FADER, "volume"), ("Track Pan", "panning"), ("Track Pan Left", "left_split_stereo"), ("Track Pan Right", "right_split_stereo"), ("Track On", "track_activator")):
+            if getattr(m, key, None) is not None: yield name, getattr(m, key)
+        for r, p in zip(self.song().return_tracks, m.sends): yield "Send " + r.name, p
+        for one in inside(t.devices, ""): yield one
+
+    def _hold(self, q):
+        """Automation set aside for a render: a script cannot delete it, but a control moved by hand stands over it."""
+        song = self.song()
+        if "on" not in q:
+            found = {}
+            for t in song.tracks:
+                those = [[name, str(p), int(p.automation_state)] for name, p in self._controls(t) if int(p.automation_state)]
+                if those: found[self._called(t)] = those
+            return {"ok": True, "automated": found}
+        if not q["on"]:
+            back = 0
+            for p in getattr(self, "_held", []):
+                try: p.re_enable_automation(); back += 1
+                except Exception: pass      # its track or device is gone
+            self._held = []
+            return {"ok": True, "released": back}
+        t = self._named(q.get("track"))
+        if t is None: return {"ok": False, "why": "no track called %s" % q.get("track")}
+        if song.is_playing: return {"ok": False, "why": "Live is playing: stop it first"}
+        to = self._named(q["track"] + " ~export") if q.get("copy") else t
+        if to is None: return {"ok": False, "why": "%s has no copy" % q["track"]}
+        moved = [self._knob(t, k) for k in q.get("but", [])]; held = []
+        self._held = getattr(self, "_held", [])
+        for (name, own), (_, p) in zip(list(self._controls(t)), list(self._controls(to))):
+            state = int(own.automation_state)
+            if not state or not p.is_enabled or any(own == m for m in moved): continue
+            value = own.max if name == "Track On" else own.value      # a track with notes plays
+            held.append([name, own.str_for_value(value)])
+            if to is t and state == 1: self._held.append(p)           # one that stood over its automation before stays so
+            self._turn(p, value)
+        return {"ok": True, "held": held}
 
     def _over(self, p):
         """For an answer: says when the control has automation, which the set value now stands over."""
@@ -1784,6 +1833,8 @@ class AbleHands(ControlSurface):
                 names += ["Send " + r.name for r, p in zip(self.song().return_tracks, t.mixer_device.sends) if int(p.automation_state) != 0]
                 if names: found.append([self._called(t), names])
             return {"ok": True, "automated": found, "automation_arm": bool(self.song().session_automation_record)}
+        if ask == "hold": return self._hold(q)   # for a render: every control of track=NAME that has automation, also inside racks, stays at the value it has now: on=true. on=false gives all held
+            # ones back to their automation. copy=true: on the track's "~export" copy instead, but=[KNOB, ...] left out. Without on: lists them for every track: [name, shown, 1 or (held already) 2]
         if ask == "knobs":        # several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume")
             missing = []; left = []
             for track, name, value in q["set"]:

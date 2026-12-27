@@ -475,6 +475,28 @@ knobs = lambda: [Knob("A", 0.5, 0.0), Knob("B", 0.2, 0.2), Knob("C", 0.9, 0.1, a
 check("defaults: a whole device", one._defaults(box, knobs(), True), {"ok": True, "device": "Box", "changed": [["A", "0.5", "0"], ["C", "0.9", "0.1"]], "same": 1, "switches_left": 1, "held": ["D"], "automated": ["C"]})
 check("defaults: one control", one._defaults(box, knobs(), ["A"])["changed"], [["A", "0.5", "0"]])
 check("defaults: refused", [one._defaults(box, knobs(), names)["ok"] for names in (["Z"], ["On"], ["D"], [], "A")], [False] * 5)
+class Moved(Knob):      # as Live does it: a value it has already is no touch, another one stands over the automation; it says so only later
+    def __init__(self, *a, **k): super().__init__(*a, **k); self.now = self.value; self.touched = False
+    value = property(lambda self: self.now, lambda self, v: (setattr(self, "touched", getattr(self, "touched", False) or (hasattr(self, "now") and v != self.now)), setattr(self, "now", v)))
+    def begin_gesture(self): pass
+    end_gesture = begin_gesture
+    def str_for_value(self, v): return "%g" % v
+    def re_enable_automation(self): self.touched = False
+def seat(name, **more):
+    knob = lambda n, v, **k: Moved(n, v, 0.0, **dict(more.get(n, {}), **k)); chain = SimpleNamespace(name="A", mixer_device=SimpleNamespace(volume=knob("cv", 0.5), panning=knob("cp", 0.5), chain_activator=knob("co", 1.0), sends=[]), devices=[SimpleNamespace(name="Synth", can_have_chains=False, parameters=[knob("Cutoff", 0.4)])])
+    rack = SimpleNamespace(name="Rack", can_have_chains=True, chains=[chain], parameters=[knob("Dynamics", 0.6), knob("Tone", 0.3)])
+    return SimpleNamespace(name=name, devices=[rack], mixer_device=SimpleNamespace(volume=knob("fader", 0.7), panning=knob("pan", 0.5), track_activator=knob("switch", 0.0), sends=[]))
+def holding(**over):
+    it = methods(script, "AbleHands", "_hold", "_controls", "_knob", "_turn", "_called", "_named", "_plain", "_marked", re=re); it.FADER = "Track Volume"
+    own = seat("Horn", **over); copy = seat("Horn ~export", **over); it.song = lambda: SimpleNamespace(tracks=[own, copy], return_tracks=[], is_playing=False); return it, own, copy
+on = dict(automated=1); it, own, copy = holding(fader=on, switch=on, Cutoff=on, Dynamics=on, cv=dict(automated=1, enabled=False))
+check("hold: lists what has automation, inside racks too", [c[0] for c in it._hold({})["automated"]["Horn"]], ["Track Volume", "Track On", "Dynamics", "A Volume", "A/Synth: Cutoff"])
+check("hold: at the values they have, the switch on, not what a macro drives", it._hold({"track": "Horn", "on": True})["held"], [["Track Volume", "0.7"], ["Track On", "1"], ["Dynamics", "0.6"], ["A/Synth: Cutoff", "0.4"]])
+cutoff = own.devices[0].chains[0].devices[0].parameters[0]; check("hold: touched although the value stays", (own.mixer_device.volume.touched, own.mixer_device.volume.value, cutoff.touched, cutoff.value), (True, 0.7, True, 0.4))
+check("hold: given back", (it._hold({"on": False})["released"], own.mixer_device.volume.touched, it._held), (4, False, []))
+it, own, copy = holding(fader=on, Dynamics=on); check("hold: on the copy, without what moves", (it._hold({"track": "Horn", "on": True, "copy": True, "but": ["Dynamics"]})["held"], own.mixer_device.volume.touched, copy.mixer_device.volume.touched, it._held), ([["Track Volume", "0.7"]], False, True, []))
+it, own, copy = holding(fader=dict(automated=2)); it._hold({"track": "Horn", "on": True}); check("hold: one set by hand before is not given back", it._held, [])
+check("hold: refused", [it._hold(dict(q, on=True))["ok"] for q in ({"track": "Tuba"}, {})], [False] * 2)
 class Rack:      # as Live does it: stored at the end, nothing selected after deleting
     name, can_have_chains, macros_mapped, visible_macro_count = "Rack", True, [True, False] + [False] * 14, 8
     def __init__(self): self.parameters = [None] + [Knob("M%d" % i, 0.0, 0.0) for i in range(1, 17)]; self.kept = [0.1, 0.2, 0.3]; self.selected_variation_index = -1
