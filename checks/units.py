@@ -540,6 +540,52 @@ check("slices: refused", [recut(**q) for q in ({"move": [[37, 2.0]]}, {"move": [
 due = function("apps/ableton/commands/automate", "due")
 check("automate: looked for just before the end", [due([[0, 0.0], [4, 1.0]], 4, False), due([[0, 0.0], [4, 1.0]], 8, False), due([[0, 0.0], [0.05, 1.0]], 0.05, False)], [[[0, 0.0], [3.95, 0.9875]], [[0, 0.0], [4, 1.0]], [[0, 0.0], [0.025, 0.5]]])
 
+# fetch-pack: reading Live's list, and the whole way of a download against a Live that is only played here
+def fetching(rows, sizes, there, name="Drum Essentials"):
+    """rows: what the pack's row says at each look; sizes: the download's bytes by second; there: the second it is installed."""
+    said, now = [], [1000.0]; rows = list(rows); path = "apps/ableton/commands/fetch-pack"
+    class Not(Exception):
+        def __init__(self, why, code=1, **more): super().__init__(why); self.code = code
+    class Over(Exception): pass
+    clock = SimpleNamespace(time=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s)); at = lambda: int(now[0] - 1000)
+    def step(n, patience):
+        got = rows.pop(0) if len(rows) > 1 else rows[0]
+        if isinstance(got, str) and got.startswith("!"): raise Not(got[1:])
+        said.append("look: %s" % got)
+        return got
+    def end_well(n, **more): said.append("done"); raise Over()
+    fetch = function(path, "fetch", settle=lambda: None, install=lambda n: said.append("installing"), time=clock, Not=Not, step=step, end_well=end_well, difflib=__import__("difflib"), say=lambda **a: said.append(a["step"]),
+                     installed=lambda: [name] if there is not None and at() >= there else [], offered=lambda: ["Drum Essentials", "Drum Booth"],
+                     bytes_of=lambda n: sizes[min(at(), len(sizes) - 1)], finished=lambda n: at() >= len(sizes))
+    try: fetch(name)
+    except Over: pass
+    except Not as e: said.append("not: " + str(e))
+    return [x for i, x in enumerate(said) if i == 0 or said[i - 1] != x]
+check("fetch-pack: there already", fetching(["not begun"], [0], 0), ["done"])
+check("fetch-pack: downloaded, then installed by Enter", fetching(["not begun", "downloaded"], range(0, 3000, 100), 60), ["look: not begun", "downloading", "look: downloaded", "installing", "done"])
+check("fetch-pack: Live installs by itself", fetching(["downloading"], range(0, 3000, 100), 33), ["look: downloading", "downloading", "done"])
+check("fetch-pack: locked at the start", fetching(["!the Mac's screen is locked"], [0], None), ["not: the Mac's screen is locked"])
+check("fetch-pack: locked at the end, unlocked later", fetching(["not begun", "!the Mac's screen is locked", "downloaded"], range(0, 3000, 100), 150), ["look: not begun", "downloading", "waiting", "look: downloaded", "installing", "done"])
+check("fetch-pack: no such pack", fetching(["not begun"], [0], None, "Drum Essential"), ["not: Live offers no pack called Drum Essential: did you mean Drum Essentials or Drum Booth?"])
+check("fetch-pack: Live started again meanwhile", fetching(["not begun", "not begun", "downloading"], [0] * 25 + list(range(0, 3000, 100)), 70), ["look: not begun", "downloading", "look: not begun", "downloading", "look: downloading", "done"])
+check("fetch-pack: stopped again and again", fetching(["paused"], [5], None)[-1], "not: Live stops this download again and again")
+def installing(says, there, stuck=False):
+    """The install step against a played Live. says: its window at each half second; there: from which look on the pack is there."""
+    now, did, looks, path = [0.0], [], [0], "apps/ableton/commands/fetch-pack"
+    class Not(Exception): pass
+    def ask(q, w="6"): looks[0] += 1; x = says[min(looks[0], len(says)) - 1]; return {"open": 1, "message": x} if x else {"open": 0}
+    clock = SimpleNamespace(time=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))
+    run = function(path, "install", time=clock, Not=Not, ask=ask, files=lambda n: [__file__], os=os, json=json, hold=lambda s: None, settle=lambda: None, PROGRESS=re.compile(re.search(r'PROGRESS = re.compile\("(.*?)"\)', open(os.path.join(root, path)).read()).group(1)),
+                   hands=lambda *a: (did.append(a[0]) if a[0] != "where" else None, "Live 12, hidden, not in front")[0:2], must=lambda *a: did.append(a[0]), say=lambda **a: did.append(a["step"]), here_now=lambda n: looks[0] >= there, windows=lambda: stuck,
+                   subprocess=SimpleNamespace(run=lambda *a, **k: did.append("open")), busy=SimpleNamespace(front=lambda: "x", release=lambda *a: did.append("released")))
+    try: did.append(run("Synth Essentials"))
+    except Not as e: did.append(str(e))
+    return did, looks[0]
+check("fetch-pack: two windows after another", installing(["Installing Synth Essentials:"] * 8 + [""] * 2 + ["Rescanning files...:"] * 5 + [""], 9), (["show", "installing", "open", "hide", "released", None], 21))
+check("fetch-pack: a window that stays", installing([""], 1, True)[0][-1], "a small window of Live's is still there: starting Live again clears it")
+check("fetch-pack: a question while installing", installing(["Replace it?"], 99)[0], ["show", "installing", "open", "hide", "released", "Live is asking something: Replace it?"])
+check("fetch-pack: nothing comes", fetching(["not begun", "downloading"], [5], None)[-1], "not: nothing has come for half an hour; Live goes on by itself, so this can be run again")
+
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)
 sys.exit(1 if wrong else 0)

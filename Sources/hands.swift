@@ -46,6 +46,7 @@
 //   hands unfold|fold FIND                open or close an outline row that has rows under it (a browser folder)
 //   hands open FIND                       what a double click does, for controls that say "open" in hands see (a folder in a file panel)
 //   hands showmenu FIND                   ask a control for its own (right-click) menu; then press a row of it
+//   hands show | hide                      show the app without bringing it forward, or hide it (no --project)
 //   hands download-pack FIND              Ableton Live only: select a pack row that offers a download and send Enter to Live
 //                                          (other keystrokes only from a recipe's "type" and "key" steps)
 //   hands close  FIND                     close a window by its close button
@@ -1854,13 +1855,24 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             throw Trouble(message: "\(find.words) is not a pack row that offers a download")
         }
         if run.dry { return "would focus \(oneLine(found)) and send Enter to Live" }
+        // A hidden Live has no window that takes a key: Enter is lost, though the row says it has the focus (seen on Live 12.4.17,
+        // 2026-12-27). So a hidden Live is shown, behind whatever is in front, and hidden again once the row has changed.
+        let live = logic().app, wasHidden = live.isHidden
+        if wasHidden {
+            live.unhide()
+            guard waitFor(3, { RunLoop.current.run(until: Date().addingTimeInterval(0.02)); return !live.isHidden }) else { throw Trouble(message: "Live is hidden and could not be shown; no key was sent") }
+            usleep(300_000)
+        }
+        // Hidden again, unless the user has gone to it meanwhile. Not after an install: a Live hidden while it installs leaves its
+        // "Preparing installation" window standing for good (seen 2026-12-27).
+        defer { if wasHidden && !live.isActive && !name.hasSuffix("press Enter to install") { live.hide() } }
         // Live marks the row the keys go to as focused, and lets the focus be set directly.
         if (attribute(found.element, kAXFocusedAttribute) as? Bool) != true {
             if AXUIElementSetAttributeValue(found.element, kAXFocusedAttribute as CFString, kCFBooleanTrue) != .success { try aimedClick(found.element, find.words) }
             usleep(300_000)
         }
         guard (attribute(found.element, kAXFocusedAttribute) as? Bool) == true else { throw Trouble(message: "\(find.words) could not be made the focused row; no key was sent") }
-        let pid = logic().app.processIdentifier
+        let pid = live.processIdentifier
         let source = CGEventSource(stateID: .hidSystemState)
         for down in [true, false] {
             guard let key = CGEvent(keyboardEventSource: source, virtualKey: 36, keyDown: down) else { throw Trouble(message: "the Enter key could not be made") }
@@ -1868,6 +1880,7 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
             usleep(60_000)
         }
         log("did  download-pack (Enter sent to Live only)  \(name)")
+        _ = waitFor(2) { (describe(found.element).name ?? "") != name }
         return "asked Live to download: \(name.components(separatedBy: ", press Enter")[0])"
     case "close":
         // Closes a window by its own close button (for a dialog window: with in_dialog).
@@ -2151,6 +2164,20 @@ func runStepOnce(_ given: [String: Any], _ run: Run) throws -> String {
                 climb = up as! AXUIElement
             }
             if let row = rowAbove {
+                // Ableton Live takes a row's own "selected" and does nothing with it: there the list is told which row is selected, and
+                // the browser then opens that section (seen on Live 12.4.17: no click, no key, Live hidden). Said again even when the row
+                // is marked already: after a mere change of focus the mark moves and the content stays.
+                if targetBundleID == "com.ableton.live", let up = attribute(row, kAXParentAttribute), CFGetTypeID(up) == AXUIElementGetTypeID() {
+                    // swiftlint:disable:next force_cast
+                    let list = up as! AXUIElement
+                    if run.dry { return "would select the row of \(oneLine(found))" }
+                    let result = AXUIElementSetAttributeValue(list, kAXSelectedRowsAttribute as CFString, [row] as CFArray)
+                    guard result == .success, waitFor(2, { ((attribute(list, kAXSelectedRowsAttribute) as? [AXUIElement]) ?? []).contains(row) }) else {
+                        throw Trouble(message: "the row of \(find.words) could not be selected" + (result == .success ? "" : " (Accessibility error \(result.rawValue))"))
+                    }
+                    log("did  select row  \(oneLine(found))")
+                    return "selected the row of \(oneLine(found))"
+                }
                 func rowSelected() -> Bool { (attribute(row, kAXSelectedAttribute) as? Bool) ?? false }
                 if rowSelected() { return "already selected: the row of \(oneLine(found))" }
                 if run.dry { return "would select the row of \(oneLine(found))" }
@@ -3442,6 +3469,20 @@ case "read-selftest":
         print("read \(rows.count) rows in \(String(format: "%.2f", Date().timeIntervalSince(started))) s: \(rows.map(\.text).joined(separator: " | "))")
         print("\(right) of \(wanted.count) rows read exactly and in place")
     } catch { fail("\(error)") }
+case "show", "hide":      // the whole app, as Cmd+H does; showing leaves it behind whatever is in front
+    let rest = Array(arguments.dropFirst())
+    if let at = rest.firstIndex(of: "--app"), at + 1 < rest.count { target(rest[at + 1]) }
+    if lookOnly() { fail("refused: look-only is on") }
+    let app = logic().app, hide = arguments.first == "hide"
+    if app.isHidden == hide { print("\(appName) was already \(hide ? "hidden" : "showing")"); exit(0) }
+    // Hidden while it shows a dialog, Live never closes that window (seen twice on 2026-12-27, during a pack's install and the rescan after it).
+    if hide, windowsOfLogic().contains(where: { [kAXDialogSubrole as String, kAXSystemDialogSubrole as String].contains((attribute($0.element, kAXSubroleAttribute) as? String) ?? "") }) {
+        fail("refused: \(appName) shows a dialog, which hiding could leave standing for good")
+    }
+    if hide { app.hide() } else { app.unhide() }
+    guard waitFor(3, { RunLoop.current.run(until: Date().addingTimeInterval(0.02)); return app.isHidden == hide }) else { fail("\(appName) could not be \(hide ? "hidden" : "shown")") }
+    log("did  \(hide ? "hide" : "show")  \(appName)")
+    print("\(appName) is \(hide ? "hidden" : "showing, behind")")
 case let verb? where ["press", "ensure", "set", "pick", "menu", "read", "wait", "expect", "look", "attrs", "select", "choose", "choose-path", "rows", "raise", "close", "fill", "click", "unfold", "fold", "showmenu", "open", "download-pack", "run"].contains(verb):
     command(verb, Array(arguments.dropFirst()))
 default:

@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Download and install one of Live's packs, by its exact name, and end when it is there. Or list what Live offers.
+
+    apps/ableton/commands/fetch-pack --list           every pack Live offers, one JSON line {"packs": [{"name", "size", "state"}]} (only looks)
+    apps/ableton/commands/fetch-pack --look "NAME"    one pack: size and state (only looks)
+    apps/ableton/commands/fetch-pack "NAME"           start or resume its download, wait, install it
+
+Packs are large: run the last form only for a pack the user has said yes to. It never starts another
+one than the one named, and may be run again for a pack that is under way or already there.
+state is "not begun", "downloading", "paused", "downloaded" (not installed yet) or "installed". size
+is what Live shows, the pack unpacked; the download is smaller. An installed pack has no size here.
+The fetching form prints a JSON line per step: {"step": "downloading", "bytes": N}, {"step": "waiting",
+"why"}, {"step": "installing"}, and last {"done": true, "folder"} or {"done": false, "why"}.
+Live stays behind: no mouse, and one key, Enter, sent to Live alone for the named pack's row. A hidden
+Live is shown, behind, for the start and for the install, and hidden again. Live's browser is used for some seconds at a time and put back (section and search); Live is
+claimed only for those. Needs the screen unlocked and look-only off. Stopping the command leaves the
+download to Live. Exit 0 done, 1 not (why), 2 Live does not answer."""
+import contextlib, difflib, glob, json, os, re, shutil, signal, sqlite3, subprocess, sys, time
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands"); APP = ["--app", "com.ableton.live"]
+sys.path.insert(0, os.path.join(here, "../../..")); import busy
+busy.options(__doc__, "--list", "--look")
+DOWNLOADS = os.path.expanduser("~/Library/Caches/Ableton/PackDownloads"); PACKS = os.path.expanduser("~/Music/Ableton/Factory Packs")
+STATES = {"start downloading": "not begun", "pause downloading": "downloading", "continue downloading": "paused", "install": "downloaded"}
+
+PROGRESS = re.compile("nstalling|escanning|reparing")        # Live's windows that close by themselves: installing a pack, then "Rescanning files..."
+
+class Not(Exception):
+    def __init__(self, why, code=1, **more): super().__init__(why); self.code, self.more = code, more
+def say(**a): print(json.dumps(a, ensure_ascii=False), flush=True)
+def ask(q, wait="6"):
+    r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
+    return json.loads(r.stdout) if r.returncode == 0 else None
+def hands(*a):
+    r = subprocess.run([H, *a, *APP], capture_output=True, text=True, timeout=60)
+    return r.returncode == 0, (r.stdout + r.stderr).strip()
+def installs(name=""):
+    """Live's own window while it installs a pack (this one, or any): it says so and closes by itself."""
+    d = ask({"ask": "dialog"}, "3"); said = str((d or {}).get("message")) if (d or {}).get("open") else ""
+    return bool(PROGRESS.search(said)) and name in said
+def settle():
+    end = time.time() + 900
+    while installs() and time.time() < end: time.sleep(0.5)
+def windows():
+    """Does Live show a small window beside the set's? The dialog question misses some of them."""
+    return bool(re.search(r'Window ""\s+AX(System)?Dialog', hands("where")[1]))
+def must(*a):
+    ok, said = hands(*a)
+    if not ok and "shows a dialog" in said and installs(): settle(); time.sleep(0.5); ok, said = hands(*a)
+    if not ok: raise Not(re.sub(r"^refused: ", "", said.splitlines()[-1]) if said else "Live's browser could not be used")
+    return said
+
+def installed():
+    """The packs in Live's browser that are on this Mac, asked of Live itself; None when it does not answer."""
+    a = ask({"ask": "browse", "in": "packs"}); return a.get("names", []) if a and a.get("ok") else None
+def offered():
+    """Every pack Live knows of, installed or not, from its own library database (only read). The browser shows just the rows in view."""
+    for path in sorted(glob.glob(os.path.expanduser("~/Library/Application Support/Ableton/Live Database/Live-files-*.db")), key=os.path.getmtime, reverse=True):
+        try:
+            with contextlib.closing(sqlite3.connect("file:%s?mode=ro" % path.replace("%", "%25").replace("?", "%3f"), uri=True, timeout=5)) as c:
+                names = [r[0] for r in c.execute("select name from files where parent_id in (select file_id from files where name = '<packs>' and parent_id = 0) order by name collate nocase")]
+            if names: return names
+        except sqlite3.Error: pass
+    return []
+
+def quiet():
+    """Moving Live's keyboard focus would disturb somebody typing in Live: waits until Live is behind or nobody has touched anything for 3 seconds."""
+    end = time.time() + 120
+    while busy.front() == "com.ableton.live":
+        m = re.search(r'"HIDIdleTime" = (\d+)', subprocess.run(["ioreg", "-c", "IOHIDSystem", "-d", "4"], capture_output=True, text=True).stdout)
+        if not m or int(m.group(1)) > 3e9: return
+        if time.time() > end: raise Not("somebody is working in Live")
+        time.sleep(0.5)
+
+def hold(patience):
+    """Claims Live, waiting up to this many seconds for whoever has it."""
+    end, told = time.time() + patience, False
+    while True:
+        other = busy.claim("live", "fetching a pack")
+        if not other: return
+        if time.time() >= end: raise Not(busy.words(other), busy=other)
+        if not told: say(step="waiting", why=busy.words(other)); told = True
+        time.sleep(3)
+
+class Browser:
+    """Live's browser on its Packs section, for as long as the "with" lasts; then as it was. Holds the claim on Live meanwhile."""
+    def __init__(self, patience=0): self.patience = patience
+    def __enter__(self):
+        hold(self.patience)
+        self.was = None; self.filters = self.hidden = self.filtered = self.unfolded = False; self.main = None
+        try: self.open()
+        except BaseException: self.__exit__(); raise
+        return self
+    def open(self):
+        state = ask({"ask": "state"})
+        if state is None: raise Not("the AbleHands script in Live does not answer", 2)
+        settle(); d = ask({"ask": "dialog"})
+        if d and d.get("open"): raise Not("Live is asking something: " + str(d.get("message")))
+        self.project = ["--project", state.get("set") or "Untitled"]
+        quiet(); self.main = next((v for v in (ask({"ask": "show"}) or {}).get("showing", []) if v in ("Session", "Arranger")), None)
+        if not self.find():
+            ask({"ask": "show", "view": "Browser"}); self.hidden = True; time.sleep(0.5)
+            if not self.find(): raise Not(self.unseen())
+        lines = self.lines()
+        m = next((m for m in (re.search(r'Outline "(?:Searching (?:and filtering )?)?(.+) List, \d+ Items"', x) for x in lines) if m), None)
+        s = next((re.search(r'TextField "Search"(?: =(.*?))? \[', x) for x in lines if 'TextField "Search"' in x), None)
+        self.was = (m.group(1) if m else None, (s.group(1) or "") if s else "")
+        must("select", "--in", "Outline:Browser Sidebar", "--kind", "Row", "--name", "Packs", *self.project)
+    def unseen(self):
+        ok, said = hands("where"); low = said.lower()
+        return "the Mac's screen is locked" if "locked" in low else "Live's browser cannot be seen: " + (said.splitlines()[-1] if said else "no answer")
+    def find(self):
+        m = re.search(r'^(\S+)\s+Group "Browser"', hands("see", "--kind", "Group", "--name", "Browser", "--max", "5")[1], re.M)
+        self.path = m.group(1) if m else None; return bool(m)
+    def lines(self): return hands("see", "--under", self.path, "--depth", "4", "--max", "400")[1].splitlines()
+    def search(self, text): must("set", "--in", "Group:Browser", "--kind", "TextField", "--name", "Search", "--to", text, "--confirm", *self.project)
+    def filter_view(self, on): must("ensure", "--in", "Group:Browser", "--kind", "CheckBox", "--name", "Show Filter View", "--is", "1" if on else "0", *self.project)
+    def rows(self):
+        """How many rows the found list has, and those in view: [(name, what Enter would do or None, size, the row's whole name)]."""
+        count, rows, at = None, [], None
+        for x in self.lines():
+            m = re.search(r'Outline "Searching (?:and filtering )?Packs List, (\d+) Items"', x)
+            if m: count = int(m.group(1)); self.filtered = "and filtering" in x; continue
+            m = count is not None and re.match(r'(\S+)\s+Row "(.*)" \[', x)
+            if m:
+                n = re.match(r"(.*?), press Enter to (.+)$", m.group(2)); at = m.group(1)
+                rows.append([n.group(1) if n else m.group(2), n.group(2) if n else None, None, m.group(2)]); continue
+            m = rows and x.startswith(at + "/") and re.search(r'Cell "([\d.,]+ [KMGT]?B)"', x)
+            if m: rows[-1][2] = m.group(1)
+        return count, rows
+    def look(self, name):
+        """The row of exactly this pack, or None when Live shows none."""
+        self.search(name); end = time.time() + 6; calm = 0; last = None
+        while time.time() < end:
+            time.sleep(0.15); count, rows = self.rows()
+            for r in rows:
+                if r[0] == name: return r
+            folder = next((i for i, r in enumerate(rows) if re.match(r"\d+ Available Packs?\b", r[0])), None)
+            if folder is not None and not any(r[1] for r in rows[folder + 1:]) and len(rows) >= count and not self.unfolded:       # folded, as Live has it at first: a search leaves it so
+                self.unfolded = "unfolded" in must("unfold", "--in", "Group:Browser", "--kind", "Row", "--name", rows[folder][0], *self.project)
+                calm = 0; end = time.time() + 6; continue
+            now = (count, [r[3] for r in rows]); calm = calm + 1 if now == last and count else 0; last = now
+            if calm >= 5:
+                if len(rows) >= count or self.filters:
+                    if self.filtered: raise Not("a filter is set in Live's browser and may hide packs: press its Clear Filters button")
+                    return None
+                self.filter_view(False); self.filters = True; calm = 0; end = time.time() + 6     # the filters took the place of the rows
+        return None
+    def enter(self, row):
+        """Enter on that one row: starts or resumes."""
+        quiet(); must("download-pack", "--in", "Group:Browser", "--kind", "Row", "--name", row[3], *self.project)
+    def __exit__(self, *_):
+        try:
+            settle()
+            if self.was:
+                section, text = self.was
+                if self.unfolded: hands("fold", "--in", "Group:Browser", "--kind", "Row", "--name-has", " Available Pack", *self.project)
+                hands("set", "--in", "Group:Browser", "--kind", "TextField", "--name", "Search", "--to", "", "--confirm", *self.project)
+                if self.filters: hands("ensure", "--in", "Group:Browser", "--kind", "CheckBox", "--name", "Show Filter View", "--is", "1", *self.project)
+                if section: hands("select", "--in", "Outline:Browser Sidebar", "--kind", "Row", "--name", section, *self.project)
+                if text: hands("set", "--in", "Group:Browser", "--kind", "TextField", "--name", "Search", "--to", text, "--confirm", *self.project)
+            if self.main: ask({"ask": "show", "focus": self.main})      # the keyboard out of the browser again
+            if self.hidden: ask({"ask": "show", "hide": "Browser"})
+        finally: busy.release("live", os.getpid())
+
+def state_of(row): return STATES.get(row[1], row[1] or "installed")
+def files(name): return [f for f in glob.glob(os.path.join(glob.escape(DOWNLOADS), glob.escape(name) + "*")) if re.fullmatch(r"(_r\d+.*)?\.alp.*", os.path.basename(f)[len(name):])]
+def bytes_of(name):
+    n = 0
+    for f in files(name):
+        with contextlib.suppress(OSError): n = max(n, os.path.getsize(f))
+    return n
+def room(size):
+    """Free space for the download and the pack beside each other, from the size Live shows."""
+    m = re.match(r"([\d.,]+) ([KMGT]?)B", size or "")
+    if not m: return
+    need = float(m.group(1).replace(",", "")) * {"": 1, "K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}[m.group(2)] * 2 + 2e9; free = shutil.disk_usage(os.path.expanduser("~")).free
+    if free < need: raise Not("not enough room on the disk: %.1f GB free, about %.1f GB wanted" % (free / 1e9, need / 1e9))
+def finished(name):
+    """Live has let go of the download's file: it is whole, or paused."""
+    f = files(name); return bool(f) and not subprocess.run(["/usr/sbin/lsof", "-t", "--", *f], capture_output=True, text=True).stdout.strip()
+def end_well(name, **more):
+    folder = os.path.join(PACKS, name); say(done=True, pack=name, folder=folder if os.path.isdir(folder) else None, **more); sys.exit(0)
+def here_now(name): return name in (installed() or [])
+
+def step(name, patience):
+    """Looks at the pack's row and does what it needs next. Answers the state found before that."""
+    with Browser(patience) as b:
+        row = b.look(name)
+        if row is None: return None
+        now = state_of(row)
+        if now in ("not begun", "paused"):
+            room(row[2]); b.enter(row); end = time.time() + 15
+            while time.time() < end:                       # taken when the row says something else
+                time.sleep(0.3)
+                again = b.look(name)
+                if again is None or again[1] != row[1]: break
+            else:
+                if not here_now(name): raise Not("Enter was sent, but Live still says: press Enter to " + str(row[1]))
+        elif now not in ("downloading", "downloaded", "installed"): raise Not("Live says something new about this pack: " + str(row[3]))
+        return now
+
+def install(name):
+    """Hands Live the finished file: no key, and the browser is not touched. Live shows a window meanwhile and must not be hidden before that is gone, or the window stays for good."""
+    f = max(files(name), key=os.path.getmtime, default=None)
+    if not f: raise Not("Live says the pack is downloaded, but its file is not in " + DOWNLOADS)
+    hold(1800); hidden = ", hidden" in hands("where")[1].splitlines()[0]
+    try:
+        settle()
+        if hidden: must("show")
+        say(step="installing"); subprocess.run(["open", "-g", "-b", "com.ableton.live", f], check=True, timeout=60); end = time.time() + 1800; calm = 0
+        asked = left = None
+        while calm < 6:                                    # there, and no window for 3 seconds: a second one follows the first
+            if time.time() > end: raise Not("Live has not installed the pack in half an hour")
+            time.sleep(0.5); d = ask({"ask": "dialog"}, "2"); said = str(d.get("message")) if d and d.get("open") else None
+            if said and not PROGRESS.search(said):         # a question, unless it goes by itself
+                asked = asked if asked and asked[0] == said else (said, time.time())
+                if time.time() - asked[1] > 20: raise Not("Live is asking something: " + said)
+            else: asked = None
+            ready = d and not said and here_now(name); left = left or time.time() if ready and windows() else None
+            calm = calm + 1 if ready and not left else 0
+            if left and time.time() - left > 60: return "a small window of Live's is still there: starting Live again clears it"
+    finally:
+        settle()
+        if hidden and busy.front() != "com.ableton.live": hands("hide")       # refused while a window shows: Live then stays in sight with it
+        busy.release("live", os.getpid())
+
+def fetch(name):
+    have = installed()
+    if have is None: raise Not("the AbleHands script in Live does not answer", 2)
+    if name in have: end_well(name, already=True)
+    known = offered()
+    if known and name not in known:
+        near = difflib.get_close_matches(name, known, 3, 0.5); raise Not("Live offers no pack called %s%s" % (name, ": did you mean %s?" % " or ".join(near) if near else ""))
+    now = step(name, 0)
+    if now is None: raise Not("Live shows no pack called " + name)
+    size, grew, told, looked, resumed, silent = -1, time.time(), 0, time.time(), 0, None
+    while True:
+        if now == "downloaded": note = install(name); end_well(name, **({"note": note} if note else {}))
+        t = time.time(); have = installed()
+        if have is None:                                   # it may not answer for a while, as when it reopens its MIDI devices
+            silent = silent or t
+            if t - silent > 180: raise Not("Live has stopped answering", 2)
+        else:
+            silent = None
+            if name in have: settle(); end_well(name)      # Live installed it by itself, or somebody else did
+        n = bytes_of(name)
+        if n != size: size, grew = n, t
+        if t - told >= 2 and (t == grew or t - told >= 20): say(step="downloading", bytes=max(size, 0)); told = t
+        # Nothing has come for a while: finished, paused or slow? Live's row says. It lets go of the file at the end.
+        if have is not None and t - max(grew, looked) > (3 if t - grew < 15 and finished(name) else 15 if t - grew < 60 else 60):
+            if t - grew > 1800: raise Not("nothing has come for half an hour; Live goes on by itself, so this can be run again")
+            try: now = step(name, 1800)
+            except Not as e:
+                if "locked" not in str(e): raise
+                say(step="waiting", why=str(e)); now = "locked"
+            looked = time.time()
+            if now in ("paused", "not begun"):             # Live was started again meanwhile, say; step() has set it going again
+                resumed += 1; grew = time.time()
+                if resumed > 3: raise Not("Live stops this download again and again")
+        time.sleep(1)
+
+def listing():
+    names, have = offered(), installed()
+    if have is None: raise Not("the AbleHands script in Live does not answer", 2)
+    if not names: raise Not("Live's own list of packs could not be read")
+    packs = []
+    with Browser() as b:
+        for name in sorted(set(names) | set(have) - {"Core Library"}, key=str.lower):
+            row = None if name in have else b.look(name)
+            packs.append({"name": name, "size": row[2] if row else None, "state": "installed" if name in have else state_of(row) if row else "not shown"})
+    say(packs=packs)
+
+def stop(*_): raise Not("stopped; what Live was downloading goes on")
+for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(s, stop)
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+try:
+    if "--list" in sys.argv[1:]:
+        if args or "--look" in sys.argv[1:]: sys.exit(__doc__)
+        listing()
+    elif len(args) != 1 or not args[0].strip(): sys.exit(__doc__)
+    elif "--look" in sys.argv[1:]:
+        have = installed()
+        if have is None: raise Not("the AbleHands script in Live does not answer", 2)
+        if args[0] in have: say(name=args[0], size=None, state="installed")
+        else:
+            with Browser() as b: row = b.look(args[0])
+            if row is None: raise Not("Live offers no pack called " + args[0])
+            say(name=args[0], size=row[2], state=state_of(row))
+    else: fetch(args[0])
+except Not as e: say(done=False, why=str(e), **e.more); sys.exit(e.code)
+except subprocess.TimeoutExpired: say(done=False, why="Live did not answer in time"); sys.exit(2)

@@ -30,6 +30,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 ### Sounds and mixing
 
 - **Find an instrument or preset by name and load it on a track**<br>[`live-sound`](commands/live-sound) · `ask find` · `ask sound` · `ask browse`
+- **See which packs Live offers, and download and install one the user has said yes to**<br>[`fetch-pack`](commands/fetch-pack)
 - **Change how a seat plays while it plays: tremolo, pizzicato, spiccato**<br>[`live-style`](commands/live-style) · `ask style`
 - **Set volume, pan (left and right by themselves too), mute, solo and sends, and the level of the metronome**<br>`ask volume` · `ask pan` · `ask mute` · `ask solo` · `ask sends` · `ask main`
 - **Read or turn any control of any device**<br>`ask params` · `ask device` · `ask knobs` · `ask macro`
@@ -124,6 +125,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/ableton/commands/export-midi`](commands/export-midi) | Write the notes of Live's Arrangement to one MIDI file, a track of the file for each track of the set | `export-midi` |
 | [`apps/ableton/commands/extract-groove`](commands/extract-groove) | Take the timing and the accents of a clip as a groove, so that other clips can play with the same feel | `extract-groove` |
 | [`apps/ableton/commands/fade-out`](commands/fade-out) | Fade everything out at the end of a piece in Live's Arrangement, without playing | `fade-out` |
+| [`apps/ableton/commands/fetch-pack`](commands/fetch-pack) | Download and install one of Live's packs, by its exact name, and end when it is there | `fetch-pack` |
 | [`apps/ableton/commands/freeze-track`](commands/freeze-track) | Freeze a track of the open Live set, so that it plays from audio and costs no computing, or unfreeze it | `freeze-track` |
 | [`apps/ableton/commands/group-tracks`](commands/group-tracks) | Put tracks of the open Live set into a group with a name, or take a group apart | `group-tracks` |
 | [`apps/ableton/commands/import-midi`](commands/import-midi) | Bring a MIDI file into Live's Arrangement, a clip for each of its parts | `import-midi` |
