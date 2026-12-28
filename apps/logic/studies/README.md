@@ -17,7 +17,6 @@ delete the study.
 | `02-live-keyswitch-seats` | Do live key switches work by sound on every seat set up for them? | Answered 2026-12-21: yes on all seven. Trombone and Double basses first failed because their octave offset had silently stayed 0; fixed in `articulation-remote`. Keep as a check after changing the template. |
 | `03-recording-reliability` | How often does a take record nothing? | Run 2026-12-21: 10 of 10 takes recorded with `record-track`. (The bounces after takes 5-10 were skipped because Logic was no longer in front; the count is of regions, not of sound.) |
 | `04-styles-by-ear` | Do the rarer live styles (tremolo, trill, growl, shake…) sound, and can the listening model name them? | Prepared 2026-12-21, not yet run. |
-| `05-switch-timing` | Does a key switch of no length work, and with almost no lead before the note? | Prepared 2026-12-21 for the live player, not yet run. Only 0.1 s long, 0.4 s ahead is proven. |
 
 ## A second pair of ears
 
@@ -47,12 +46,6 @@ Not yet tried: trill, tremolo, growl, vibrato (study 4 is ready for the first th
   holding all styles. To fix, find out whether Logic's sound library offers a fuller Oboe and
   Bassoon (a download, so ask first) and load those.
 
-- **Controller 7 properly.** Per seat: hold values 127, 100, 80, 64, 40 on one long note and
-  read the level at each; compare with no controller sent (the rest value); then stop the sender,
-  render again without controllers and see whether the last value stayed; save, reopen, again.
-  Wanted by the live player, above all for the strings, whose curve is steep.
-- **Momentary styles.** Falls, doit, scoop, shake: held through the note, or struck before it?
-  (Timing of the ordinary switches is study 5.)
 - **Capture what was just played.** The control bar has Button "Flashback Capture" (Logic keeps
   the MIDI that came in while it was not recording). Try: play notes into a selected seat with
   the transport stopped, press it, and see whether a region appears. If yes, a live performance
@@ -75,4 +68,4 @@ Not yet tried: trill, tremolo, growl, vibrato (study 4 is ready for the first th
   `apps/logic/tools/patch-articulations.py`; check that each name is also the menu row's name (seen so far:
   Flute Solo, Piccolo).
 
-`05-switch-timing-by-meter` answers the switch-timing question from the level meter, with Logic behind and no bounce; run on 2026-12-21, result in `../reference/live-midi.md` (all timings worked). `05-switch-timing` (by bounce) was not completed.
+`05-switch-timing-by-meter`, `06-cc7-by-fader` and `07-momentary-styles` are answered: results in `../reference/live-midi.md`. They need the seat itself selected.

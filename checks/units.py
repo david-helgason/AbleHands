@@ -225,6 +225,11 @@ w0/9/1/2/5  Button "peak level meter, 10.3 dB" =mixed [press] (366,694 31×20)
 w0/9/1/3  LayoutItem "Master" [menu] (329,249 73×707)
 """
 check("levels: the Mixer, not the Inspector", (mixer(SEEN), mixer(SEEN.split("w0/9  ")[0])), ("w0/9/1", None))
+unseen, focus = (function("apps/logic/commands/levels", n) for n in ("unseen", "focus")); unseen.__globals__["re"] = focus.__globals__["re"] = re
+STRIPS = 'w0/9/1  LayoutArea "Mixer" (237,263 738×693)\n' + "".join('w0/9/1/%d  LayoutItem "S (%d)" [menu] (%d,169 73×787)\nw0/9/1/%d/0  TextField "name" (%d,9 72×26)\n' % (i, i, x, i, x) for i, x in enumerate((-40, 256, 329, 913, 986)))
+check("levels: the strips out of sight, left, under the labels, right", unseen(STRIPS, "w0/9/1"), [0, 1, 4])
+TRACKS = 'w0/8/0  LayoutItem "Track 1 “A”" [menu] (0,0 9×9)\nw0/8/0/0  RadioButton "Has Focus" =0 [press] (0,0 9×9)\nw0/8/1  LayoutItem "Track 12 “B”" [menu] (0,0 9×9)\nw0/8/1/0  RadioButton "Has Focus" =%d [press] (0,0 9×9)\n'
+check("levels: the track that has the focus", (focus(TRACKS % 1), focus(TRACKS % 0)), (12, None))
 check("levels: silent, over, over on one side", levels(SEEN, "w0/9/1"), [("Violins (I)", None, "-2.3", ["muted"]), ("Flute", 4.0, "0.0", ["CLIPPED"]), ("Stereo Out", 10.3, "6.0", ["CLIPPED"])])
 
 # Shared blocks: the tool and the scripts put the same steps in, mark a block alike and count the same proofs.

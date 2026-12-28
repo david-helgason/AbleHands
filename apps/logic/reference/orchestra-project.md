@@ -10,7 +10,8 @@ seats listen to. `apps/logic/commands/setting project` and `apps/logic/commands/
 
 Track 1 is the summing stack "Orchestra" (fader at -10 dB), tracks 2-16 are the seats, each listening on the
 `midi_port` setting, channels 1-15: Flute, Oboe, Clarinet, Bassoon, Horn, Trumpet, Trombone, Tuba, Timpani, Harp,
-Violins I, Violins II, Violas, Cellos, Double basses. Select the stack and every seat sounds from live MIDI on its channel.
+Violins I, Violins II, Violas, Cellos, Double basses. Select the stack and every seat sounds from live MIDI on its channel
+(but key switches then do nothing: see [live-midi.md](live-midi.md#key-switches)).
 Flute, Oboe, Clarinet, Bassoon, Horn, Tuba, Timpani and Harp are Sampler instruments; Trumpet and
 Trombone are Studio Horns; the five strings are Studio Strings.
 The saved file is the clean template: after rendering, close with "Don’t Save" and reopen.

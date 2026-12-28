@@ -173,8 +173,9 @@ Longer measurements and how they were made are in `reference/`.
   find out, set the fader, move the playhead (`go-to-bar`), read the level again.
 - **Fader 173 is 0 dB.** Pan hard left leaves the right side about 11 dB down, not silent: the reverb returns stay in the middle.
 - **Is it sounding right now?** Each strip has Button "peak level meter, -14.6 dB" (no number: nothing since the last
-  clear), readable with Logic behind. It is a held peak; one press on any strip's meter clears them all. The command `levels` lists
-  them and clears them. The button's value is "signal clipping on" once the strip went over 0 dB, and "mixed" on the main
+  clear), readable with Logic behind. It is a held peak; one press on any strip's meter clears them all. **The number is only drawn while the strip is in
+  sight:** outside it an old peak or none stands there, though Logic keeps the right one and shows it once the strip has been scrolled into view.
+  The command `levels` lists them, says "unseen" for those, reads them too with `--all`, and clears them. The button's value is "signal clipping on" once the strip went over 0 dB, and "mixed" on the main
   output in the one case seen: take anything but "signal clipping off" as over. The Master strip has no meter.
 
 ## Sound and loudness
@@ -186,9 +187,23 @@ Longer measurements and how they were made are in `reference/`.
 - **Controller 1** changed no level on Violins I. Whether it changes the tone was not judged.
 - **Velocity 40 against 115** gives 13 to 19 dB on woodwinds, Horn, Tuba, Timpani and Harp, 8 to 18 on strings, 3 on
   Trumpet and 1 on Trombone, which answer with tone instead (from renders, rough).
-- With nothing sent, strings sit 5 to 9 dB below their level at controller 7 = 127; the other seats sit at or near it.
+- **What a seat rests at when a project is opened** depends on its instrument. Sampler seats always start at 127. Studio Strings and Studio Horns start at
+  the value the project was saved with: saved at 40, they came back 30 to 42 dB down. So send controller 7 at the start of every passage, and set it
+  back to 127 before saving. In the orchestra project with nothing sent, Trumpet is 7 dB below its level at 127, the upper strings and Trombone 2 to 4.
+- **A note hangs for good when its note-off does not reach the seat:** when another track is selected while it is held (live notes then go there), or
+  when the sender is stopped in the middle of it. Controllers 123 and 120 do nothing. Extra note-offs of that pitch end it. Logic counts them: while one is
+  missing, every later note of that pitch hangs too. Select nothing while somebody plays live.
 - **Reverb on the seats:** send 1 goes to a short room, hardly heard on a short note; send 2 to the long hall, where a
   short note rings about 3 s with the send at 0 dB.
+- **Sampler reads SoundFonts, so a sound of another program can be played in Logic from samples** (2026-12-28, eight Live sounds, a whole song; mix within about 1 dB in level
+  and 1 to 2 dB in color of Live's own, timing within 3 ms). Put the `.sf2` into `~/Music/Audio Music Apps/Sampler Instruments/FOLDER`, start Logic (it lists new files only then) and
+  pick it in the Sampler's own menu: that only *converts* it (`NAME.sf2.exs` beside it, its samples in `SoundFont Samples`). The converted one has to be picked in a second step. The menu
+  drops the file endings, so `NAME` is the SoundFont and `NAME.sf2` the converted one: rename it, and restart Logic.
+- **A Sampler with no instrument plays a plain tone** at the right pitch (65 Hz for C2). A part that sounds with the wrong color may simply have nothing loaded.
+- **A converted SoundFont answers velocity with 30 dB** ("Env 1 (Amp) Velocity"), whatever the file says; its release does come over. The setting is in the `.exs` file's block of kind 4: the
+  block of an instrument saved with 0 dB can be copied into others. Do it with Logic closed and under a new name: picking the same instrument again does not read the file anew, and Logic saves
+  over it when another is picked.
+- **Volume curves can come in as controller 7 in the MIDI file:** 1,831 moves on eight Sampler tracks were followed within about 0.5 dB, the value being 127 × 10^(dB/40).
 - **A sound for a track:** prefer the strip's own setting menu (`load-setting`, about a second). `load-patch` picks a
   row of the Library by its exact name ("Flute Solo", not "Flute"), in 4 to 10 s.
 - **The Library does nothing when the patch it loaded last is chosen again**, not even for another track: it opens with that row still selected.
@@ -234,8 +249,10 @@ Longer measurements and how they were made are in `reference/`.
   - Brass: 0 Sustain, 1 Growl, 2-4 Expressive Medium/Long/Short, 5 Staccato, 6 Marcato Short, 7 Fall Long,
     8 Marcato Long, 9 Fall Medium, 10 Passionate, 11 Fall Short, 12 Doit, 13 Scoop, 14 Shake.
   - Sampler seats: 0 Legato, 2 Staccato.
-- **A switch can go out right before its note:** 2 ms of lead was enough, and it stays until the next one. A hold-only style
-  (Fall Long, for one) must still be down when its note starts.
+- **Live switches reach only the track that has the focus.** Played through the Orchestra stack every seat sounds, and every switch is ignored; several seats
+  selected together or record-enabled do not help. To change styles on several seats, put them on the notes of a region (`region-articulation`).
+- **A switch only has to be sent before its note:** the same instant is enough, for a chord too, and it stays until the next one. Sent after the note began, it
+  counts from the next note. Hold-only styles (on the Trumpet Fall Long, Fall Medium, Fall Short, Doit, Scoop and Shake) must be down when the note starts.
 - **If a switch does nothing and is heard as a low note,** the seat's Octave Offset is not what it seems: the editor can
   show -2 and hold 0 after it is closed. `articulation-remote` opens the editor again to read it back.
 
@@ -286,6 +303,13 @@ Longer measurements and how they were made are in `reference/`.
   devices on the network, which only a person can answer. Ableton's Link library is GPL and is kept out of this repository.
 - `tempo` takes 0.2 s as a command, also while playing and with Logic behind.
 - **Delay:** 128 samples read 4.9 ms at the output (`read-audio-settings`).
+- **More than sixteen channels: a second port.** Tracks in one stack may listen to different ports, and each hears only its own: with eight instruments on
+  a second port, channels 1-8, beside the orchestra on the first, neither answered the other's notes, alone or both at once.
+- **What is played live arrives whole:** 552 notes and 78 controller moves in 30 s, recorded and read back: none missing, no velocity changed, within 3.3 ms.
+- **A region recorded on the stack is played back by every instrument in it,** whatever their MIDI In Channel: that setting is for live notes only.
+- **A sender that is cut off leaves its notes sounding,** and a Sampler with a looped sound drones on. Controllers 123 and 120 do not stop it. What does: a key-up
+  for each key, also from a port made afresh under the same name, once Logic has had 2 s to find it, half a millisecond apart (1,024 at once did nothing); or Play and Stop in Logic.
+  The same on the orchestra's own sounds: flute, tuba, violins and cellos still sounded 6 s after the sender was cut off, and were silent after it.
 
 ## MIDI files and markers
 
@@ -300,6 +324,8 @@ Longer measurements and how they were made are in `reference/`.
   Inspector. A find for a region's control says `in` the Inspector.
 - **All MIDI Tracks as MIDI File** names a file's tracks after the regions and gives Logic's track as the instrument name (meta event 4). Loops are written out, muted regions left out.
 - **File > Import > Logic Projects…** shows the other project's tracks as a table in the Browser, a tick box for each part; it answers with Logic behind, and has no Undo.
+- **An imported track listens to All ports and channels again:** set its `midi-input` anew. It lands inside a stack only when a track in the middle of the
+  stack is selected; with the stack's last track selected it lands below the stack, and live notes do not reach it.
 - **Notes come out as they went in:** `export-selection-midi`, then `apps/logic/tools/mid2notes.py`, gave an import back note for note.
 - `notes2mid.py` writes markers from `"markers": [[seconds, "name"]]`.
 - **A marker's name takes neither a value nor `fill`;** `name-marker` types it. The Marker List's editor needs both
@@ -322,6 +348,8 @@ Longer measurements and how they were made are in `reference/`.
   for it. Into the open project notes come only by File > Import (Logic in front) or by recording.
 - **Opening another project** takes 1 to 4 s with Logic staying behind. If the open one has changes, Logic asks to save them and nothing
   goes on until that is answered. A cold start takes about 6.5 s and brings Logic to the front, even with `open -g`.
+- **The first note sounds about as soon as the window is there,** 1.3 s after opening with Logic running, 5.3 s after a cold start. But nothing sounds at all
+  while the audio alert waits for its answer, and looking does not answer it.
 - **The selected track is the one saved in the file.** Save a project with the stack selected and it reopens ready.
 - **After a crash Logic asks "Auto-saved" or "Saved".** The auto-saved one held everything up to seconds before. The tool
   does not answer it. Never kill Logic while a project has changes.
@@ -365,6 +393,7 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
   pressed, but a cancel on it does nothing.
 - **The Inspector's MIDI In Channel menu is never seen by Accessibility:** it is a window of its own, read from the picture and
   clicked. Rows are taken from the middle, since the panel behind shows through its margin. Clicking the control's own place closes it unchanged.
+  From channel 1 straight to 3 `midi-input` failed three times of three (it read 1 afterwards); by way of 5 it worked. Other channels were set at once.
 - **The Region inspector's Quantize and Transpose** are a few points wide. Their rows are not under them in the tree;
   Logic reports them when asked what is at the pop-up's middle. They have no value: the name carries it ("Quantize,
   1/8 Note"), and for Transpose the stepper beside it does ("12 semitones").
@@ -433,8 +462,7 @@ More on timings and tests: [starting-and-permission.md](reference/starting-and-p
 
 ## Not known yet
 
-- What value of controller 7 a seat rests at after opening, and whether a project keeps one.
-- How long after opening the first note sounds, while samples load.
-- Hold-only styles other than Fall Long.
+- Hold-only styles of seats other than the Trumpet.
+- Whether the first note after opening comes later when the samples have not been read since the Mac started.
 - `apps/logic/studies/` holds ready-to-run scripts for more, one question each.
 - Menu commands seen and not yet recipes (`bin/hands --app com.apple.logic10 menus` lists all): Mix > Create Track Automation > Create 1 or 2 Automation Points; Track > Other > New Track With Duplicate Settings and Content.

@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""levels "text in window title" [--clear]
+"""levels "text in window title" [--clear] [--all]
 Lists every Mixer strip with the highest level it has reached since the meters were last cleared, in dB, its fader, and whether it is muted,
 soloed or went over 0 dB (CLIPPED). "silent" is a strip that has sounded nothing since then. Reads with Logic behind, also while it plays.
+"unseen" is a strip outside the part of the Mixer that shows: Logic keeps its peak but does not redraw the number, so what stands there is old.
+--all reads those too: it selects strips until each was in sight, and then the track that had the focus again (for a second or two live MIDI goes
+elsewhere, and of several selected tracks only that one stays so). The peaks are kept, so play first and read with --all after.
 --clear sets all the peaks back first: clear, play the passage, then read. A sound still dying away is counted again at once.
 Shows the Mixer if it is hidden. Not saved."""
 import os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
-busy.options(__doc__, "--clear")
+busy.options(__doc__, "--clear", "--all")
 here = os.path.dirname(os.path.realpath(__file__)); hands = os.path.join(here, "../../../bin/hands")
-clear = "--clear" in sys.argv; words = [a for a in sys.argv[1:] if a != "--clear"]
+clear = "--clear" in sys.argv; every = "--all" in sys.argv; words = [a for a in sys.argv[1:] if a not in ("--clear", "--all")]
 if len(words) != 1: sys.exit(__doc__)
 project = words[0]
 def run(*words):
@@ -29,13 +32,26 @@ def levels(text, area):      # a stereo strip with one side over says "mixed" in
         states = [word for name, word in (("mute", "muted"), ("solo", "soloed")) if part(r'Button "%s" =on' % name)] + ["CLIPPED"] * (meter.group(2) != "signal clipping off")
         found.append((m.group(2), meter.group(1) and float(meter.group(1)), fader and fader.group(1), states))
     return found
+def unseen(text, area):
+    """The places (0 for the first) of the strips whose middle is outside the part of the Mixer that shows. Its left 92 points are row labels."""
+    size = lambda path: [tuple(map(int, m)) for m in re.findall(r'^%s\s.*\((-?\d+),-?\d+ (\d+)×\d+\)' % path, text, re.M)]
+    (left, width), strips = size(re.escape(area))[0], size(re.escape(area) + r"/\d+")
+    return [i for i, (x, w) in enumerate(strips) if not left + 92 <= x + w / 2 <= left + width]
+def focus(text):
+    """The number of the track that has the focus, or None."""
+    track = None
+    for number, on in re.findall(r'^\S+\s+(?:LayoutItem "Track (\d+) “|RadioButton "Has Focus" =(\d))', text, re.M):
+        if number: track = int(number)
+        elif on == "1": return track
 if __name__ == "__main__":
+    def select(number):
+        run("select", "--kind", "LayoutArea", "--name", "Mixer", "--in", "Group:Mixer", "--number", str(number), "--project", project); time.sleep(0.6)
     def look():
         text = run("see", "--max", "20000"); return text, mixer(text)
     titles = re.findall(r'^w\d+\s+Window "(.*)" \(', run("see", "--kind", "Window"), re.M)
     if not any(project in t for t in titles): sys.exit(f"no window of Logic has {project} in its title. There are: " + (", ".join(titles) or "none"))
     text, area = look()
-    if clear or not area:
+    if clear or every or not area:
         other = busy.claim("logic", "levels")
         if other: sys.exit(busy.words(other))
     if not area:
@@ -45,7 +61,20 @@ if __name__ == "__main__":
     if clear:       # one strip's meter clears them all
         run("press", "--in", "LayoutArea:Mixer", "--in", "Group:Mixer", "--kind", "Button", "--name-has", "peak level meter", "--nth", "1", "--project", project)
         time.sleep(0.3); text, area = look()
+    dark = unseen(text, area)
+    if every and dark:
+        at = focus(text)
+        if not at: sys.exit("which track has the focus did not read, so the strips out of sight were left alone")
+        left = dark
+        try:
+            while left:
+                select(left[-1] + 1); text, area = look(); still = [i for i in left if i in unseen(text, area)]
+                if len(still) == len(left): break            # that strip does not come into sight
+                left = still
+        finally: select(at)
+        text, area = look(); dark = left                      # a number once drawn stays right after its strip has gone out of sight
     there = levels(text, area)
     if not there: sys.exit("no strips with a meter were read")
+    names = re.findall(r'^%s/\d+\s+LayoutItem "(.*)" ' % re.escape(area), text, re.M); hidden = {names[i] for i in dark}
     for name, peak, fader, states in there:
-        print(f"{'silent' if peak is None else format(peak, '.1f'):>7}  {name}  (fader {fader or '?'}" + "".join(", " + s for s in states) + ")")
+        print(f"{'unseen' if name in hidden else 'silent' if peak is None else format(peak, '.1f'):>7}  {name}  (fader {fader or '?'}" + "".join(", " + s for s in states) + ")")

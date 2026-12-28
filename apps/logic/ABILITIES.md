@@ -127,7 +127,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | Command | Does | Call |
 |---|---|---|
 | [`apps/logic/commands/automate`](commands/automate) | Writes automation without playing: a point at each bar, with a straight line between two points | `automate "text in window title" TRACK WHAT BAR=VALUE [BAR=VALUE ...]` |
-| [`apps/logic/commands/levels`](commands/levels) | Lists every Mixer strip with the highest level it has reached since the meters were last cleared, in dB, its fader, and whether it is muted, soloed or went over 0 dB (CLIPPED). "silent" is a strip that has sounded nothing since then | `levels "text in window title" [--clear]` |
+| [`apps/logic/commands/levels`](commands/levels) | Lists every Mixer strip with the highest level it has reached since the meters were last cleared, in dB, its fader, and whether it is muted, soloed or went over 0 dB (CLIPPED). "silent" is a strip that has sounded nothing since then | `levels "text in window title" [--clear] [--all]` |
 | [`apps/logic/commands/live-ready`](commands/live-ready) | Is Logic ready to play live notes from PORT? | `live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]` |
 | [`apps/logic/commands/live-save`](commands/live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
 | [`apps/logic/commands/markers`](commands/markers) | Lists the project's markers with their bars, or moves the playhead to the marker called NAME, or deletes that marker | `markers "text in window title" [go NAME \| delete NAME]` |

@@ -24,7 +24,26 @@ trust those that agree.
 
 - Every way of sending the switch gave the short style: 0.1 s long or 1 ms, and 0.4, 0.2, 0.1, 0.05 or 0.002 s before the note, also when the
   switch was still held as the note began. So 2 ms ahead is enough.
-- Not measured: switch and note at the same instant, chords, a switch after the note.
+- Measured again on 2026-12-28 with `levels`, the seat selected, notes of 3.4 s; the same on both seats unless said:
+
+| The switch is sent | The note |
+|---|---|
+| 0.4 s before | short |
+| at the same instant, ahead of the note | short, also all three notes of a chord |
+| at the same instant, behind the note | stays long |
+| 5 or 50 ms after the note began | stays long |
+| after the first note of a chord | Violins I: a long note is left. Trumpet: nothing is left (it seems to play one note at a time) |
+
+- **Only the track with the focus answers a switch.** Seen in two copies of the project, with MIDI Remote on:
+
+| Selected | Violins I sounds | its switch works |
+|---|---|---|
+| Violins I | yes | yes |
+| the Orchestra stack | yes | no |
+| Flute, with Violins I record-enabled | yes | no |
+| Violins I among other selected seats | only the one with the focus gets notes | not told apart |
+
+  Once a switch failed with the seat selected, in a session with many hanging notes; not seen again after reopening.
 
 ## Styles that last only while a key is held
 
@@ -33,7 +52,19 @@ trust those that agree.
 - **Key 7 (Fall Long)** held from 0.2 s before the note to 0.5 s into it gave a fall. Let go 0.4 s before the note, it gave an ordinary sustain.
   So the key must be down when the note starts. The next note without it is back in the style set before.
 - **Key 5 (Staccato)** is permanent: let go before the note, that note and the next are both short.
-- Keys 9, 11, 12, 13 and 14 are marked like key 7 in the articulation set and were not tried.
+- **Keys 9 (Fall Medium), 11 (Fall Short), 12 (Doit), 13 (Scoop) and 14 (Shake) are the same.** Recorded live on 2026-12-28 and bounced, one note of G4 each,
+  1.3 s long. Held from 0.2 s before the note, each gave its style; let go 0.4 s before the note, each gave a plain sustain. What the pitch and level did:
+
+| Style | Sounds for | Pitch |
+|---|---|---|
+| Fall Long | 0.7 s | falls 5 semitones or more at the end |
+| Fall Medium | 0.3 s | falls at once |
+| Fall Short | 0.2 s | too short to follow |
+| Doit | 0.5 s | rises about 10 semitones |
+| Scoop | the whole note | starts 2 semitones low, there within 0.1 s |
+| Shake | the whole note | 3 to 4 semitones up and back three times in 0.8 s, then plain |
+
+  The key was let go 0.7 s into the note, so whether a longer one keeps the shake going is not known.
 
 ## Volume: controller 7
 
@@ -55,7 +86,28 @@ trust those that agree.
 - **The last value sticks.** Send one at the start of a passage; do not assume full volume.
 - **One value is not one loudness.** The Flute follows 40·log10(value/127). Strings and brass fall about twice as fast.
 - **At 127 the Trumpet peaked at 0.0 dB** with velocity 100: the edge of clipping.
-- Not measured: the value a seat has when a project is opened, and whether a project keeps one.
+- **At rest and after saving** (2026-12-28, one long note at velocity 100 on every seat, peak in dB). "Opened" is the orchestra project with nothing sent. For the
+  last column controller 7 was set to 40, the project saved, closed and opened, and nothing sent:
+
+| Seat | 127 | 100 | 40 | Opened | Saved at 40, opened |
+|---|---|---|---|---|---|
+| Flute | -11.7 | -15.8 | -31.7 | -11.7 | full |
+| Oboe | -13.0 | -17.1 | -33.0 | -13.0 | full |
+| Clarinet | -16.3 | -20.5 | -36.4 | -16.3 | full |
+| Bassoon | -16.6 | -20.7 | -36.7 | -16.6 | full |
+| Horn | -15.5 | -19.6 | -35.5 | -15.5 | full |
+| Trumpet | 0.0 | -11.8 | -42.4 | -7.1 | -42 |
+| Trombone | -0.2 | -11.6 | -42.0 | -3.5 | -42 |
+| Tuba | -15.7 | -19.8 | -35.7 | -15.7 | full |
+| Timpani | -21.4 | -23.6 | -38.7 | -19.5 | full |
+| Harp | -15.3 | -18.5 | -34.1 | -14.5 | full |
+| Violins I | -10.2 | -15.1 | -44.9 | -12.3 | -40 to -42 |
+| Violins II | -6.9 | -13.6 | -42.9 | -10.6 | -39 to -41 |
+| Violas | -10.1 | -16.8 | -46.6 | -13.8 | -43 to -45 |
+| Cellos | -8.4 | -16.6 | -46.4 | -12.2 | -45 to -46 |
+| Double basses | -10.1 | -11.4 | -39.8 | -10.2 | -34 to -40 |
+
+  In the last column notes were hanging on some seats, so it says which seats kept the 40, not their exact level.
 
 ## Expression and mod wheel: controllers 11 and 1
 

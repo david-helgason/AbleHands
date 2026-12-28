@@ -21,7 +21,9 @@ Measured with the orchestra project (43 MB on disk) and a copy of it, opened wit
   decided beforehand by whoever switches.
 - The selected track after opening is the one saved in the file. Saved with a seat selected, the project needed `live-ready --fix` each
   time (about 3 s); saved with the stack selected, it reopens ready.
-- Not measured: how long until the first note sounds (samples loading), and projects with more or other instruments.
+- **The first note** (2026-12-28, short notes sent to all seats every 0.4 s from the moment of opening): with Logic running, every strip in sight had a level at the first
+  look, 1.3 s after opening. After a cold start the window was there after 4.6 s and the strips had a level at 5.3 s, once the audio alert was answered.
+  Unanswered, nothing sounded for 50 s. The samples had been read before that day; projects with more or other instruments were not tried.
 
 ## Questions Logic asks at the start
 
