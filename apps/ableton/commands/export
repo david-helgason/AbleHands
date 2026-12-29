@@ -106,7 +106,7 @@ for name, value in (("Render as Loop", "Off"), ("Convert to Mono", "On" if "--mo
 menu("Sample Rate", rate); menu("File Type", kind); menu("Recording Bit Depth", bits)
 hands("press", "--kind", "Button", "--id", B + IDS["Export"], "--name", "Export", ok_codes=("-25204",))     # the save panel opens before Live answers the press
 if not wait(lambda: 'Window "Save"' in windows(), 5): cancel(); finish(1, why="no save panel after Export")
-name = "ablehands-export-%d" % time.time()
+name = os.environ.get("ABLEHANDS_EXPORT_NAME") or "ablehands-export-%d" % time.time()      # (a render says it, so that it can clear away after an export it stopped)
 hands("set", "--in", "Window:Save", "--kind", "TextField", "--id", "saveAsNameTextField", "--to", name)      # the system's save panel has identifiers too
 pressed = time.time()
 hands("press", "--in", "Window:Save", "--kind", "Button", "--id", "OKButton", "--name", "Save")

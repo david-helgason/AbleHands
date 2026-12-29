@@ -21,6 +21,11 @@ A sustain pedal is heard too: "pedal": {"Piano": [[beat, value], ...]} (down fro
 64 in a MIDI file. The notes are lengthened as the pedal would hold them.
 "moves" turn a knob of a seat's first device at a beat while the recording runs (about a tenth of
 a second exact), and the knobs are put back afterwards.
+"switches" (with --fast) change controls of any device of a seat's track along the way, on the seat's copy only:
+             [{"track": "Synth", "device": 2, "control": "Device On", "points": [[0, 1], [16, 0]], "step": true}, ...]
+             ("device": its place on the track, 0 the instrument, or its name; values as "automate" takes them; step: each
+             holds until the next, otherwise a line between them). So an effect can hold for a part of the music only.
+--bits 32 (with --fast) writes 32-bit float: what goes over full level is kept, not cut off.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
 "Mix", and records "Mix" into the track "Render" in real time; the recorded file is copied to
 OUT.wav, after the 3 s of silence recorded ahead of the music are cut off. The raw take is then removed: "Render" is made anew (a script cannot remove single
@@ -37,14 +42,14 @@ turn it, and follows its automation again afterwards. "automation_ignored" names
 "automation_heard" any that could not be held. That of "Mix", groups, returns and Main is played. One JSON line; exit 0 done, 1 failed, 2 Live or the script does not answer."""
 import json, os, shutil, subprocess, sys, time
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "../../..")); import busy
-busy.options(__doc__, "--tail", "--seats", "--fast", "--plain-velocity", "--stems", "--seat-files", "--track", "--beats")
+busy.options(__doc__, "--tail", "--seats", "--fast", "--plain-velocity", "--stems", "--seat-files", "--track", "--beats", "--bits")
 here = os.path.dirname(os.path.realpath(__file__))
 def ask(q, wait="20"):
     r = subprocess.run([os.path.join(here, "ask"), json.dumps(q), wait], capture_output=True, text=True)
     if r.returncode != 0: print(json.dumps({"done": False, "why": "the AbleHands script in Live does not answer"})); sys.exit(2)
     return json.loads(r.stdout)
 def fail(why): print(json.dumps({"done": False, "why": why}, ensure_ascii=False)); sys.exit(1)
-args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--tail", "--seats")]
+args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--tail", "--seats", "--bits")]
 if len(args) < 2: sys.exit(__doc__)
 other = busy.claim("live", "render")
 if other: print(json.dumps({"done": False, "why": busy.words(other), "busy": other})); sys.exit(1)
@@ -132,10 +137,14 @@ def shape(job):
         if not any(job["seats"].values()): return "no notes"
         for m in job.get("moves", []):
             if len(m) != 4 or float(m[0]) < 0 or float(m[3]) != float(m[3]): return "%s is no move [beat, TRACK, KNOB, value]" % (m,)
+        for w in job.get("switches", []):
+            if not (isinstance(w["track"], str) and isinstance(w["control"], str) and "device" in w and w["points"] and float(w["points"][0][0]) == 0 and all(len(x) == 2 for x in w["points"])): return "%s is no switch {track, device, control, points: [[0, value], ...]}" % (w,)
+        for m in job.get("moves", []):
             if m[2] == "Track Volume" and not 0 <= float(m[3]) <= 1: return "%s: Track Volume goes from 0 to 1 (0.85 is 0 dB)" % (m,)
     except (TypeError, ValueError, KeyError, IndexError): return "the notes are not in the form {\"seats\": {TRACK: [[pitch, beat, length, velocity], ...]}}"
 bad = shape(job)
 if bad: fail(bad)
+if job.get("switches") and "--fast" not in sys.argv: fail("\"switches\" need --fast: in real time nothing draws them")
 busy.folder_for(args[1])
 tempo = float(job.get("tempo", 120)); seats = job["seats"]
 for name, events in job.get("pedal", {}).items():
@@ -200,6 +209,9 @@ end = 0.0
 LEAD = 0.0 if fast else 3.0      # seconds of silence recorded before the music and cut off again: Live can lose the first second or two after it starts playing (seen on a busy Mac)
 shift = LEAD * tempo / 60.0
 automated = leftover()
+for w in job.get("switches", []):       # what is held for the render stands over what is drawn on the copy, so the effect would not switch
+    there = next((t["devices"] for t in state["tracks"] if t["name"] == w["track"]), []); d = w["device"]; own = w["control"] if d == 0 else "%s: %s" % (there[d] if isinstance(d, int) and d < len(there) else d, w["control"])
+    if any(c[0] == own for c in automated.get(w["track"], [])): fail("%s has automation of its own on %s" % (w["track"], own))
 if automated:                    # a control with automation has the value under the playhead: beat 0, so that the same notes always sound the same
     at = ask({"ask": "where"})
     if at.get("playing"): ask({"ask": "stop"})
@@ -228,6 +240,20 @@ if fast:
     # that carries its notes and knob moves in the Arrangement, the track "Mix" is exported through
     # the export dialog (bin/hands: screen unlocked, look-only off), and the copies are removed.
     began = time.time(); out = {}; quiet = []; still_muted = []
+    written_as = "ablehands-export-%d-%d" % (began, os.getpid())
+    def clear_away():
+        """An export that was stopped or failed leaves a file of every track of the set where Live wrote them (3 GB for two minutes, seen 2026-12-29): this render's own, by their name."""
+        places = {os.path.dirname(state.get("file") or "")}
+        try: places |= {l.strip() for l in open(os.path.expanduser("~/Library/Application Support/AbleHands/export-folders"))}
+        except OSError: pass
+        none = 0; until = time.time() + 15
+        while none < 3 and time.time() < until:          # Live can still be writing the next one
+            found = [os.path.join(p, f) for p in places if p and os.path.isdir(p) for f in os.listdir(p) if f.startswith(written_as)]
+            for f in found:
+                try: os.remove(f)
+                except OSError: pass
+            none = 0 if found else none + 1
+            time.sleep(0.5)
     try:
         for name in all_seats:      # an export also plays the clips of a track on monitoring In (playing in real time does not): what lies there is muted for it, and only that is unmuted again
             r = ask({"ask": "clips", "track": name})
@@ -241,15 +267,33 @@ if fast:
             r = ask({"ask": "stage", "track": name, "length": end + tail * tempo / 60.0, "notes": notes, "moves": [[m[0], m[2], m[3]] for m in moves if m[1] == name]}, "60")
             if not r.get("ok"): fail("%s: %s" % (name, r.get("why")))
             ask({"ask": "mute", "track": r["staged"], "on": False})    # a second track for short notes is kept muted, and so is its copy: unmuting in the same ask as the copying does not hold
+        for w in job.get("switches", []):
+            if not seats.get(w["track"]): continue            # a seat that rests has no copy
+            points = [list(x) for x in w["points"]]; whole = end + tail * tempo / 60.0; at = 0.0
+            # Live's script draws 900 beats in one go. A step holds until the end of what is drawn, then the control falls
+            # back to where it stood before: so each go begins with what holds there and is drawn to the next one, the last to the end.
+            while at < whole:
+                if w.get("step"):
+                    until = min(whole, at + 800); part = [[at, [x for x in points if x[0] <= at][-1][1]]] + [x for x in points if at < x[0] < until]
+                else:
+                    part = [x for x in points if at <= x[0] < at + 800]; rest = [x for x in points if x[0] >= at + 800]
+                    until = rest[0][0] if rest else max(part[-1][0] + 0.5, min(whole, part[0][0] + 900)) if part else whole
+                if part:
+                    r = ask({"ask": "automate", "arrangement": True, "track": w["track"] + " ~export", "device": w["device"], "control": w["control"], "points": part, "step": bool(w.get("step")), "until": until}, "60")
+                    if not r.get("ok"): fail("%s, %s: %s" % (w["track"], w["control"], r.get("why")))
+                at = until
         for name in automated: hold(name, copy=True, anyway=True)
         if ignored: loud = not_held(ask({"ask": "hold"}, "40").get("automated", {}), {n: n + " ~export" for n in ignored})
         staged = time.time() - began
         where = ["--stems", os.path.splitext(args[1])[0] + " seats"] if "--seat-files" in sys.argv else ["--track", "Mix"]
-        x = subprocess.run([os.path.join(here, "export"), args[1], "--beats", str(end + tail * tempo / 60.0)] + where, capture_output=True, text=True)
+        if "--bits" in sys.argv: where += ["--bits", sys.argv[sys.argv.index("--bits") + 1]]
+        x = subprocess.run([os.path.join(here, "export"), args[1], "--beats", str(end + tail * tempo / 60.0)] + where, capture_output=True, text=True, env=dict(os.environ, ABLEHANDS_EXPORT_NAME=written_as))
         out = json.loads(x.stdout.strip().splitlines()[-1]) if x.stdout.strip() else {"done": False, "why": x.stderr.strip()}
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN); signal.signal(signal.SIGINT, signal.SIG_IGN)
-        ask({"ask": "unstage"}, "60")
+        try: ask({"ask": "unstage"}, "60")
+        finally:
+            if not out.get("done"): clear_away()
         for name, at in quiet:
             if not ask({"ask": "clips", "track": name, "act": "mute", "at": at, "on": False, "anyway": True}).get("ok"): still_muted.append([name, at])
         if still_muted: print("clips left muted (track, beat): %s" % still_muted, file=sys.stderr)

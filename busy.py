@@ -135,10 +135,35 @@ def system_question():
 
 def words(c): return "%s is in use: %s (%s)" % (c.get("app"), c.get("what"), c.get("who"))
 
+def _float_sound(path):
+    """Whether a WAVE file of 32-bit float (which the wave module does not read) holds sound; None when it is not one."""
+    import array, struct
+    try:
+        with open(path, "rb") as f:
+            if f.read(4) not in (b"RIFF", b"RF64") or not f.read(8).endswith(b"WAVE"): return None
+            kind = None
+            while True:
+                head = f.read(8)
+                if len(head) < 8: return None
+                size = struct.unpack("<I", head[4:])[0]
+                if head[:4] == b"fmt ":
+                    d = f.read(size + size % 2); kind = struct.unpack("<H", d[24:26] if d[:2] == b"\xfe\xff" else d[:2])[0], struct.unpack("<H", d[14:16])[0]
+                elif head[:4] == b"data":
+                    if kind != (3, 32): return None
+                    while True:
+                        a = array.array("f"); data = f.read(min(1 << 20, size)); size -= len(data)
+                        a.frombytes(data[:len(data) // 4 * 4])
+                        if not a: return False
+                        if max(a) > 1.25e-4 or min(a) < -1.25e-4: return True
+                else: f.seek(size + size % 2, 1)
+    except (OSError, struct.error): return None
+
 def silent(path):
     """True when a WAVE file holds no sound (under about -78 dBFS; dither alone is near -138), None when it
-    cannot be told (another type, 8 bit or float). Reads until the first sound. Python 3.13 has no audioop."""
+    cannot be told (another type, or 8 bit). Reads until the first sound. Python 3.13 has no audioop."""
     import wave
+    loud = _float_sound(path)
+    if loud is not None: return not loud
     try: w = wave.open(path)
     except (wave.Error, EOFError): return None
     small = bytes(range(4)) + bytes(range(252, 256))          # a quiet sample's two highest bytes: 00 0x or ff fx
