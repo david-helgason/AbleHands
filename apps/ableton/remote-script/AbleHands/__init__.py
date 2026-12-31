@@ -34,7 +34,7 @@ import json, os, random, re, socket, time
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 87
+VERSION = 88
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -1194,6 +1194,18 @@ class AbleHands(ControlSurface):
         presets = next((c for c in self.application().browser.user_library.children if c.name == "Presets"), None)
         return [(c.name, c) for c in presets.children if c.name in ("Instruments", "Audio Effects")] if presets is not None else []
 
+    def _plug_in(self, path):
+        """A plug-in in Live's browser: by its path below Plug-Ins, or by its name alone wherever it is listed there
+        (Live puts them in folders by maker or kind, as its browser is set)."""
+        found = item = self.application().browser.plugins
+        for step in path: found = next((c for c in found.children if c.name == step), None) if found is not None else None
+        if found is not None and found.is_loadable: return found
+        kinds = {c.name: c for c in item.children if c.is_folder}       # one that is there in several kinds: the VST3, then the Audio Unit, then the VST2
+        for kind in ["VST3", "Audio Units", "VST"]:
+            found = self._search(kinds.pop(kind), path[-1], 0, [0]) if kind in kinds else None
+            if found is not None: return found
+        return self._search(item, path[-1], 0, [0])
+
     COPY = "AbleHands saving"      # the track that sound_copy makes
 
     def _sound_copy(self, q):
@@ -1249,7 +1261,7 @@ class AbleHands(ControlSurface):
     # style, the first device's knobs, starting clips; so do a seat's input and output, which make it sound at all.
     WRITES = {"clip": None, "arrange": None, "sound": None, "delete": None, "rename": None, "insert": None, "remove": None, "place": None, "edit": None,
               "clips": ("act",), "clipset": ("set",), "sampler": ("path", "pads", "move", "remove", "reset"), "rack": ("macros", "store", "update", "delete", "recall"), "pad": ("copy_to", "empty", "key"), "versions": ("keep", "use"), "move_device": None, "pad_to_track": None, "split": None, "sidechain": ("from", "channel", "on"), "layers": ("add", "out", "set"), "crossfade": ("side",), "automate": ("points", "clear"), "warp": ("points",), "audio": ("path", "delete"), "take": ("on",),
-              "device": ("set",), "params": ("set", "to", "default"), "sends": ("set",), "volume": ("value",), "pan": ("value", "left", "right"), "bypass": ("on",), "compare": ("use", "copy"), "ride": ("points",), "settings": ("set",), "hold": ("on",)}
+              "device": ("set",), "params": ("set", "to", "default"), "sends": ("set",), "volume": ("value",), "pan": ("value", "left", "right"), "bypass": ("on",), "presets": ("select",), "compare": ("use", "copy"), "ride": ("points",), "settings": ("set",), "hold": ("on",)}
 
     LOOSE = {"time": 1.0, "velocity": 126.0, "length": 0.9}      # humanize's parts, and the most each may be
 
@@ -1364,7 +1376,7 @@ class AbleHands(ControlSurface):
 
     # What changes a track's sound before its fader. On a frozen track Live takes these and goes on playing the frozen audio, so nothing is heard of them.
     UNHEARD = ("clip", "arrange", "sound", "insert", "remove", "place", "edit", "clips", "sampler", "versions", "move_device", "pad_to_track", "split", "sidechain", "layers", "automate", "warp", "audio",
-               "device", "params", "bypass", "take", "settings", "rack", "pad")
+               "device", "params", "presets", "bypass", "take", "settings", "rack", "pad")
 
     def _frozen(self, q):
         """Why a question would change nothing that can be heard: its track is frozen. None when it is not."""
@@ -1442,6 +1454,33 @@ class AbleHands(ControlSurface):
             if (shown[0] < want[0]) == rising: lo = mid
             else: hi = mid
         return (lo + hi) / 2.0, None
+
+    @staticmethod
+    def _told_apart(controls):
+        """[(name, control)]: a further one of the same name is called "NAME (2)" (plug-ins have such: two knobs "Sub Osc")."""
+        seen = {}; out = []
+        for p in controls:
+            seen[p.name] = seen.get(p.name, 0) + 1
+            out.append((p.name if seen[p.name] == 1 else "%s (%d)" % (p.name, seen[p.name]), p))
+        return out
+
+    def _steps(self, device, name, p):
+        """[(words, value)] of a plug-in's knob that goes in steps with words for them ("Triangle", "Square"): plug-ins do not
+        tell Live that it is a list, so what Live shows is read along its way. [] for any other knob. Kept, since it takes a moment."""
+        if p.is_quantized or not hasattr(device, "presets"): return []
+        kept = self.__dict__.setdefault("_words", {}); key = (device.name, name)
+        if key in kept: return kept[key]
+        show = lambda x: p.str_for_value(p.min + (p.max - p.min) * x).strip()
+        ends = [show(x) for x in (0, 0.31, 0.5, 0.77, 1)]; runs = []
+        if len(set(ends)) < 5 or any(self._amount(e) is None for e in ends):
+            for i in range(65):
+                e = show(i / 64.0)
+                if not runs or runs[-1][0] != e: runs.append([e, i, i])
+                else: runs[-1][2] = i
+        words = [w for w, _, _ in runs]
+        if not 2 <= len(runs) <= 48 or len(set(words)) < len(words) or all(re.match(r"^[-+]?[\d.]+$", w) for w in words): runs = []
+        kept[key] = [(w, p.min + (p.max - p.min) * (0.0 if a == 0 else 1.0 if b == 64 else (a + b) / 128.0)) for w, a, b in runs]
+        return kept[key]
 
     def _companion(self, q):
         """The track NAME beside a seat, with the sound for short notes, the seat's fader and (when given) its MIDI
@@ -1789,8 +1828,10 @@ class AbleHands(ControlSurface):
             browser = self.application().browser
             if "path" in q:
                 found = getattr(browser, q["path"][0], None)
-                for step in q["path"][1:]:
-                    found = next((c for c in found.children if c.name == step), None) if found is not None else None
+                if q["path"][0] == "plugins" and len(q["path"]) > 1: found = self._plug_in(q["path"][1:])      # ["plugins", NAME]
+                else:
+                    for step in q["path"][1:]:
+                        found = next((c for c in found.children if c.name == step), None) if found is not None else None
                 if found is None or not found.is_loadable: return {"ok": False, "why": "Live's browser has nothing loadable at %s" % "/".join(q["path"])}
             else:
                 own = next((c for name, c in self._own_sounds() if name == ("Instruments" if t.has_midi_input else "Audio Effects")), None)      # what was saved here goes first
@@ -2218,6 +2259,19 @@ class AbleHands(ControlSurface):
                 slow = [[d.name, round(d.latency_in_ms, 2)] for d in t.devices if getattr(d, "latency_in_ms", 0) > 0.005]
                 if slow: out.append({"track": "Main" if t == song.master_track else self._called(t), "ms": round(sum(x[1] for x in slow), 2), "devices": slow})
             return {"ok": True, "tracks": sorted(out, key=lambda x: -x["ms"])}
+        if ask == "presets":      # the presets a plug-in offers to Live itself (many keep theirs in their own window and offer one or none): track=NAME [device=N|NAME] [select=N|NAME]
+            t = self._named(q["track"])
+            if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
+            which = q.get("device", 0); found = [d for i, d in enumerate(t.devices) if (i == which if isinstance(which, int) else d.name == which)]
+            if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which)}
+            d = found[0]
+            if not hasattr(d, "presets"): return {"ok": False, "why": "%s is not a plug-in" % d.name}
+            names = [str(n) for n in d.presets]
+            if "select" in q:
+                at = [i for i, n in enumerate(names) if (i == q["select"] if isinstance(q["select"], int) else n == q["select"])]
+                if len(at) != 1: return {"ok": False, "why": "%d presets match %r" % (len(at), q["select"])}
+                d.selected_preset_index = at[0]
+            return {"ok": True, "device": d.name, "presets": names, "selected": int(d.selected_preset_index)}
         if ask == "params":       # any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N|NAME] [match=TEXT]
             # [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]. default=[NAMES]|true puts those controls, or all of the device's, back to their own default (what a
             # double click does; a new device can start elsewhere) and lists what changed: [name, was, is]. Switches and lists have no default and stay, as does what a macro holds
@@ -2227,33 +2281,37 @@ class AbleHands(ControlSurface):
             which = q.get("device", 0); devices = list(t.devices)
             found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
             if len(found) != 1: return {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
-            controls = list(found[0].parameters); changes = []
+            controls = list(found[0].parameters); changes = []; named = self._told_apart(controls)
             for how in ("set", "to"):               # check every name and value before changing anything
                 for key, value in q.get(how, {}).items():
-                    hit = [p for p in controls if p.name == key]
+                    hit = [p for n, p in named if n == key]
                     if len(hit) != 1: return {"ok": False, "why": "%d controls of %s are called %s" % (len(hit), found[0].name, key)}
-                    p = hit[0]
+                    p = hit[0]; words = self._steps(found[0], key, p) if how == "to" else []
                     if not p.is_enabled: return {"ok": False, "why": "%s cannot be set now (held by a macro or a mapping)" % key}
                     if p.is_quantized and isinstance(value, str):
                         items = [str(i) for i in p.value_items]
                         if value not in items: return {"ok": False, "why": "%s is one of %s" % (key, ", ".join(items))}
                         value = p.min + items.index(value)
+                    elif words:
+                        value = next((v for w, v in words if w.lower() == str(value).strip().lower()), None)
+                        if value is None: return {"ok": False, "why": "%s is one of %s" % (key, ", ".join(w for w, _ in words))}
                     elif how == "to":
                         value, why = self._to_shown(p, value)
                         if why: return {"ok": False, "why": why}
                     elif not p.min <= float(value) <= p.max:
                         return {"ok": False, "why": "%s takes %s to %s" % (key, p.min, p.max)}
-                    changes.append((p, float(value)))
+                    changes.append((key, p, float(value)))
             if "default" in q:      # back to what each control has as its own default
                 if changes: return {"ok": False, "why": "default goes alone, without set or to"}
                 return self._defaults(found[0], controls, q["default"])
-            for p, value in changes: self._turn(p, value)
-            def describe(p):
-                d = {"name": p.name, "value": round(p.value, 4), "min": p.min, "max": p.max, "shown": p.str_for_value(p.value)}
-                if p.is_quantized: d["choices"] = [str(i) for i in p.value_items]
+            for _, p, value in changes: self._turn(p, value)
+            def describe(n, p):
+                d = {"name": n, "value": round(p.value, 4), "min": p.min, "max": p.max, "shown": p.str_for_value(p.value)}
+                words = [w for w, _ in self._steps(found[0], n, p)]
+                if p.is_quantized or words: d["choices"] = [str(i) for i in p.value_items] if p.is_quantized else words
                 return d
-            wanted = [p for p, _ in changes] if changes else [p for p in controls if q.get("match", "").lower() in p.name.lower()]
-            return {"ok": True, "device": found[0].name, "devices": [d.name for d in devices], "controls": [describe(p) for p in wanted]}
+            wanted = [(n, p) for n, p, _ in changes] if changes else [(n, p) for n, p in named if q.get("match", "").lower() in n.lower()]
+            return {"ok": True, "device": found[0].name, "devices": [d.name for d in devices], "controls": [describe(n, p) for n, p in wanted]}
         if ask == "automate":     # a control's changes over a Session clip: track=NAME slot=N [device=N|NAME|"mixer", the default: Volume, Pan, a return's name for its send]
             # control=NAME points=[[beat, value or "-24 dB"], ...] (ramps; step=true holds each until the next); clear=true removes; at=[beats] reads
             # arrangement=true instead of slot=: the same over the Arrangement, points at the song's beats, clips there or not; until=BEAT holds the last value that far.
@@ -2558,12 +2616,18 @@ class AbleHands(ControlSurface):
                 else: c.loop_start = start; c.loop_end = end
             if q.get("crop"): c.crop()   # after loop=, so that both in one ask cut to the new loop
             return {"ok": True, **({"lost": lost} if lost else {}), "clip": describe(clips[0])}
-        if ask in ("insert", "remove"):   # a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later)
-            # insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N|NAME
+        if ask in ("insert", "remove"):   # a device of Live's own (Live 12.3 or later; no Max devices), or an effect plug-in: device="plugins/NAME"
+            # insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N, not for a plug-in: it comes last]; remove: track=NAME device=N|NAME
             t = self._named(q["track"])
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             names = [d.name for d in t.devices]
-            if ask == "insert":
+            if ask == "insert" and q["device"].startswith("plugins/"):
+                if "at" in q: return {"ok": False, "why": "a plug-in comes after what is on the track; at= is for Live's own devices"}
+                found = self._plug_in(q["device"].split("/")[1:])
+                if found is None: return {"ok": False, "why": "Live lists no plug-in called %s" % q["device"].split("/")[-1]}
+                self.song().view.selected_track = t
+                self.application().browser.load_item(found)      # (it may stand on the track only a moment after this answer)
+            elif ask == "insert":
                 if not hasattr(t, "insert_device"): return {"ok": False, "why": "this Live has no insert_device (needs 12.3)"}
                 if "at" in q: t.insert_device(q["device"], int(q["at"]))
                 else: t.insert_device(q["device"])

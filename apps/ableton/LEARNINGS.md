@@ -27,8 +27,17 @@ were made are in `reference/`.
 - **Live need not be in front.** Only `live-setup` and changing something with `live-audio` bring it forward for a moment
   and then put back the app that was there. `export` and `live-audio` also work with the window small, minimized,
   hidden or in full screen; a full-screen Live on a desktop that is not showing cannot be reached, and they stop and say so.
-- **A script cannot** save a set, export audio, open a given set, or delete Arrangement automation. It loads Live's own devices
-  and presets, no plug-ins and no Max devices.
+- **A script cannot** save a set, export audio, open a given set, or delete Arrangement automation. It loads Live's own devices,
+  presets and plug-ins (since version 88), no Max devices.
+- **Plug-ins** (December 31, 2026, Live 12.4.17): `sound` with path `["plugins", NAME]` puts an instrument on a track in 0.2 s, `insert` with
+  device `plugins/NAME` puts an effect last on it. Only what Live lists is there: VST2, VST3 and Audio Units are switched on in
+  Settings > Plug-Ins. With one kind on, the browser's Plug-Ins is a flat list; with two it has a folder for each (`VST/`, `VST3/`) with folders by
+  maker in the VST3 one, so a plug-in is found by its name alone, the VST3 first. The kinds can spell it differently ("TAL-BassLine-101" as VST2, "TAL BassLine 101" as VST3).
+- **A plug-in's controls** are hidden from the script when it has more than 64: `params` then lists only "Device On". The line
+  `-_PluginAutoPopulateThreshold=128` in `~/Library/Preferences/Ableton/Live VERSION/Options.txt` shows up to 128 (documented by Ableton as experimental;
+  `-1`, which a forum names, did nothing here). Live reads it at its start, and it holds for plug-ins loaded after that.
+- **Plug-in knobs that show words** ("Triangle") are no lists for Live; `params` reads the words along the knob's way and takes them in `to`. Two knobs of one name are "Sub Osc" and "Sub Osc (2)".
+- **A plug-in's own presets** are out of reach when it keeps them in its own window: `presets` lists what it offers to Live (TAL BassLine: only "Default").
 - **Language:** the script works in any language. `export`, `render --fast` and `live-setup` work in all seven of Live's.
   Device controls set by what Live shows were tried in English only.
 - **Downloads** need the user's yes for each pack. Loading a sound never installs or downloads.

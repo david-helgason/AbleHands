@@ -32,6 +32,7 @@
    ["Choose what a device keeps beside its knobs: Hybrid Reverb's rooms, Wavetable's wavetables, Drift's modulation, Roar's routing, voices, bend ranges", ["ask:settings"]],
    ["See which devices delay their track, and by how much", ["ask:latency"]],
    ["Add, remove or switch off one of Live's own devices", ["ask:insert", "ask:remove", "ask:bypass"]],
+   ["Load a plug-in of another maker onto a track as its instrument or an effect, turn the knobs it shows to Live, and choose among the presets it offers to Live", ["ask:sound", "ask:insert", "ask:params", "ask:presets"]],
    ["Save what a track plays through as a sound of your own, to load on any track", ["save-sound", "ask:sound_copy"]],
    ["Freeze a track so that it costs no computing, and unfreeze it", ["freeze-track", "ask:frozen"]],
    ["Put tracks into a named group, take one apart, fold it", ["group-tracks", "ask:groups"]],

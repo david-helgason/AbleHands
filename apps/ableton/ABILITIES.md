@@ -39,6 +39,7 @@ Seen on Live 12.4.17 Suite, on one Mac. What was learned about the app, and wher
 - **Choose what a device keeps beside its knobs: Hybrid Reverb's rooms, Wavetable's wavetables, Drift's modulation, Roar's routing, voices, bend ranges**<br>`ask settings`
 - **See which devices delay their track, and by how much**<br>`ask latency`
 - **Add, remove or switch off one of Live's own devices**<br>`ask insert` · `ask remove` · `ask bypass`
+- **Load a plug-in of another maker onto a track as its instrument or an effect, turn the knobs it shows to Live, and choose among the presets it offers to Live**<br>`ask sound` · `ask insert` · `ask params` · `ask presets`
 - **Save what a track plays through as a sound of your own, to load on any track**<br>[`save-sound`](commands/save-sound) · `ask sound_copy`
 - **Freeze a track so that it costs no computing, and unfreeze it**<br>[`freeze-track`](commands/freeze-track) · `ask frozen`
 - **Put tracks into a named group, take one apart, fold it**<br>[`group-tracks`](commands/group-tracks) · `ask groups`
@@ -186,7 +187,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `groups` | groups of tracks: which there are, what is in them, folded or not, and which tracks are selected. track=GROUP fold=true\|false folds one. group-tracks makes one and takes one apart: Live gives its script no call for that |
 | `heard` | the last style, knobs, macro, sound and mute asks that arrived: [[unix time, question, went well], ...]; clear=true empties the list |
 | `hold` | for a render: every control of track=NAME that has automation, also inside racks, stays at the value it has now: on=true. on=false gives all held ones back to their automation. copy=true: on the track's "~export" copy instead, but=[KNOB, ...] left out. Without on: lists them for every track: [name, shown, 1 or (held already) 2] |
-| `insert`, `remove` | a device of Live's own (no plug-ins, no Max devices; Live 12.3 or later) insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N]; remove: track=NAME device=N\|NAME |
+| `insert`, `remove` | a device of Live's own (Live 12.3 or later; no Max devices), or an effect plug-in: device="plugins/NAME" insert: track=NAME device=NAME (as in Live's browser: "Utility", "EQ Eight", "Reverb") [at=N, not for a plug-in: it comes last]; remove: track=NAME device=N\|NAME |
 | `knobs` | several knobs in one message: set=[[TRACK, KNOB, VALUE], ...] (each on the track's first device, or "Track Volume") |
 | `latency` | which devices delay their track, in ms, the slowest track first. Live makes every other track wait for the slowest |
 | `launch` | Session clips: track=NAME slot=N starts that clip (it loops if the clip loops); stop=true stops the track's clip; all=true with stop stops every clip. playing_slot in the answer: -2 stopped by a stop, -1 none |
@@ -207,6 +208,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | `params` | any control of any device, with value, range, what Live shows and any choices: track=NAME (a return, or "Main") [device=N\|NAME] [match=TEXT] [set={NAME: VALUE}, raw] [to={NAME: "2.5 s"}, as Live shows it]. default=[NAMES]\|true puts those controls, or all of the device's, back to their own default (what a double click does; a new device can start elsewhere) and lists what changed: [name, was, is]. Switches and lists have no default and stay, as does what a macro holds |
 | `place` | a Session clip copied into the Arrangement, end to end: track=NAME [slot=0] at=BEAT [times=1]. Refused over clips already there unless over=true, and for a clip with automation unless automation=true |
 | `play` | [beat=N]: from that beat; [arrangement=true]: first give the Arrangement back the tracks that Session clips took over |
+| `presets` | the presets a plug-in offers to Live itself (many keep theirs in their own window and offer one or none): track=NAME [device=N\|NAME] [select=N\|NAME] |
 | `rack` | a rack's macros and their stored variations: track=NAME (a return, or "Main") [device=N\|NAME]. macros=N shows 1, 2, 4, 6 ... or 16 of them (a hidden one keeps its value and what it moves). store=true keeps the macros that move something, as they stand now, as a new variation; recall=N, delete=N; update=N puts them in place of variation N, which then stands last ("variation"). Counted from 0. A script can neither read nor give the names Live shows for them, nor say what a macro moves |
 | `ready` | how the set measures against a seat plan: seats=[...]. Changes nothing; used by live-ready |
 | `record` | on=true: record what track "from" plays into track "into" (Arrangement, from beat "start"); on=false: stop and name the file |
