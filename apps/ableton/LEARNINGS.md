@@ -38,6 +38,9 @@ were made are in `reference/`.
   `-1`, which a forum names, did nothing here). Live reads it at its start, and it holds for plug-ins loaded after that.
 - **Plug-in knobs that show words** ("Triangle") are no lists for Live; `params` reads the words along the knob's way and takes them in `to`. Two knobs of one name are "Sub Osc" and "Sub Osc (2)".
 - **A plug-in's own presets** are out of reach when it keeps them in its own window: `presets` lists what it offers to Live (TAL BassLine: only "Default").
+  When its files are plain text, a preset is the plug-in with its knobs set: `sound` with `set` (each knob as a share of its way) and `called` (what the device is
+  named from then on; the name comes last, so a track whose device has it has the knobs too). TAL BassLine 101 takes its own name back a moment later, its knobs staying as set (seen December 31, 2026: a program that
+  went by the name loaded it over and over). So the script gives the name again whenever that happens (version 92), and `live-sound --dress` also goes by the knobs.
 - **Language:** the script works in any language. `export`, `render --fast` and `live-setup` work in all seven of Live's.
   Device controls set by what Live shows were tried in English only.
 - **Downloads** need the user's yes for each pack. Loading a sound never installs or downloads.
@@ -141,6 +144,14 @@ How both ways of rendering work, with their measurements: [rendering.md](referen
 
 - **Main, groups and returns have no clips, so automation gets there only by recording:** the script starts Live in record with Automation Arm on and moves the
   control. Proven on Main (tempo, volume, pan) and a return; not tried on a group.
+- **Knobs that turn along music another program plays** (`glide`, version 90): the script turns them itself, about ten times a second, by the Mac's clock, so when the question
+  arrives does not matter. It is told once where the music is, and again when that changes. Outside its moves a knob stands where it stood; one that is turned by hand
+  meanwhile stays there. For an export `render` draws the same as "switches" without `step`. Tried on made-up knobs only: how smooth a fast sweep sounds in steps of a tenth of a second is not known.
+- **Knobs that a hand turns** (`tie`, version 91): the script's messages are answered about ten times a second (58 ms in the middle, 98 at worst), which a sweep of a filter
+  lets hear as steps. So `tie` maps controllers to a device's knobs in `build_midi_map`, as the seats' two are, and Live turns them itself. `track=NAME device=0 channel=16
+  knobs={CONTROLLER: KNOB, ...}`; a controller below 32 has the one 32 above it for its small steps (14 bits, sent after it). They must come in at the port chosen as this
+  script's Input. Live makes the map a moment later: ask the same again, and `tied` says which are; `knobs` where each stands (0 to 1). One device at a time; `off=true` lets go.
+  In the real Live all 16 knobs of TAL BassLine 101 were tied (December 31, 2026); that they follow a controller is not tried yet, so read back where the knob stands after a turn.
 - **To record exactly from a beat,** set the playhead a tick before, then record, play and the control's value in one call; punch-out ends it exactly. A value changed
   on the way lands up to a tenth of a second late, so a step gets a recording of its own.
 - **A control without automation keeps its first recorded value ever after.** Recording half a beat of nearly its present value first makes it go back to that.
@@ -351,6 +362,8 @@ Measurements: [sets-and-settings.md](reference/sets-and-settings.md).
 - **Saved sounds are only under `user_library` in the browser,** not among `sounds` or `instruments`. Live may sort one into a folder of its kind ("Orchestral").
 - **The tracks of another set are out of a script's reach:** the browser gives an `.als` file as one loadable item with nothing inside it, and loading it does nothing (no error either).
 - **Menu rows for a clip are greyed** while Live's keyboard is elsewhere: `show` with `"focus": "Session"` first.
+- **A knob of a plug-in may not take a shown number** (`params` with `to`): Rate of TAL BassLine 101 answers "is not set by a shown number", and then nothing of that
+  question is set. Give it with `set`, 0 to 1. All 50 knobs of a preset in one `set` take 0.1 seconds.
 
 ## Not known yet
 

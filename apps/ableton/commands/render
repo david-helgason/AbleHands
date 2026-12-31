@@ -24,7 +24,8 @@ a second exact), and the knobs are put back afterwards.
 "switches" (with --fast) change controls of any device of a seat's track along the way, on the seat's copy only:
              [{"track": "Synth", "device": 2, "control": "Device On", "points": [[0, 1], [16, 0]], "step": true}, ...]
              ("device": its place on the track, 0 the instrument, or its name; values as "automate" takes them; step: each
-             holds until the next, otherwise a line between them). So an effect can hold for a part of the music only.
+             holds until the next, otherwise a line between them; "now": where the control stands; [value, value, 0.3]: so far
+             of the way from the one to the other). So an effect can hold for a part of the music only, and a knob can turn.
 --bits 32 (with --fast) writes 32-bit float: what goes over full level is kept, not cut off.
 The script inside Live puts the notes into the Arrangement, lets every seat play into the track
 "Mix", and records "Mix" into the track "Render" in real time; the recorded file is copied to
@@ -269,15 +270,23 @@ if fast:
             ask({"ask": "mute", "track": r["staged"], "on": False})    # a second track for short notes is kept muted, and so is its copy: unmuting in the same ask as the copying does not hold
         for w in job.get("switches", []):
             if not seats.get(w["track"]): continue            # a seat that rests has no copy
-            points = [list(x) for x in w["points"]]; whole = end + tail * tempo / 60.0; at = 0.0
+            points = [list(x) for x in w["points"]]
+            if any(x[1] == "now" for x in points):            # where the control stands: read once, before anything is drawn over it
+                r = ask({"ask": "automate", "arrangement": True, "track": w["track"] + " ~export", "device": w["device"], "control": w["control"], "now": True}, "40")
+                if not r.get("ok"): fail("%s, %s: %s" % (w["track"], w["control"], r.get("why")))
+                points = [[b, r["value"] if v == "now" else v] for b, v in points]
+            whole = end + tail * tempo / 60.0; at = 0.0
             # Live's script draws 900 beats in one go. A step holds until the end of what is drawn, then the control falls
             # back to where it stood before: so each go begins with what holds there and is drawn to the next one, the last to the end.
             while at < whole:
                 if w.get("step"):
                     until = min(whole, at + 800); part = [[at, [x for x in points if x[0] <= at][-1][1]]] + [x for x in points if at < x[0] < until]
                 else:
-                    part = [x for x in points if at <= x[0] < at + 800]; rest = [x for x in points if x[0] >= at + 800]
-                    until = rest[0][0] if rest else max(part[-1][0] + 0.5, min(whole, part[0][0] + 900)) if part else whole
+                    # a line goes on to the first point of the next go, which begins there again
+                    part = [x for x in points if at <= x[0] < at + 800] or [[at, points[-1][1]]]; rest = [x for x in points if x[0] >= at + 800]
+                    if rest: part.append(rest[0])
+                    while len(part) > 2 and part[-1][0] - part[0][0] > 900: part.pop()
+                    until = part[-1][0] if rest else max(part[-1][0] + 0.5, min(whole, at + 900))
                 if part:
                     r = ask({"ask": "automate", "arrangement": True, "track": w["track"] + " ~export", "device": w["device"], "control": w["control"], "points": part, "step": bool(w.get("step")), "until": until}, "60")
                     if not r.get("ok"): fail("%s, %s: %s" % (w["track"], w["control"], r.get("why")))

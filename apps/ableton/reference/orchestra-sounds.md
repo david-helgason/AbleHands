@@ -94,6 +94,7 @@ So whoever writes the notes also sends the loudness as moves of that knob. A mov
 map again when seats or sounds change (the `remap` question lists it). Live accepted the map. **Not tried with real controllers:** Live sends
 them to the script only from the port chosen as its Input in Settings > Link, Tempo & MIDI. Until then send
 `{"ask": "knobs", "set": [["Violins I", "Dynamics", 90]]}`.
+Other knobs, of any one device, are tied to controllers with the `tie` question (LEARNINGS.md, "Knobs that a hand turns").
 
 ## Playing styles while notes play
 

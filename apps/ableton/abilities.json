@@ -23,6 +23,8 @@
   ]},
   {"group": "Sounds and mixing", "items": [
    ["Find an instrument or preset by name and load it on a track", ["live-sound", "ask:find", "ask:sound", "ask:browse"]],
+   ["Turn knobs while another program plays the music, evenly from one value to another over given stretches", ["ask:glide"]],
+   ["Tie a sound's knobs to MIDI controllers, so that a hand on a controller, or another program, turns them at once", ["ask:tie"]],
    ["See which packs Live offers, and download and install one the user has said yes to", ["fetch-pack"]],
    ["Change how a seat plays while it plays: tremolo, pizzicato, spiccato", ["live-style", "ask:style"]],
    ["Set volume, pan (left and right by themselves too), mute, solo and sends, and the level of the metronome", ["ask:volume", "ask:pan", "ask:mute", "ask:solo", "ask:sends", "ask:main"]],

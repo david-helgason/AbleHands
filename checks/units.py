@@ -432,11 +432,11 @@ check("levels: a meter in dB", [looped._meter_db(v) for v in (0.921, 0.869, 0.6,
 family = function("apps/ableton/commands/set-versions", "family", os=os, re=re)
 check("set-versions: a set, a kept one, a backup", [family(f) for f in ("/p/A b.als", "/p/A b ~ old.als", "/p/Backup/A b [2026-12-26 131402].als")], [("/p", "A b")] * 3)
 
-ride = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_pieces", "_between", "_drawn")
+ride = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_pieces", "_between", "_drawn", "_raw")
 check("ride: steps are recorded one by one", ride._pieces([[16, 90], [20, 140]], 24, True), [[16, 20, [[16, 90]]], [20, 24, [[20, 140]]]])
 check("ride: a line is recorded in one go", ride._pieces([[16, 90], [20, 140]], 24, False), [[16, 24, [[16, 90], [20, 140]]]])
 check("ride: between the points, before and after them", [ride._between([[4, 0.0], [8, 1.0]], b) for b in (3, 4, 5, 8, 9)], [0.0, 0.0, 0.25, 1.0, 1.0])
-knob = SimpleNamespace(min=0.0, max=1.0, value=0.5, automation_state=0); asked = lambda **q: ride._drawn(knob, dict({"control": "X", "track": "T"}, **q))
+knob = SimpleNamespace(name="X", min=0.0, max=1.0, value=0.5, automation_state=0); asked = lambda **q: ride._drawn(knob, dict({"control": "X", "track": "T"}, **q))
 check("automation: points in order, now, held to until", asked(points=[[8, 1], [4, "now"]], until=10), ([[4.0, 0.5], [8.0, 1.0]], 10.0, None))
 check("automation: refused", [bool(asked(**q)[2]) for q in ({}, {"points": [[4, 1]]}, {"points": [[4, 1], [4, 0]]}, {"points": [[4, 2], [8, 0]]}, {"points": [[4, 1], [8, 1]], "until": 6}, {"points": [[4, 1], [8, 1]], "step": True}, {"points": [[0, 1], [901, 1]]})], [True] * 7)
 
@@ -590,6 +590,63 @@ check("fetch-pack: two windows after another", installing(["Installing Synth Ess
 check("fetch-pack: a window that stays", installing([""], 1, True)[0][-1], "a small window of Live's is still there: starting Live again clears it")
 check("fetch-pack: a question while installing", installing(["Replace it?"], 99)[0], ["show", "installing", "open", "hide", "released", "Live is asking something: Replace it?"])
 check("fetch-pack: nothing comes", fetching(["not begun", "downloading"], [5], None)[-1], "not: nothing has come for half an hour; Live goes on by itself, so this can be run again")
+
+# a plug-in with a preset's knobs keeps the preset's name (sound with called and set), though it takes its own back
+class Named:
+    def __init__(self): self._name, self.heard, self.parameters = "TAL", [], [SimpleNamespace(name="Cutoff", value=0.0, min=0.0, max=1.0, is_enabled=True)]
+    name = property(lambda self: self._name)
+    @name.setter
+    def name(self, to): self._name = to; [f() for f in self.heard]
+    def add_name_listener(self, f): self.heard.append(f)
+later = []; dress = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_dressed", "_keep_name", "_told_apart"); dress.schedule_message = lambda n, f: later.append(f)
+plug = Named(); a = dress._dressed(SimpleNamespace(devices=[plug]), "Acid Saw", {"Cutoff": 0.25, "Nope": 1})
+check("sound: the knobs, then the name", (a["loaded"], a["no_such_knob"], plug.name, plug.parameters[0].value, later), ("Acid Saw", ["Nope"], "Acid Saw", 0.25, []))
+plug.name = "TAL"; plug.name = "TAL"; check("sound: a name taken back is given again, a tick later", (plug.name, len(later)), ("TAL", 1))
+later.pop()(); check("sound: and it has it", (plug.name, later), ("Acid Saw", []))
+plug.name = "Mine"; check("sound: another name, given by hand, stays", (plug.name, later), ("Mine", []))
+
+# knobs that turn along music another program plays (glide), and what a render draws of them: made-up knobs, a made-up clock
+tick = [1000.0]
+glide = methods("apps/ableton/remote-script/AbleHands/__init__.py", "AbleHands", "_glide", "_glide_on", "_glide_back", "_moved_by_hand", "_raw", "_control", "_told_apart", time=SimpleNamespace(time=lambda: tick[0]))
+def turner(name, value): return SimpleNamespace(name=name, value=value, min=0.0, max=1.0, is_enabled=True)
+cutoff, one, two = turner("Cutoff", 0.3), turner("Sub", 0.1), turner("Sub", 0.9)
+acid = SimpleNamespace(name="Acid", devices=[SimpleNamespace(name="TAL", parameters=[cutoff, one, two])]); glide._named = lambda n: acid if n == "Acid" else None; glide._is_yours = lambda t: False
+glide._to_shown = lambda p, v: (float(v) / 10, None); glide.song = lambda: SimpleNamespace(master_track=None)
+lines = [{"track": "Acid", "control": "Cutoff", "moves": [[10, 20, "2.00", "7.00"], [20, 21, "7.00", "2.00"]]}, {"track": "Acid", "control": "Sub (2)", "moves": [[0, 5, "1", "2"]]}, {"track": "Acid", "control": "Nope", "moves": [[0, 5, "1", "2"]]}]
+def turned(second, **q): glide._glide(dict({"lines": lines, "zero": tick[0] - second, "until": tick[0] + 60}, **q)); return round(cutoff.value, 3), round(two.value, 3)
+check("glide: a look changes nothing and says what is not there", (glide._glide({"look": True, "lines": lines})["missing"], cutoff.value), ([["Acid: Nope", "no control called 'Nope'"]], 0.3))
+check("glide: before, in the middle of two moves and after", [turned(5), turned(15), turned(20.5), turned(25)], [(0.3, 0.9), (0.45, 0.9), (0.45, 0.9), (0.3, 0.9)])
+check("glide: the second knob of one name", (turned(2.5), one.value), ((0.3, 0.15), 0.1))
+check("glide: round and round", turned(35, round=[10, 30]), (0.45, 0.9))
+tick[0] += 1; glide._glide_on(); check("glide: it goes on by itself", round(cutoff.value, 3), 0.5)
+cutoff.value = 0.62; check("glide: turned by hand, it stands there outside its moves", (turned(25)[0], glide._glide({})["gliding"], cutoff.value), (0.62, 0, 0.62))
+turned(15); tick[0] += 61; glide._glide_on(); check("glide: it is over by itself, and the knob back where it stood", (cutoff.value, glide._gliding), (0.62, None))
+check("a point part of the way", round(glide._raw(cutoff, ["2", "7", 0.5])[0], 6), 0.45)
+
+# knobs tied to MIDI controllers (tie): made-up knobs, a made-up Live that notes what it was asked to map
+taken = []
+sys.modules["Live"] = SimpleNamespace(MidiMap=SimpleNamespace(MapMode=SimpleNamespace(absolute="plain", absolute_14_bit="fine"), map_midi_cc=lambda h, p, n, c, mode, over: taken.append((p.name, n + 1, c, mode)) or True))
+script = "apps/ableton/remote-script/AbleHands/__init__.py"; tree = ast.parse(open(os.path.join(root, script)).read())
+body = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "AbleHands"); body.name = "Tier"; body.bases = [ast.Name("Plain", ast.Load())]
+body.body = [n for n in body.body if isinstance(n, ast.FunctionDef) and n.name in ("build_midi_map", "_tie", "_tied_controls", "_control", "_told_apart")]
+space = {"Plain": type("Plain", (), {"build_midi_map": lambda self, h: None}), "KNOB_CONTROLLERS": {1: "Dynamics", 16: "Technique"}}
+tree.body = [body]; ast.fix_missing_locations(tree); space["AbleHands"] = None; exec(compile(tree, script, "exec"), space); space["AbleHands"] = space["Tier"]; tie = space["Tier"]()
+class Knob(SimpleNamespace):
+    __hash__ = object.__hash__; __eq__ = object.__eq__
+    def __str__(self): return "%.1f" % (self.value * 10)
+def bass(at): return SimpleNamespace(name="Acid", devices=[SimpleNamespace(name="TAL", parameters=[Knob(name="Cutoff", value=at, min=0.0, max=1.0, is_enabled=True), Knob(name="Saw", value=0.5, min=0.0, max=1.0, is_enabled=False)])])
+its = [bass(0.3)]; asked = []; tie.song = lambda: SimpleNamespace(master_track=None, tracks=[]); tie._named = lambda n: its[0] if n == "Acid" else None; tie._is_yours = lambda t: False
+tie.request_rebuild_midi_map = lambda: asked.append(1); tie.log_message = print
+q = {"track": "Acid", "knobs": {"20": "Cutoff", "21": "Saw", "22": "Nope"}}; a = tie._tie(q)
+check("tie: asked for, not made yet", (a["tied"], a["knobs"], [m[0] for m in a["missing"]], len(asked)), ([], {"Cutoff": {"at": 0.3, "shown": "3.0"}}, ["Saw", "Nope"], 1))
+tie.build_midi_map(None); check("tie: in fine steps on channel 16", taken, [("Cutoff", 16, 20, "fine")])
+check("tie: the same again changes nothing", (tie._tie(q)["tied"], tie._tie({})["tied"], len(asked)), (["Cutoff"], ["Cutoff"], 1))
+its[0] = bass(0.7); a = tie._tie(q); check("tie: another device on the track is tied anew", (a["tied"], a["knobs"]["Cutoff"]["at"], len(asked)), ([], 0.7, 2))
+tie.build_midi_map(None); check("tie: and then it is", tie._tie({})["tied"], ["Cutoff"])
+del taken[:]; tie._tie({"track": "Acid", "knobs": {"20": "Cutoff"}, "fine": False, "channel": 3}); tie.build_midi_map(None); check("tie: in plain steps", taken, [("Cutoff", 3, 20, "plain")])
+check("tie: the seats' controllers and those of the small steps are refused", [tie._tie({"track": "Acid", "knobs": k}).get("controllers") for k in ({"1": "Cutoff"}, {"20": "Cutoff", "52": "Saw"})], [[1], [20]])
+del taken[:]; a = tie._tie({"off": True}); tie.build_midi_map(None); check("tie: off", (a["tied"], a["track"], taken, tie._tie({})["knobs"]), ([], None, [], {}))
+tie._is_yours = lambda t: True; check("tie: the user's own track is left", tie._tie(q)["knobs"], {}); del sys.modules["Live"]
 
 print("%d checks, %d wrong" % (len(done), len(wrong)))
 for w in wrong: print("  " + w)

@@ -34,7 +34,7 @@ import json, os, random, re, socket, time
 from _Framework.ControlSurface import ControlSurface
 
 PORT = 19741
-VERSION = 88
+VERSION = 92
 MONITOR = {0: "In", 1: "Auto", 2: "Off"}
 KNOB_CONTROLLERS = {1: "Dynamics", 16: "Technique"}
 YOURS = " (yours)"      # at the end of a track's name: the user edits this track, so nothing here writes to it
@@ -83,6 +83,47 @@ class AbleHands(ControlSurface):
                         self._mapped.append([self._called(t), n + 1, controller, knob])
             except Exception as e:
                 self.log_message("AbleHands: midi map, %s: %r" % (t.name, e))
+        self._tied_now = []
+        for controller, (name, p) in sorted(self._tied_controls()[0].items()):
+            tie = self._tie_wanted; fine = tie["fine"] and controller < 32
+            try:
+                mode = Live.MidiMap.MapMode.absolute_14_bit if fine else Live.MidiMap.MapMode.absolute
+                if Live.MidiMap.map_midi_cc(midi_map_handle, p, tie["channel"] - 1, controller, mode, True): self._tied_now.append((controller, name, p))
+            except Exception as e:
+                self.log_message("AbleHands: tie, %s: %r" % (name, e))
+
+    def _tied_controls(self):
+        """({controller: (name, control)}, [[name, what is wrong]]) of the knobs the `tie` ask wants, as the track has them now."""
+        tie = getattr(self, "_tie_wanted", None); found = {}; missing = []
+        if not tie: return found, missing
+        t = self._named(tie["track"])
+        if t is None: return found, [[tie["track"], "no such track"]]
+        if self._is_yours(t): return found, [[tie["track"], "the user's track (marked in its name)"]]
+        for controller, name in tie["knobs"].items():
+            p, wrong = self._control(t, {"device": tie["device"], "control": name})
+            if p is None: missing.append([name, wrong["why"]])
+            elif not p.is_enabled: missing.append([name, "it cannot be set now (held by a macro or a mapping)"])
+            else: found[controller] = (name, p)
+        return found, missing
+
+    def _tie(self, q):
+        """Knobs of one device turned by controllers from the port chosen as this script's Input, straight in Live, as the seats' are (build_midi_map).
+        A controller below 32 goes in fine steps with the one 32 above it, sent after it. One device at a time; the same question again changes nothing
+        and says where the knobs stand and which are tied by now (Live makes the map a moment after it was asked to)."""
+        if q.get("off"): wanted = None
+        elif "track" in q:
+            knobs = dict((int(c), n) for c, n in q["knobs"].items()); wrong = [c for c in knobs if not 0 <= c < 120 or c in KNOB_CONTROLLERS]
+            if wrong: return {"ok": False, "why": "controllers are 0 to 119, and not %s: those are the seats' own" % " or ".join(str(c) for c in sorted(KNOB_CONTROLLERS)), "controllers": sorted(wrong)}
+            fine = bool(q.get("fine", True)); pairs = [c for c in knobs if fine and c < 32 and c + 32 in knobs]
+            if pairs: return {"ok": False, "why": "a fine controller has the one 32 above it for its small steps", "controllers": sorted(pairs)}
+            wanted = {"track": q["track"], "device": q.get("device", 0), "knobs": knobs, "channel": max(1, min(16, int(q.get("channel", 16)))), "fine": fine}
+        else: wanted = getattr(self, "_tie_wanted", None)
+        self._tie_wanted = wanted
+        found, missing = self._tied_controls(); tied = getattr(self, "_tied_now", [])
+        if [(c, n) for c, (n, _) in sorted(found.items())] != [(c, n) for c, n, _ in tied] or any(found[c][1] != p for c, _, p in tied) or getattr(self, "_tie_made", None) != wanted:
+            self._tie_made = wanted; tied = []; self.request_rebuild_midi_map()
+        return {"ok": True, "track": wanted and wanted["track"], "tied": [n for _, n, _ in tied], "missing": missing,
+                "knobs": dict((n, {"at": round((p.value - p.min) / (p.max - p.min), 5) if p.max > p.min else 0.0, "shown": str(p).strip()}) for n, p in found.values())}
 
     def _seat_channels(self):
         """Track name -> MIDI channel (0-15). A track whose port is away shows no channel: the last one seen is kept."""
@@ -107,6 +148,10 @@ class AbleHands(ControlSurface):
                     self._map_basis = now; self.request_rebuild_midi_map()
             except Exception as e:
                 self.log_message("AbleHands: map check: %r" % e)
+        if getattr(self, "_gliding", None):
+            try: self._glide_on()
+            except Exception as e:
+                self.log_message("AbleHands: glide: %r" % e); self._gliding = None
         if getattr(self, "_riding", None):
             try: self._ride_on()
             except Exception as e:
@@ -857,8 +902,8 @@ class AbleHands(ControlSurface):
         else:
             devices = list(t.devices); found = [d for i, d in enumerate(devices) if (i == which if isinstance(which, int) else d.name == which)]
             if len(found) != 1: return None, {"ok": False, "why": "%d devices match %r" % (len(found), which), "devices": [d.name for d in devices]}
-            hit = [x for x in found[0].parameters if x.name == key]
-            p = hit[0] if len(hit) == 1 else None; names = [x.name for x in found[0].parameters]
+            named = self._told_apart(found[0].parameters); hit = [x for n, x in named if n == key]
+            p = hit[0] if len(hit) == 1 else None; names = [n for n, _ in named]
         return (p, None) if p is not None else (None, {"ok": False, "why": "no control called %r" % key, "controls": names})
 
     # What some of Live's devices keep beside their knobs: lists that a script finds under another name than the setting, and settings that are one of a few words.
@@ -907,6 +952,72 @@ class AbleHands(ControlSurface):
         song = self.song()
         return song.master_track if name == "Main" else self._named(name) or next((r for r in song.return_tracks if r.name == name), None)
 
+    def _raw(self, p, value):
+        """A control's own number for a value as Live shows it ("400 Hz"), a number that is one already, or [value, value, share]: so far of the way
+        from the one to the other, evenly in the control's own numbers, as a hand turns it. (number, None) or (None, why)."""
+        if isinstance(value, list):
+            (a, why), (b, no) = self._raw(p, value[0]), self._raw(p, value[1])
+            return (None, why or no) if why or no else (a + (b - a) * max(0.0, min(1.0, float(value[2]))), None)
+        if isinstance(value, str): return self._to_shown(p, value)
+        return (float(value), None) if p.min <= value <= p.max else (None, "%s takes %s to %s" % (p.name, p.min, p.max))
+
+    def _glide(self, q):
+        """Knobs that turn while another program plays the music (Live itself stands still): from here on this script turns them, some ten times a second.
+        A knob that is turned by somebody else meanwhile stands there from then on outside its moves, and is left there at the end."""
+        lines = []; missing = []; had = getattr(self, "_gliding", None) or {"lines": []}
+        for w in q.get("lines", []):
+            t = self._named(w["track"]); where = "%s: %s" % (w["track"], w["control"])
+            if t is None: missing.append([where, "no track called %s" % w["track"]]); continue
+            if self._is_yours(t): missing.append([where, "%s is the user's track (marked in its name)" % w["track"]]); continue
+            p, wrong = self._control(t, dict(w, device=w.get("device", 0)))
+            if p is None: missing.append([where, wrong["why"]]); continue
+            if not p.is_enabled: missing.append([where, "it cannot be set now (held by a macro or a mapping)"]); continue
+            kept = self.__dict__.setdefault("_raws", {}); moves = []; why = None
+            for a, b, x, y in w["moves"]:
+                for v in (x, y):
+                    key = (w["track"], str(w.get("device", 0)), w["control"], p.min, p.max, str(v))
+                    if key not in kept and why is None:
+                        got, why = self._raw(p, v)
+                        if why is None: kept[key] = got
+                if why: break
+                moves.append((float(a), float(b)) + tuple(kept[(w["track"], str(w.get("device", 0)), w["control"], p.min, p.max, str(v))] for v in (x, y)))
+            if why: missing.append([where, why]); continue
+            old = next((x for x in had["lines"] if x["p"] == p), None)
+            lines.append({"p": p, "moves": sorted(moves), "rest": old["rest"] if old and not self._moved_by_hand(old) else p.value, "last": old["last"] if old else None})
+        if q.get("look"): return {"ok": True, "missing": missing}
+        for x in had["lines"]:
+            if not any(x["p"] == y["p"] for y in lines): self._glide_back(x)
+        self._gliding = {"lines": lines, "zero": float(q["zero"]), "from": float(q.get("from", 0)), "round": q.get("round"), "until": float(q["until"])} if lines else None
+        if lines: self._glide_on()
+        return {"ok": True, "gliding": len(lines), "missing": missing}
+
+    @staticmethod
+    def _moved_by_hand(x):
+        return x["last"] is not None and abs(x["p"].value - x["last"]) > 0.004 * (x["p"].max - x["p"].min)
+
+    def _glide_back(self, x):
+        try:
+            if not self._moved_by_hand(x) and x["last"] is not None: x["p"].value = x["rest"]
+        except Exception: pass      # its track or device is gone
+
+    def _glide_on(self):
+        g = self._gliding; now = time.time()
+        if now > g["until"]:
+            self._gliding = None
+            for x in g["lines"]: self._glide_back(x)
+            return
+        t = max(g["from"], now - g["zero"])
+        if g["round"] and t >= g["round"][1] > g["round"][0]: t = g["round"][0] + (t - g["round"][1]) % (g["round"][1] - g["round"][0])
+        for x in list(g["lines"]):
+            try:
+                p = x["p"]
+                if self._moved_by_hand(x): x["rest"] = p.value
+                m = next((m for m in x["moves"] if m[0] <= t < m[1]), None)
+                value = x["rest"] if m is None else m[2] + (m[3] - m[2]) * (t - m[0]) / (m[1] - m[0])
+                if abs(p.value - value) > 1e-5 * (p.max - p.min): p.value = value
+                x["last"] = p.value
+            except Exception: g["lines"].remove(x)      # its track or device is gone
+
     def _drawn(self, p, q):
         """The points of a question about automation, in order: ([[beat, value], ...], the end, None), or (None, None, what is wrong)."""
         key = q["control"]; points = []; no = lambda why, **a: (None, None, dict({"ok": False, "why": why}, **a))
@@ -914,10 +1025,9 @@ class AbleHands(ControlSurface):
             if value == "now":      # where it stands at present
                 if int(p.automation_state): return no("%s of %s is automated already, so it has no one present value: give a value" % (key, q["track"]), automated=True)
                 value = p.value
-            elif isinstance(value, str):
-                value, why = self._to_shown(p, value)
+            else:
+                value, why = self._raw(p, value)
                 if why: return no(why)
-            elif not p.min <= value <= p.max: return no("%s takes %s to %s" % (key, p.min, p.max))
             points.append([float(beat), float(value)])
         points.sort(key=lambda x: x[0])
         if not points or points[0][0] < 0: return no("points are [beat, value], beats from 0 on")
@@ -1206,6 +1316,32 @@ class AbleHands(ControlSurface):
             if found is not None: return found
         return self._search(item, path[-1], 0, [0])
 
+    def _dressed(self, t, called, knobs, tries=0):
+        """A sound that was just loaded gets its knobs and then its name. Live can take a moment to have it on the track: then on a later tick."""
+        if not len(t.devices):
+            if tries < 100: self.schedule_message(1, lambda: self._dressed(t, called, knobs, tries + 1))
+            return {"ok": True, "loaded": called, "later": True}
+        d = t.devices[0]; there = dict(self._told_apart(d.parameters)); none = [k for k in knobs if k not in there]
+        for k, x in knobs.items():
+            if k in there and there[k].is_enabled: p = there[k]; p.value = p.min + (p.max - p.min) * min(1.0, max(0.0, float(x)))
+        own = d.name; d.name = called
+        if own != called: self._keep_name(d, own, called)
+        return dict({"ok": True, "loaded": called}, **({"no_such_knob": none} if none else {}))
+
+    def _keep_name(self, d, own, called):
+        """A plug-in can take its own name back a moment after it was given another (TAL BassLine 101 does, with every knob as it was
+        set): then it is given it again, on a later tick, since Live lets nothing be changed while it tells of a change. Another name,
+        given by hand, stays."""
+        waiting = []
+        def again():
+            del waiting[:]
+            try:
+                if d.name == own: d.name = called
+            except Exception: pass                  # the device is gone
+        def renamed():
+            if not waiting and d.name == own: waiting.append(1); self.schedule_message(1, again)
+        d.add_name_listener(renamed)
+
     COPY = "AbleHands saving"      # the track that sound_copy makes
 
     def _sound_copy(self, q):
@@ -1468,7 +1604,7 @@ class AbleHands(ControlSurface):
         """[(words, value)] of a plug-in's knob that goes in steps with words for them ("Triangle", "Square"): plug-ins do not
         tell Live that it is a list, so what Live shows is read along its way. [] for any other knob. Kept, since it takes a moment."""
         if p.is_quantized or not hasattr(device, "presets"): return []
-        kept = self.__dict__.setdefault("_words", {}); key = (device.name, name)
+        kept = self.__dict__.setdefault("_words", {}); key = (tuple(x.name for x in device.parameters), name)      # (its own name may be a preset's)
         if key in kept: return kept[key]
         show = lambda x: p.str_for_value(p.min + (p.max - p.min) * x).strip()
         ends = [show(x) for x in (0, 0.31, 0.5, 0.77, 1)]; runs = []
@@ -1823,6 +1959,8 @@ class AbleHands(ControlSurface):
                 if song.tracks[i].name.endswith(" ~export"): gone.append(song.tracks[i].name); song.delete_track(i)
             return {"ok": True, "removed": gone}
         if ask == "sound":     # put a sound from Live's browser on a track in place of its devices: track=NAME and name=TEXT [in=sounds|instruments|...] or path=[PLACE, FOLDER, ..., NAME]
+            # [called=TEXT] what its device is called from then on [set={KNOB: 0..1}] its knobs, as shares of their way (a preset that a plug-in keeps in files of its own); the name comes
+            # last, so a track whose device has it has the knobs too
             t = self._find({"name": q["track"]})
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
             browser = self.application().browser
@@ -1841,10 +1979,12 @@ class AbleHands(ControlSurface):
                     found = self._search(getattr(browser, place), q["name"], 0, [0])
                 if found is None: return {"ok": False, "why": "Live's browser has no loadable %s" % q["name"]}
             plain = found.name.rsplit(".", 1)[0] if found.name.endswith((".adg", ".adv", ".amxd")) else found.name
-            if len(t.devices) and t.devices[0].name == plain: return {"ok": True, "loaded": found.name, "was_there": True}
+            called = str(q.get("called") or plain)
+            if len(t.devices) and t.devices[0].name == called: return {"ok": True, "loaded": called if "called" in q else found.name, "was_there": True}
             for i in reversed(range(len(t.devices))): t.delete_device(i)
             self.song().view.selected_track = t
             browser.load_item(found)
+            if "called" in q or "set" in q: return self._dressed(t, called, dict(q.get("set") or {}))
             return {"ok": True, "loaded": found.name}
         if ask == "sound_copy":   # for the command save-sound: a track of its own with a copy of what track=NAME plays through, as one device called name=TEXT
             # (several are put into a rack), selected and shown. Answers "track", to be deleted afterwards, and "shown", what the window calls the device
@@ -1885,6 +2025,10 @@ class AbleHands(ControlSurface):
                 if p is None: missing.append("%s/%s" % (track, name))
                 else: self._turn(p, max(p.min, min(p.max, float(value))))
             return {"ok": not missing, "why": "no such knob: " + ", ".join(missing) if missing else "", **({"left_alone": left} if left else {})}
+        if ask == "glide": return self._glide(q)      # knobs that turn along music another program plays, turned by this script about ten times a second: lines=[{track, device=N|NAME (0),
+            # control, moves=[[from, to, VALUE, VALUE], ...]}] in seconds of the music, values as Live shows them or raw; outside its moves a knob stands where it stood. zero=the clock's
+            # time (since 1970) of the music's second 0, from=second it begins at, round=[from, to] when it goes round, until=the clock's time at which it is over by itself. No lines: over,
+            # and the knobs go back to where they stood. look=true changes nothing and says under "missing" what cannot be turned
         if ask == "meters":    # how loud each track is right now (0..1), by name
             return {"ok": True, "meters": {self._called(t): round(max(t.output_meter_left, t.output_meter_right), 3) if t.has_audio_output else 0.0 for t in self.song().tracks}}
         if ask == "levels": return self._levels(q)   # the highest level each track, return and Main has reached, in dB behind its fader: clear=true begins (again), play, then ask; off=true ends it, as
@@ -1892,6 +2036,8 @@ class AbleHands(ControlSurface):
         if ask == "remap":     # build the controller map again (after tracks or sounds changed) and say what the last map held
             self.request_rebuild_midi_map()
             return {"ok": True, "was_mapped": getattr(self, "_mapped", None)}
+        if ask == "tie": return self._tie(q)   # knobs of one device turned by MIDI controllers at once, not at this script's ten times a second: track=NAME [device=N|NAME] knobs={CONTROLLER: KNOB, ...}
+            # [channel=16] [fine=true]. off=true unties them. Answers where each knob stands (0..1, and as Live shows it) and which are tied by now
         if ask == "device":    # any device's knobs: track=NAME [device=N|NAME] -> all knobs; with set={KNOB: VALUE, ...} sets them first
             t = self._named(q["track"])       # (values are Live's own numbers between each knob's min and max; "shown" is what Live displays)
             if t is None: return {"ok": False, "why": "no track called %s" % q["track"]}
