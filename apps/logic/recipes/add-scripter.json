@@ -1,0 +1,89 @@
+{
+ "name": "Put Scripter on a track",
+ "risk": "changes",
+ "what": "Puts Scripter in the first free MIDI slot of track 'track' (strip number 'number') and closes the two windows it opens, the Script Editor and its own. add-midi-plug-in stops at the editor.",
+ "needs": [
+  "track",
+  "number"
+ ],
+ "unsettled": "Seen on Logic 13.0.1.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-31", "blocks": {"show-strip": "a888cc13"}}],
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "choose-path",
+   "find": {
+    "kind": "Button",
+    "name": "MIDI plug-in",
+    "nth": 1,
+    "in": [
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   },
+   "to": "Scripter"
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "Window",
+    "name": "Script Editor"
+   }
+  },
+  {
+   "do": "close",
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name": "Script Editor"
+   }
+  },
+  {
+   "do": "expect",
+   "any_window": true,
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name": "Script Editor"
+   }
+  },
+  {
+   "do": "close",
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  },
+  {
+   "do": "expect",
+   "any_window": true,
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  }
+ ]
+}

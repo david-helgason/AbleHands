@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""live-quit "text in project window title" --file PROJECT.logicx
+Quits Logic when the project open in it is that very file (by path), saving it first if it has changes: Logic is asked to quit as its own
+Quit does, and its question "save the changes?" is answered with Save. Logic stays where it is, behind the other apps or hidden.
+Prints ONE line of JSON, {"closed": true|false, "saved": true|false, "why": "..."}, and exits 0 (Logic is gone), 1 (left open),
+2 (could not tell: locked screen, Logic not answering) or 3 (look-only is on).
+For projects that are the caller's own copies: nothing asks the user. Left open: another project, a dialog that was there before, any other
+question, and Logic while it plays or records. A Logic that is still opening its project is waited for, 45 s at most."""
+import json, os, re, subprocess, sys, time
+here = os.path.dirname(os.path.realpath(__file__)); H = os.path.join(here, "../../../bin/hands")
+sys.path.insert(0, os.path.join(here, "../../..")); import busy
+busy.options(__doc__, "--file")
+argv = sys.argv[1:]
+if len(argv) != 3 or argv[1] != "--file": sys.exit(__doc__)
+project, the_file = argv[0], os.path.realpath(os.path.expanduser(argv[2])); answer = {"closed": False, "saved": False, "why": ""}
+SAVE_Q = "Do you want to save the changes made to the document"
+def finish(code, why=""): answer["why"] = why; answer["closed"] = code == 0; print(json.dumps(answer, ensure_ascii=False)); sys.exit(code)
+def hands(*a, limit=10):
+    try: r = subprocess.run([H, "--app", "com.apple.logic10", *a], capture_output=True, text=True, timeout=limit)
+    except subprocess.TimeoutExpired: return ""
+    if "may not use Accessibility" in r.stderr: finish(2, "AbleHands may not use Accessibility: the app that runs this command needs that permission in System Settings > Privacy & Security > Accessibility")
+    return r.stdout + r.stderr
+def look_only(): return os.path.exists(os.path.expanduser("~/Library/Application Support/AbleHands/look-only")) or os.environ.get("HANDS_LOOK_ONLY") == "1"
+def pid():
+    out = subprocess.run(["pgrep", "-f", "Logic Pro.app/Contents/MacOS/Logic Pro"], capture_output=True, text=True).stdout.split()
+    return int(out[0]) if out else None
+logic = pid()
+if not logic: finish(0, "Logic was not running")
+until = time.time() + 45
+while True:                        # a Logic that is still starting is waited for: its project comes up, and the audio alert it can start with is answered
+    w = hands("where"); files = [os.path.realpath(m.rstrip("/")) for m in re.findall(r"  file (.*)$", w, re.M)]
+    if "screen is locked" in w: finish(2, "the Mac's screen is locked")
+    if "AXDialog" in w and "  = " in w and the_file in files:
+        if look_only(): finish(3, "look-only is on, so nothing was done")
+        hands("ensure", "--kind", "CheckBox", "--name", "Mixer", "--in", "Toolbar:Control Bar", "--is", "1", "--project", project); time.sleep(0.5); w = hands("where")
+        if "  = " not in w: break
+    elif files: break
+    if time.time() > until: finish(2, "Logic is not answering, or shows no project")
+    time.sleep(1)
+if the_file not in files: finish(1, f"the project “{project}” is not the one open in Logic")
+if set(files) != {the_file}: finish(1, "another project is open in Logic too")
+if "AXDialog" in w or "sheet" in w: finish(1, "Logic shows a dialog that needs an answer first")
+if look_only(): finish(3, "look-only is on, so nothing was done")
+if re.search(r'CheckBox "(Play|Record)" =1', hands("see", "--kind", "CheckBox")): finish(1, "Logic is playing")
+other = busy.claim("logic", "saving the project and quitting Logic")
+if other: finish(1, busy.words(other))
+subprocess.run(["osascript", "-l", "JavaScript", "-e", f'ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier({logic}).terminate'], capture_output=True)
+until, unknown = time.time() + 60, 0
+while time.time() < until:
+    time.sleep(0.4)
+    try: os.kill(logic, 0)
+    except ProcessLookupError: finish(0)
+    if "AXDialog" not in hands("where", limit=5): unknown = 0; continue
+    if SAVE_Q in hands("see"):
+        out = hands("press", "--kind", "Button", "--name", "Save", "--in-dialog", "--project", project, limit=20)
+        answer["saved"] = answer["saved"] or "pressed" in out and "refused" not in out
+    else:
+        unknown += 1                 # a window on its way out can look like a dialog for a moment
+        if unknown >= 5: finish(1, "Logic is asking something: " + " ".join(re.findall(r"StaticText =([^\[\n]*)", hands("see", "--kind", "StaticText", "--in-dialog")))[:160])
+finish(1, "Logic was still open after a minute")

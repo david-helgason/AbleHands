@@ -34,7 +34,8 @@ trust those that agree.
 | 5 or 50 ms after the note began | stays long |
 | after the first note of a chord | Violins I: a long note is left. Trumpet: nothing is left (it seems to play one note at a time) |
 
-- **Only the track with the focus answers a switch.** Seen in two copies of the project, with MIDI Remote on:
+- **Only the track with the focus answers a switch, unless Scripter stands on the seat** (`commands/seat-styles`, 2026-12-31: then every seat does, with the stack
+  selected). Without Scripter, seen in two copies of the project, with MIDI Remote on:
 
 | Selected | Violins I sounds | its switch works |
 |---|---|---|

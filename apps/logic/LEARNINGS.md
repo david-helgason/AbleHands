@@ -249,8 +249,14 @@ Longer measurements and how they were made are in `reference/`.
   - Brass: 0 Sustain, 1 Growl, 2-4 Expressive Medium/Long/Short, 5 Staccato, 6 Marcato Short, 7 Fall Long,
     8 Marcato Long, 9 Fall Medium, 10 Passionate, 11 Fall Short, 12 Doit, 13 Scoop, 14 Shake.
   - Sampler seats: 0 Legato, 2 Staccato.
-- **Live switches reach only the track that has the focus.** Played through the Orchestra stack every seat sounds, and every switch is ignored; several seats
-  selected together or record-enabled do not help. To change styles on several seats, put them on the notes of a region (`region-articulation`).
+- **Logic lets live switches through only to the track that has the focus.** Played through the Orchestra stack every seat sounds and Logic ignores every
+  switch; several seats selected together or record-enabled do not help. **The way round is Scripter:** in a seat's MIDI slot it sees every note that reaches
+  the seat, takes the switch out and sets `event.articulationID` on the notes after it. `apps/logic/commands/seat-styles` puts it on all eleven seats that have
+  styles (50 s, Logic behind). Measured with the stack selected: eleven sustained notes held, the same with a short style each all died away, and sustained
+  again. The style is forgotten when Logic's transport starts, so regions and bounces play as they are written. (2026-12-31)
+- **Scripter is unlike other plug-ins:** adding it opens the Script Editor on top of its own window, and it has no Controls view; hence `add-scripter` and
+  `scripter-preset`. A preset written into `~/Music/Audio Music Apps/Plug-In Settings/Scripter/` is in its menu at once, without a restart. The format of the
+  file is in `apps/logic/tools/styles_preset.py`. A project that has been given a script holds it in plain text in its ProjectData.
 - **A switch only has to be sent before its note:** the same instant is enough, for a chord too, and it stays until the next one. Sent after the note began, it
   counts from the next note. Hold-only styles (on the Trumpet Fall Long, Fall Medium, Fall Short, Doit, Scoop and Shake) must be down when the note starts.
 - **If a switch does nothing and is heard as a low note,** the seat's Octave Offset is not what it seems: the editor can

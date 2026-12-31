@@ -11,7 +11,7 @@ seats listen to. `apps/logic/commands/setting project` and `apps/logic/commands/
 Track 1 is the summing stack "Orchestra" (fader at -10 dB), tracks 2-16 are the seats, each listening on the
 `midi_port` setting, channels 1-15: Flute, Oboe, Clarinet, Bassoon, Horn, Trumpet, Trombone, Tuba, Timpani, Harp,
 Violins I, Violins II, Violas, Cellos, Double basses. Select the stack and every seat sounds from live MIDI on its channel
-(but key switches then do nothing: see [live-midi.md](live-midi.md#key-switches)).
+(and answers key switches, since Scripter stands on the seats that have styles: `apps/logic/commands/seat-styles`; see [live-midi.md](live-midi.md#key-switches)).
 Flute, Oboe, Clarinet, Bassoon, Horn, Tuba, Timpani and Harp are Sampler instruments; Trumpet and
 Trombone are Studio Horns; the five strings are Studio Strings.
 The saved file is the clean template: after rendering, close with "Don’t Save" and reopen.
@@ -42,6 +42,8 @@ playback with look-only on.
 ## A project per song
 
 - `hands where` prints each document window's file path (`file /path/X.logicx`), and `--file X.logicx` matches by it.
+- `live-quit` saves and quits Logic in about 3 s and stays behind the other apps: it lets Logic ask "save the changes?" as it quits and presses Save.
+  Tried with changes, without, while Logic was still opening the project, and with Logic not running; the MIDI port going away meanwhile does no harm.
 - `live-save` takes about 2.5 s; Logic comes forward and the app that had the front gets it back. It refuses a wrong
   project or an open dialog.
 - A copy made with `rsync -a` opened with the title "Name.logicx - Tracks", one made with `cp -R` as "Name - Tracks"

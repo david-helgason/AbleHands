@@ -6,6 +6,7 @@
   {"group": "Projects", "items": [
    ["Make a new project with software instrument tracks", ["new-project"]],
    ["Open a recent project, save it, close it", ["open-recent", "save-project", "live-save", "close-project"]],
+   ["Save a project and quit Logic without bringing it forward", ["live-quit"]],
    ["Save a copy of the project under another name and go on in the open one", ["save-project-copy"]],
    ["Go to another alternative of the project", ["project-alternative"]],
    ["Bring a track in from another project, with its regions, its sound, or both", ["import-track"]],
@@ -40,6 +41,7 @@
    ["Keep a plug-in's settings as a preset of your own, to load on any track", ["plug-ins", "plug-in-preset-save"]],
    ["Copy a plug-in with all its settings to another track, or move it there", ["plug-ins"]],
    ["Load a plug-in's preset; choose what its side chain listens to", ["plug-ins", "plug-in-preset", "plug-in-side-chain"]],
+   ["Make every orchestra seat answer live key switches for its playing styles, not only the selected track", ["seat-styles", "add-scripter", "scripter-preset"]],
    ["Give an aux strip a track of its own, so that it can be renamed and automated", ["aux-track"]],
    ["Send a whole track to a bus, to the main output or nowhere", ["track-output"]],
    ["Read the highest level every track has reached, see which went over 0 dB, and set the meters back", ["levels"]],

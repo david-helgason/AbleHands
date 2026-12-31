@@ -3,7 +3,7 @@
 
 Logic has no script to talk to, so everything here presses Logic's own controls and checks the result. Each step finds exactly one control or stops.
 
-Seen on Logic Pro 13.0.1, on one Mac. All 151 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
+Seen on Logic Pro 13.0.1, on one Mac. All 153 recipes were run and checked. What was learned about the app, and where it stops, is in [LEARNINGS.md](LEARNINGS.md).
 
 ⚠️ deletes, sends, or closes without saving. It runs only with `--allow-final`, on the owner's word.
 
@@ -13,6 +13,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 151 recipes were run and checked. What
 
 - **Make a new project with software instrument tracks**<br>[`new-project`](recipes/new-project.json)
 - **Open a recent project, save it, close it**<br>[`open-recent`](recipes/open-recent.json) · [`save-project`](recipes/save-project.json) · [`live-save`](commands/live-save) · [`close-project`](recipes/close-project.json)&nbsp;⚠️
+- **Save a project and quit Logic without bringing it forward**<br>[`live-quit`](commands/live-quit)
 - **Save a copy of the project under another name and go on in the open one**<br>[`save-project-copy`](recipes/save-project-copy.json)
 - **Go to another alternative of the project**<br>[`project-alternative`](recipes/project-alternative.json)
 - **Bring a track in from another project, with its regions, its sound, or both**<br>[`import-track`](recipes/import-track.json)
@@ -49,6 +50,7 @@ Seen on Logic Pro 13.0.1, on one Mac. All 151 recipes were run and checked. What
 - **Keep a plug-in's settings as a preset of your own, to load on any track**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-preset-save`](recipes/plug-in-preset-save.json)
 - **Copy a plug-in with all its settings to another track, or move it there**<br>[`plug-ins`](commands/plug-ins)
 - **Load a plug-in's preset; choose what its side chain listens to**<br>[`plug-ins`](commands/plug-ins) · [`plug-in-preset`](recipes/plug-in-preset.json) · [`plug-in-side-chain`](recipes/plug-in-side-chain.json)
+- **Make every orchestra seat answer live key switches for its playing styles, not only the selected track**<br>[`seat-styles`](commands/seat-styles) · [`add-scripter`](recipes/add-scripter.json) · [`scripter-preset`](recipes/scripter-preset.json)
 - **Give an aux strip a track of its own, so that it can be renamed and automated**<br>[`aux-track`](recipes/aux-track.json)
 - **Send a whole track to a bus, to the main output or nowhere**<br>[`track-output`](recipes/track-output.json)
 - **Read the highest level every track has reached, see which went over 0 dB, and set the meters back**<br>[`levels`](commands/levels)
@@ -128,6 +130,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 |---|---|---|
 | [`apps/logic/commands/automate`](commands/automate) | Writes automation without playing: a point at each bar, with a straight line between two points | `automate "text in window title" TRACK WHAT BAR=VALUE [BAR=VALUE ...]` |
 | [`apps/logic/commands/levels`](commands/levels) | Lists every Mixer strip with the highest level it has reached since the meters were last cleared, in dB, its fader, and whether it is muted, soloed or went over 0 dB (CLIPPED). "silent" is a strip that has sounded nothing since then | `levels "text in window title" [--clear] [--all]` |
+| [`apps/logic/commands/live-quit`](commands/live-quit) | Quits Logic when the project open in it is that very file (by path), saving it first if it has changes: Logic is asked to quit as its own Quit does, and its question "save the changes?" is answered with Save | `live-quit "text in project window title" --file PROJECT.logicx` |
 | [`apps/logic/commands/live-ready`](commands/live-ready) | Is Logic ready to play live notes from PORT? | `live-ready "text in project window title" PORT [--file PROJECT.logicx] [--fix [--user-pressed]] [--seats]` |
 | [`apps/logic/commands/live-save`](commands/live-save) | Saves the open Logic project (File > Save) and checks its data file was written just now | `live-save "text in project window title" [--file PROJECT.logicx] [--app]` |
 | [`apps/logic/commands/markers`](commands/markers) | Lists the project's markers with their bars, or moves the playhead to the marker called NAME, or deletes that marker | `markers "text in window title" [go NAME \| delete NAME]` |
@@ -139,6 +142,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`apps/logic/commands/seat-add`](commands/seat-add) | Adds a seat at the end of the orchestra: a new software instrument track below the last track (new-track selects it, so the seat lands inside the stack), listening to CHANNEL on PORT (default: the midi_port setting), carrying the channel strip setting at the end of the path, e.g. "Orchestral > Woodwinds > Piccolo" (the strip's setting menu) | `seat-add "text in window title" NAME CHANNEL "SETTING > PATH" [PORT]` |
 | [`apps/logic/commands/seat-import`](commands/seat-import) | Imports a MIDI file made by tools/notes2mid.py and puts each part on its seat: the region "Channel N" goes to track N+OFFSET (default 1: track 1 is the stack) at bar 1 (a region "Channel N Pizzicato" too, and all its notes get that articulation), and the tracks the import made are deleted again | `seat-import "text in window title" FOLDER FILE.mid [OFFSET] [TEMPO]` |
 | [`apps/logic/commands/seat-ports`](commands/seat-ports) | Points every seat of the open project at the MIDI port called PORT, keeping each seat's channel | `seat-ports "text in window title" PORT [--save]` |
+| [`apps/logic/commands/seat-styles`](commands/seat-styles) | Makes the orchestra's seats answer key switches while the Orchestra stack is selected, which Logic alone does only for the track with the focus: puts Scripter in the MIDI slot of every seat that has playing styles, with the preset for its kind (tools/styles_preset.py) | `seat-styles "text in window title" [SEAT ...] [--look]` |
 | [`apps/logic/commands/setting`](commands/setting) | Prints one setting | `setting KEY` |
 | [`apps/logic/commands/walk-inputs`](commands/walk-inputs) | Walks the tracks of the open project and prints each one's MIDI input port and channel. apps/logic/commands/walk-inputs "text in the window title" It changes nothing but which track is selected (the last track stays selected) | `walk-inputs` |
 | [`apps/logic/commands/wear`](commands/wear) | Wear Says how worn the running Logic is: how long it has run, the memory it holds, and the drawing objects it has kept | `wear` |
@@ -151,6 +155,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 |---|---|---|---|
 | [`add-midi-plug-in`](recipes/add-midi-plug-in.json) | `track` `number` `path` `plug_in` | Puts a MIDI plug-in, such as Arpeggiator or Transposer, before the instrument of track 'track' (strip number 'number'). 'path' is its row in the menu, 'plug_in' its full name, checked in the window that opens, which is closed again. | 13.0.1 |
 | [`add-plug-in`](recipes/add-plug-in.json) | `track` `number` `path` `plug_in` | Adds an audio plug-in to track 'track' (its strip is number 'number'), checks in the window it opens that it is 'plug_in' (its full name, such as Compressor), and closes that window. 'path' is its place in the slot's menu down to the channel format: Dynamics > Compressor > Stereo, or \* > Compressor > Stereo when its category is not known. It goes after the last plug-in, or into an empty slot left between two. | 13.0.1 |
+| [`add-scripter`](recipes/add-scripter.json) | `track` `number` | Puts Scripter in the first free MIDI slot of track 'track' (strip number 'number') and closes the two windows it opens, the Script Editor and its own. add-midi-plug-in stops at the editor. | 13.0.1 |
 | [`add-send`](recipes/add-send.json) | `track` `number` `bus` | Adds a send from track 'track' (its strip is number 'number', counted from 1 in the Mixer) to bus 'bus' (a number). The new send stands at its lowest level until strip-send sets it. Refuses when the strip has a send to that bus already. | 13.0.1 |
 | [`articulation-remote`](recipes/articulation-remote.json) | `track` `number` `state` `octave` `then` | Turns 'MIDI Remote' on or off (state 1 or 0) in the articulation set of a Studio Strings or Studio Horns track, and sets the octave offset of its switch notes. With it on, a low note sent live on the track's channel switches the articulation for the notes that follow (and is not played). 'octave' is written as Logic's list has it: -2, but " 0" and "+ 1" with a space. Factory switch notes start at 24 (C0); octave -2 moves them to 0-17, below every instrument's range. Afterwards track number 'then' is selected again (the Orchestra stack). | 13.0.1 |
 | [`articulation-set`](recipes/articulation-set.json) | `track` `number` `set` | Selects track number `number` (named `track`) and picks `set` in the Inspector's Articulation Set pop-up, so the track's notes can be given the playing styles of that set. | 13.0.1 |
@@ -275,6 +280,7 @@ Run from the repository's root. The rest of what each one takes and answers is a
 | [`save-patch`](recipes/save-patch.json) | `track` `name` `if_exists` | Saves the whole sound of the software instrument track 'track' (instrument, effects, sends, Smart Controls) as the patch 'name' in Logic's own folder for them, ~/Music/Audio Music Apps/Patches/Instrument. load-patch puts it on any track. 'if_exists' is Replace or Cancel, for when there is a patch of that name. | 13.0.1 |
 | [`save-project`](recipes/save-project.json) |  | Makes the project's window Logic's main one, presses File > Save, and checks that the project's data file was written just now. | 13.0.1 |
 | [`save-project-copy`](recipes/save-project-copy.json) | `name` `if_exists` | File > Save A Copy As…: writes the project as it is now, with its audio files, as `name` into ~/Music/Logic and goes on working in the open one, which is not saved by it. `if_exists` (Replace or Cancel) says what to do when there is a project of that name: with Cancel the recipe stops there and nothing is written. | 13.0.1 |
+| [`scripter-preset`](recipes/scripter-preset.json) | `track` `number` `preset` | Opens Scripter on track 'track' (strip number 'number'), loads its preset 'preset' and closes it. The other plug-in recipes cannot: Scripter has no list of settings. | 13.0.1 |
 | [`send-bypass`](recipes/send-bypass.json) | `track` `number` `bus` `state` | Bypasses (state 1) or lets sound again (state 0) the send to bus 'bus' (a number) of track 'track', strip number 'number'. The send keeps its level. | 13.0.1 |
 | [`send-position`](recipes/send-position.json) | `track` `number` `bus` `position` | Sets where the send to bus 'bus' (a number) of track 'track', strip number 'number', takes its signal: 'position' is Pre Fader (the fader no longer changes it), Post Fader or Post Pan. | 13.0.1 |
 | [`send-to-other-bus`](recipes/send-to-other-bus.json) | `track` `number` `bus` `to_bus` | Moves the send of track 'track' (strip number 'number') from bus 'bus' to bus 'to_bus' (numbers), in the same place and with its level. Refuses when the strip already has a send to that bus. | 13.0.1 |

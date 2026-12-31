@@ -117,6 +117,6 @@ adding a second one. Long measurements go to `reference/`, with one line in `LEA
 
 ## Reference: the evidence behind the learnings
 
-- [`reference/orchestra-project.md`](reference/orchestra-project.md): the orchestra project, a project per song, `live-ready` and `live-save`.
+- [`reference/orchestra-project.md`](reference/orchestra-project.md): the orchestra project, a project per song, `live-ready`, `live-save` and `live-quit`.
 - [`reference/live-midi.md`](reference/live-midi.md): measurements of key switches, controllers 7, 11 and 1, and hold-only styles.
 - [`reference/starting-and-permission.md`](reference/starting-and-permission.md): starting and switching projects, timed; the start-up alerts; the permission.

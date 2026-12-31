@@ -1,0 +1,133 @@
+{
+ "name": "Load a Scripter preset",
+ "risk": "changes",
+ "what": "Opens Scripter on track 'track' (strip number 'number'), loads its preset 'preset' and closes it. The other plug-in recipes cannot: Scripter has no list of settings.",
+ "needs": [
+  "track",
+  "number",
+  "preset"
+ ],
+ "unsettled": "Seen on Logic 13.0.1. A preset put into Logic's folder while it runs is found at once.",
+ "verified": [{"app": "13.0.1", "macos": "27.2", "date": "2026-12-31", "blocks": {"show-strip": "a888cc13"}}],
+ "if_it_fails": {
+  "from": 3,
+  "to": 5,
+  "steps": [
+   {
+    "do": "close",
+    "in_dialog": true,
+    "find": {
+     "kind": "Window",
+     "name": "{{track}}"
+    }
+   }
+  ]
+ },
+ "steps": [
+  {
+   "do": "use",
+   "block": "show-strip"
+  },
+  {
+   "do": "press",
+   "error_ok": true,
+   "note": "a large plug-in (Space Designer) takes longer to open than Logic waits, and the press is then reported as failed",
+   "find": {
+    "kind": "Button",
+    "name": "open",
+    "in": [
+     {
+      "kind": "Group",
+      "name": "Scripter"
+     },
+     {
+      "kind": "LayoutItem",
+      "holds": [
+       {
+        "kind": "TextField",
+        "name": "name",
+        "value": "{{track}}"
+       }
+      ]
+     },
+     {
+      "kind": "LayoutArea",
+      "name": "Mixer"
+     },
+     {
+      "kind": "Group",
+      "name": "Mixer"
+     }
+    ]
+   }
+  },
+  {
+   "do": "wait",
+   "in_dialog": true,
+   "timeout": 10,
+   "find": {
+    "kind": "StaticText",
+    "value": "Scripter",
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   }
+  },
+  {
+   "do": "choose-path",
+   "in_dialog": true,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "name": " "
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ]
+   },
+   "to": "{{preset}}",
+   "note": "the preset menu has no name: it stands right of the power button, which is a checkbox at some times and a plain button at others"
+  },
+  {
+   "do": "expect",
+   "in_dialog": true,
+   "timeout": 15,
+   "find": {
+    "kind": "PopUpButton",
+    "right_of": {
+     "name": " "
+    },
+    "in": [
+     {
+      "kind": "Window",
+      "name": "{{track}}"
+     }
+    ],
+    "value": "{{preset}}"
+   }
+  },
+  {
+   "do": "close",
+   "in_dialog": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  },
+  {
+   "do": "expect",
+   "any_window": true,
+   "gone": true,
+   "find": {
+    "kind": "Window",
+    "name": "{{track}}"
+   }
+  }
+ ]
+}
