@@ -103,6 +103,9 @@ Longer measurements and how they were made are in `reference/`.
   name with every other part on the same MIDI channel, and only the first can be picked by number.
 - **A strip scrolled out of sight ignores presses** and shows its plug-in slots as "audio plug-in". Select it first
   (Logic scrolls to it); the tool does this for plain presses on a strip.
+- **With Logic behind, a strip's bypass and mute can read the old state after a press that worked** (January 1, 2027: 40 presses said "was pressed but did
+  not become 1", and all had taken). Do not press again: that switches it back. Select strips at both ends of the Mixer so that it scrolls away and
+  back, then read. For a render without reverb, read the aux strips' mutes this way before and after.
 - **Track headers tell the truth but take no press:** Mute, Solo, Record Enable and Has Focus read right
   (`CheckBox "Solo" =1`) and do nothing when pressed. Use the Mixer strip (`strip-mute`, `strip-solo`).
 - A new track is inserted below the selected one.
